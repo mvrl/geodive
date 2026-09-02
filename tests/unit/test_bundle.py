@@ -17,23 +17,9 @@ from geodive.bounds.bundle import (
 )
 from geodive.bounds.heads import M1cModule, SizeAwareBound
 
-ARTIFACT_ROOT = Path(
-    "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28"
-)
 
-
-@pytest.mark.parametrize(
-    ("name", "head_count", "arms"),
-    [
-        ("router_all_arms.heads.pt", 18, {"direct_pinball", "sizeaware"}),
-        ("budget_sweep.heads.pt", 18, {"direct_pinball", "sizeaware"}),
-        ("mechanism_arms.heads.pt", 27, {"direct_pinball", "sizeaware", "sizezoom"}),
-    ],
-)
-def test_reads_real_schema_one_bundles(name, head_count, arms) -> None:
-    bundle = read_head_bundle(
-        ARTIFACT_ROOT / name, expected_nodes=20_608, expected_queries=5_000
-    )
+def _assert_schema_one_bundle(path: Path, head_count: int, arms: set[str]) -> None:
+    bundle = read_head_bundle(path, expected_nodes=20_608, expected_queries=5_000)
     assert bundle.schema_version == 1
     assert len(bundle.heads) == head_count
     assert {record.arm for record in bundle.heads} == arms
@@ -41,6 +27,23 @@ def test_reads_real_schema_one_bundles(name, head_count, arms) -> None:
     assert (len(record.train_q), len(record.val_q), len(record.test_q)) == (2384, 710, 1906)
     restored = restore_head(record)
     assert isinstance(restored, SizeAwareBound)
+
+
+@pytest.mark.reference
+def test_reads_real_router_bundle(router_head_bundle: Path) -> None:
+    _assert_schema_one_bundle(router_head_bundle, 18, {"direct_pinball", "sizeaware"})
+
+
+@pytest.mark.reference
+def test_reads_real_budget_bundle(budget_head_bundle: Path) -> None:
+    _assert_schema_one_bundle(budget_head_bundle, 18, {"direct_pinball", "sizeaware"})
+
+
+@pytest.mark.reference
+def test_reads_real_mechanism_bundle(mechanism_head_bundle: Path) -> None:
+    _assert_schema_one_bundle(
+        mechanism_head_bundle, 27, {"direct_pinball", "sizeaware", "sizezoom"}
+    )
 
 
 def test_current_bundle_round_trip_is_atomic(tmp_path: Path) -> None:
@@ -73,6 +76,7 @@ def test_current_bundle_round_trip_is_atomic(tmp_path: Path) -> None:
         )
 
 
-def test_bundle_expected_identity_rejects_mismatch() -> None:
+@pytest.mark.reference
+def test_bundle_expected_identity_rejects_mismatch(router_head_bundle: Path) -> None:
     with pytest.raises(ValueError, match="cache_identity.n_nodes"):
-        read_head_bundle(ARTIFACT_ROOT / "router_all_arms.heads.pt", expected_nodes=1)
+        read_head_bundle(router_head_bundle, expected_nodes=1)

@@ -14,7 +14,6 @@ from geodive.protocol import node_root_index
 from geodive.tree import PyramidTree, child_ids, parent_id, parse_tile_id, subtree_members, subtree_sizes
 
 ROOT = Path(__file__).parents[2]
-REAL_STEM = Path("/Users/hamzaiqbal/grad/boundeo_dan/results/bound_cache/cropmid_final_dense20k")
 GOLDEN = json.loads((ROOT / "tests/fixtures/search_goldens.json").read_text())["tree"]
 
 
@@ -30,8 +29,8 @@ def _digest(*arrays: np.ndarray) -> str:
 
 
 @pytest.fixture(scope="module")
-def real_tree() -> PyramidTree:
-    metadata = json.loads(REAL_STEM.with_suffix(".json").read_text())
+def real_tree(bound_cache_stem: Path) -> PyramidTree:
+    metadata = json.loads(bound_cache_stem.with_suffix(".json").read_text())
     return PyramidTree(metadata["node_ids"], link_mode=metadata["link_mode"])
 
 
@@ -67,6 +66,7 @@ def test_subtree_members_and_oracle_priority() -> None:
     np.testing.assert_array_equal(oracle_priority(cosine, tree), [[1.0, 0.5, 1.0, 1.0]])
 
 
+@pytest.mark.reference
 def test_real_cache_topology_matches_frozen_old_arrays(real_tree: PyramidTree) -> None:
     view = real_tree.index_view()
     sizes = subtree_sizes(real_tree)
@@ -83,6 +83,7 @@ def test_real_cache_topology_matches_frozen_old_arrays(real_tree: PyramidTree) -
     assert _digest(view.parent, view.roots, view.is_leaf, view.depth, view.zoom, sizes, view.deepest_first) == GOLDEN["topology_sha256"]
 
 
+@pytest.mark.reference
 def test_node_root_index_uses_the_shared_tree_contract(real_tree: PyramidTree) -> None:
     roots = node_root_index(real_tree)
     assert roots.dtype == np.int64

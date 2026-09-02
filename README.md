@@ -37,6 +37,22 @@ uv run --locked geodive verify --config configs/verify.yaml --dry-run
 
 The pipeline flows from data preparation through training, checkpoint export, caching, fitting, descent, reranking, comparison, qualitative export, reporting, figure rendering, and verification. Large datasets, caches, checkpoints, and records remain outside the repository.
 
+## Testing
+
+Run the portable suite without external reference artifacts:
+
+```bash
+uv run --locked pytest -q
+```
+
+Run only the optional reference-artifact checks with:
+
+```bash
+GEODIVE_REFERENCE_ROOT=/path/to/reference uv run --locked pytest -q -m reference
+```
+
+The reference root must contain `results/bound_cache/cropmid_final_dense20k.{npz,json}` and the required router, budget, and mechanism artifacts under `results_pull/unified_2026-08-28/`.
+
 ## Package map
 
 - `src/geodive/config.py`: strict stage schemas and environment-rooted paths.

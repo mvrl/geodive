@@ -10,19 +10,16 @@ import pytest
 
 from geodive.cache.schema import CacheExpectation, validate_bound_cache, validate_patch_cache
 
-REAL_STEM = Path(
-    "/Users/hamzaiqbal/grad/boundeo_dan/results/bound_cache/cropmid_final_dense20k"
-)
 
-
-def test_real_bound_cache_is_read_without_conversion() -> None:
+@pytest.mark.reference
+def test_real_bound_cache_is_read_without_conversion(bound_cache_stem: Path) -> None:
     expected = CacheExpectation(
         modality="image",
         dataset="dense20k",
         encoder="checkpoint:cropmid_final.sanitized:facebook/dinov3-vitl16-pretrain-sat493m",
         crop={"crop_padding": 0.15},
     )
-    info = validate_bound_cache(REAL_STEM, expected)
+    info = validate_bound_cache(bound_cache_stem, expected)
     assert info.shapes["node_emb"] == (20608, 1024)
     assert info.shapes["query_emb"] == (5000, 1024)
     assert info.shapes["gap"] == (15365,)

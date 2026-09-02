@@ -15,9 +15,6 @@ from geodive.io import atomic_write
 from geodive.records import make_canonical_records, write_canonical_records
 from geodive.reports.numbers_gate import compare_numbers
 
-REAL_CACHE = Path("/Users/hamzaiqbal/grad/boundeo_dan/results/bound_cache/cropmid_final_dense20k")
-REAL_ROOT = Path("/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28")
-
 
 def _synthetic_files(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     columns = {
@@ -67,13 +64,16 @@ def test_synthetic_gate_reports_exact_records_and_cell_drift(tmp_path: Path) -> 
 
 
 @pytest.mark.integration
-@pytest.mark.skipif(
-    not REAL_CACHE.with_suffix(".npz").is_file() or not (REAL_ROOT / "router_all_arms.records.npz").is_file(),
-    reason="real descent artifacts are unavailable",
-)
-def test_real_loaded_heads_match_reference_endpoints_on_subset(tmp_path: Path) -> None:
-    data = load_descent_data(REAL_CACHE)
-    bundle = read_head_bundle(REAL_ROOT / "router_all_arms.heads.pt")
+@pytest.mark.reference
+def test_real_loaded_heads_match_reference_endpoints_on_subset(
+    tmp_path: Path,
+    bound_cache_stem: Path,
+    router_head_bundle: Path,
+    router_summary: Path,
+    router_records: Path,
+) -> None:
+    data = load_descent_data(bound_cache_stem)
+    bundle = read_head_bundle(router_head_bundle)
     options = RunnerOptions(
         mode="fixed", arms=("cosine", "direct_pinball", "sizeaware", "oracle"),
         seeds=(0,), k=3, budget_pcts=(5.0, 10.0, 15.0, 25.0), n_boot=10,
@@ -84,9 +84,6 @@ def test_real_loaded_heads_match_reference_endpoints_on_subset(tmp_path: Path) -
     summary = tmp_path / "real.json"
     write_canonical_records(records, result.records)
     atomic_write(summary, {"metrics": {"table": result.table, "selection": []}}, kind="json")
-    gate = compare_numbers(
-        summary, records, REAL_ROOT / "router_all_arms.json",
-        REAL_ROOT / "router_all_arms.records.npz",
-    )
+    gate = compare_numbers(summary, records, router_summary, router_records)
     assert gate["records"]["status"] == "pass"
     assert gate["records"]["exact"] == len(result.records)

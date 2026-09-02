@@ -37,3 +37,19 @@ The CLI accepts `--config` and only these common overrides: `--output`, `--seed`
 - `VerifyConfig`: submitted or camera-ready profile, references, tolerances, and required checks.
 
 `train_smoke.yaml` uses the same `TrainConfig` as `train.yaml`. Scientific variants remain YAML values rather than command-line flags or environment variables.
+
+## Testing
+
+Run the portable suite without external reference artifacts:
+
+```bash
+uv run --locked pytest -q
+```
+
+Run the reference-artifact checks with:
+
+```bash
+GEODIVE_REFERENCE_ROOT=/path/to/reference uv run --locked pytest -q -m reference
+```
+
+The reference root must contain `results/bound_cache/cropmid_final_dense20k.{npz,json}` and the required router, budget, and mechanism artifacts under `results_pull/unified_2026-08-28/`.

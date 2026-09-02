@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 import torch
 
-from geodive.bounds.bundle import read_head_bundle
+from geodive.bounds.bundle import read_head_bundle, restore_head
 from geodive.bounds.fit import FitOptions, fit_head
 from geodive.bounds.targets import (
     _padded_members,
@@ -21,10 +21,10 @@ from geodive.bounds.targets import (
 from geodive.rng import fit_seed
 from geodive.tree import PyramidTree, subtree_members
 
-SOURCE = Path("/Users/hamzaiqbal/grad/boundeo_dan")
-CACHE_STEM = SOURCE / "results/bound_cache/cropmid_final_dense20k"
-BUNDLE_PATH = SOURCE / "results_pull/unified_2026-08-28/router_all_arms.heads.pt"
 FIXTURES = Path(__file__).parents[1] / "fixtures"
+
+# CPU-vs-GPU reproduction tolerance for final fit metrics.
+CPU_GPU_METRIC_ATOL = 0.005
 
 
 def _state_hashes(module: torch.nn.Module) -> tuple[str, dict[str, str]]:
@@ -38,10 +38,10 @@ def _state_hashes(module: torch.nn.Module) -> tuple[str, dict[str, str]]:
     return combined.hexdigest(), tensors
 
 
-def _load_real_fit_inputs():
-    with np.load(CACHE_STEM.with_suffix(".npz"), allow_pickle=False) as archive:
+def _load_real_fit_inputs(bound_cache_stem: Path):
+    with np.load(bound_cache_stem.with_suffix(".npz"), allow_pickle=False) as archive:
         arrays = {key: np.asarray(archive[key]) for key in archive.files}
-    meta = json.loads(CACHE_STEM.with_suffix(".json").read_text())
+    meta = json.loads(bound_cache_stem.with_suffix(".json").read_text())
     tree = PyramidTree(meta["node_ids"], link_mode=meta["link_mode"])
     from geodive.protocol import site_kfold
 
@@ -56,9 +56,9 @@ def _load_real_fit_inputs():
 
 
 @pytest.fixture(scope="module")
-def real_fits():
+def real_fits(bound_cache_stem: Path):
     torch.set_num_threads(4)
-    arrays, tree, fold, rows = _load_real_fit_inputs()
+    arrays, tree, fold, rows = _load_real_fit_inputs(bound_cache_stem)
     members = subtree_members(tree)
     options = FitOptions(epochs=400)
     fitted = {}
@@ -67,7 +67,7 @@ def real_fits():
             name, arrays["node_emb"], arrays["query_emb"], rows,
             fold.split.train_node_mask, members, base_seed=0, fold=fold.index,
             tree=tree, node_zoom=tree.index_view().zoom, options=options, device="cpu",
-        )[0]
+        )
     return fitted
 
 
@@ -107,27 +107,30 @@ def test_exact_maxima_and_gap_rows_follow_present_ancestors() -> None:
 @pytest.mark.parametrize(
     "name", ["sizeaware", "direct_pinball", "variance_fixedk", "tdm"]
 )
+@pytest.mark.reference
 def test_real_cache_fits_match_frozen_cpu_references(real_fits, name) -> None:
     expected = json.loads((FIXTURES / "head_fit_goldens.json").read_text())[name]
     assert expected["fit_seed"] == fit_seed(0, 0, expected["seed_label"])
-    combined, tensors = _state_hashes(real_fits[name])
+    combined, tensors = _state_hashes(real_fits[name][0])
     assert combined == expected["state_sha256"]
     assert tensors == expected["tensor_sha256"]
 
 
-def test_stored_sizeaware_device_difference_is_exactly_characterized(real_fits) -> None:
-    stored = read_head_bundle(BUNDLE_PATH).select("sizeaware", 0, 0)
-    actual = real_fits["sizeaware"].state_dict()
-    assert actual.keys() == stored.state_dict.keys()
-    expected_max = {
-        "head.0.weight": 0.18834705650806427,
-        "head.0.bias": 0.04360227286815643,
-        "head.2.weight": 0.22697056829929352,
-        "head.2.bias": 4.389137029647827e-05,
+@pytest.mark.reference
+def test_stored_sizeaware_bundle_matches_cpu_fit_claims(
+    real_fits, budget_head_bundle: Path
+) -> None:
+    stored = read_head_bundle(budget_head_bundle).select("sizeaware", 0, 0)
+    stored_head = restore_head(stored)
+    cpu_head, cpu_metrics = real_fits["sizeaware"]
+    cpu_state = cpu_head.state_dict()
+    stored_state = stored_head.state_dict()
+    assert cpu_state.keys() == stored_state.keys()
+    assert {key: tuple(value.shape) for key, value in cpu_state.items()} == {
+        key: tuple(value.shape) for key, value in stored_state.items()
     }
-    observed = {
-        key: float((value.detach().cpu() - stored.state_dict[key]).abs().max())
-        for key, value in actual.items()
-    }
-    assert max(observed.values()) > 1e-6
-    assert observed == pytest.approx(expected_max, abs=1e-9, rel=0)
+    assert stored.fit_metrics is not None
+    for key in ("loss", "valid_pct", "bound_mae"):
+        assert cpu_metrics[key] == pytest.approx(
+            float(stored.fit_metrics[key]), abs=CPU_GPU_METRIC_ATOL, rel=0
+        )

@@ -59,4 +59,7 @@ torch = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
 torchvision = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
 
 [tool.pytest.ini_options]
-markers = ["integration: uses local external artifacts"]
+markers = [
+    "integration: exercises multiple pipeline contracts",
+    "reference: uses optional artifacts under GEODIVE_REFERENCE_ROOT",
+]

@@ -27,7 +27,6 @@ from geodive.search import (
 from geodive.tree import PyramidTree
 
 ROOT = Path(__file__).parents[2]
-REAL_STEM = Path("/Users/hamzaiqbal/grad/boundeo_dan/results/bound_cache/cropmid_final_dense20k")
 GOLDEN = json.loads((ROOT / "tests/fixtures/search_goldens.json").read_text())
 
 
@@ -52,9 +51,9 @@ def _packed_hash(rows: list[list[int]]) -> tuple[str, str, np.ndarray]:
 
 
 @pytest.fixture(scope="module")
-def real_search_data():
-    metadata = json.loads(REAL_STEM.with_suffix(".json").read_text())
-    with np.load(REAL_STEM.with_suffix(".npz"), allow_pickle=False) as archive:
+def real_search_data(bound_cache_stem: Path):
+    metadata = json.loads(bound_cache_stem.with_suffix(".json").read_text())
+    with np.load(bound_cache_stem.with_suffix(".npz"), allow_pickle=False) as archive:
         nodes = np.asarray(archive["node_emb"], dtype=np.float32)
         queries = np.asarray(archive["query_emb"][:50], dtype=np.float32)
     tree = PyramidTree(metadata["node_ids"])
@@ -62,6 +61,7 @@ def real_search_data():
 
 
 @pytest.mark.parametrize("cap", [257, 1030, 2060, 5152])
+@pytest.mark.reference
 def test_bestfirst_matches_frozen_real_cache_orders(real_search_data, cap: int) -> None:
     tree, cosine = real_search_data
     view = tree.index_view()
@@ -74,6 +74,7 @@ def test_bestfirst_matches_frozen_real_cache_orders(real_search_data, cap: int) 
 
 
 @pytest.mark.parametrize("tau", [0.05, 0.1, 0.2])
+@pytest.mark.reference
 def test_adaptive_matches_frozen_real_cache_orders(real_search_data, tau: float) -> None:
     tree, cosine = real_search_data
     view = tree.index_view()
@@ -89,6 +90,7 @@ def test_adaptive_matches_frozen_real_cache_orders(real_search_data, tau: float)
 
 
 @pytest.mark.parametrize("width", [16, 64])
+@pytest.mark.reference
 def test_beam_matches_frozen_real_cache_orders(real_search_data, width: int) -> None:
     tree, cosine = real_search_data
     view = tree.index_view()
