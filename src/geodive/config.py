@@ -13,6 +13,7 @@ from typing import Any, Mapping, get_args, get_origin, get_type_hints
 
 import yaml
 
+from geodive.compare_config import CompareParameters, resolve_compare_preset, validate_compare_config
 from geodive.descent_config import DescentFitOptions, resolve_descent_preset, validate_descent_config
 from geodive.rerank_config import resolve_rerank_preset, validate_rerank_config
 
@@ -184,13 +185,6 @@ class SampleSizeOptions:
     positives: int
     negatives: int
     descendants: int
-
-
-@dataclass(frozen=True)
-class CompareParameters:
-    """Configure the shipped mechanism comparison placeholder."""
-
-    widths: tuple[int, ...]
 
 
 @dataclass(frozen=True)
@@ -535,6 +529,8 @@ def _validate_semantics(config: StageConfig) -> None:
         raise ConfigError(f"profile: expected paper, smoke, or heldout_overlap, got {config.profile}")
     if isinstance(config, CompareConfig) and config.preset not in COMPARE_PRESETS:
         raise ConfigError(f"preset: expected maintained preset, got {config.preset}")
+    if isinstance(config, CompareConfig):
+        validate_compare_config(config)
     if isinstance(config, CacheConfig) and config.mode not in {"image", "patch", "text", "subset"}:
         raise ConfigError(f"mode: expected image, patch, text, or subset, got {config.mode}")
     if isinstance(config, ExportCheckpointConfig):
@@ -552,12 +548,17 @@ def _validate_semantics(config: StageConfig) -> None:
         raise ConfigError(f"profile: expected submitted or camera_ready, got {config.profile}")
 
 
-def load_stage_config(path: str | Path, expected_stage: str) -> StageConfig:
+def load_stage_config(path: str | Path, expected_stage: str, *, preset: str | None = None) -> StageConfig:
     """Load one strict YAML file and return its typed stage schema."""
     if expected_stage not in CONFIG_TYPES:
         raise ConfigError(f"stage: expected known stage, got {expected_stage}")
     raw = _load_yaml(Path(path))
-    raw = resolve_rerank_preset(resolve_descent_preset(_expand_env(raw)))
+    raw = _expand_env(raw)
+    if preset is not None:
+        raw["preset"] = preset
+    if raw.get("stage") == "compare" and raw.get("preset") not in COMPARE_PRESETS:
+        raise ConfigError(f"preset: expected maintained preset, got {raw.get('preset')}")
+    raw = resolve_compare_preset(resolve_rerank_preset(resolve_descent_preset(raw)))
     raw = _derive_paths(raw)
     if raw.get("stage") != expected_stage:
         raise ConfigError(f"stage: expected {expected_stage}, got {raw.get('stage')}")

@@ -22,7 +22,9 @@ def validate_or_raise(
         "device": args.device,
         "workers": args.workers,
     }
-    config = apply_overrides(load_stage_config(args.config, stage), overrides)
+    config = apply_overrides(
+        load_stage_config(args.config, stage, preset=getattr(args, "preset", None)), overrides,
+    )
     mode = "resume" if args.resume else "replace" if args.overwrite else "error"
     plan = {"stage": stage, "mode": mode, "config": config_to_dict(config)}
     if args.dry_run:

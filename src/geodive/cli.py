@@ -18,6 +18,7 @@ def _add_stage_parser(subparsers: argparse._SubParsersAction, stage: str) -> Non
     parser.add_argument("--seed", type=int, help="Override the run seed.")
     parser.add_argument("--device", help="Override the compute device.")
     parser.add_argument("--workers", type=int, help="Override the worker count.")
+    parser.add_argument("--preset", help="Select a named configuration preset.")
     parser.add_argument("--dry-run", action="store_true", help="Validate and print the resolved plan.")
     parser.add_argument("--resume", action="store_true", help="Resume from a valid existing artifact.")
     parser.add_argument("--overwrite", action="store_true", help="Replace an existing artifact.")
