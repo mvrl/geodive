@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 
 from geodive.bounds.fit import FitOptions
-from geodive.descent import DescentData, RunnerOptions, resolve_tau_grid, run_descent
-from geodive.records import read_canonical_records, write_canonical_records
+from geodive.descent import DescentData, RunnerOptions, resolve_tau_grid, run_descent, summarize_records
+from geodive.records import make_canonical_records, read_canonical_records, write_canonical_records
 from geodive.tree import PyramidTree
 
 
@@ -87,3 +87,20 @@ def test_adaptive_tau_grid_can_come_from_artifact(tmp_path: Path) -> None:
     assert resolve_tau_grid((), source) == (0.0, 0.1, 0.2)
     with np.testing.assert_raises_regex(ValueError, "tau_source: expected readable JSON"):
         resolve_tau_grid((), tmp_path / "missing.json")
+
+
+def test_summary_treats_unreached_rows_as_zero_recall_and_mrr() -> None:
+    columns = {
+        "seed": [0, 0], "fold": [0, 0], "query": [0, 1], "site": [0, 1],
+        "arm": [0, 0], "budget_pct": [10.0, 10.0], "requested_cap": [2, 2],
+        "realized_cap": [2, 2], "reached": [1, 0], "rank": [2, 1],
+    }
+    records = make_canonical_records(("cosine",), columns)
+    options = RunnerOptions(mode="fixed", arms=("cosine",), seeds=(0,), k=2,
+                            budget_pcts=(10.0,), k_values=(1, 5, 50, 100),
+                            baseline_arm="cosine", n_boot=10)
+    table, _ = summarize_records(records, options, n_nodes=2)
+    assert table["cosine"]["10.0"] == {
+        "reach": 50.0, "R@1": 0.0, "R@5": 50.0, "R@50": 50.0,
+        "R@100": 50.0, "MRR": 25.0, "n": 2,
+    }

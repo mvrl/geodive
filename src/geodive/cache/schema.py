@@ -123,6 +123,8 @@ def _validate_shapes(metadata: Mapping[str, Any], shapes: Mapping[str, tuple[int
         )
     if len(metadata.get("node_ids", ())) != n_nodes or len(metadata.get("categories", ())) != n_queries:
         raise ValueError(f"metadata identity: expected {n_nodes} nodes and {n_queries} categories, got mismatch")
+    if "query_ids" in metadata and len(metadata["query_ids"]) != n_queries:
+        raise ValueError(f"metadata.query_ids: expected {n_queries} values, got {len(metadata['query_ids'])}")
 
 
 def _validate_indices(path: Path, n_nodes: int, n_queries: int) -> None:
@@ -148,6 +150,8 @@ def _identity(metadata: Mapping[str, Any], modality: str) -> str:
         "query_crop": metadata.get("query_crop"),
         "source": metadata.get("source"),
     }
+    if "query_ids" in metadata:
+        identity["query_ids"] = metadata["query_ids"]
     payload = json.dumps(identity, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
@@ -179,9 +183,13 @@ def validate_bound_cache(
     shapes, dtypes = _array_schema(stem_path.with_suffix(".npz"))
     _validate_shapes(metadata, shapes)
     _validate_indices(stem_path.with_suffix(".npz"), shapes["node_emb"][0], shapes["query_emb"][0])
-    modality = str(metadata.get("modality", "image"))
+    modality = str(metadata.get("modality", metadata.get("query_modality", "image")))
     if modality not in {"image", "text"}:
         raise ValueError(f"modality: expected image or text, got {modality!r}")
+    if modality == "text" and metadata.get("size_fracs_are_placeholder"):
+        with np.load(stem_path.with_suffix(".npz"), allow_pickle=False) as archive:
+            if not np.all(np.asarray(archive["size_fracs"]) == 1):
+                raise ValueError("size_fracs: expected all ones for text placeholder, got other values")
     if expected is not None:
         _check_expectation(metadata, modality, expected)
     return BoundCacheInfo(stem_path, _identity(metadata, modality), modality, shapes, dtypes, metadata)

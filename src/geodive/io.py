@@ -14,7 +14,7 @@ import numpy as np
 import torch
 
 WRITE_MODES = {"error", "replace", "resume"}
-ARTIFACT_KINDS = {"json", "npz", "text", "torch"}
+ARTIFACT_KINDS = {"bytes", "json", "npz", "parquet", "text", "torch"}
 
 
 @dataclass(frozen=True)
@@ -47,6 +47,13 @@ def _validate_contents(path: Path, kind: str) -> None:
                 np.asarray(archive[key])
     elif kind == "torch":
         torch.load(path, map_location="cpu", mmap=True, weights_only=False)
+    elif kind == "parquet":
+        import pyarrow.parquet as parquet
+
+        parquet.ParquetFile(path).metadata
+    elif kind == "bytes":
+        with path.open("rb") as handle:
+            handle.read(1)
     else:
         path.read_text(encoding="utf-8")
 
@@ -61,7 +68,7 @@ def validate_artifact(
     """Validate an artifact's existence, contents, and optional digest."""
     target = Path(path)
     if kind not in ARTIFACT_KINDS:
-        raise ValueError(f"kind: expected json, npz, text, or torch, got {kind}")
+        raise ValueError(f"kind: expected supported artifact kind, got {kind}")
     if not target.is_file():
         raise ValueError(f"path: expected artifact file, got {target}")
     if target.stat().st_size == 0:
@@ -86,6 +93,12 @@ def _write_payload(handle: Any, kind: str, payload: Any) -> None:
         np.savez_compressed(handle, **payload)
     elif kind == "torch":
         torch.save(payload, handle)
+    elif kind == "parquet":
+        payload.to_parquet(handle, index=False)
+    elif kind == "bytes":
+        if not isinstance(payload, (bytes, bytearray)):
+            raise ValueError(f"payload: expected bytes, got {type(payload).__name__}")
+        handle.write(payload)
     elif isinstance(payload, str):
         handle.write(payload.encode("utf-8"))
     else:
@@ -99,12 +112,12 @@ def atomic_write(
     kind: str,
     mode: str = "error",
 ) -> ArtifactInfo:
-    """Atomically write JSON, NPZ, or text with one overwrite policy."""
+    """Atomically write a supported artifact with one overwrite policy."""
     target = Path(path)
     if mode not in WRITE_MODES:
         raise ValueError(f"mode: expected error, replace, or resume, got {mode}")
     if kind not in ARTIFACT_KINDS:
-        raise ValueError(f"kind: expected json, npz, text, or torch, got {kind}")
+        raise ValueError(f"kind: expected supported artifact kind, got {kind}")
     if target.exists() and mode == "error":
         raise FileExistsError(f"path: expected absent for mode error, got {target}")
     if target.exists() and mode == "resume":

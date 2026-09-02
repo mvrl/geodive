@@ -14,6 +14,7 @@ STAGES = tuple(STAGE_RUNNERS)
 def _add_stage_parser(subparsers: argparse._SubParsersAction, stage: str) -> None:
     parser = subparsers.add_parser(stage, help=f"Run the {stage} stage.")
     parser.add_argument("--config", required=True, help="Path to the stage YAML.")
+    parser.add_argument("--preset", help="Select a named configuration preset.")
     parser.add_argument("--output", help="Override the configured output path.")
     parser.add_argument("--seed", type=int, help="Override the run seed.")
     parser.add_argument("--device", help="Override the compute device.")
