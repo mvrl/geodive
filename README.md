@@ -61,6 +61,8 @@ The reference root must contain `results/bound_cache/cropmid_final_dense20k.{npz
 - `src/geodive/protocol.py`: site folds and site-block bootstrap.
 - `src/geodive/costs.py`: budget and compute-cost accounting.
 - `src/geodive/rng.py`: deterministic fit seeds and reset hooks.
+- `src/geodive/maxsim.py`: validated patch caches and three MaxSim universes.
+- `src/geodive/rerank.py`: same-cohort plain and MaxSim replay with paired summaries.
 - `src/geodive/stages/`: thin stage dispatchers.
 - `configs/`: one validated configuration per pipeline stage.
 

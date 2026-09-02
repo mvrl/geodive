@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from geodive.bounds.fit import FitOptions
-from geodive.descent import DescentData, RunnerOptions, run_descent
+from geodive.descent import DescentData, RunnerOptions, resolve_tau_grid, run_descent
 from geodive.records import read_canonical_records, write_canonical_records
 from geodive.tree import PyramidTree
 
@@ -79,3 +79,11 @@ def test_adaptive_mode_selects_tau_on_validation() -> None:
     assert np.isfinite(result.records.columns["tau"]).all()
     assert result.table["sizeaware"]["mean_encode_pct"] <= 80.0
     assert result.records.visits is not None
+
+
+def test_adaptive_tau_grid_can_come_from_artifact(tmp_path: Path) -> None:
+    source = tmp_path / "tau.json"
+    source.write_text('{"meta": {"tau_grid": [0.2, 0.0, 0.1]}}', encoding="utf-8")
+    assert resolve_tau_grid((), source) == (0.0, 0.1, 0.2)
+    with np.testing.assert_raises_regex(ValueError, "tau_source: expected readable JSON"):
+        resolve_tau_grid((), tmp_path / "missing.json")

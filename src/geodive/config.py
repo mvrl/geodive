@@ -14,6 +14,7 @@ from typing import Any, Mapping, get_args, get_origin, get_type_hints
 import yaml
 
 from geodive.descent_config import DescentFitOptions, resolve_descent_preset, validate_descent_config
+from geodive.rerank_config import resolve_rerank_preset, validate_rerank_config
 
 _ENV_PATTERN = re.compile(r"\$\{([^}:]+)(?::-([^}]*))?\}")
 
@@ -284,6 +285,7 @@ class DescentConfig(StageConfig):
     arms: tuple[str, ...]
     budget_pcts: tuple[float, ...]
     tau_grid: tuple[float, ...]
+    tau_source: str
     stop_k: int
     target_reach: float
     cap_frac: float
@@ -301,12 +303,22 @@ class DescentConfig(StageConfig):
 class RerankConfig(StageConfig):
     """Validate plain or MaxSim reranking settings."""
 
-    candidate_universe: str
-    scorer: str
+    preset: str
+    candidate_universes: tuple[str, ...]
+    arms: tuple[str, ...]
     shortlist: int
     budget_pcts: tuple[float, ...]
     records: str
+    adaptive_records: str
+    cache: str
     patch_cache: str
+    k_values: tuple[int, ...]
+    n_boot: int
+    query_batch: int
+    gallery_batch: int
+    candidate_batch: int
+    allow_tf32: bool
+    reference_root: str
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -378,21 +390,11 @@ CONFIG_TYPES: dict[str, type[StageConfig]] = {
 
 
 COMPARE_PRESETS = {
-    "tdm.paper",
-    "otm.image_fullgrid",
-    "otm.image_sizeaware_control",
-    "otm.text_s74",
-    "vas.paper_fullgrid",
-    "rl_pointer.image_ninecell",
-    "rl_pointer.text_s74",
-    "mechanisms.paper",
-    "cascade.paper",
-    "systems.paper",
-    "zoomeye.llava_caption_first_tiles4",
-    "zoomeye.qwen3_caption_first_tiles4",
-    "synthetic_depth.paper",
-    "adapter_overlap.paper",
-    "sampled_target_bias.paper",
+    "tdm.paper", "otm.image_fullgrid", "otm.image_sizeaware_control", "otm.text_s74",
+    "vas.paper_fullgrid", "rl_pointer.image_ninecell", "rl_pointer.text_s74",
+    "mechanisms.paper", "cascade.paper", "systems.paper",
+    "zoomeye.llava_caption_first_tiles4", "zoomeye.qwen3_caption_first_tiles4",
+    "synthetic_depth.paper", "adapter_overlap.paper", "sampled_target_bias.paper",
 }
 
 
@@ -542,10 +544,8 @@ def _validate_semantics(config: StageConfig) -> None:
             )
     if isinstance(config, DescentConfig):
         validate_descent_config(config)
-    if isinstance(config, RerankConfig) and config.candidate_universe not in {
-        "visited", "cosine_top_200", "full_gallery"
-    }:
-        raise ConfigError(f"candidate_universe: expected known universe, got {config.candidate_universe}")
+    if isinstance(config, RerankConfig):
+        validate_rerank_config(config)
     if isinstance(config, QualitativeConfig) and config.mode not in {"mine", "export"}:
         raise ConfigError(f"mode: expected mine or export, got {config.mode}")
     if isinstance(config, VerifyConfig) and config.profile not in {"submitted", "camera_ready"}:
@@ -556,7 +556,9 @@ def load_stage_config(path: str | Path, expected_stage: str) -> StageConfig:
     """Load one strict YAML file and return its typed stage schema."""
     if expected_stage not in CONFIG_TYPES:
         raise ConfigError(f"stage: expected known stage, got {expected_stage}")
-    raw = _derive_paths(resolve_descent_preset(_expand_env(_load_yaml(Path(path)))))
+    raw = _load_yaml(Path(path))
+    raw = resolve_rerank_preset(resolve_descent_preset(_expand_env(raw)))
+    raw = _derive_paths(raw)
     if raw.get("stage") != expected_stage:
         raise ConfigError(f"stage: expected {expected_stage}, got {raw.get('stage')}")
     config = _build_dataclass(CONFIG_TYPES[expected_stage], raw, "config")

@@ -58,7 +58,8 @@ def validate_descent_config(config: Any) -> None:
     if config.mode == "fixed" and not config.budget_pcts:
         raise _error("budget_pcts: expected non-empty fixed grid, got empty")
     if config.mode == "adaptive" and not config.tau_grid:
-        raise _error("tau_grid: expected non-empty adaptive grid, got empty")
+        if not config.tau_source:
+            raise _error("tau_grid: expected non-empty adaptive grid or tau source, got neither")
     if not 0.0 <= config.target_reach <= 100.0:
         raise _error(f"target_reach: expected value in [0, 100], got {config.target_reach}")
     if not 0.0 < config.cap_frac <= 1.0:

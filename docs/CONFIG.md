@@ -28,8 +28,8 @@ The CLI accepts `--config` and only these common overrides: `--output`, `--seed`
 - `ExportCheckpointConfig`: input, output, old-key mapping, and adapter names.
 - `CacheConfig`: mode, encoder, dataset, crop, ordering, batching, and optional source cache.
 - `FitConfig`: head specification, folds, loss, sample sizes, optimizer, and cache.
-- `DescentConfig`: fixed or adaptive mode, arms, budgets, tau grid, stop rank, folds, cache, head bundle, and record mode.
-- `RerankConfig`: candidate universe, scorer, shortlist, budgets, records, and patch cache.
+- `DescentConfig`: fixed or adaptive mode, arms, budgets, tau grid or tau-source artifact, stop rank, folds, cache, head bundle, and record mode.
+- `RerankConfig`: named preset, independent candidate universes, arms, shortlist, budgets, fixed and adaptive visited records, patch cache, batching, bootstrap count, and optional reference gate.
 - `CompareConfig`: arm specification, maintained preset, timing flag, and arm parameters.
 - `QualitativeConfig`: mine or export mode, case IDs, caps, imagery root, and head bundle.
 - `ReportConfig`: bundle inputs, table emitters, inline ledgers, provenance, and publish policy.
@@ -53,3 +53,17 @@ GEODIVE_REFERENCE_ROOT=/path/to/reference uv run --locked pytest -q -m reference
 ```
 
 The reference root must contain `results/bound_cache/cropmid_final_dense20k.{npz,json}` and the required router, budget, and mechanism artifacts under `results_pull/unified_2026-08-28/`.
+
+## Canonical rerank gate
+
+The default `paper.canonical` preset computes full-gallery MaxSim, cosine-top-200 MaxSim, and same-visited-set MaxSim. Fixed-budget replay reads `records/budget_sweep.records.npz`; adaptive replay reads `records/adaptive_maxsim.records.npz`. Both must contain CSR visits. The patch cache is the aligned float16 pair `caches/patches.{gallery,query}.npy`.
+
+Run the gate from the repository root on the cluster:
+
+```bash
+GEODIVE_DATA_ROOT=/path/to/geodive-data \
+GEODIVE_RESULTS_ROOT=/path/to/geodive-results \
+uv run --locked geodive rerank --config configs/rerank.yaml --overwrite
+```
+
+`references/rerank/` beneath the data root must contain `exhaustive_maxsim.json`, `rerank_canonical.json`, `rerank_plain.json`, `rerank_maxsim.json`, `rerank_lowhigh_maxsim_cells.json`, `budget_sweep.json`, `adaptive_maxsim.json`, and `rerank_all_arms/summary.json`. Any missing or mismatched reference cell makes the command exit nonzero after writing the diagnostic summary.

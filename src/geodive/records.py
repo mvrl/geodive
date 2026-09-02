@@ -103,6 +103,19 @@ class CSRVisits:
             for i in range(len(self.offsets) - 1)
         )
 
+    def row(self, index: int, limit: int | None = None) -> np.ndarray:
+        """Return one read-only visit row or an exact prefix."""
+        if not 0 <= int(index) < len(self.offsets) - 1:
+            raise ValueError(f"visit index: expected value in [0, {len(self.offsets) - 1}), got {index}")
+        start, stop = int(self.offsets[index]), int(self.offsets[index + 1])
+        if limit is not None:
+            if not 0 < int(limit) <= stop - start:
+                raise ValueError(f"visit limit: expected value in [1, {stop - start}], got {limit}")
+            stop = start + int(limit)
+        view = np.asarray(self.nodes[start:stop], dtype=np.int64)
+        view.flags.writeable = False
+        return view
+
 
 @dataclass(frozen=True)
 class CanonicalRecords:
@@ -186,6 +199,52 @@ def read_canonical_records(path: str | Path) -> CanonicalRecords:
         if "visited_nodes" in archive.files or "visited_offsets" in archive.files:
             visits = CSRVisits(np.asarray(archive["visited_nodes"]), np.asarray(archive["visited_offsets"]))
     return CanonicalRecords(arms, columns, visits)
+
+
+def _legacy_visited_records(path: Path) -> CanonicalRecords:
+    required = {"arms", "seed", "query", "site", "arm", "reached", "rank"}
+    with np.load(path, allow_pickle=False) as archive:
+        missing = sorted(required.difference(archive.files))
+        if missing:
+            raise ValueError(f"records: expected visited scalar fields, got missing {missing}")
+        budget_key = "pct" if "pct" in archive.files else "budget_pct"
+        if budget_key not in archive.files:
+            raise ValueError("budget_pct: expected pct or budget_pct column, got neither")
+        if "visited_nodes" not in archive.files or "visited_offsets" not in archive.files:
+            raise ValueError("visits: expected visited_nodes and visited_offsets, got missing CSR")
+        arms = tuple(_decode_scalar(value) for value in np.asarray(archive["arms"]))
+        query = np.asarray(archive["query"])
+        count = len(query)
+        visits = CSRVisits(np.asarray(archive["visited_nodes"]), np.asarray(archive["visited_offsets"]))
+        if len(visits.offsets) != count + 1:
+            raise ValueError(f"visits: expected {count} CSR rows, got {len(visits.offsets) - 1}")
+        caps = np.diff(visits.offsets)
+        columns = {
+            "seed": np.asarray(archive["seed"]),
+            "fold": np.asarray(archive["fold"]) if "fold" in archive.files else np.full(count, -1),
+            "query": query,
+            "site": np.asarray(archive["site"]),
+            "arm": np.asarray(archive["arm"]),
+            "budget_pct": np.asarray(archive[budget_key]),
+            "requested_cap": caps,
+            "realized_cap": caps,
+            "reached": np.asarray(archive["reached"]),
+            "rank": np.asarray(archive["rank"]),
+            "tau": np.asarray(archive["tau"]) if "tau" in archive.files else np.full(count, np.nan),
+        }
+    normalized = make_canonical_records(arms, columns)
+    return CanonicalRecords(normalized.arms, normalized.columns, visits)
+
+
+def read_visited_records(path: str | Path) -> CanonicalRecords:
+    """Read current or legacy columnar records and require CSR visits."""
+    source = Path(path)
+    with np.load(source, allow_pickle=False) as archive:
+        current = "record_schema" in archive.files
+    records = read_canonical_records(source) if current else _legacy_visited_records(source)
+    if records.visits is None:
+        raise ValueError(f"visits: expected CSR records, got none in {source}")
+    return records
 
 
 def write_canonical_records(

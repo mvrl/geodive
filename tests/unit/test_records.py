@@ -15,6 +15,7 @@ from geodive.records import (
     join_on_seed_query,
     pack_visits,
     read_legacy_npz,
+    read_visited_records,
 )
 
 
@@ -51,6 +52,21 @@ def test_csr_round_trip() -> None:
     assert packed.nodes.dtype == np.int32
     assert packed.offsets.tolist() == [0, 3, 3, 4]
     assert packed.unpack() == visits
+
+
+def test_visited_reader_normalizes_legacy_csr_without_unpacking(tmp_path: Path) -> None:
+    arrays = _base_arrays()
+    arrays.update(pct=np.asarray([5.0, 10.0]), rank=np.asarray([2, 4], dtype=np.int32))
+    csr = pack_visits(((0, 4), (1, 2, 3)))
+    path = tmp_path / "visited.npz"
+    np.savez_compressed(path, **arrays, visited_nodes=csr.nodes, visited_offsets=csr.offsets)
+    records = read_visited_records(path)
+    assert records.arms == ("cosine", "sizeaware")
+    assert records.columns["realized_cap"].tolist() == [2, 3]
+    assert records.visits is not None
+    row = records.visits.row(1, 2)
+    assert row.tolist() == [1, 2]
+    assert not row.flags.writeable
 
 
 def test_reads_distributional_descent_schema(tmp_path: Path) -> None:

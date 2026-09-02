@@ -11,6 +11,7 @@ import yaml
 from geodive.config import (
     ConfigError,
     DescentConfig,
+    RerankConfig,
     apply_overrides,
     load_stage_config,
 )
@@ -90,3 +91,26 @@ def test_common_overrides_only_change_run_and_output() -> None:
     assert updated.run == replace(config.run, seed=9, device="cpu", workers=3)
     assert updated.output == "/tmp/out.npz"
     assert updated.arms == config.arms
+
+
+@pytest.mark.parametrize(
+    "preset", ("paper.canonical", "paper.visited", "paper.adaptive", "paper.exhaustive"),
+)
+def test_every_rerank_preset_resolves(tmp_path: Path, preset: str) -> None:
+    path = _write_variant(
+        tmp_path, "configs/rerank.yaml", lambda raw: raw.update({"preset": preset}),
+    )
+    config = load_stage_config(path, "rerank")
+    assert isinstance(config, RerankConfig)
+    assert config.preset == preset
+    assert config.shortlist == 200
+    assert config.allow_tf32 is False
+
+
+def test_unknown_rerank_universe_fails_before_loading_data(tmp_path: Path) -> None:
+    def update(raw) -> None:
+        raw["presets"]["paper.canonical"]["candidate_universes"] = ["mixed"]
+
+    path = _write_variant(tmp_path, "configs/rerank.yaml", update)
+    with pytest.raises(ConfigError, match="candidate_universes: expected maintained names"):
+        load_stage_config(path, "rerank")

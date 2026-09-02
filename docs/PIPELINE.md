@@ -17,6 +17,6 @@ GeoDIVE has one ordered, configuration-driven path. Every stage reads a typed YA
 | 11 | `figures` | Artifact manifest and static sources | Submitted figure set |
 | 12 | `verify` | Sources, configs, locks, artifacts, and references | Machine-readable gate report |
 
-The current package establishes configuration, I/O, records, cost, RNG, and protocol contracts. Stage execution beyond validation is introduced by later migration steps. A dry run never opens a dataset, cache, checkpoint, or model.
+Implemented stages execute through the same typed configuration used by dry runs. A dry run never opens a dataset, cache, checkpoint, or model.
 
 Large arrays and runtime outputs live beneath the configured deployment roots. The repository contains code, compact configurations, documentation, tests, and later the bounded publication artifact inputs.

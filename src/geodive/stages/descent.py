@@ -26,7 +26,8 @@ def _runner_options(config: DescentConfig) -> RunnerOptions:
     return RunnerOptions(
         mode=config.mode, arms=config.arms, seeds=config.folds.seeds, k=config.folds.k,
         val_frac=config.folds.val_frac, strict_nodes=config.folds.strict_nodes,
-        budget_pcts=config.budget_pcts, tau_grid=config.tau_grid, stop_k=config.stop_k,
+        budget_pcts=config.budget_pcts, tau_grid=config.tau_grid,
+        tau_source=config.tau_source, stop_k=config.stop_k,
         target_reach=config.target_reach, cap_frac=config.cap_frac,
         k_values=config.k_values, n_boot=config.n_boot, baseline_arm=config.baseline_arm,
         record_visits=config.record_mode == "visited_csr", device=config.run.device, fit=fit,
@@ -44,7 +45,7 @@ def _summary(config: DescentConfig, result, records_path: Path, heads_path: Path
         "config": {
             "preset": config.preset, "mode": config.mode, "arms": list(config.arms),
             "seeds": list(config.folds.seeds), "k": config.folds.k,
-            "val_frac": config.folds.val_frac,
+            "val_frac": config.folds.val_frac, "tau_source": config.tau_source,
         },
         "metrics": {
             "table": result.table, "paired": result.paired,

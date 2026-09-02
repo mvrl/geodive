@@ -17,6 +17,7 @@ presets:
     arms: [cosine, tdm, variance_fixedk, zoomaware, direct_pinball, zoomeye_b00, zoomeye_b02, zoomeye_b04, zoomeye_b06, zoomeye_b08, zoomeye_b10, sizeaware, oracle]
     budget_pcts: [5.0, 10.0, 15.0, 25.0]
     tau_grid: []
+    tau_source: ''
     stop_k: 1
     target_reach: 95.0
     cap_frac: 0.6
@@ -34,6 +35,7 @@ presets:
     arms: [sizeaware, direct_pinball, cosine, zoomeye_b00, oracle]
     budget_pcts: [1.5, 1.75, 2.0, 2.25, 2.5, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.5, 15.0, 20.0, 25.0, 40.0, 60.0]
     tau_grid: []
+    tau_source: ''
     stop_k: 1
     target_reach: 95.0
     cap_frac: 0.6
@@ -44,13 +46,14 @@ presets:
     fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, n_neg: 2, max_descendants: 24, quantile: 0.99}
     cache: ${GEODIVE_DATA_ROOT}/caches/image
     head_bundle: ''
-    record_mode: scalar
+    record_mode: visited_csr
   image.adaptive_fine:
     output: descent/adaptive_fine.json
     mode: adaptive
     arms: [cosine, direct_pinball, sizeaware]
     budget_pcts: []
     tau_grid: [0.050, 0.075, 0.100, 0.125, 0.150, 0.175, 0.200, 0.225, 0.250, 0.275, 0.300, 0.325, 0.350, 0.375, 0.400, 0.425, 0.450, 0.475, 0.500, 0.525, 0.550, 0.575, 0.600]
+    tau_source: ''
     stop_k: 1
     target_reach: 95.0
     cap_frac: 0.6
@@ -62,12 +65,31 @@ presets:
     cache: ${GEODIVE_DATA_ROOT}/caches/image
     head_bundle: ''
     record_mode: scalar
+  image.adaptive_maxsim:
+    output: descent/adaptive_maxsim.json
+    mode: adaptive
+    arms: [sizeaware, direct_pinball]
+    budget_pcts: []
+    tau_grid: []
+    tau_source: ${GEODIVE_DATA_ROOT}/references/rerank/adaptive_fine.json
+    stop_k: 1
+    target_reach: 95.0
+    cap_frac: 0.6
+    k_values: [1, 5, 10]
+    n_boot: 1000
+    baseline_arm: sizeaware
+    folds: {k: 3, seeds: [0, 1, 2], val_frac: 0.2, strict_nodes: true}
+    fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, n_neg: 2, max_descendants: 24, quantile: 0.99}
+    cache: ${GEODIVE_DATA_ROOT}/caches/image
+    head_bundle: ${GEODIVE_DATA_ROOT}/heads/budget_sweep.pt
+    record_mode: visited_csr
   image.mechanism_arms:
     output: descent/mechanism_arms.json
     mode: fixed
     arms: [variance_fixedk, variance_blom, sizezoom, sizeaware, direct_pinball, oracle]
     budget_pcts: [5.0, 10.0, 15.0, 25.0]
     tau_grid: []
+    tau_source: ''
     stop_k: 1
     target_reach: 95.0
     cap_frac: 0.6
@@ -85,6 +107,7 @@ presets:
     arms: [direct_l2, direct_pinball, direct_trapezoid, sizeaware]
     budget_pcts: [5.0, 10.0, 15.0, 25.0]
     tau_grid: []
+    tau_source: ''
     stop_k: 1
     target_reach: 95.0
     cap_frac: 0.6

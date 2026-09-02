@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -55,6 +56,7 @@ class RunnerOptions:
     strict_nodes: bool = True
     budget_pcts: tuple[float, ...] = (5.0, 10.0, 15.0, 25.0)
     tau_grid: tuple[float, ...] = ()
+    tau_source: str = ""
     stop_k: int = 1
     target_reach: float = 95.0
     cap_frac: float = 0.6
@@ -106,6 +108,34 @@ def _validate_options(options: RunnerOptions) -> None:
         raise ValueError(f"query_limit: expected positive integer or None, got {options.query_limit}")
     if options.mode == "adaptive" and not options.tau_grid:
         raise ValueError("tau_grid: expected non-empty adaptive grid, got empty")
+
+
+def _validated_tau_grid(values: Sequence[float]) -> tuple[float, ...]:
+    grid = tuple(float(value) for value in values)
+    if not grid or any(not math.isfinite(value) for value in grid):
+        raise ValueError(f"tau_grid: expected non-empty finite values, got {grid}")
+    if len(set(grid)) != len(grid):
+        raise ValueError(f"tau_grid: expected unique values, got {grid}")
+    return tuple(sorted(grid))
+
+
+def resolve_tau_grid(values: Sequence[float], source: str | Path = "") -> tuple[float, ...]:
+    """Resolve an adaptive grid from an explicit artifact or configured values."""
+    if not source:
+        return _validated_tau_grid(values)
+    path = Path(source)
+    if not path.is_file():
+        raise ValueError(f"tau_source: expected readable JSON, got {path}")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"tau_source: expected readable JSON, got {path}") from exc
+    grid = payload.get("tau_grid") if isinstance(payload, Mapping) else None
+    if grid is None and isinstance(payload, Mapping) and isinstance(payload.get("meta"), Mapping):
+        grid = payload["meta"].get("tau_grid")
+    if not isinstance(grid, list):
+        raise ValueError(f"tau_source.tau_grid: expected non-empty list, got {type(grid).__name__}")
+    return _validated_tau_grid(grid)
 
 
 def _fit_arm_names(arms: Sequence[str]) -> tuple[str, ...]:
@@ -482,6 +512,8 @@ def run_descent(
     data: DescentData, options: RunnerOptions, *, head_bundle: HeadBundle | None = None,
 ) -> DescentResult:
     """Run all seeds and folds and return canonical records plus summaries."""
+    if options.mode == "adaptive":
+        options = replace(options, tau_grid=resolve_tau_grid(options.tau_grid, options.tau_source))
     _validate_options(options)
     rows, visits = _empty_rows(), [] if options.record_visits else None
     heads, selections = [], []
@@ -510,5 +542,5 @@ def with_query_limit(options: RunnerOptions, limit: int | None) -> RunnerOptions
 
 __all__ = [
     "DescentData", "DescentResult", "RunnerOptions", "ZOOMEYE_BIASES",
-    "load_descent_data", "run_descent", "summarize_records", "with_query_limit",
+    "load_descent_data", "resolve_tau_grid", "run_descent", "summarize_records", "with_query_limit",
 ]
