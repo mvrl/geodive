@@ -53,3 +53,5 @@ GEODIVE_REFERENCE_ROOT=/path/to/reference uv run --locked pytest -q -m reference
 ```
 
 The reference root must contain `results/bound_cache/cropmid_final_dense20k.{npz,json}` and the required router, budget, and mechanism artifacts under `results_pull/unified_2026-08-28/`.
+
+Reference head fits always run twice with the same seed and require identical state hashes. Frozen state hashes apply when the operating system, architecture, PyTorch version, Torch thread count, and reported BLAS/LAPACK libraries match the fixture fingerprint. Other platforms emit a warning and compare every final fit metric with an absolute tolerance of `0.005`.
