@@ -1,0 +1,43 @@
+"""Test seeded synthetic-depth construction and frozen parity."""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pytest
+
+from geodive.comparisons.synthetic_depth import (
+    build_tree_arrays, run_experiment, sample_forest, subtree_leaf_max,
+)
+
+
+def _small_parameters():
+    return {"dim": 8, "n_trees": 2, "depths": [2], "rho": 0.70,
+            "query_mix": 0.75, "n_queries": 5, "seeds": [0],
+            "calibration_seed_offset": 100, "budget_pcts": [50.0], "quantile": 0.99}
+
+
+def test_subtree_max_and_seeded_experiment_are_deterministic() -> None:
+    tree = build_tree_arrays(2); rng = np.random.default_rng(4)
+    embedding = sample_forest(tree, rng, n_trees=2, dim=8, rho=0.7)
+    scores = np.arange(tree["n_nodes"], dtype=np.float32)[None]
+    maxima = subtree_leaf_max(tree, scores)
+    assert maxima[0, 0] == scores.max()
+    first = run_experiment(_small_parameters())[1]
+    second = run_experiment(_small_parameters())[1]
+    assert first == second
+    assert embedding.shape == (2, 21, 8)
+
+
+@pytest.mark.reference
+def test_full_experiment_matches_frozen_json(reference_root) -> None:
+    source = reference_root / "figures/dev/D10_synthetic_depth/synthetic_depth_v1.json"
+    if not source.is_file(): pytest.skip(f"reference artifact is missing: {source}")
+    expected = json.loads(source.read_text(encoding="utf-8"))
+    parameters = {"dim": 256, "n_trees": 16, "depths": [3, 4, 5, 6, 7], "rho": 0.70,
+                  "query_mix": 0.75, "n_queries": 300, "seeds": [0, 1, 2],
+                  "calibration_seed_offset": 100, "budget_pcts": [2.0, 5.0, 10.0],
+                  "quantile": 0.99}
+    assert run_experiment(parameters)[1] == expected
+

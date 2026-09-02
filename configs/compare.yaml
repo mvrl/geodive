@@ -3,15 +3,283 @@ stage: compare
 run:
   id: compare-mechanisms
   seed: 0
-  device: cuda
+  device: cpu
   workers: 0
 paths:
   data_root: ${GEODIVE_DATA_ROOT}
   checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
   results_root: ${GEODIVE_RESULTS_ROOT:-}
-output: records/compare.npz
-arm_spec: mechanisms
+output: compare/mechanisms.json
 preset: mechanisms.paper
-timed: false
-parameters:
-  widths: [16, 64, 128, 512]
+presets:
+  baselines.paper:
+    arm_spec: baselines
+    timed: false
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/cropmid_final_dense20k
+      seeds: [0, 1, 2]
+      k: 3
+      val_frac: 0.2
+      draw_seed: 42
+      budget_pcts: [10.0]
+      depth_levels: [1]
+      k_values: [1, 5, 10]
+  tdm.paper:
+    arm_spec: tdm
+    timed: false
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/cropmid_final_dense20k
+      head_bundle: ""
+      seeds: [0, 1, 2]
+      k: 3
+      val_frac: 0.2
+      budget_pcts: [5.0, 10.0, 15.0, 25.0]
+      k_values: [1, 5, 10]
+      n_boot: 1000
+      epochs: 400
+      learning_rate: 0.001
+      batch_pairs: 2048
+      max_descendants: 24
+      query_limit: null
+  mechanisms.paper:
+    arm_spec: mechanisms
+    timed: false
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/cropmid_final_dense20k
+      head_bundle: ""
+      seeds: [0, 1, 2]
+      k: 3
+      val_frac: 0.2
+      budget_pcts: [5.0, 10.0, 25.0]
+      k_values: [1, 5, 10]
+      n_boot: 1000
+      beam_widths: [16, 64, 128, 512]
+      attention_temperature: 0.1
+      attention_level: 1
+      levelsync_topk: 512
+      zoom_thresholds: [0.4, 0.5, 0.6, 0.7, 0.8]
+      zoom_depth_biases: [0.1, 0.3, 0.5]
+      zoom_max_branches: 6
+      epochs: 400
+      query_limit: null
+  mechanisms.admissibility:
+    arm_spec: mechanisms
+    timed: false
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/cropmid_final_dense20k
+      head_bundle: ""
+      seeds: [0, 1, 2]
+      k: 3
+      val_frac: 0.2
+      query_limit: null
+  otm.image_fullgrid:
+    arm_spec: otm
+    timed: true
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/cropmid_final_dense20k
+      baseline_head_bundle: ""
+      seeds: [0, 1, 2]
+      k: 3
+      val_frac: 0.2
+      rounds: 3
+      budget_fracs: [0.015, 0.02, 0.03, 0.05, 0.10, 0.25, 0.40, 0.60]
+      k_values: [1, 10]
+      epochs: 400
+      onpolicy_epochs: 150
+      quantile: 0.99
+      learning_rate: 0.001
+      batch_pairs: 2048
+      max_descendants: 24
+      query_batch: 128
+      n_boot: 1000
+      query_limit: null
+  otm.image_sizeaware_control:
+    arm_spec: otm
+    timed: true
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/cropmid_final_dense20k
+      baseline_head_bundle: ""
+      seeds: [0, 1, 2]
+      k: 3
+      val_frac: 0.2
+      rounds: 3
+      budget_fracs: [0.05, 0.10, 0.25]
+      k_values: [1, 10]
+      epochs: 400
+      onpolicy_epochs: 150
+      quantile: 0.99
+      learning_rate: 0.001
+      batch_pairs: 2048
+      max_descendants: 24
+      query_batch: 128
+      n_boot: 1000
+      query_limit: null
+  otm.text_s74:
+    arm_spec: otm
+    timed: true
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/text_s74
+      baseline_head_bundle: ""
+      seeds: [0, 1, 2]
+      k: 3
+      val_frac: 0.2
+      rounds: 3
+      budget_fracs: [0.02, 0.05, 0.10, 0.15, 0.25, 0.40, 0.50]
+      k_values: [1, 5, 10, 50]
+      epochs: 400
+      onpolicy_epochs: 150
+      quantile: 0.9
+      learning_rate: 0.001
+      batch_pairs: 2048
+      max_descendants: 24
+      query_batch: 128
+      n_boot: 1000
+      query_limit: null
+  vas.paper_fullgrid:
+    arm_spec: vas
+    timed: true
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/cropmid_final_dense20k
+      seeds: [0, 1, 2]
+      k: 3
+      val_frac: 0.2
+      budget_fracs: [0.015, 0.02, 0.03, 0.05, 0.10, 0.25, 0.40, 0.60]
+      k_values: [1, 5, 10]
+      epochs: 30
+      baseline_epochs: 400
+      reward: target
+      learning_rate: 0.0003
+      gamma: 0.01
+      key_dim: 32
+      hidden: 64
+      batch_queries: 16
+      query_batch: 128
+      train_horizon: 64
+      n_boot: 1000
+      query_limit: null
+  rl_pointer.image_ninecell:
+    arm_spec: rl_pointer
+    timed: false
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/cropmid_final_dense20k
+      head_bundle: ""
+      cells: [s0f0, s0f1, s0f2, s1f0, s1f1, s1f2, s2f0, s2f1, s2f2]
+      seeds: [0, 1, 2]
+      k: 3
+      val_frac: 0.2
+      policy_val_frac: 0.2
+      head_epochs: 400
+      budget_pcts: [5, 10, 25]
+      k_values: [1, 5, 10]
+      hidden: 128
+      dropout: 0.1
+      bc_epochs: 30
+      patience: 5
+      batch_size: 256
+      microbatch_states: 32
+      learning_rate: 0.0003
+      weight_decay: 0.0001
+      use_tie_targets: true
+      query_limit: null
+  rl_pointer.text_s74:
+    arm_spec: rl_pointer
+    timed: false
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/text_s74
+      head_bundle: ""
+      cells: [s0f0, s0f1, s0f2, s1f0, s1f1, s1f2, s2f0, s2f1, s2f2]
+      seeds: [0, 1, 2]
+      k: 3
+      val_frac: 0.2
+      policy_val_frac: 0.2
+      head_epochs: 400
+      budget_pcts: [5, 10, 25]
+      k_values: [1, 5, 10, 25, 50, 100]
+      hidden: 128
+      dropout: 0.1
+      bc_epochs: 30
+      patience: 5
+      batch_size: 256
+      microbatch_states: 32
+      learning_rate: 0.0003
+      weight_decay: 0.0001
+      use_tie_targets: true
+      query_limit: null
+  cascade.paper:
+    arm_spec: cascade
+    timed: false
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/cropmid_final_dense20k
+      cheap_gallery: ${GEODIVE_DATA_ROOT}/cascade/lores96.gallery.npy
+      cheap_queries: ${GEODIVE_DATA_ROOT}/cascade/lores96.query.npy
+      shortlists: [100]
+      cheap_flops: 5.68
+      backbone_flops: 125.68
+      seeds: [0, 1, 2]
+      k: 3
+      val_frac: 0.2
+      k_values: [1, 5, 10]
+      latency_ratio: 0.184
+  systems.paper:
+    arm_spec: systems
+    timed: false
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/cropmid_final_dense20k
+      records: ${GEODIVE_DATA_ROOT}/compare/mechanisms.records.npz
+      latency_measurement: ${GEODIVE_DATA_ROOT}/systems/latency_measured.json
+      ann_query_seconds: ${GEODIVE_DATA_ROOT}/systems/ann_query_seconds.json
+      warmup: 1
+      repeats: 5
+      budgets: [1030, 2060, 5152]
+      query_limit: 100
+  adapter_overlap.paper:
+    arm_spec: adapter_overlap
+    timed: false
+    parameters:
+      canonical_records: ${GEODIVE_DATA_ROOT}/adapter_overlap/canonical_replay.records.npz
+      heldout_records: ${GEODIVE_DATA_ROOT}/adapter_overlap/heldout_retrain.records.npz
+      heldout_pool: ${GEODIVE_DATA_ROOT}/adapter_overlap/heldout_pool.json
+      arms: [sizeaware]
+      budget_pcts: [5.0, 10.0, 25.0]
+      k_values: [1, 5, 10]
+      n_boot: 1000
+  synthetic_depth.paper:
+    arm_spec: synthetic_depth
+    timed: false
+    parameters:
+      dim: 256
+      n_trees: 16
+      depths: [3, 4, 5, 6, 7]
+      rho: 0.70
+      query_mix: 0.75
+      n_queries: 300
+      seeds: [0, 1, 2]
+      calibration_seed_offset: 100
+      budget_pcts: [2.0, 5.0, 10.0]
+      quantile: 0.99
+  sampled_target_bias.paper:
+    arm_spec: sampled_target_bias
+    timed: false
+    parameters:
+      cache: ${GEODIVE_DATA_ROOT}/bound_cache/cropmid_final_dense20k
+      sampling_seed: 0
+      sensitivity_seeds: [0, 1, 2]
+      k: 3
+      val_frac: 0.2
+      max_descendants: 24
+  zoomeye.llava_caption_first_tiles4:
+    arm_spec: zoomeye
+    timed: false
+    parameters:
+      records: ${GEODIVE_DATA_ROOT}/zoomeye/llava.records.npz
+      model: llava-hf/llava-onevision-qwen2-7b-ov-hf
+      tiles: 4
+      k_values: [1, 5, 10]
+  zoomeye.qwen3_caption_first_tiles4:
+    arm_spec: zoomeye
+    timed: false
+    parameters:
+      records: ${GEODIVE_DATA_ROOT}/zoomeye/qwen3.records.npz
+      model: Qwen/Qwen3-VL-8B-Instruct
+      tiles: 4
+      k_values: [1, 5, 10]
