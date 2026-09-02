@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 from geodive.config import (
+    CacheConfig,
     ConfigError,
     DescentConfig,
     apply_overrides,
@@ -16,6 +17,13 @@ from geodive.config import (
 )
 
 ROOT = Path(__file__).parents[2]
+
+
+def test_image_cache_uses_released_batch_shape(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path))
+    config = load_stage_config(ROOT / "configs/cache.yaml", "cache")
+    assert isinstance(config, CacheConfig)
+    assert config.batch.size == 128
 
 
 def test_loads_typed_config_and_derives_roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

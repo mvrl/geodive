@@ -51,6 +51,15 @@ def _resolve_device(device: str | torch.device | None) -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
+def configure_gpu_math(device: str | torch.device) -> None:
+    """Select the CUDA float32 tensor-core policy used for image encoding."""
+    if torch.device(device).type != "cuda":
+        return
+    torch.backends.cuda.matmul.allow_tf32 = True
+    torch.backends.cudnn.allow_tf32 = True
+    torch.set_float32_matmul_precision("high")
+
+
 def get_normalization(backbone_name: str) -> tuple[list[float], list[float]]:
     """Return the training normalization for a supported backbone family."""
     name = str(backbone_name or "").lower()
@@ -230,6 +239,7 @@ class CheckpointEncoder:
     ) -> None:
         payload = load_checkpoint_payload(checkpoint)
         self.device = _resolve_device(device)
+        configure_gpu_math(self.device)
         self.model = CheckpointModel(payload["hyper_parameters"])
         self.model.load_state_dict(map_state_dict(payload["state_dict"]), strict=True)
         self.model.eval().to(self.device)
@@ -251,6 +261,7 @@ class CheckpointEncoder:
         """Wrap an already-built model for local tests and embedded callers."""
         instance = cls.__new__(cls)
         instance.device = torch.device(device)
+        configure_gpu_math(instance.device)
         instance.model = model.eval().to(instance.device)
         instance.backbone_name = backbone_name
         instance.name = f"checkpoint:model:{backbone_name}"
@@ -264,7 +275,8 @@ class CheckpointEncoder:
     @torch.inference_mode()
     def encode(self, images: torch.Tensor, role: str = "query") -> torch.Tensor:
         role = _validate_role(role)
-        return self.model.encode_image(images.to(self.device, non_blocking=True), role=role).float()
+        features = self.model.encode_image(images.to(self.device, non_blocking=True), role=role).float()
+        return F.normalize(features, dim=-1)
 
     def encode_text(self, texts: Sequence[str]) -> None:
         return None
@@ -432,5 +444,6 @@ __all__ = [
     "SATELLITE_STD",
     "TinyVisionBackbone",
     "build_encoder",
+    "configure_gpu_math",
     "get_normalization",
 ]

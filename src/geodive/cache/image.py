@@ -19,25 +19,29 @@ from geodive.tree import PyramidTree
 
 
 class _GalleryRows(Dataset):
-    def __init__(self, evalset: Dense20KEvalSet, preprocess: Callable) -> None:
-        self.evalset, self.preprocess = evalset, preprocess
+    def __init__(
+        self, evalset: Dense20KEvalSet, rows: list[int], preprocess: Callable,
+    ) -> None:
+        self.evalset, self.rows, self.preprocess = evalset, rows, preprocess
 
     def __len__(self) -> int:
-        return len(self.evalset.gallery_rows)
+        return len(self.rows)
 
     def __getitem__(self, index: int) -> torch.Tensor:
-        return self.preprocess(self.evalset.fetch_image(self.evalset.gallery_rows[index]))
+        return self.preprocess(self.evalset.fetch_image(self.rows[index]))
 
 
 class _QueryRows(Dataset):
-    def __init__(self, evalset: Dense20KEvalSet, preprocess: Callable) -> None:
-        self.evalset, self.preprocess = evalset, preprocess
+    def __init__(
+        self, evalset: Dense20KEvalSet, queries: list[Any], preprocess: Callable,
+    ) -> None:
+        self.evalset, self.queries, self.preprocess = evalset, queries, preprocess
 
     def __len__(self) -> int:
-        return len(self.evalset.queries)
+        return len(self.queries)
 
     def __getitem__(self, index: int) -> torch.Tensor:
-        return self.preprocess(self.evalset.crop(self.evalset.queries[index]))
+        return self.preprocess(self.evalset.crop(self.queries[index]))
 
 
 def _loader(dataset: Dataset, batch_size: int, workers: int) -> DataLoader:
@@ -61,12 +65,25 @@ def _encode(
     return torch.cat(chunks)
 
 
+def _sorted_order(rows: list[int] | np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    order = np.argsort(np.asarray(rows), kind="stable")
+    inverse = np.empty_like(order)
+    inverse[order] = np.arange(len(order))
+    return order, inverse
+
+
 def encode_gallery(
     evalset: Dense20KEvalSet, preprocess: Callable,
     encode_fn: Callable[[torch.Tensor], torch.Tensor], batch_size: int, workers: int,
 ) -> torch.Tensor:
     """Encode gallery rows in their frozen node order."""
-    return _encode(_GalleryRows(evalset, preprocess), encode_fn, batch_size, workers)
+    rows = np.asarray(evalset.gallery_rows)
+    order, inverse = _sorted_order(rows)
+    encoded = _encode(
+        _GalleryRows(evalset, rows[order].tolist(), preprocess),
+        encode_fn, batch_size, workers,
+    )
+    return encoded[inverse]
 
 
 def encode_queries(
@@ -74,7 +91,13 @@ def encode_queries(
     encode_fn: Callable[[torch.Tensor], torch.Tensor], batch_size: int, workers: int,
 ) -> torch.Tensor:
     """Encode crop queries in their frozen query order."""
-    return _encode(_QueryRows(evalset, preprocess), encode_fn, batch_size, workers)
+    rows = [evalset.tile_to_row[query.target_id] for query in evalset.queries]
+    order, inverse = _sorted_order(rows)
+    queries = [evalset.queries[int(index)] for index in order]
+    encoded = _encode(
+        _QueryRows(evalset, queries, preprocess), encode_fn, batch_size, workers,
+    )
+    return encoded[inverse]
 
 
 def _cache_payload(

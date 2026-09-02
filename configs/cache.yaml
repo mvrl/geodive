@@ -19,7 +19,7 @@ crop:
   fill: normalization_mean
 ordering: gallery_then_query
 batch:
-  size: 256
+  size: 128
   workers: 8
 source_cache: ""
 subset_sites: []
