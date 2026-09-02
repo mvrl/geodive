@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "assets": {
+    "M-F1": {
+      "producer": {
+        "stage": "figures",
+        "config": "configs/figures.yaml"
+      },
+      "artifacts": []
+    },
+    "M-F2": {
+      "producer": {
+        "stage": "figures",
+        "config": "configs/figures.yaml"
+      },
+      "artifacts": []
+    },
+    "M-F3": {
+      "producer": {
+        "stage": "figures",
+        "config": "configs/figures.yaml"
+      },
+      "artifacts": []
+    },
+    "M-F4": {
+      "producer": {
+        "stage": "figures",
+        "config": "configs/figures.yaml"
+      },
+      "artifacts": []
+    },
+    "M-F5": {
+      "producer": {
+        "stage": "figures",
+        "config": "configs/figures.yaml"
+      },
+      "artifacts": []
+    },
+    "M-T1": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "M-T2": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "M-T3": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-F1": {
+      "producer": {
+        "stage": "figures",
+        "config": "configs/figures.yaml"
+      },
+      "artifacts": []
+    },
+    "S-F2": {
+      "producer": {
+        "stage": "figures",
+        "config": "configs/figures.yaml"
+      },
+      "artifacts": []
+    },
+    "S-F3": {
+      "producer": {
+        "stage": "figures",
+        "config": "configs/figures.yaml"
+      },
+      "artifacts": []
+    },
+    "S-F4": {
+      "producer": {
+        "stage": "figures",
+        "config": "configs/figures.yaml"
+      },
+      "artifacts": []
+    },
+    "S-T1": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-T2": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-T3": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-T4": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-T5": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-T6": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-T7": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-T8": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-T9": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-T10": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-P1": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-P2": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-P3": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-P4": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-P5": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "S-P6": {
+      "producer": {
+        "stage": "report",
+        "config": "configs/report.yaml"
+      },
+      "artifacts": []
+    },
+    "U-1": {
+      "producer": {
+        "stage": "train",
+        "config": "configs/train.yaml"
+      },
+      "artifacts": []
+    },
+    "U-2": {
+      "producer": {
+        "stage": "cache",
+        "config": "configs/cache.yaml"
+      },
+      "artifacts": []
+    },
+    "U-3": {
+      "producer": {
+        "stage": "cache",
+        "config": "configs/cache.yaml"
+      },
+      "artifacts": []
+    },
+    "U-4": {
+      "producer": {
+        "stage": "fit",
+        "config": "configs/fit.yaml"
+      },
+      "artifacts": []
+    },
+    "U-5": {
+      "producer": {
+        "stage": "descent",
+        "config": "configs/descent.yaml"
+      },
+      "artifacts": []
+    }
+  }
+}

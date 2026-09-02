@@ -1,0 +1,593 @@
+"""Load and validate typed stage configurations."""
+
+from __future__ import annotations
+
+import dataclasses
+import os
+import re
+import types
+from collections.abc import Mapping as MappingABC
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Mapping, get_args, get_origin, get_type_hints
+
+import yaml
+
+from geodive.descent_config import DescentFitOptions, resolve_descent_preset, validate_descent_config
+
+_ENV_PATTERN = re.compile(r"\$\{([^}:]+)(?::-([^}]*))?\}")
+
+
+class ConfigError(ValueError):
+    """Report a local configuration contract violation."""
+
+
+class _UniqueKeyLoader(yaml.SafeLoader):
+    """Load YAML while rejecting duplicate mapping keys."""
+
+
+def _construct_mapping(loader: _UniqueKeyLoader, node: yaml.MappingNode, deep: bool = False) -> dict:
+    mapping: dict[Any, Any] = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in mapping:
+            raise ConfigError(f"config key: expected unique key, got {key!r}")
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+_UniqueKeyLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+    _construct_mapping,
+)
+
+
+@dataclass(frozen=True)
+class RunConfig:
+    """Identify one resolved stage run."""
+
+    id: str
+    seed: int
+    device: str
+    workers: int
+
+
+@dataclass(frozen=True)
+class PathsConfig:
+    """Hold deployment roots derived from the data root."""
+
+    data_root: Path
+    checkpoint_root: Path
+    results_root: Path
+
+
+@dataclass(frozen=True)
+class DatasetRefs:
+    """Identify external dataset snapshots and instance metadata."""
+
+    git10m_id: str
+    git10m_revision: str
+    dense20k_id: str
+    dense20k_revision: str
+    instance_metadata: str
+
+
+@dataclass(frozen=True)
+class CaptionOptions:
+    """Describe caption preparation inputs."""
+
+    preset: str
+    context_roots: tuple[str, ...]
+    example_ids: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class LoraOptions:
+    """Configure one adapter set."""
+
+    rank: int
+    alpha: int
+    dropout: float
+    targets: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ModelOptions:
+    """Configure the frozen backbone and query adapter role."""
+
+    backbone: str
+    frozen_backbone: bool
+    query_encoder: str
+    lora: LoraOptions
+
+
+@dataclass(frozen=True)
+class BoundLossOptions:
+    """Configure the optional bound regression objective."""
+
+    enabled: bool
+    kind: str
+    quantile: float
+    weight: float
+    hidden: int
+    max_descendants: int
+
+
+@dataclass(frozen=True)
+class LossOptions:
+    """Configure retrieval and optional bound losses."""
+
+    temperature_i2i: float
+    duplicate_anchor_mask: bool
+    bound: BoundLossOptions
+
+
+@dataclass(frozen=True)
+class CropOptions:
+    """Configure square context crops."""
+
+    padding: float
+    min_pixels: int
+    fill: str
+
+
+@dataclass(frozen=True)
+class OptimizerOptions:
+    """Configure an optimizer recipe."""
+
+    name: str
+    learning_rate: float
+    weight_decay: float
+    warmup_steps: int
+
+
+@dataclass(frozen=True)
+class TrainerOptions:
+    """Configure the training loop."""
+
+    batch_size: int
+    accumulate_grad_batches: int
+    epochs: int
+
+
+@dataclass(frozen=True)
+class FoldOptions:
+    """Configure site-blocked folds."""
+
+    k: int
+    seeds: tuple[int, ...]
+    val_frac: float
+    strict_nodes: bool
+
+
+@dataclass(frozen=True)
+class BatchOptions:
+    """Configure batch execution."""
+
+    size: int
+    workers: int
+
+
+@dataclass(frozen=True)
+class FitLossOptions:
+    """Configure a fitted head loss."""
+
+    kind: str
+    quantile: float
+
+
+@dataclass(frozen=True)
+class SampleSizeOptions:
+    """Configure fit sample counts."""
+
+    positives: int
+    negatives: int
+    descendants: int
+
+
+@dataclass(frozen=True)
+class CompareParameters:
+    """Configure the shipped mechanism comparison placeholder."""
+
+    widths: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class RenderTolerances:
+    """Configure figure comparison tolerances."""
+
+    pixel_fraction: float
+    value_absolute: float
+
+
+@dataclass(frozen=True)
+class VerifyTolerances:
+    """Configure verification tolerances."""
+
+    floating_absolute: float
+    layout_fraction: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class StageConfig:
+    """Provide the common stage configuration header."""
+
+    schema_version: int
+    stage: str
+    run: RunConfig
+    paths: PathsConfig
+    output: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class DataConfig(StageConfig):
+    """Validate data preparation settings."""
+
+    mode: str
+    datasets: DatasetRefs
+    captions: CaptionOptions
+
+
+@dataclass(frozen=True, kw_only=True)
+class TrainConfig(StageConfig):
+    """Validate image or text training settings."""
+
+    task: str
+    profile: str
+    model: ModelOptions
+    loss: LossOptions
+    data: CropOptions
+    optimizer: OptimizerOptions
+    trainer: TrainerOptions
+
+
+@dataclass(frozen=True, kw_only=True)
+class ExportCheckpointConfig(StageConfig):
+    """Validate checkpoint export settings."""
+
+    input: str
+    old_key_mapping: Mapping[str, str]
+    adapter_names: tuple[str, ...]
+
+
+@dataclass(frozen=True, kw_only=True)
+class CacheConfig(StageConfig):
+    """Validate cache construction settings."""
+
+    mode: str
+    encoder: str
+    dataset: str
+    crop: CropOptions
+    ordering: str
+    batch: BatchOptions
+    source_cache: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class FitConfig(StageConfig):
+    """Validate bound-head fitting settings."""
+
+    head_spec: str
+    folds: FoldOptions
+    loss: FitLossOptions
+    sample_sizes: SampleSizeOptions
+    optimizer: OptimizerOptions
+    cache: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class DescentConfig(StageConfig):
+    """Validate fixed or adaptive descent settings."""
+
+    preset: str
+    mode: str
+    arms: tuple[str, ...]
+    budget_pcts: tuple[float, ...]
+    tau_grid: tuple[float, ...]
+    stop_k: int
+    target_reach: float
+    cap_frac: float
+    k_values: tuple[int, ...]
+    n_boot: int
+    baseline_arm: str
+    folds: FoldOptions
+    fit: DescentFitOptions
+    cache: str
+    head_bundle: str
+    record_mode: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class RerankConfig(StageConfig):
+    """Validate plain or MaxSim reranking settings."""
+
+    candidate_universe: str
+    scorer: str
+    shortlist: int
+    budget_pcts: tuple[float, ...]
+    records: str
+    patch_cache: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class CompareConfig(StageConfig):
+    """Validate a maintained comparison preset."""
+
+    arm_spec: str
+    preset: str
+    timed: bool
+    parameters: CompareParameters
+
+
+@dataclass(frozen=True, kw_only=True)
+class QualitativeConfig(StageConfig):
+    """Validate case mining or export settings."""
+
+    mode: str
+    case_ids: tuple[int, ...]
+    caps: tuple[int, ...]
+    imagery_root: str
+    head_bundle: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class ReportConfig(StageConfig):
+    """Validate report assembly settings."""
+
+    bundle_inputs: tuple[str, ...]
+    emitters: tuple[str, ...]
+    inline_ledgers: tuple[str, ...]
+    provenance: str
+    publish_policy: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class FigureConfig(StageConfig):
+    """Validate figure rendering settings."""
+
+    asset_ids: tuple[str, ...]
+    input_manifest: str
+    static_root: str
+    render_tolerances: RenderTolerances
+
+
+@dataclass(frozen=True, kw_only=True)
+class VerifyConfig(StageConfig):
+    """Validate a verification profile."""
+
+    profile: str
+    references: tuple[str, ...]
+    tolerances: VerifyTolerances
+    required_checks: tuple[str, ...]
+
+
+CONFIG_TYPES: dict[str, type[StageConfig]] = {
+    "data": DataConfig,
+    "train": TrainConfig,
+    "export-checkpoint": ExportCheckpointConfig,
+    "cache": CacheConfig,
+    "fit": FitConfig,
+    "descent": DescentConfig,
+    "rerank": RerankConfig,
+    "compare": CompareConfig,
+    "qualitative": QualitativeConfig,
+    "report": ReportConfig,
+    "figures": FigureConfig,
+    "verify": VerifyConfig,
+}
+
+
+COMPARE_PRESETS = {
+    "tdm.paper",
+    "otm.image_fullgrid",
+    "otm.image_sizeaware_control",
+    "otm.text_s74",
+    "vas.paper_fullgrid",
+    "rl_pointer.image_ninecell",
+    "rl_pointer.text_s74",
+    "mechanisms.paper",
+    "cascade.paper",
+    "systems.paper",
+    "zoomeye.llava_caption_first_tiles4",
+    "zoomeye.qwen3_caption_first_tiles4",
+    "synthetic_depth.paper",
+    "adapter_overlap.paper",
+    "sampled_target_bias.paper",
+}
+
+
+def _load_yaml(path: Path) -> dict[str, Any]:
+    try:
+        value = yaml.load(path.read_text(encoding="utf-8"), Loader=_UniqueKeyLoader)
+    except (OSError, yaml.YAMLError) as exc:
+        raise ConfigError(f"config: expected readable YAML, got {path}") from exc
+    if not isinstance(value, dict):
+        raise ConfigError(f"config: expected mapping, got {type(value).__name__}")
+    return value
+
+
+def _expand_string(value: str) -> str:
+    def replace(match: re.Match[str]) -> str:
+        name, default = match.group(1), match.group(2)
+        found = os.environ.get(name)
+        if found is not None:
+            return found
+        if default is not None:
+            return default
+        raise ConfigError(f"environment.{name}: expected set variable, got unresolved")
+
+    return _ENV_PATTERN.sub(replace, value)
+
+
+def _expand_env(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _expand_env(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_expand_env(item) for item in value]
+    if isinstance(value, str):
+        return _expand_string(value)
+    return value
+
+
+def _derive_paths(raw: dict[str, Any]) -> dict[str, Any]:
+    paths = raw.get("paths")
+    if not isinstance(paths, dict):
+        raise ConfigError(f"paths: expected mapping, got {type(paths).__name__}")
+    data_root = str(paths.get("data_root", "")).strip()
+    if not data_root:
+        raise ConfigError("paths.data_root: expected non-empty path, got empty")
+    result = dict(raw)
+    resolved = dict(paths)
+    resolved["data_root"] = data_root
+    resolved["checkpoint_root"] = paths.get("checkpoint_root") or str(Path(data_root) / "checkpoints")
+    resolved["results_root"] = paths.get("results_root") or str(Path(data_root) / "results")
+    result["paths"] = resolved
+    output = result.get("output")
+    if isinstance(output, str) and output and not Path(output).is_absolute():
+        result["output"] = str(Path(resolved["results_root"]) / output)
+    return result
+
+
+def _is_instance(value: Any, expected: type) -> bool:
+    if expected is float:
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if expected is int:
+        return isinstance(value, int) and not isinstance(value, bool)
+    return isinstance(value, expected)
+
+
+def _coerce_collection(value: Any, annotation: Any, field_name: str) -> Any:
+    origin, args = get_origin(annotation), get_args(annotation)
+    if origin in (tuple, list):
+        if not isinstance(value, list):
+            raise ConfigError(f"{field_name}: expected list, got {type(value).__name__}")
+        items = [_coerce(item, args[0], f"{field_name}[]") for item in value]
+        return tuple(items) if origin is tuple else items
+    if origin in (dict, Mapping, MappingABC):
+        if not isinstance(value, dict):
+            raise ConfigError(f"{field_name}: expected mapping, got {type(value).__name__}")
+        key_type, value_type = args
+        return {
+            _coerce(key, key_type, f"{field_name}.key"): _coerce(item, value_type, f"{field_name}.{key}")
+            for key, item in value.items()
+        }
+    return None
+
+
+def _coerce(value: Any, annotation: Any, field_name: str) -> Any:
+    if annotation is Any:
+        return value
+    if dataclasses.is_dataclass(annotation):
+        return _build_dataclass(annotation, value, field_name)
+    collection = _coerce_collection(value, annotation, field_name)
+    if collection is not None:
+        return collection
+    origin = get_origin(annotation)
+    if origin in (types.UnionType,):
+        for option in get_args(annotation):
+            try:
+                return _coerce(value, option, field_name)
+            except ConfigError:
+                continue
+    if annotation is Path and isinstance(value, str):
+        return Path(value)
+    if _is_instance(value, annotation):
+        return float(value) if annotation is float else value
+    expected = getattr(annotation, "__name__", str(annotation))
+    raise ConfigError(f"{field_name}: expected {expected}, got {type(value).__name__}")
+
+
+def _build_dataclass(cls: type, value: Any, field_name: str):
+    if not isinstance(value, dict):
+        raise ConfigError(f"{field_name}: expected mapping, got {type(value).__name__}")
+    hints = get_type_hints(cls)
+    names = {field.name for field in dataclasses.fields(cls)}
+    unknown = sorted(set(value).difference(names))
+    if unknown:
+        raise ConfigError(f"{field_name}: expected known keys, got {unknown}")
+    missing = sorted(name for name in names if name not in value)
+    if missing:
+        raise ConfigError(f"{field_name}: expected keys {missing}, got missing")
+    kwargs = {
+        name: _coerce(value[name], hints[name], f"{field_name}.{name}")
+        for name in names
+    }
+    return cls(**kwargs)
+
+
+def _validate_common(config: StageConfig, expected_stage: str) -> None:
+    if config.schema_version != 1:
+        raise ConfigError(f"schema_version: expected 1, got {config.schema_version}")
+    if config.stage != expected_stage:
+        raise ConfigError(f"stage: expected {expected_stage}, got {config.stage}")
+    if not config.run.id:
+        raise ConfigError("run.id: expected non-empty string, got empty")
+    if config.run.workers < 0:
+        raise ConfigError(f"run.workers: expected non-negative integer, got {config.run.workers}")
+    if not config.output:
+        raise ConfigError("output: expected non-empty path, got empty")
+
+
+def _validate_semantics(config: StageConfig) -> None:
+    if isinstance(config, TrainConfig) and config.profile not in {"paper", "smoke", "heldout_overlap"}:
+        raise ConfigError(f"profile: expected paper, smoke, or heldout_overlap, got {config.profile}")
+    if isinstance(config, CompareConfig) and config.preset not in COMPARE_PRESETS:
+        raise ConfigError(f"preset: expected maintained preset, got {config.preset}")
+    if isinstance(config, CacheConfig) and config.mode not in {"image", "patch", "text", "subset"}:
+        raise ConfigError(f"mode: expected image, patch, text, or subset, got {config.mode}")
+    if isinstance(config, ExportCheckpointConfig):
+        if len(config.adapter_names) != 1 or config.adapter_names[0] not in {"shared", "gallery", "query"}:
+            raise ConfigError(
+                f"adapter_names: expected one of shared, gallery, or query, got {list(config.adapter_names)!r}"
+            )
+    if isinstance(config, DescentConfig):
+        validate_descent_config(config)
+    if isinstance(config, RerankConfig) and config.candidate_universe not in {
+        "visited", "cosine_top_200", "full_gallery"
+    }:
+        raise ConfigError(f"candidate_universe: expected known universe, got {config.candidate_universe}")
+    if isinstance(config, QualitativeConfig) and config.mode not in {"mine", "export"}:
+        raise ConfigError(f"mode: expected mine or export, got {config.mode}")
+    if isinstance(config, VerifyConfig) and config.profile not in {"submitted", "camera_ready"}:
+        raise ConfigError(f"profile: expected submitted or camera_ready, got {config.profile}")
+
+
+def load_stage_config(path: str | Path, expected_stage: str) -> StageConfig:
+    """Load one strict YAML file and return its typed stage schema."""
+    if expected_stage not in CONFIG_TYPES:
+        raise ConfigError(f"stage: expected known stage, got {expected_stage}")
+    raw = _derive_paths(resolve_descent_preset(_expand_env(_load_yaml(Path(path)))))
+    if raw.get("stage") != expected_stage:
+        raise ConfigError(f"stage: expected {expected_stage}, got {raw.get('stage')}")
+    config = _build_dataclass(CONFIG_TYPES[expected_stage], raw, "config")
+    _validate_common(config, expected_stage)
+    _validate_semantics(config)
+    return config
+
+
+def apply_overrides(config: StageConfig, overrides: Mapping[str, Any]) -> StageConfig:
+    """Apply the three config-valued common overrides."""
+    run_updates = {
+        key: overrides[key]
+        for key in ("seed", "device", "workers")
+        if overrides.get(key) is not None
+    }
+    run = dataclasses.replace(config.run, **run_updates) if run_updates else config.run
+    output = overrides.get("output") or config.output
+    updated = dataclasses.replace(config, run=run, output=output)
+    _validate_common(updated, config.stage)
+    return updated
+
+
+def config_to_dict(config: StageConfig) -> dict[str, Any]:
+    """Convert a typed config into a JSON-safe dictionary."""
+    def plain(value: Any) -> Any:
+        if isinstance(value, Path):
+            return str(value)
+        if isinstance(value, dict):
+            return {key: plain(item) for key, item in value.items()}
+        if isinstance(value, (tuple, list)):
+            return [plain(item) for item in value]
+        return value
+
+    return plain(dataclasses.asdict(config))

@@ -1,0 +1,161 @@
+"""Test canonical records, legacy adapters, CSR visits, and atomic modes."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from geodive.io import atomic_write, sha256_file, validate_artifact
+from geodive.records import (
+    CanonicalRecord,
+    CapValue,
+    join_on_seed_query,
+    pack_visits,
+    read_legacy_npz,
+)
+
+
+def _base_arrays() -> dict[str, np.ndarray]:
+    return {
+        "arms": np.asarray(["cosine", "sizeaware"]),
+        "seed": np.asarray([0, 1], dtype=np.int16),
+        "query": np.asarray([4, 5], dtype=np.int32),
+        "site": np.asarray([10, 11], dtype=np.int32),
+        "arm": np.asarray([0, 1], dtype=np.int8),
+        "reached": np.asarray([1, 0], dtype=np.int8),
+    }
+
+
+def test_canonical_view_has_twelve_top_level_keys() -> None:
+    record = CanonicalRecord(
+        query_id=1,
+        site_id=2,
+        seed=3,
+        fold=0,
+        method="sizeaware",
+        requested_cap=CapValue(count=10, percent=5.0),
+        realized_cap=CapValue(count=12, percent=6.0),
+        visits=(1, 2),
+        metrics={"rank": 1},
+    )
+    assert len(record.to_dict()) == 12
+    assert record.to_dict()["requested_cap"] == {"count": 10, "percent": 5.0}
+
+
+def test_csr_round_trip() -> None:
+    visits = ((1, 3, 5), (), (2,))
+    packed = pack_visits(visits)
+    assert packed.nodes.dtype == np.int32
+    assert packed.offsets.tolist() == [0, 3, 3, 4]
+    assert packed.unpack() == visits
+
+
+def test_reads_distributional_descent_schema(tmp_path: Path) -> None:
+    arrays = _base_arrays()
+    arrays.update(
+        pct=np.asarray([5.0, 10.0], dtype=np.float32),
+        rank=np.asarray([2, 101], dtype=np.int32),
+    )
+    csr = pack_visits(((0, 4), (1, 2, 3)))
+    path = tmp_path / "distributional.npz"
+    np.savez_compressed(path, **arrays, visited_nodes=csr.nodes, visited_offsets=csr.offsets)
+    views = read_legacy_npz(path)
+    assert [view.source_schema for view in views] == ["distributional_descent"] * 2
+    assert views[0].record.method == "cosine"
+    assert views[0].record.visits == (0, 4)
+    assert views[1].aliases == {"pct": 10.0, "arm": 1}
+
+
+def test_reads_budget_sweep_schema(tmp_path: Path) -> None:
+    arrays = _base_arrays()
+    arrays.update(
+        fold=np.asarray([0, 1], dtype=np.int8),
+        budget_index=np.asarray([0, 1], dtype=np.int8),
+        pct=np.asarray([5.0, 10.0], dtype=np.float32),
+        actual_pct=np.asarray([4.99, 9.99], dtype=np.float32),
+        encoded_tile_count=np.asarray([50, 100], dtype=np.int32),
+        rank=np.asarray([2, 101], dtype=np.int32),
+        maxsim_rank=np.asarray([1, -1], dtype=np.int32),
+        exhaustive_cosine_rank=np.asarray([3, 4], dtype=np.int32),
+    )
+    path = tmp_path / "budget.npz"
+    np.savez_compressed(path, **arrays)
+    views = read_legacy_npz(path)
+    assert views[0].source_schema == "budget_sweep"
+    assert views[0].record.requested_cap == CapValue(count=50, percent=5.0)
+    assert views[1].record.metrics["exhaustive_cosine_rank"] == 4
+
+
+def test_reads_cv_adaptive_schema(tmp_path: Path) -> None:
+    arrays = _base_arrays()
+    arrays.update(
+        enc=np.asarray([23, 31], dtype=np.int32),
+        margin=np.asarray([0.1, 0.2], dtype=np.float32),
+        rank=np.asarray([1, 32], dtype=np.int32),
+    )
+    path = tmp_path / "adaptive.npz"
+    np.savez_compressed(path, **arrays)
+    views = read_legacy_npz(path)
+    assert views[0].source_schema == "cv_adaptive"
+    assert views[0].record.realized_cap == CapValue(count=23)
+    assert views[1].aliases["enc"] == 31
+
+
+def test_reads_adaptive_maxsim_schema(tmp_path: Path) -> None:
+    arrays = _base_arrays()
+    arrays.update(
+        fold=np.asarray([0, 1], dtype=np.int8),
+        stop_k=np.asarray([1, 5], dtype=np.int16),
+        tau_index=np.asarray([2, 3], dtype=np.int16),
+        enc=np.asarray([23, 31], dtype=np.int32),
+        encode_pct=np.asarray([2.3, 3.1], dtype=np.float32),
+        margin=np.asarray([0.1, 0.2], dtype=np.float32),
+        selected_by_validation=np.asarray([1, 0], dtype=np.int8),
+        plain_rank=np.asarray([2, 32], dtype=np.int32),
+        maxsim_rank=np.asarray([1, 31], dtype=np.int32),
+        exhaustive_cosine_rank=np.asarray([3, 4], dtype=np.int32),
+    )
+    path = tmp_path / "adaptive_maxsim.npz"
+    np.savez_compressed(path, **arrays, stop_ks=np.asarray([1, 5], dtype=np.int16))
+    views = read_legacy_npz(path)
+    assert views[0].source_schema == "adaptive_maxsim"
+    assert views[0].record.metrics["plain_rank"] == 2
+    assert views[1].aliases["stop_k"] == 5
+
+
+def _record(seed: int, query: int, method: str) -> CanonicalRecord:
+    return CanonicalRecord(seed=seed, query_id=query, site_id=query, fold=0, method=method,
+                           requested_cap=None, realized_cap=CapValue(count=1))
+
+
+def test_tuple_join_uses_seed_and_query() -> None:
+    left = [_record(0, 1, "a"), _record(1, 1, "a")]
+    right = [_record(1, 1, "b"), _record(0, 1, "b")]
+    pairs = join_on_seed_query(left, right)
+    assert [(a.seed, a.query_id, b.method) for a, b in pairs] == [(0, 1, "b"), (1, 1, "b")]
+
+
+def test_atomic_writer_modes_and_validation(tmp_path: Path) -> None:
+    json_path = tmp_path / "artifact.json"
+    first = atomic_write(json_path, {"value": 1}, kind="json")
+    assert first.written and first.sha256 == sha256_file(json_path)
+    with pytest.raises(FileExistsError, match="mode error"):
+        atomic_write(json_path, {"value": 2}, kind="json")
+    resumed = atomic_write(json_path, {"value": 2}, kind="json", mode="resume")
+    assert not resumed.written and json.loads(json_path.read_text()) == {"value": 1}
+    replaced = atomic_write(json_path, {"value": 2}, kind="json", mode="replace")
+    assert replaced.written and json.loads(json_path.read_text()) == {"value": 2}
+    validate_artifact(json_path, "json", expected_sha256=replaced.sha256)
+
+
+def test_atomic_writer_supports_npz_and_text(tmp_path: Path) -> None:
+    npz_path = tmp_path / "artifact.npz"
+    text_path = tmp_path / "artifact.txt"
+    atomic_write(npz_path, {"x": np.arange(3)}, kind="npz")
+    atomic_write(text_path, "hello\n", kind="text")
+    with np.load(npz_path, allow_pickle=False) as archive:
+        assert archive["x"].tolist() == [0, 1, 2]
+    assert text_path.read_text() == "hello\n"

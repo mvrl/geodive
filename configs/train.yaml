@@ -1,0 +1,46 @@
+schema_version: 1
+stage: train
+run:
+  id: train-image-paper
+  seed: 0
+  device: cuda
+  workers: 8
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+output: train/image-paper
+task: image
+profile: paper
+model:
+  backbone: dinov3_sat_vitl16
+  frozen_backbone: true
+  query_encoder: shared
+  lora:
+    rank: 16
+    alpha: 32
+    dropout: 0.05
+    targets: [q, k, v, o, up, down]
+loss:
+  temperature_i2i: 0.03
+  duplicate_anchor_mask: true
+  bound:
+    enabled: false
+    kind: pinball
+    quantile: 0.99
+    weight: 1.0
+    hidden: 256
+    max_descendants: 24
+data:
+  padding: 0.15
+  min_pixels: 4
+  fill: normalization_mean
+optimizer:
+  name: adamw
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  warmup_steps: 200
+trainer:
+  batch_size: 96
+  accumulate_grad_batches: 2
+  epochs: 20

@@ -1,0 +1,51 @@
+# GeoDIVE
+
+GeoDIVE is a reproducible pipeline for hierarchical satellite-image retrieval with learned bounds, adaptive descent, and matched reranking.
+
+## Install
+
+Use Python 3.11 and uv for every environment operation:
+
+```bash
+cp envs/geodive.env.example envs/geodive.env
+set -a
+source envs/geodive.env
+set +a
+uv sync --locked --all-extras --group dev
+```
+
+`GEODIVE_DATA_ROOT` is required. Checkpoint and result roots default to directories beneath it.
+
+## Quickstart
+
+Each command validates one typed YAML schema. In the current migration step, `--dry-run` prints the resolved plan without loading data or models.
+
+```bash
+uv run --locked geodive data --config configs/data.yaml --dry-run
+uv run --locked geodive train --config configs/train.yaml --dry-run
+uv run --locked geodive export-checkpoint --config configs/export_checkpoint.yaml --dry-run
+uv run --locked geodive cache --config configs/cache.yaml --dry-run
+uv run --locked geodive fit --config configs/fit.yaml --dry-run
+uv run --locked geodive descent --config configs/descent.yaml --dry-run
+uv run --locked geodive rerank --config configs/rerank.yaml --dry-run
+uv run --locked geodive compare --config configs/compare.yaml --dry-run
+uv run --locked geodive qualitative --config configs/qualitative.yaml --dry-run
+uv run --locked geodive report --config configs/report.yaml --dry-run
+uv run --locked geodive figures --config configs/figures.yaml --dry-run
+uv run --locked geodive verify --config configs/verify.yaml --dry-run
+```
+
+The pipeline flows from data preparation through training, checkpoint export, caching, fitting, descent, reranking, comparison, qualitative export, reporting, figure rendering, and verification. Large datasets, caches, checkpoints, and records remain outside the repository.
+
+## Package map
+
+- `src/geodive/config.py`: strict stage schemas and environment-rooted paths.
+- `src/geodive/io.py`: atomic artifacts, hashes, and validation.
+- `src/geodive/records.py`: canonical records and legacy NPZ adapters.
+- `src/geodive/protocol.py`: site folds and site-block bootstrap.
+- `src/geodive/costs.py`: budget and compute-cost accounting.
+- `src/geodive/rng.py`: deterministic fit seeds and reset hooks.
+- `src/geodive/stages/`: thin stage dispatchers.
+- `configs/`: one validated configuration per pipeline stage.
+
+See `docs/PIPELINE.md` and `docs/CONFIG.md` for the current contracts. GeoDIVE is licensed under Apache-2.0.

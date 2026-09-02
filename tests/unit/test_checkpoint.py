@@ -1,0 +1,139 @@
+"""Test released-checkpoint compatibility and dense adapter export."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import torch
+import torch.nn as nn
+
+from geodive.adapter.checkpoint import (
+    CheckpointSpec,
+    export_checkpoint,
+    map_state_dict,
+    map_state_key,
+)
+from geodive.adapter.encoders import CheckpointModel
+from geodive.adapter.lora import inject
+
+FIXTURES = Path(__file__).parents[1] / "fixtures"
+
+
+class FixtureBackbone(nn.Module):
+    """Provide the released hidden width without loading model weights."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.config = SimpleNamespace(hidden_size=1024, num_register_tokens=0)
+
+
+class FixtureAdapterBackbone(nn.Module):
+    """Provide one DINO-style linear name for state-layout checks."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.config = SimpleNamespace(hidden_size=3, num_register_tokens=0)
+        self.q_proj = nn.Linear(3, 3)
+
+
+class TinyModule(nn.Module):
+    """Provide a small exportable LoRA target."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.q_proj = nn.Linear(3, 2)
+
+    def forward(self, inputs: torch.Tensor) -> torch.Tensor:
+        return self.q_proj(inputs)
+
+
+def test_released_hparams_pass_the_slim_constructor() -> None:
+    hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
+    spec = CheckpointSpec.from_hparams(hparams)
+    model = CheckpointModel(hparams, backbone=FixtureBackbone())
+    assert spec.model_name == "facebook/dinov3-vitl16-pretrain-sat493m"
+    assert spec.embed_dim == 1024
+    assert spec.query_encoder == "shared"
+    assert model.projection is None
+
+
+def test_released_state_keys_have_an_explicit_slim_mapping() -> None:
+    fixture = json.loads((FIXTURES / "cropmid_final_state_keys.json").read_text())
+    mapped = [map_state_key(key) for key in fixture["first_20"]]
+    assert fixture["count"] == 415
+    assert mapped[0] == "backbone.embeddings.cls_token"
+    assert all(key.startswith("backbone.") for key in mapped)
+
+
+def test_single_adapter_lora_keys_load_strictly_after_mapping() -> None:
+    hparams = {
+        "vision_config": {
+            "model_name": "facebook/dinov3-vitl16-pretrain-sat493m",
+            "model_type": "dinov3",
+            "input_channels": 3,
+            "lora": {
+                "enabled": True,
+                "r": 1,
+                "alpha": 1.0,
+                "target_modules": ["q_proj"],
+            },
+        },
+        "embed_dim": 3,
+    }
+    source = CheckpointModel(hparams, backbone=FixtureAdapterBackbone())
+    legacy = {
+        "model.vision_encoder.vision_encoder." + key.removeprefix("backbone."): value
+        for key, value in source.state_dict().items()
+    }
+    target = CheckpointModel(hparams, backbone=FixtureAdapterBackbone())
+    target.load_state_dict(map_state_dict(legacy), strict=True)
+    assert "backbone.q_proj.lora_A" in target.state_dict()
+
+
+def test_exported_dense_forward_matches_unmerged_lora(tmp_path: Path) -> None:
+    torch.manual_seed(7)
+    module = TinyModule().eval()
+    inject(module, ["q_proj"], rank=2, alpha=4.0, adapter="shared")
+    with torch.no_grad():
+        module.q_proj.lora_A.copy_(torch.tensor([[0.2, -0.1, 0.4], [0.3, 0.5, -0.2]]))
+        module.q_proj.lora_B.copy_(torch.tensor([[0.7, -0.3], [0.1, 0.6]]))
+    inputs = torch.tensor([[0.4, -0.2, 0.8], [-0.5, 0.3, 0.1]])
+    expected = module(inputs)
+    source = tmp_path / "training.ckpt"
+    output = tmp_path / "released.ckpt"
+    torch.save(
+        {
+            "state_dict": module.state_dict(),
+            "hyper_parameters": {
+                "vision_config": {
+                    "model_name": "facebook/dinov3-vitl16-pretrain-sat493m",
+                    "model_type": "dinov3",
+                    "input_channels": 3,
+                    "lora": {
+                        "enabled": True,
+                        "r": 2,
+                        "alpha": 4.0,
+                        "dropout": 0.0,
+                        "target_modules": ["q_proj"],
+                    },
+                },
+                "embed_dim": 2,
+                "temperature_i2i": 0.03,
+            },
+        },
+        source,
+    )
+    export_checkpoint(source, output, adapter_names=["gallery"])
+    released = torch.load(output, map_location="cpu", weights_only=False)
+    dense = TinyModule().eval()
+    dense.load_state_dict(released["state_dict"], strict=True)
+    torch.testing.assert_close(dense(inputs), expected, rtol=0.0, atol=1e-6)
+    assert set(released["hyper_parameters"]) == {
+        "schema_version",
+        "vision_config",
+        "embed_dim",
+        "query_encoder",
+        "adapter_names",
+    }

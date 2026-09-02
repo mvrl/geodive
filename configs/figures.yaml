@@ -1,0 +1,18 @@
+schema_version: 1
+stage: figures
+run:
+  id: figures-all
+  seed: 0
+  device: cpu
+  workers: 0
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+output: figures/rendered
+asset_ids: [m_f1, m_f2, m_f3, m_f4, m_f5, s_f1, s_f2, s_f3, s_f4]
+input_manifest: paper_artifacts/manifest.json
+static_root: figures/static
+render_tolerances:
+  pixel_fraction: 0.01
+  value_absolute: 0.000001

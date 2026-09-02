@@ -1,0 +1,25 @@
+{
+  "count": 415,
+  "first_20": [
+    "model.vision_encoder.vision_encoder.embeddings.cls_token",
+    "model.vision_encoder.vision_encoder.embeddings.mask_token",
+    "model.vision_encoder.vision_encoder.embeddings.patch_embeddings.bias",
+    "model.vision_encoder.vision_encoder.embeddings.patch_embeddings.weight",
+    "model.vision_encoder.vision_encoder.embeddings.register_tokens",
+    "model.vision_encoder.vision_encoder.layer.0.attention.k_proj.weight",
+    "model.vision_encoder.vision_encoder.layer.0.attention.o_proj.bias",
+    "model.vision_encoder.vision_encoder.layer.0.attention.o_proj.weight",
+    "model.vision_encoder.vision_encoder.layer.0.attention.q_proj.bias",
+    "model.vision_encoder.vision_encoder.layer.0.attention.q_proj.weight",
+    "model.vision_encoder.vision_encoder.layer.0.attention.v_proj.bias",
+    "model.vision_encoder.vision_encoder.layer.0.attention.v_proj.weight",
+    "model.vision_encoder.vision_encoder.layer.0.layer_scale1.lambda1",
+    "model.vision_encoder.vision_encoder.layer.0.layer_scale2.lambda1",
+    "model.vision_encoder.vision_encoder.layer.0.mlp.down_proj.bias",
+    "model.vision_encoder.vision_encoder.layer.0.mlp.down_proj.weight",
+    "model.vision_encoder.vision_encoder.layer.0.mlp.up_proj.bias",
+    "model.vision_encoder.vision_encoder.layer.0.mlp.up_proj.weight",
+    "model.vision_encoder.vision_encoder.layer.0.norm1.bias",
+    "model.vision_encoder.vision_encoder.layer.0.norm1.weight"
+  ]
+}

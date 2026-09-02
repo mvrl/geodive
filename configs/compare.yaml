@@ -1,0 +1,17 @@
+schema_version: 1
+stage: compare
+run:
+  id: compare-mechanisms
+  seed: 0
+  device: cuda
+  workers: 0
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+output: records/compare.npz
+arm_spec: mechanisms
+preset: mechanisms.paper
+timed: false
+parameters:
+  widths: [16, 64, 128, 512]

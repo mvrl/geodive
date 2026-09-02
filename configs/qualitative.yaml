@@ -1,0 +1,17 @@
+schema_version: 1
+stage: qualitative
+run:
+  id: qualitative-export
+  seed: 0
+  device: cpu
+  workers: 4
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+output: qualitative/cases
+mode: export
+case_ids: []
+caps: [1030, 2060, 5152]
+imagery_root: ${GEODIVE_DATA_ROOT}/imagery
+head_bundle: ${GEODIVE_DATA_ROOT}/heads/sizeaware.pt

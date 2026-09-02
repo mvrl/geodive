@@ -1,0 +1,17 @@
+schema_version: 1
+stage: report
+run:
+  id: report-bundle
+  seed: 0
+  device: cpu
+  workers: 0
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+output: paper_artifacts
+bundle_inputs: [records/descent.npz, records/rerank.npz, records/compare.npz]
+emitters: [tab_ablation_joint, tab_rerank, supp_tab_text_encoders, supp_tab_encoders, supp_tab_strata, supp_tab_main_full]
+inline_ledgers: [m_f3, s_t1, s_t6, s_t7, s_t8, s_t9, s_t10]
+provenance: paper_artifacts/PROVENANCE.json
+publish_policy: validate

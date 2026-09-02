@@ -1,0 +1,18 @@
+schema_version: 1
+stage: verify
+run:
+  id: verify-submitted
+  seed: 0
+  device: cpu
+  workers: 0
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+output: verification/gate.json
+profile: submitted
+references: [paper_artifacts/manifest.json, paper_artifacts/PROVENANCE.json]
+tolerances:
+  floating_absolute: 0.000001
+  layout_fraction: 0.01
+required_checks: [identities, cache, folds, seeds, records, full_budget_closure, tables, figures, source_size]

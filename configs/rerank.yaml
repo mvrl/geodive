@@ -1,0 +1,18 @@
+schema_version: 1
+stage: rerank
+run:
+  id: rerank-visited-maxsim
+  seed: 0
+  device: cuda
+  workers: 0
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+output: records/rerank.npz
+candidate_universe: visited
+scorer: maxsim
+shortlist: 200
+budget_pcts: [5.0, 10.0, 25.0]
+records: ${GEODIVE_DATA_ROOT}/records/descent.npz
+patch_cache: ${GEODIVE_DATA_ROOT}/caches/patches

@@ -1,0 +1,24 @@
+schema_version: 1
+stage: cache
+run:
+  id: cache-image
+  seed: 0
+  device: cuda
+  workers: 8
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+output: caches/image
+mode: image
+encoder: released_image_adapter
+dataset: dense20k
+crop:
+  padding: 0.15
+  min_pixels: 4
+  fill: normalization_mean
+ordering: gallery_then_query
+batch:
+  size: 256
+  workers: 8
+source_cache: ""

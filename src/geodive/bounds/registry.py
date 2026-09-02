@@ -1,0 +1,163 @@
+"""Define the flat immutable registry of maintained bound heads."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Any
+
+import torch.nn as nn
+
+from geodive.bounds.heads import (
+    M1cModule,
+    RungModule,
+    SizeAwareBound,
+    SizeZoomBound,
+    TDMHead,
+)
+
+
+@dataclass(frozen=True)
+class LossSpec:
+    """Describe one fitted objective and its immutable defaults."""
+
+    name: str
+    hparams: MappingProxyType[str, Any]
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a serializable loss identity."""
+        return {"name": self.name, "hparams": dict(self.hparams)}
+
+
+@dataclass(frozen=True)
+class HeadSpec:
+    """Describe one head, seed stream, feature set, and fit objective."""
+
+    name: str
+    seed_label: str
+    head_class: type[nn.Module]
+    features: tuple[str, ...]
+    default_loss: LossSpec
+    hparams: MappingProxyType[str, Any]
+    seed_owned_reset: bool = False
+
+    def create(self, dim: int, **overrides: Any) -> nn.Module:
+        """Construct the registered head with validated dimension ownership."""
+        hparams = dict(self.hparams)
+        hparams.update(overrides)
+        hparams["dim"] = int(dim)
+        return self.head_class(**hparams)
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the stable serializable registry identity."""
+        return {
+            "name": self.name,
+            "seed_label": self.seed_label,
+            "class": self.head_class.__name__,
+            "features": list(self.features),
+            "default_loss": self.default_loss.as_dict(),
+            "hparams": dict(self.hparams),
+            "seed_owned_reset": self.seed_owned_reset,
+        }
+
+
+def _loss(name: str, **hparams: Any) -> LossSpec:
+    return LossSpec(name=name, hparams=MappingProxyType(dict(hparams)))
+
+
+def _head(
+    name: str,
+    seed_label: str,
+    head_class: type[nn.Module],
+    features: tuple[str, ...],
+    loss: LossSpec,
+    *,
+    seed_owned_reset: bool = False,
+    **hparams: Any,
+) -> HeadSpec:
+    return HeadSpec(
+        name=name,
+        seed_label=seed_label,
+        head_class=head_class,
+        features=features,
+        default_loss=loss,
+        hparams=MappingProxyType(dict(hparams)),
+        seed_owned_reset=seed_owned_reset,
+    )
+
+
+_PINBALL = _loss("pinball", quantile=0.99)
+_TRAPEZOID = _loss("trapezoid", margin=0.05, lambda_tight=0.5, quantile=0.9)
+
+_SPECS = (
+    _head(
+        "sizeaware", "sizeaware", SizeAwareBound,
+        ("query", "node", "logn"), _PINBALL,
+        hidden=256, feature="logn", seed_owned_reset=True,
+    ),
+    _head(
+        "zoomaware", "zoomaware", SizeAwareBound,
+        ("query", "node", "zoom"), _PINBALL,
+        hidden=256, feature="zoom", seed_owned_reset=True,
+    ),
+    _head(
+        "direct_pinball", "direct_pinball", M1cModule,
+        ("query", "node"), _PINBALL, hidden=256,
+    ),
+    _head(
+        "direct_l2", "direct_l2", M1cModule,
+        ("query", "node"), _loss("l2"), hidden=256,
+    ),
+    _head(
+        "direct_trapezoid", "direct_trapezoid", M1cModule,
+        ("query", "node"), _TRAPEZOID, hidden=256,
+    ),
+    _head(
+        "variance_fixedk", "variance_shared", RungModule,
+        ("query", "node"), _loss("beta_nll", beta=0.5),
+        hidden=256, n_extra=0,
+    ),
+    _head(
+        "tdm", "tdm", TDMHead,
+        ("query", "node", "depth"), _loss("bce", neg_mode="level"),
+        hidden=256, seed_owned_reset=True,
+    ),
+    _head(
+        "sizezoom", "sizezoom", SizeZoomBound,
+        ("query", "node", "logn", "zoom"), _PINBALL,
+        hidden=256, feature="both", seed_owned_reset=True,
+    ),
+    _head(
+        "cv_adaptive.bound", "bound", M1cModule,
+        ("query", "node"), _PINBALL, hidden=256,
+    ),
+    _head(
+        "cv_descent.bound", "bound", M1cModule,
+        ("query", "node"), _TRAPEZOID, hidden=256,
+    ),
+)
+
+HEAD_SPECS = MappingProxyType({spec.name: spec for spec in _SPECS})
+PRIMARY_HEAD_NAMES = tuple(spec.name for spec in _SPECS[:7])
+
+
+def get_head_spec(name: str) -> HeadSpec:
+    """Return one registered head while rejecting the ambiguous alias."""
+    if name == "bound":
+        raise ValueError(
+            "name: expected cv_adaptive.bound or cv_descent.bound, got 'bound'"
+        )
+    try:
+        return HEAD_SPECS[name]
+    except KeyError as exc:
+        choices = ", ".join(HEAD_SPECS)
+        raise ValueError(f"name: expected one of {choices}, got {name!r}") from exc
+
+
+__all__ = [
+    "HEAD_SPECS",
+    "HeadSpec",
+    "LossSpec",
+    "PRIMARY_HEAD_NAMES",
+    "get_head_spec",
+]

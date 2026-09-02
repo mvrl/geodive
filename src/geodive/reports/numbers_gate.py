@@ -1,0 +1,265 @@
+"""Compare descent records, table cells, and fitted head states."""
+
+from __future__ import annotations
+
+import json
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+
+from geodive.bounds.bundle import HeadRecord, read_head_bundle
+from geodive.io import atomic_write
+from geodive.records import read_canonical_records
+
+
+@dataclass(frozen=True)
+class ComparableRecords:
+    """Store normalized columns used by the descent numbers gate."""
+
+    arm: np.ndarray
+    seed: np.ndarray
+    query: np.ndarray
+    budget: np.ndarray
+    reached: np.ndarray
+    rank: np.ndarray
+    realized_cap: np.ndarray
+    tau: np.ndarray
+
+
+def _decode_arms(values: np.ndarray) -> np.ndarray:
+    return np.asarray([
+        value.decode("utf-8") if isinstance(value, bytes) else str(value)
+        for value in values
+    ])
+
+
+def _current_records(path: str | Path) -> ComparableRecords:
+    records = read_canonical_records(path)
+    columns = records.columns
+    arm_names = np.asarray(records.arms)
+    arm = arm_names[np.asarray(columns["arm"], dtype=np.int64)]
+    count = len(records)
+    tau = np.asarray(columns.get("tau", np.full(count, np.nan)), dtype=np.float64)
+    return ComparableRecords(
+        arm, np.asarray(columns["seed"], np.int64), np.asarray(columns["query"], np.int64),
+        np.asarray(columns["budget_pct"], np.float64), np.asarray(columns["reached"], np.int8),
+        np.asarray(columns["rank"], np.int64), np.asarray(columns["realized_cap"], np.int64), tau,
+    )
+
+
+def _reference_records(path: str | Path) -> ComparableRecords:
+    with np.load(Path(path), allow_pickle=False) as archive:
+        arms = _decode_arms(np.asarray(archive["arms"]))
+        arm = arms[np.asarray(archive["arm"], dtype=np.int64)]
+        count = len(arm)
+        budget = np.asarray(archive["pct"], np.float64) if "pct" in archive.files else np.full(count, np.nan)
+        cap_key = "enc" if "enc" in archive.files else None
+        cap = np.asarray(archive[cap_key], np.int64) if cap_key else np.full(count, -1, np.int64)
+        tau = np.asarray(archive["margin"], np.float64) if "margin" in archive.files else np.full(count, np.nan)
+        rank_key = "rank" if "rank" in archive.files else "plain_rank"
+        return ComparableRecords(
+            arm, np.asarray(archive["seed"], np.int64), np.asarray(archive["query"], np.int64),
+            budget, np.asarray(archive["reached"], np.int8),
+            np.asarray(archive[rank_key], np.int64), cap, tau,
+        )
+
+
+def _budget_key(value: float) -> float | None:
+    return None if not np.isfinite(value) else round(float(value), 8)
+
+
+def _record_key(records: ComparableRecords, index: int) -> tuple[int, int, str, float | None]:
+    return (
+        int(records.seed[index]), int(records.query[index]), str(records.arm[index]),
+        _budget_key(float(records.budget[index])),
+    )
+
+
+def _record_index(records: ComparableRecords) -> dict[tuple[int, int, str, float | None], int]:
+    output = {}
+    for index in range(len(records.arm)):
+        key = _record_key(records, index)
+        if key in output:
+            raise ValueError(f"records: expected unique seed-query-arm-budget key, got {key}")
+        output[key] = index
+    return output
+
+
+def _record_gate(lean: ComparableRecords, reference: ComparableRecords) -> dict[str, Any]:
+    reference_index = _record_index(reference)
+    exact, reach_matches, rank_matches, cap_matches, mismatch_count = 0, 0, 0, 0, 0
+    mismatches, missing = [], []
+    for index in range(len(lean.arm)):
+        key = _record_key(lean, index)
+        if key not in reference_index:
+            missing.append(list(key))
+            continue
+        other = reference_index[key]
+        reach_ok = int(lean.reached[index]) == int(reference.reached[other])
+        rank_ok = int(lean.rank[index]) == int(reference.rank[other])
+        cap_ok = int(reference.realized_cap[other]) < 0 or int(lean.realized_cap[index]) == int(reference.realized_cap[other])
+        reach_matches += int(reach_ok)
+        rank_matches += int(rank_ok)
+        cap_matches += int(cap_ok)
+        exact += int(reach_ok and rank_ok)
+        if not reach_ok or not rank_ok or not cap_ok:
+            mismatch_count += 1
+            if len(mismatches) < 100:
+                mismatches.append({
+                    "key": list(key),
+                    "lean": {"reached": int(lean.reached[index]), "rank": int(lean.rank[index]), "cap": int(lean.realized_cap[index])},
+                    "reference": {"reached": int(reference.reached[other]), "rank": int(reference.rank[other]), "cap": int(reference.realized_cap[other])},
+                })
+    compared = len(lean.arm) - len(missing)
+    return {
+        "expected": len(lean.arm), "compared": compared, "exact": exact,
+        "reach_matches": reach_matches, "rank_matches": rank_matches,
+        "cap_matches": cap_matches, "missing": missing, "mismatch_count": mismatch_count,
+        "mismatch_examples": mismatches,
+        "status": "pass" if exact == len(lean.arm) and not missing and not mismatch_count else "fail",
+    }
+
+
+def _load_json(path: str | Path) -> Mapping[str, Any]:
+    try:
+        value = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"summary: expected readable JSON, got {path}") from exc
+    if not isinstance(value, Mapping):
+        raise ValueError(f"summary: expected mapping, got {type(value).__name__}")
+    return value
+
+
+def _table(summary: Mapping[str, Any]) -> Mapping[str, Any]:
+    metrics = summary.get("metrics")
+    value = metrics.get("table") if isinstance(metrics, Mapping) else summary.get("table")
+    if not isinstance(value, Mapping):
+        raise ValueError("summary.table: expected mapping, got missing")
+    return value
+
+
+def _cells(table: Mapping[str, Any]) -> dict[tuple[str, str], Mapping[str, Any]]:
+    output = {}
+    for arm, values in table.items():
+        if not isinstance(values, Mapping):
+            raise ValueError(f"table.{arm}: expected mapping, got {type(values).__name__}")
+        if "reach" in values:
+            output[(str(arm), "adaptive")] = values
+            continue
+        for budget, cell in values.items():
+            if not isinstance(cell, Mapping):
+                raise ValueError(f"table.{arm}.{budget}: expected mapping, got {type(cell).__name__}")
+            output[(str(arm), str(budget))] = cell
+    return output
+
+
+def _display_equal(left: Any, right: Any, decimals: int) -> bool:
+    try:
+        return round(float(left), decimals) == round(float(right), decimals)
+    except (TypeError, ValueError):
+        return left == right
+
+
+def _cell_gate(lean: Mapping[str, Any], reference: Mapping[str, Any], decimals: int) -> dict[str, Any]:
+    lean_cells, reference_cells = _cells(_table(lean)), _cells(_table(reference))
+    compared, matches, mismatches = 0, 0, []
+    for key, cell in lean_cells.items():
+        reference_cell = reference_cells.get(key)
+        metrics = [name for name in ("reach", "R@1", "R@5", "R@10") if name in cell]
+        for metric in metrics:
+            compared += 1
+            expected = None if reference_cell is None else reference_cell.get(metric)
+            if expected is not None and _display_equal(cell[metric], expected, decimals):
+                matches += 1
+            else:
+                mismatches.append({"arm": key[0], "budget": key[1], "metric": metric,
+                                   "lean": cell[metric], "reference": expected})
+    return {"compared": compared, "matches": matches, "mismatches": mismatches,
+            "status": "pass" if matches == compared else "fail"}
+
+
+def _selection(summary: Mapping[str, Any]) -> Sequence[Mapping[str, Any]]:
+    metrics = summary.get("metrics")
+    value = metrics.get("selection") if isinstance(metrics, Mapping) else summary.get("selection", [])
+    return value if isinstance(value, Sequence) else []
+
+
+def _selection_gate(lean: Mapping[str, Any], reference: Mapping[str, Any]) -> dict[str, Any]:
+    def indexed(summary):
+        return {(int(row["seed"]), int(row["fold"]), str(row["arm"])): row for row in _selection(summary)}
+
+    left, right, mismatches = indexed(lean), indexed(reference), []
+    for key, row in left.items():
+        expected = right.get(key)
+        expected_tau = None if expected is None else expected.get("tau", expected.get("margin"))
+        if expected_tau is None or not math.isclose(float(row["tau"]), float(expected_tau), abs_tol=1e-12):
+            mismatches.append({"key": list(key), "lean": row["tau"], "reference": expected_tau})
+    return {"compared": len(left), "matches": len(left) - len(mismatches),
+            "mismatches": mismatches, "status": "pass" if not mismatches else "fail"}
+
+
+def compare_numbers(
+    lean_summary: str | Path, lean_records: str | Path,
+    reference_summary: str | Path, reference_records: str | Path, *,
+    output: str | Path | None = None, display_decimals: int = 2,
+) -> dict[str, Any]:
+    """Compare exact record endpoints and display-precision table cells."""
+    lean_json, reference_json = _load_json(lean_summary), _load_json(reference_summary)
+    records = _record_gate(_current_records(lean_records), _reference_records(reference_records))
+    cells = _cell_gate(lean_json, reference_json, display_decimals)
+    selection = _selection_gate(lean_json, reference_json)
+    report = {
+        "schema_version": 1, "status": "pass" if records["status"] == cells["status"] == selection["status"] == "pass" else "fail",
+        "records": records, "cells": cells, "selection": selection,
+    }
+    if output is not None:
+        atomic_write(output, report, kind="json", mode="replace")
+    return report
+
+
+def _head_index(records: Sequence[HeadRecord]) -> dict[tuple[int, int, str], HeadRecord]:
+    output = {}
+    for record in records:
+        key = (record.seed, record.fold, record.arm)
+        if key in output:
+            raise ValueError(f"heads: expected unique seed-fold-arm key, got {key}")
+        output[key] = record
+    return output
+
+
+def compare_head_records(
+    lean: Sequence[HeadRecord], reference_bundle: str | Path, arms: Sequence[str],
+) -> dict[str, Any]:
+    """Compare fitted states to a bundle tensor by tensor."""
+    left = _head_index([record for record in lean if record.arm in arms])
+    right_bundle = read_head_bundle(reference_bundle)
+    right = _head_index([record for record in right_bundle.heads if record.arm in arms])
+    cells, overall_exact, overall_max = [], True, 0.0
+    for key, record in left.items():
+        expected = right.get(key)
+        if expected is None:
+            cells.append({"key": list(key), "status": "missing"})
+            overall_exact = False
+            continue
+        names = sorted(set(record.state_dict).union(expected.state_dict))
+        exact, maximum = True, 0.0
+        for name in names:
+            if name not in record.state_dict or name not in expected.state_dict:
+                exact, maximum = False, math.inf
+                break
+            a, b = record.state_dict[name], expected.state_dict[name]
+            exact &= torch.equal(a, b)
+            maximum = max(maximum, float((a.double() - b.double()).abs().max().item()))
+        cells.append({"key": list(key), "bit_exact": exact, "max_abs_weight_diff": maximum})
+        overall_exact &= exact
+        overall_max = max(overall_max, maximum)
+    return {"compared": len(cells), "bit_exact": overall_exact,
+            "max_abs_weight_diff": overall_max, "cells": cells}
+
+
+__all__ = ["ComparableRecords", "compare_head_records", "compare_numbers"]
