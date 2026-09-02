@@ -21,7 +21,6 @@ loss:
   quantile: 0.99
 sample_sizes:
   positives: 2048
-  negatives: 2
   descendants: 24
 optimizer:
   name: adam

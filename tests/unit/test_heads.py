@@ -77,6 +77,22 @@ def test_flat_registry_and_explicit_bound_aliases() -> None:
         get_head_spec("bound")
 
 
+def test_registry_fit_kwargs_match_frozen_call_sites() -> None:
+    expected = {
+        "sizeaware": {"n_neg": 2},
+        "zoomaware": {"n_neg": 2},
+        "direct_pinball": {"n_neg": 2},
+        "direct_l2": {"n_neg": 2},
+        "direct_trapezoid": {"n_neg": 2},
+        "variance_fixedk": {"n_neg": 2},
+        "tdm": {"neg_mode": "level", "n_neg": 4, "lambda_heap": 0.0, "n_heap": 512},
+        "sizezoom": {"n_neg": 2},
+        "cv_adaptive.bound": {"n_neg": 2},
+        "cv_descent.bound": {"n_neg": 2},
+    }
+    assert {name: dict(spec.fit_kwargs) for name, spec in HEAD_SPECS.items()} == expected
+
+
 @pytest.mark.parametrize(
     ("seed", "module", "golden"),
     [

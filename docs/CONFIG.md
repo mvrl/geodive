@@ -37,3 +37,7 @@ The CLI accepts `--config` and only these common overrides: `--output`, `--seed`
 - `VerifyConfig`: submitted or camera-ready profile, references, tolerances, and required checks.
 
 `train_smoke.yaml` and `train_bound_smoke.yaml` use the same `TrainConfig` as `train.yaml`. `train_heldout_overlap.yaml` changes only the named split input from the paper recipe. Scientific variants remain YAML values rather than command-line flags or environment variables.
+
+Fit blocks contain only protocol-wide optimization and sampling limits. Per-head negative sampling and TDM heap settings are immutable fields of the head registry.
+
+Fit replay is state-hash exact on the recorded platform fingerprint. Other platforms require repeatable local states and final metrics within 0.005 absolute tolerance.

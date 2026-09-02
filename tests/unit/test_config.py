@@ -63,6 +63,15 @@ def test_unknown_nested_key_is_rejected(tmp_path: Path) -> None:
         load_stage_config(path, "data")
 
 
+def test_head_owned_fit_key_is_rejected(tmp_path: Path) -> None:
+    def add_negative_count(raw) -> None:
+        raw["presets"][raw["preset"]]["fit"]["n_neg"] = 2
+
+    path = _write_variant(tmp_path, "configs/descent.yaml", add_negative_count)
+    with pytest.raises(ConfigError, match="config.fit: expected known keys"):
+        load_stage_config(path, "descent")
+
+
 def test_duplicate_yaml_key_is_rejected(tmp_path: Path) -> None:
     path = tmp_path / "duplicate.yaml"
     path.write_text("schema_version: 1\nschema_version: 1\n")

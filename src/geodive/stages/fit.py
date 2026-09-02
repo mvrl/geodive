@@ -33,7 +33,7 @@ def _fit_options(config: FitConfig) -> FitOptions:
         raise ValueError(f"optimizer.name: expected adam, got {config.optimizer.name!r}")
     return FitOptions(
         epochs=config.epochs, learning_rate=config.optimizer.learning_rate,
-        batch_pairs=config.sample_sizes.positives, n_neg=config.sample_sizes.negatives,
+        batch_pairs=config.sample_sizes.positives,
         max_descendants=config.sample_sizes.descendants,
         loss_kind=None if config.loss.kind == "default" else config.loss.kind,
         quantile=config.loss.quantile,

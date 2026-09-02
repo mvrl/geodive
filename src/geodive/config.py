@@ -182,7 +182,6 @@ class SampleSizeOptions:
     """Configure fit sample counts."""
 
     positives: int
-    negatives: int
     descendants: int
 
 
