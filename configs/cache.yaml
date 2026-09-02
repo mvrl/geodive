@@ -9,9 +9,9 @@ paths:
   data_root: ${GEODIVE_DATA_ROOT}
   checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
   results_root: ${GEODIVE_RESULTS_ROOT:-}
-output: caches/image
+output: ${GEODIVE_DATA_ROOT}/caches/image
 mode: image
-encoder: released_image_adapter
+encoder: released/cropmid_final.sanitized.ckpt
 dataset: dense20k
 crop:
   padding: 0.15
@@ -22,3 +22,4 @@ batch:
   size: 256
   workers: 8
 source_cache: ""
+subset_sites: []

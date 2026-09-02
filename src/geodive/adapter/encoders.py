@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Protocol
 
 import torch
@@ -13,6 +14,7 @@ from PIL import Image
 
 from geodive.adapter.checkpoint import CheckpointSpec, load_checkpoint_payload, map_state_dict
 from geodive.adapter.lora import activate_adapter, inject
+from geodive.bounds.heads import SizeAwareBound
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
@@ -52,6 +54,8 @@ def _resolve_device(device: str | torch.device | None) -> torch.device:
 def get_normalization(backbone_name: str) -> tuple[list[float], list[float]]:
     """Return the training normalization for a supported backbone family."""
     name = str(backbone_name or "").lower()
+    if name == "geodive/tiny-patch16":
+        return IMAGENET_MEAN, IMAGENET_STD
     if "sat493m" in name:
         return SATELLITE_MEAN, SATELLITE_STD
     if "dinov3" in name or "dinov2" in name:
@@ -81,10 +85,45 @@ def _global_features(backbone: nn.Module, images: torch.Tensor) -> torch.Tensor:
 
 
 def _build_checkpoint_backbone(spec: CheckpointSpec) -> nn.Module:
+    if spec.model_name == "geodive/tiny-patch16":
+        return TinyVisionBackbone(spec.embed_dim)
     from transformers import AutoConfig, AutoModel
 
     config = AutoConfig.from_pretrained(spec.model_name, trust_remote_code=True)
     return AutoModel.from_config(config, trust_remote_code=True)
+
+
+class _TinyPatchEmbeddings(nn.Module):
+    def __init__(self, hidden: int) -> None:
+        super().__init__()
+        self.projection = nn.Conv2d(3, hidden, kernel_size=16, stride=16)
+
+    def forward(self, images: torch.Tensor) -> torch.Tensor:
+        return self.projection(images).flatten(2).transpose(1, 2)
+
+
+class TinyVisionBackbone(nn.Module):
+    """Provide a small DINO-shaped backbone for structural CPU runs."""
+
+    def __init__(self, hidden_size: int = 16) -> None:
+        super().__init__()
+        self.config = SimpleNamespace(hidden_size=int(hidden_size), num_register_tokens=0)
+        self.embeddings = nn.Module()
+        self.embeddings.patch_embeddings = _TinyPatchEmbeddings(int(hidden_size))
+        self.q_proj = nn.Linear(hidden_size, hidden_size)
+        self.k_proj = nn.Linear(hidden_size, hidden_size)
+        self.v_proj = nn.Linear(hidden_size, hidden_size)
+        self.o_proj = nn.Linear(hidden_size, hidden_size)
+        self.up_proj = nn.Linear(hidden_size, 2 * hidden_size)
+        self.down_proj = nn.Linear(2 * hidden_size, hidden_size)
+
+    def forward(self, pixel_values: torch.Tensor):
+        patches = self.embeddings.patch_embeddings(pixel_values)
+        pooled = patches.mean(1)
+        attention = (self.q_proj(pooled) + self.k_proj(pooled) + self.v_proj(pooled)) / 3.0
+        pooled = self.down_proj(torch.relu(self.up_proj(self.o_proj(attention))))
+        hidden = torch.cat([pooled.unsqueeze(1), patches], dim=1)
+        return SimpleNamespace(pooler_output=pooled, last_hidden_state=hidden)
 
 
 class CheckpointModel(nn.Module):
@@ -98,10 +137,17 @@ class CheckpointModel(nn.Module):
         if hidden <= 0:
             raise ValueError(f"backbone.hidden_size: expected positive integer, got {hidden}")
         self.projection = self._projection(hidden, self.spec.embed_dim)
+        self.bound_head = self._bound_head()
         for parameter in self.backbone.parameters():
             parameter.requires_grad_(False)
         if self.spec.lora is not None:
             self._inject_adapters()
+
+    def _bound_head(self) -> nn.Module | None:
+        if self.spec.bound_head is None:
+            return None
+        hidden = int(self.spec.bound_head.get("hidden", 256))
+        return SizeAwareBound(self.spec.embed_dim, hidden=hidden, feature="logn")
 
     @staticmethod
     def _projection(hidden: int, embed_dim: int) -> nn.Module | None:
@@ -133,6 +179,12 @@ class CheckpointModel(nn.Module):
         features = _global_features(self.backbone, images)
         embeddings = self.projection(features) if self.projection is not None else features
         return F.normalize(embeddings, dim=-1)
+
+    def bound(self, query: torch.Tensor, tile: torch.Tensor, subtree_size: torch.Tensor) -> torch.Tensor:
+        """Return the optional joint upper-bound prediction."""
+        if self.bound_head is None:
+            raise ValueError("bound_head: expected enabled head, got disabled")
+        return self.bound_head.sim_upper(query, tile, subtree_size)
 
     def expected_patch_count(self, images: torch.Tensor) -> int | None:
         """Infer the patch grid from the loaded backbone convolution."""
@@ -378,6 +430,7 @@ __all__ = [
     "OpenClipEncoder",
     "SATELLITE_MEAN",
     "SATELLITE_STD",
+    "TinyVisionBackbone",
     "build_encoder",
     "get_normalization",
 ]

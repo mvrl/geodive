@@ -21,9 +21,6 @@ from geodive.bounds.targets import (
 from geodive.rng import fit_seed
 from geodive.tree import PyramidTree, subtree_members
 
-SOURCE = Path("/Users/hamzaiqbal/grad/boundeo_dan")
-CACHE_STEM = SOURCE / "results/bound_cache/cropmid_final_dense20k"
-BUNDLE_PATH = SOURCE / "results_pull/unified_2026-08-28/router_all_arms.heads.pt"
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 
@@ -38,10 +35,11 @@ def _state_hashes(module: torch.nn.Module) -> tuple[str, dict[str, str]]:
     return combined.hexdigest(), tensors
 
 
-def _load_real_fit_inputs():
-    with np.load(CACHE_STEM.with_suffix(".npz"), allow_pickle=False) as archive:
+def _load_real_fit_inputs(reference_root: Path):
+    stem = reference_root / "results/bound_cache/cropmid_final_dense20k"
+    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
         arrays = {key: np.asarray(archive[key]) for key in archive.files}
-    meta = json.loads(CACHE_STEM.with_suffix(".json").read_text())
+    meta = json.loads(stem.with_suffix(".json").read_text())
     tree = PyramidTree(meta["node_ids"], link_mode=meta["link_mode"])
     from geodive.protocol import site_kfold
 
@@ -56,9 +54,9 @@ def _load_real_fit_inputs():
 
 
 @pytest.fixture(scope="module")
-def real_fits():
+def real_fits(reference_root: Path):
     torch.set_num_threads(4)
-    arrays, tree, fold, rows = _load_real_fit_inputs()
+    arrays, tree, fold, rows = _load_real_fit_inputs(reference_root)
     members = subtree_members(tree)
     options = FitOptions(epochs=400)
     fitted = {}
@@ -107,6 +105,7 @@ def test_exact_maxima_and_gap_rows_follow_present_ancestors() -> None:
 @pytest.mark.parametrize(
     "name", ["sizeaware", "direct_pinball", "variance_fixedk", "tdm"]
 )
+@pytest.mark.reference
 def test_real_cache_fits_match_frozen_cpu_references(real_fits, name) -> None:
     expected = json.loads((FIXTURES / "head_fit_goldens.json").read_text())[name]
     assert expected["fit_seed"] == fit_seed(0, 0, expected["seed_label"])
@@ -115,8 +114,12 @@ def test_real_cache_fits_match_frozen_cpu_references(real_fits, name) -> None:
     assert tensors == expected["tensor_sha256"]
 
 
-def test_stored_sizeaware_device_difference_is_exactly_characterized(real_fits) -> None:
-    stored = read_head_bundle(BUNDLE_PATH).select("sizeaware", 0, 0)
+@pytest.mark.reference
+def test_stored_sizeaware_device_difference_is_exactly_characterized(
+    real_fits, reference_root: Path,
+) -> None:
+    path = reference_root / "results_pull/unified_2026-08-28/router_all_arms.heads.pt"
+    stored = read_head_bundle(path).select("sizeaware", 0, 0)
     actual = real_fits["sizeaware"].state_dict()
     assert actual.keys() == stored.state_dict.keys()
     expected_max = {

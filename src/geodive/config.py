@@ -14,6 +14,7 @@ from typing import Any, Mapping, get_args, get_origin, get_type_hints
 import yaml
 
 from geodive.descent_config import DescentFitOptions, resolve_descent_preset, validate_descent_config
+from geodive.data.instances import InstanceOptions
 
 _ENV_PATTERN = re.compile(r"\$\{([^}:]+)(?::-([^}]*))?\}")
 
@@ -237,6 +238,7 @@ class TrainConfig(StageConfig):
     model: ModelOptions
     loss: LossOptions
     data: CropOptions
+    instances: InstanceOptions
     optimizer: OptimizerOptions
     trainer: TrainerOptions
 
@@ -261,6 +263,7 @@ class CacheConfig(StageConfig):
     ordering: str
     batch: BatchOptions
     source_cache: str
+    subset_sites: tuple[str, ...]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -273,6 +276,7 @@ class FitConfig(StageConfig):
     sample_sizes: SampleSizeOptions
     optimizer: OptimizerOptions
     cache: str
+    epochs: int
 
 
 @dataclass(frozen=True, kw_only=True)

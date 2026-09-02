@@ -17,10 +17,6 @@ from geodive.bounds.bundle import (
 )
 from geodive.bounds.heads import M1cModule, SizeAwareBound
 
-ARTIFACT_ROOT = Path(
-    "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28"
-)
-
 
 @pytest.mark.parametrize(
     ("name", "head_count", "arms"),
@@ -30,9 +26,11 @@ ARTIFACT_ROOT = Path(
         ("mechanism_arms.heads.pt", 27, {"direct_pinball", "sizeaware", "sizezoom"}),
     ],
 )
-def test_reads_real_schema_one_bundles(name, head_count, arms) -> None:
+@pytest.mark.reference
+def test_reads_real_schema_one_bundles(reference_root: Path, name, head_count, arms) -> None:
+    artifact_root = reference_root / "results_pull/unified_2026-08-28"
     bundle = read_head_bundle(
-        ARTIFACT_ROOT / name, expected_nodes=20_608, expected_queries=5_000
+        artifact_root / name, expected_nodes=20_608, expected_queries=5_000
     )
     assert bundle.schema_version == 1
     assert len(bundle.heads) == head_count
@@ -73,6 +71,8 @@ def test_current_bundle_round_trip_is_atomic(tmp_path: Path) -> None:
         )
 
 
-def test_bundle_expected_identity_rejects_mismatch() -> None:
+@pytest.mark.reference
+def test_bundle_expected_identity_rejects_mismatch(reference_root: Path) -> None:
+    artifact = reference_root / "results_pull/unified_2026-08-28/router_all_arms.heads.pt"
     with pytest.raises(ValueError, match="cache_identity.n_nodes"):
-        read_head_bundle(ARTIFACT_ROOT / "router_all_arms.heads.pt", expected_nodes=1)
+        read_head_bundle(artifact, expected_nodes=1)

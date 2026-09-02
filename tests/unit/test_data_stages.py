@@ -1,0 +1,138 @@
+"""Verify training rows and deterministic Dense-20K identity construction."""
+
+from __future__ import annotations
+
+import json
+import pickle
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+from PIL import Image
+
+from geodive.data.evalset import build_dense20k_evalset, cached_evalset_identity
+from geodive.data.instances import Git10MInstanceDataset, InstanceOptions, instance_collate
+
+
+class TinyImagery:
+    """Provide row and column access like a datasets Dataset."""
+
+    def __init__(self, rows: list[dict]) -> None:
+        self.rows = rows
+
+    def __getitem__(self, key):
+        if isinstance(key, str):
+            return [row[key] for row in self.rows]
+        return self.rows[int(key)]
+
+
+def _metadata(path: Path, locations: list[str]) -> None:
+    coordinates = [tuple(map(int, location.split("_"))) for location in locations]
+    np.savez(
+        path,
+        pixel_area_at_anchor=np.asarray([400 + index for index in range(len(locations))]),
+        anchor_zoom=np.asarray([value[0] for value in coordinates]),
+        anchor_x=np.asarray([value[1] for value in coordinates]),
+        anchor_y=np.asarray([value[2] for value in coordinates]),
+        bbox_px=np.tile(np.asarray([[32, 48, 160, 192]], np.float32), (len(locations), 1)),
+        tag_ids=np.asarray([0] * len(locations), np.int64),
+        tag_ids_ptr=np.arange(len(locations) + 1, dtype=np.int64),
+    )
+
+
+def test_dense20k_builder_preserves_query_and_complete_site_order(tmp_path: Path) -> None:
+    locations = ["10_1_1", "11_2_2", "11_2_3", "10_5_5", "11_10_10"]
+    sites = ["a", "a", "a", "b", "b"]
+    rows = [
+        {"location": tile, "site_id": site, "image": Image.new("RGB", (256, 256), (index, 0, 0))}
+        for index, (tile, site) in enumerate(zip(locations, sites, strict=True))
+    ]
+    metadata = tmp_path / "instances.npz"
+    vocabulary = tmp_path / "tags.pt"
+    _metadata(metadata, ["11_2_2", "11_10_10"])
+    torch.save({("building", "yes"): 0}, vocabulary)
+    evalset = build_dense20k_evalset(
+        TinyImagery(rows), metadata, tag_vocab=vocabulary, num_queries=None,
+        min_pixel_area=300, gallery_size=None,
+    )
+    assert evalset.query_ids == [0, 1]
+    assert evalset.categories == ["building", "building"]
+    assert evalset.gallery_ids == sorted(locations)
+    assert evalset.target_ids == ["11_2_2", "11_10_10"]
+    assert evalset.crop(evalset.queries[0]).width == evalset.crop(evalset.queries[0]).height
+
+
+def test_instance_rows_resolve_split_crop_and_collate(tmp_path: Path) -> None:
+    locations = ["11_2_2", "11_2_3", "11_3_2"]
+    metadata = tmp_path / "instances.npz"
+    index_path = tmp_path / "location.pkl"
+    split_path = tmp_path / "split.json"
+    _metadata(metadata, locations)
+    index_path.write_bytes(pickle.dumps({tile: [row] for row, tile in enumerate(locations)}))
+    split_path.write_text(json.dumps({"train_caption_ids": [0, 1, 2]}))
+    imagery = TinyImagery([
+        {"image": Image.new("RGB", (256, 256), (row * 20, 4, 8))}
+        for row in range(len(locations))
+    ])
+    options = InstanceOptions(
+        imagery="unused", metadata="unused", location_index="unused",
+        spatial_split="unused", spatial_split_key="train_caption_ids",
+        target_mode="anchor",
+        min_pixel_area=10, min_anchor_zoom=10, max_anchor_zoom=18,
+        val_ratio=0.1, split_seed=42, max_train_samples=None,
+        max_val_samples=None,
+    )
+    dataset = Git10MInstanceDataset(
+        metadata, imagery, index_path, split_path, options, split="all",
+        backbone="facebook/dinov3-vitl16-pretrain-sat493m",
+        crop_padding=0.15, crop_min_pixels=4, image_size=32,
+    )
+    batch = instance_collate([dataset[0], dataset[1]])
+    assert batch["image"].shape == (2, 3, 32, 32)
+    assert batch["query_image"].shape == (2, 3, 32, 32)
+    assert batch["location"] == locations[:2]
+    assert torch.equal(batch["bound_descendant_owner"], torch.tensor([0, 1]))
+
+
+def test_parent_target_uses_anchor_only_as_crop_source(tmp_path: Path) -> None:
+    metadata = tmp_path / "instances.npz"
+    index_path = tmp_path / "location.pkl"
+    split_path = tmp_path / "split.json"
+    _metadata(metadata, ["11_2_2"])
+    index_path.write_bytes(pickle.dumps({"11_2_2": [0], "10_1_1": [1]}))
+    split_path.write_text(json.dumps({"train_caption_ids": [0]}))
+    imagery = TinyImagery([
+        {"image": Image.new("RGB", (256, 256), (240, 0, 0))},
+        {"image": Image.new("RGB", (256, 256), (0, 0, 240))},
+    ])
+    options = InstanceOptions(
+        imagery="unused", metadata="unused", location_index="unused",
+        spatial_split="unused", spatial_split_key="train_caption_ids",
+        target_mode="parent", min_pixel_area=10, min_anchor_zoom=10,
+        max_anchor_zoom=18, val_ratio=0.1, split_seed=42,
+        max_train_samples=None, max_val_samples=None,
+    )
+    dataset = Git10MInstanceDataset(
+        metadata, imagery, index_path, split_path, options, split="all",
+        backbone="facebook/dinov3-vitl16-pretrain-sat493m",
+        crop_padding=0.15, crop_min_pixels=4, image_size=32,
+    )
+    row = dataset[0]
+    assert row["location"] == "10_1_1"
+    assert not torch.equal(row["image"], row["query_image"])
+
+
+@pytest.mark.reference
+def test_real_cache_identity_fields_are_recovered_exactly(reference_root: Path) -> None:
+    stem = reference_root / "results/bound_cache/cropmid_final_dense20k"
+    identity = cached_evalset_identity(stem)
+    metadata = json.loads(stem.with_suffix(".json").read_text())
+    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
+        targets = tuple(metadata["node_ids"][int(row)] for row in archive["gt"])
+        gap_rows = len(archive["gap"])
+    assert identity.node_ids == tuple(metadata["node_ids"])
+    assert identity.query_ids is None
+    assert identity.query_target_ids == targets
+    assert identity.categories == tuple(metadata["categories"])
+    assert identity.gap_rows == gap_rows == metadata["n_gap_rows"]

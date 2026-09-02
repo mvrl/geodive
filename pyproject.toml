@@ -46,7 +46,6 @@ packages = ["src/geodive", "figures"]
 
 [tool.uv]
 package = true
-# TODO: restore >=0.11; the cluster reference uses uv 0.11 or newer.
 required-version = ">=0.6"
 
 [[tool.uv.index]]
@@ -59,4 +58,7 @@ torch = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
 torchvision = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
 
 [tool.pytest.ini_options]
-markers = ["integration: uses local external artifacts"]
+markers = [
+    "integration: uses local external artifacts",
+    "reference: compares with optional read-only reference artifacts",
+]
