@@ -48,6 +48,12 @@
       "loss": 0.04213675111532211,
       "n_pos": 7012
     },
+    "fit_kwargs": {
+      "lambda_heap": 0.0,
+      "n_heap": 512,
+      "n_neg": 4,
+      "neg_mode": "level"
+    },
     "fit_seed": 8504165956162550956,
     "seed_label": "tdm",
     "state_sha256": "8a47f0d6d8452b41a0d6093bf207484071b53d058d3336e5f8f73a6de75d5e34",

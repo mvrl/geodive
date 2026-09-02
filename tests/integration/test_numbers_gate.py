@@ -13,8 +13,11 @@ from geodive.bounds.fit import FitOptions
 from geodive.descent import RunnerOptions, load_descent_data, run_descent
 from geodive.io import atomic_write
 from geodive.records import make_canonical_records, write_canonical_records
-from geodive.reports.numbers_gate import compare_numbers
-
+from geodive.reports.numbers_gate import (
+    ROUTER_PROFILE_SOURCES,
+    compare_numbers,
+    router_profile_reference,
+)
 
 def _synthetic_files(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     columns = {
@@ -87,3 +90,24 @@ def test_real_loaded_heads_match_reference_endpoints_on_subset(
     gate = compare_numbers(summary, records, router_summary, router_records)
     assert gate["records"]["status"] == "pass"
     assert gate["records"]["exact"] == len(result.records)
+
+
+@pytest.mark.reference
+def test_router_profiles_use_fixed_tdm_reference(
+    router_summary: Path, tdm_verification: Path,
+) -> None:
+    router = json.loads(router_summary.read_text())
+    verification = json.loads(tdm_verification.read_text())
+    submitted = router_profile_reference("submitted", router, router, verification)
+    fixed = submitted["table"]["tdm"]["10.0"]
+    assert round(fixed["R@1"], 1) == 40.5
+    assert round(fixed["R@5"], 1) == 56.5
+    assert round(fixed["R@10"], 1) == 60.7
+    assert submitted["table"]["cosine"] == router["table"]["cosine"]
+    assert ROUTER_PROFILE_SOURCES["camera_ready"] == (("*", "*", "lean_summary"),)
+    current = router_profile_reference("camera_ready", router, router, verification)
+    assert current["table"] == router["table"]
+    assert any(
+        row["arm"] == "tdm" and row["budget"] == "10.0"
+        for row in current["differences_from_submitted"]
+    )

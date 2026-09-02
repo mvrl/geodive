@@ -2,8 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
 import torch
 import torch.nn as nn
+from PIL import Image
 
 from geodive.adapter.encoders import (
     CLIP_MEAN,
@@ -14,9 +21,14 @@ from geodive.adapter.encoders import (
     SATELLITE_MEAN,
     SATELLITE_STD,
     CheckpointEncoder,
+    CheckpointModel,
     OpenClipEncoder,
+    configure_gpu_math,
     get_normalization,
 )
+from geodive.data.crops import crop_with_padding
+
+FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 
 class RoleModel(nn.Module):
@@ -30,6 +42,30 @@ class RoleModel(nn.Module):
         self.roles.append(role)
         sign = 1.0 if role == "gallery" else -1.0
         return torch.full((images.shape[0], 3), sign)
+
+
+class GoldenBackbone(nn.Module):
+    """Expose deterministic released-width features for forward parity."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.config = SimpleNamespace(hidden_size=1024, num_register_tokens=0)
+
+    def forward(self, pixel_values: torch.Tensor):
+        features = pixel_values.reshape(pixel_values.shape[0], -1)[:, :1024]
+        return SimpleNamespace(pooler_output=features, last_hidden_state=features.unsqueeze(1))
+
+
+def _digest(value: np.ndarray) -> str:
+    return hashlib.sha256(value.tobytes()).hexdigest()
+
+
+def _synthetic_tile() -> np.ndarray:
+    yy, xx = np.indices((32, 48))
+    return np.stack(
+        ((7 * xx + 3 * yy) % 256, (5 * xx + 11) % 256, (9 * yy + 17) % 256),
+        axis=-1,
+    ).astype(np.uint8)
 
 
 def test_registry_has_only_paper_encoder_families() -> None:
@@ -61,5 +97,50 @@ def test_checkpoint_encoder_preserves_the_role_seam() -> None:
     gallery = encoder.encode(images, role="gallery")
     query = encoder.encode(images, role="query")
     assert model.roles == ["gallery", "query"]
-    assert torch.equal(gallery, torch.ones_like(gallery))
-    assert torch.equal(query, -torch.ones_like(query))
+    expected = torch.full_like(gallery, 3.0 ** -0.5)
+    torch.testing.assert_close(gallery, expected)
+    torch.testing.assert_close(query, -expected)
+
+
+def test_released_preprocess_and_forward_match_old_golden() -> None:
+    expected = json.loads((FIXTURES / "encode_goldens.json").read_text())
+    hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
+    crop = crop_with_padding(
+        _synthetic_tile(), expected["bbox"], padding_frac=0.15,
+        min_pad_px=4, tile_size=256, fill_value=SATELLITE_MEAN,
+    )
+    assert crop is not None
+    assert list(crop.shape) == expected["crop_shape"]
+    assert _digest(crop) == expected["crop_sha256"]
+    model = CheckpointModel(hparams, backbone=GoldenBackbone()).eval()
+    encoder = CheckpointEncoder.from_model(
+        model, backbone_name=hparams["vision_config"]["model_name"],
+        embed_dim=hparams["embed_dim"], image_size=224,
+    )
+    tensor = encoder.preprocess(Image.fromarray(crop).convert("RGB"))
+    assert list(tensor.shape) == expected["preprocess_shape"]
+    assert str(tensor.dtype) == expected["preprocess_dtype"]
+    assert _digest(tensor.numpy()) == expected["preprocess_sha256"]
+    output = encoder.encode(tensor.unsqueeze(0), role="query")[0]
+    assert list(output.shape) == expected["forward_shape"]
+    assert str(output.dtype) == expected["forward_dtype"]
+    assert _digest(output.numpy()) == expected["forward_sha256"]
+    for index, value in expected["forward_samples"].items():
+        assert output[int(index)].item() == value
+
+
+def test_cuda_math_policy_enables_float32_tensor_cores() -> None:
+    previous = (
+        torch.backends.cuda.matmul.allow_tf32,
+        torch.backends.cudnn.allow_tf32,
+        torch.get_float32_matmul_precision(),
+    )
+    try:
+        configure_gpu_math("cuda")
+        assert torch.backends.cuda.matmul.allow_tf32
+        assert torch.backends.cudnn.allow_tf32
+        assert torch.get_float32_matmul_precision() == "high"
+    finally:
+        torch.backends.cuda.matmul.allow_tf32 = previous[0]
+        torch.backends.cudnn.allow_tf32 = previous[1]
+        torch.set_float32_matmul_precision(previous[2])

@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import numpy as np
@@ -29,6 +31,17 @@ class ComparableRecords:
     rank: np.ndarray
     realized_cap: np.ndarray
     tau: np.ndarray
+
+
+ROUTER_PROFILE_SOURCES = MappingProxyType({
+    "submitted": (
+        ("*", "*", "router_summary"),
+        ("tdm", "5.0", "tdm_verification"),
+        ("tdm", "10.0", "tdm_verification"),
+        ("tdm", "25.0", "tdm_verification"),
+    ),
+    "camera_ready": (("*", "*", "lean_summary"),),
+})
 
 
 def _decode_arms(values: np.ndarray) -> np.ndarray:
@@ -183,6 +196,82 @@ def _cell_gate(lean: Mapping[str, Any], reference: Mapping[str, Any], decimals: 
             "status": "pass" if matches == compared else "fail"}
 
 
+def _tdm_cells(verification: Mapping[str, Any]) -> dict[str, dict[str, float]]:
+    try:
+        fixed = verification["full_precision_cells"]["fixed"]
+    except (KeyError, TypeError) as exc:
+        raise ValueError("tdm_verification: expected full_precision_cells.fixed, got missing") from exc
+    output = {}
+    for budget, cell in fixed.items():
+        if not isinstance(cell, Mapping):
+            raise ValueError(f"tdm_verification.{budget}: expected mapping, got {type(cell).__name__}")
+        output[str(budget)] = {
+            metric: float(values["percent_float64"])
+            for metric, values in cell.items()
+            if metric in {"reach", "R@1", "R@5", "R@10"}
+        }
+    return output
+
+
+def _submitted_table(
+    router_summary: Mapping[str, Any], tdm_verification: Mapping[str, Any],
+) -> dict[str, Any]:
+    table = deepcopy(dict(_table(router_summary)))
+    fixed = _tdm_cells(tdm_verification)
+    if "tdm" not in table:
+        raise ValueError("router_summary.table.tdm: expected mapping, got missing")
+    for arm, budget, source in ROUTER_PROFILE_SOURCES["submitted"]:
+        if source == "tdm_verification":
+            table[arm][budget] = {**table[arm].get(budget, {}), **fixed[budget]}
+    return table
+
+
+def _cell_movements(
+    current: Mapping[str, Any], submitted: Mapping[str, Any], decimals: int,
+) -> list[dict[str, Any]]:
+    left, right = _cells(current), _cells(submitted)
+    output = []
+    for key, cell in left.items():
+        expected = right.get(key, {})
+        for metric in ("reach", "R@1", "R@5", "R@10"):
+            if metric not in cell or metric not in expected:
+                continue
+            if not _display_equal(cell[metric], expected[metric], decimals):
+                output.append({
+                    "arm": key[0], "budget": key[1], "metric": metric,
+                    "submitted": expected[metric], "camera_ready": cell[metric],
+                    "difference": float(cell[metric]) - float(expected[metric]),
+                })
+    return output
+
+
+def router_profile_reference(
+    profile: str,
+    lean_summary: Mapping[str, Any],
+    router_summary: Mapping[str, Any],
+    tdm_verification: Mapping[str, Any],
+    *,
+    display_decimals: int = 2,
+) -> dict[str, Any]:
+    """Resolve router cells and report movement from the submitted basis."""
+    if profile not in ROUTER_PROFILE_SOURCES:
+        raise ValueError(f"profile: expected submitted or camera_ready, got {profile!r}")
+    submitted = _submitted_table(router_summary, tdm_verification)
+    selected = submitted if profile == "submitted" else deepcopy(dict(_table(lean_summary)))
+    source_map = [
+        {"arm": arm, "budget": budget, "source": source}
+        for arm, budget, source in ROUTER_PROFILE_SOURCES[profile]
+    ]
+    return {
+        "profile": profile,
+        "table": selected,
+        "source_map": source_map,
+        "differences_from_submitted": _cell_movements(
+            _table(lean_summary), submitted, display_decimals
+        ),
+    }
+
+
 def _selection(summary: Mapping[str, Any]) -> Sequence[Mapping[str, Any]]:
     metrics = summary.get("metrics")
     value = metrics.get("selection") if isinstance(metrics, Mapping) else summary.get("selection", [])
@@ -207,16 +296,35 @@ def compare_numbers(
     lean_summary: str | Path, lean_records: str | Path,
     reference_summary: str | Path, reference_records: str | Path, *,
     output: str | Path | None = None, display_decimals: int = 2,
+    profile: str | None = None, tdm_reference: str | Path | None = None,
 ) -> dict[str, Any]:
     """Compare exact record endpoints and display-precision table cells."""
     lean_json, reference_json = _load_json(lean_summary), _load_json(reference_summary)
     records = _record_gate(_current_records(lean_records), _reference_records(reference_records))
-    cells = _cell_gate(lean_json, reference_json, display_decimals)
-    selection = _selection_gate(lean_json, reference_json)
+    profile_result = None
+    cell_reference, selection_reference = reference_json, reference_json
+    if profile is not None:
+        if tdm_reference is None:
+            raise ValueError("tdm_reference: expected submitted verification JSON, got None")
+        profile_result = router_profile_reference(
+            profile, lean_json, reference_json, _load_json(tdm_reference),
+            display_decimals=display_decimals,
+        )
+        cell_reference = {"table": profile_result["table"]}
+        if profile == "camera_ready":
+            selection_reference = lean_json
+    cells = _cell_gate(lean_json, cell_reference, display_decimals)
+    selection = _selection_gate(lean_json, selection_reference)
     report = {
         "schema_version": 1, "status": "pass" if records["status"] == cells["status"] == selection["status"] == "pass" else "fail",
         "records": records, "cells": cells, "selection": selection,
     }
+    if profile_result is not None:
+        report.update({
+            "profile": profile_result["profile"],
+            "source_map": profile_result["source_map"],
+            "differences_from_submitted": profile_result["differences_from_submitted"],
+        })
     if output is not None:
         atomic_write(output, report, kind="json", mode="replace")
     return report
@@ -381,6 +489,6 @@ def compare_rerank_references(summary: Mapping[str, Any], reference_root: str | 
 
 
 __all__ = [
-    "ComparableRecords", "compare_head_records", "compare_numbers",
-    "compare_rerank_references",
+    "ComparableRecords", "ROUTER_PROFILE_SOURCES", "compare_head_records",
+    "compare_numbers", "compare_rerank_references", "router_profile_reference",
 ]

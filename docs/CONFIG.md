@@ -24,10 +24,10 @@ The CLI accepts `--config` and only these common overrides: `--output`, `--seed`
 ## Stage schemas
 
 - `DataConfig`: mode, dataset identities and revisions, instance metadata, caption preset, context roots, and example IDs.
-- `TrainConfig`: task, profile, frozen-backbone model and LoRA settings, retrieval and bound losses, crop rule, optimizer, and trainer.
+- `TrainConfig`: task, profile, Git-10M split inputs, frozen-backbone model and LoRA settings, retrieval and bound losses, crop rule, optimizer, and trainer.
 - `ExportCheckpointConfig`: input, output, old-key mapping, and adapter names.
-- `CacheConfig`: mode, encoder, dataset, crop, ordering, batching, and optional source cache.
-- `FitConfig`: head specification, folds, loss, sample sizes, optimizer, and cache.
+- `CacheConfig`: mode, encoder, dataset, crop, ordering, batching, optional source cache, and site subsets.
+- `FitConfig`: head specification or head preset, folds, loss, sample sizes, optimizer, cache, and epochs.
 - `DescentConfig`: fixed or adaptive mode, arms, budgets, tau grid or tau-source artifact, stop rank, folds, cache, head bundle, and record mode.
 - `RerankConfig`: named preset, independent candidate universes, arms, shortlist, budgets, fixed and adaptive visited records, patch cache, batching, bootstrap count, and optional reference gate.
 - `CompareConfig`: arm specification, maintained preset, timing flag, and arm parameters.
@@ -36,8 +36,11 @@ The CLI accepts `--config` and only these common overrides: `--output`, `--seed`
 - `FigureConfig`: asset IDs, input manifest, static root, and render tolerances.
 - `VerifyConfig`: submitted or camera-ready profile, references, tolerances, and required checks.
 
-`train_smoke.yaml` uses the same `TrainConfig` as `train.yaml`. Scientific variants remain YAML values rather than command-line flags or environment variables.
+`train_smoke.yaml` and `train_bound_smoke.yaml` use the same `TrainConfig` as `train.yaml`. `train_heldout_overlap.yaml` changes only the named split input from the paper recipe. Scientific variants remain YAML values rather than command-line flags or environment variables.
 
+Fit blocks contain only protocol-wide optimization and sampling limits. Per-head negative sampling and TDM heap settings are immutable fields of the head registry.
+
+Fit replay is state-hash exact on the recorded platform fingerprint. Other platforms require repeatable local states and final metrics within 0.005 absolute tolerance.
 ## Testing
 
 Run the portable suite without external reference artifacts:

@@ -2,14 +2,29 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
+from geodive.bounds.bundle import read_head_bundle, restore_head
 from geodive.bounds.fit import FitOptions
-from geodive.descent import DescentData, RunnerOptions, resolve_tau_grid, run_descent
+from geodive.descent import (
+    DescentData,
+    RunnerOptions,
+    _score_head,
+    _zoomeye_priority,
+    load_descent_data,
+    resolve_tau_grid,
+    run_descent,
+)
 from geodive.records import read_canonical_records, write_canonical_records
+from geodive.search import cosine_matrices
 from geodive.tree import PyramidTree
+
+FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 
 def _forest() -> PyramidTree:
@@ -87,3 +102,32 @@ def test_adaptive_tau_grid_can_come_from_artifact(tmp_path: Path) -> None:
     assert resolve_tau_grid((), source) == (0.0, 0.1, 0.2)
     with np.testing.assert_raises_regex(ValueError, "tau_source: expected readable JSON"):
         resolve_tau_grid((), tmp_path / "missing.json")
+def _sha256(values: np.ndarray) -> str:
+    return hashlib.sha256(np.asarray(values).tobytes()).hexdigest()
+
+
+@pytest.mark.reference
+def test_zoomeye_priority_matches_frozen_old_path(
+    bound_cache_stem: Path, router_head_bundle: Path,
+) -> None:
+    golden = json.loads((FIXTURES / "zoomeye_priority_goldens.json").read_text())["seed0_fold0"]
+    data = load_descent_data(bound_cache_stem)
+    bundle = read_head_bundle(router_head_bundle)
+    record = bundle.select("direct_pinball", 0, 0)
+    queries = np.asarray(record.test_q, dtype=np.int64)
+    cosine = cosine_matrices(
+        data.arrays["query_emb"][queries], data.arrays["node_emb"], device="cpu"
+    )
+    depth = data.tree.index_view().depth.astype(np.float32)
+    direct = _score_head(
+        restore_head(record), data, queries, np.ones(len(depth), np.float32),
+        data.tree.index_view().zoom.astype(np.float32), "cpu",
+    )
+    priority = _zoomeye_priority(cosine, direct, depth, 0.4)
+    assert len(queries) == golden["query_count"]
+    assert _sha256(queries) == golden["query_sha256"]
+    assert _sha256(depth) == golden["depth_sha256"]
+    assert float(depth.max()) == golden["max_depth"]
+    assert _sha256(cosine) == golden["cosine_sha256"]
+    assert _sha256(direct) == golden["direct_sha256"]
+    assert _sha256(priority) == golden["zoomeye_b04_sha256"]

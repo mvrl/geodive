@@ -32,6 +32,7 @@ _REFERENCE_LOCATIONS = MappingProxyType(
         "router_records": Path(
             "results_pull/unified_2026-08-28/router_all_arms.records.npz"
         ),
+        "tdm_verification": Path("results_pull/tdm_fix_verify/verification.json"),
     }
 )
 
@@ -93,6 +94,12 @@ def router_summary(reference_root: Path) -> Path:
 def router_records(reference_root: Path) -> Path:
     """Return the router records path."""
     return _reference_file(reference_root, "router_records")
+
+
+@pytest.fixture(scope="session")
+def tdm_verification(reference_root: Path) -> Path:
+    """Return the fixed-trainer TDM verification summary path."""
+    return _reference_file(reference_root, "tdm_verification")
 
 
 @pytest.fixture(autouse=True)

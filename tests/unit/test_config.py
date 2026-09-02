@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 from geodive.config import (
+    CacheConfig,
     ConfigError,
     DescentConfig,
     RerankConfig,
@@ -17,6 +18,13 @@ from geodive.config import (
 )
 
 ROOT = Path(__file__).parents[2]
+
+
+def test_image_cache_uses_released_batch_shape(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path))
+    config = load_stage_config(ROOT / "configs/cache.yaml", "cache")
+    assert isinstance(config, CacheConfig)
+    assert config.batch.size == 128
 
 
 def test_loads_typed_config_and_derives_roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -62,6 +70,15 @@ def test_unknown_nested_key_is_rejected(tmp_path: Path) -> None:
     path = _write_variant(tmp_path, "configs/data.yaml", lambda raw: raw["run"].update({"queue": "gpu"}))
     with pytest.raises(ConfigError, match="config.run"):
         load_stage_config(path, "data")
+
+
+def test_head_owned_fit_key_is_rejected(tmp_path: Path) -> None:
+    def add_negative_count(raw) -> None:
+        raw["presets"][raw["preset"]]["fit"]["n_neg"] = 2
+
+    path = _write_variant(tmp_path, "configs/descent.yaml", add_negative_count)
+    with pytest.raises(ConfigError, match="config.fit: expected known keys"):
+        load_stage_config(path, "descent")
 
 
 def test_duplicate_yaml_key_is_rejected(tmp_path: Path) -> None:

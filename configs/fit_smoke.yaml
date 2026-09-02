@@ -1,0 +1,31 @@
+schema_version: 1
+stage: fit
+run:
+  id: fit-sizeaware-smoke
+  seed: 0
+  device: cpu
+  workers: 0
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+output: heads/sizeaware-smoke.pt
+head_spec: sizeaware
+folds:
+  k: 3
+  seeds: [0, 1, 2]
+  val_frac: 0.2
+  strict_nodes: true
+loss:
+  kind: pinball
+  quantile: 0.99
+sample_sizes:
+  positives: 8
+  descendants: 5
+optimizer:
+  name: adam
+  learning_rate: 0.001
+  weight_decay: 0.0
+  warmup_steps: 0
+cache: ${GEODIVE_DATA_ROOT}/caches/smoke
+epochs: 2
