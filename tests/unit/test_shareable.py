@@ -130,12 +130,18 @@ def test_marked_development_sections_leave_the_shareable_tree(tmp_path: Path) ->
         [sys.executable, str(ROOT / "tools/make_shareable.py"), str(target)],
         check=True, capture_output=True,
     )
-    for document in target.rglob("*.md"):
+    for document in target.rglob("*"):
+        if not document.is_file() or document.suffix not in {".md", ".example"}:
+            continue
         body = document.read_text(encoding="utf-8")
         relative = document.relative_to(target)
         assert "dev-only" not in body, f"{relative} still carries a marker"
         for removed in ("tests/unit", "tests/smoke", "tests/integration", "tools/"):
             assert removed not in body, f"{relative} cites stripped path {removed}"
+
+    environment = (target / "envs/geodive.env.example").read_text(encoding="utf-8")
+    for test_only in ("GEODIVE_REFERENCE_ROOT", "GEODIVE_TEXT_REFERENCE_ROOT"):
+        assert test_only not in environment, f"env example keeps test-only {test_only}"
 
 
 def test_unbalanced_development_markers_are_rejected() -> None:
@@ -146,11 +152,20 @@ def test_unbalanced_development_markers_are_rejected() -> None:
     finally:
         sys.path.pop(0)
 
-    kept = f"before\n{DEV_ONLY_START}\nhidden\n{DEV_ONLY_END}\nafter\n"
-    assert "hidden" not in drop_dev_only(kept, Path("doc.md"))
-    assert "before" in drop_dev_only(kept, Path("doc.md"))
-    assert "after" in drop_dev_only(kept, Path("doc.md"))
-
     import pytest
-    with pytest.raises(ValueError, match="balanced dev-only markers"):
-        drop_dev_only(f"a\n{DEV_ONLY_START}\nb\n", Path("doc.md"))
+
+    for opener, closer in (
+        (f"<!-- {DEV_ONLY_START} -->", f"<!-- {DEV_ONLY_END} -->"),
+        (f"# {DEV_ONLY_START}", f"# {DEV_ONLY_END}"),
+    ):
+        kept = f"before\n{opener}\nhidden\n{closer}\nafter\n"
+        result = drop_dev_only(kept, Path("doc.md"))
+        assert "hidden" not in result
+        assert result == "before\nafter\n"
+
+    with pytest.raises(ValueError, match="closing dev-only marker"):
+        drop_dev_only(f"a\n# {DEV_ONLY_START}\nb\n", Path("doc.md"))
+    with pytest.raises(ValueError, match="open dev-only block"):
+        drop_dev_only(f"a\n# {DEV_ONLY_END}\n", Path("doc.md"))
+    with pytest.raises(ValueError, match="nested dev-only marker"):
+        drop_dev_only(f"# {DEV_ONLY_START}\n# {DEV_ONLY_START}\n# {DEV_ONLY_END}\n", Path("doc.md"))

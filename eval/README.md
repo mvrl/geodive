@@ -30,4 +30,7 @@ For executable local smoke work, use `cache_smoke.yaml`, then `cache_patches_smo
 
 Text retrieval starts from an externally prepared caption parquet. The supported order is one `text_cache_*.yaml`, optional `text_subset_s74.yaml`, `text_descent_*.yaml`, `text_rerank_gallery_s74.yaml`, and `text_compare_*.yaml`. Caption-model inference and context construction are not shipped as executable recipes.
 
-The image OTM configs share fixed defaults in the typed loader and differ only in their budget grid. Every resolved value is pinned.<!-- dev-only:start --> The pin lives in `tests/unit/test_resolved_configs.py`.<!-- dev-only:end --> Two TDM seed mappings remain intentional: `descent_router.yaml` uses labeled per-fold seeds, while `descent_tdm_paper.yaml` uses the published outer-seed mapping.
+The image OTM configs share fixed defaults in the typed loader and differ only in their budget grid. Every resolved value is pinned. Two TDM seed mappings remain intentional: `descent_router.yaml` uses labeled per-fold seeds, while `descent_tdm_paper.yaml` uses the published outer-seed mapping.
+<!-- dev-only:start -->
+The pins live in `tests/unit/test_resolved_configs.py`.
+<!-- dev-only:end -->

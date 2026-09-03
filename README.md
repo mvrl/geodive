@@ -86,7 +86,10 @@ structure against the tracked snapshot, and exits non-zero on any mismatch.
 uv run --locked pytest -q
 ```
 
-This runs the default CPU suite. Set `GEODIVE_REFERENCE_ROOT` to released numerical artifacts for reference tests, and add `--slow` for long CPU replays.
+This runs the default CPU suite. Two roots enable the reference tests, which
+skip when unset: `GEODIVE_REFERENCE_ROOT` for released numerical artifacts and
+`GEODIVE_TEXT_REFERENCE_ROOT` for the text-lane cells. Add `--slow` for long CPU
+replays. Use `-rs` to list what skipped and why.
 <!-- dev-only:end -->
 
 ## Cite

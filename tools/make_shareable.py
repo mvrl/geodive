@@ -12,8 +12,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
 STRIP_LIST = ROOT / "tools/shareable_strip.txt"
-DEV_ONLY_START = "<!-- dev-only:start -->"
-DEV_ONLY_END = "<!-- dev-only:end -->"
+DEV_ONLY_START = "dev-only:start"
+DEV_ONLY_END = "dev-only:end"
+DEV_ONLY_SUFFIXES = (".md", ".example", ".sh", ".toml", ".yaml", ".yml")
 SMOKE_TEST = '''"""Smoke-test the installed shareable library."""
 
 import geodive
@@ -59,17 +60,35 @@ def _copy_file(source: Path, target: Path) -> None:
 
 
 def drop_dev_only(text: str, relative: Path) -> str:
-    """Remove every marked development-only block from one document."""
-    starts = text.count(DEV_ONLY_START)
-    if starts != text.count(DEV_ONLY_END):
-        raise ValueError(f"{relative}: expected balanced dev-only markers, got {text.count(DEV_ONLY_END)} ends for {starts} starts")
-    if not starts:
-        return text
-    pattern = re.escape(DEV_ONLY_START) + r".*?" + re.escape(DEV_ONLY_END) + r"\n?"
-    stripped = re.sub(pattern, "", text, flags=re.S)
-    if DEV_ONLY_START in stripped or DEV_ONLY_END in stripped:
-        raise ValueError(f"{relative}: expected non-overlapping dev-only markers")
-    return re.sub(r"\n{3,}", "\n\n", stripped)
+    """Remove every marked development-only block from one document.
+
+    A marker is the bare token on its own line, so each file may wrap it in
+    whatever comment syntax it uses. Both the markers and the lines between
+    them are removed.
+    """
+    lines = text.splitlines(keepends=True)
+    kept: list[str] = []
+    depth = 0
+    for number, line in enumerate(lines, start=1):
+        starts = DEV_ONLY_START in line
+        ends = DEV_ONLY_END in line
+        if starts and ends:
+            raise ValueError(f"{relative}:{number}: expected one dev-only marker per line")
+        if starts:
+            if depth:
+                raise ValueError(f"{relative}:{number}: expected no nested dev-only marker")
+            depth += 1
+            continue
+        if ends:
+            if not depth:
+                raise ValueError(f"{relative}:{number}: expected an open dev-only block")
+            depth -= 1
+            continue
+        if not depth:
+            kept.append(line)
+    if depth:
+        raise ValueError(f"{relative}: expected a closing dev-only marker")
+    return re.sub(r"\n{3,}", "\n\n", "".join(kept))
 
 
 def _remove(path: Path) -> None:
@@ -93,7 +112,9 @@ def build_shareable(target: str | Path, root: Path = ROOT) -> Path:
             _copy_file(source, destination / relative)
     for relative in strip_paths(root):
         _remove(destination / relative)
-    for path in sorted(destination.rglob("*.md")):
+    for path in sorted(destination.rglob("*")):
+        if not path.is_file() or path.suffix not in DEV_ONLY_SUFFIXES:
+            continue
         text = path.read_text(encoding="utf-8")
         rewritten = drop_dev_only(text, path.relative_to(destination))
         if rewritten != text:
