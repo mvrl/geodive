@@ -10,9 +10,10 @@ import pytest
 
 from geodive.io import artifact_sibling, atomic_write, sha256_file, validate_artifact
 from geodive.records import (
+    CSRVisits,
     CanonicalRecord,
     CapValue,
-    join_on_seed_query,
+    make_canonical_records,
     pack_visits,
     read_external_npz,
     read_visited_records,
@@ -28,6 +29,16 @@ def _base_arrays() -> dict[str, np.ndarray]:
         "arm": np.asarray([0, 1], dtype=np.int8),
         "reached": np.asarray([1, 0], dtype=np.int8),
     }
+
+
+def _canonical_columns(**updates) -> dict[str, list[int | float]]:
+    columns = {
+        "seed": [0], "fold": [0], "query": [0], "site": [0], "arm": [0],
+        "budget_pct": [10.0], "requested_cap": [2], "realized_cap": [2],
+        "reached": [1], "rank": [1],
+    }
+    columns.update(updates)
+    return columns
 
 
 def test_canonical_view_has_twelve_top_level_keys() -> None:
@@ -52,6 +63,33 @@ def test_csr_round_trip() -> None:
     assert packed.nodes.dtype == np.int32
     assert packed.offsets.tolist() == [0, 3, 3, 4]
     assert packed.unpack() == visits
+
+
+def test_csr_rejects_descending_offsets() -> None:
+    with pytest.raises(ValueError, match="offsets: expected non-decreasing values"):
+        CSRVisits(np.asarray([0, 1]), np.asarray([0, 2, 1, 2]))
+
+
+def test_canonical_records_reject_out_of_range_arm_index() -> None:
+    with pytest.raises(ValueError, match="columns.arm: expected indices"):
+        make_canonical_records(("only",), _canonical_columns(arm=[1]))
+
+
+@pytest.mark.parametrize("realized_cap", [1, 3])
+def test_canonical_records_require_realized_cap_to_match_visits(realized_cap: int) -> None:
+    with pytest.raises(ValueError, match="realized_cap: expected CSR row lengths"):
+        make_canonical_records(
+            ("only",), _canonical_columns(realized_cap=[realized_cap]), [[0, 1]],
+        )
+
+
+@pytest.mark.parametrize("tau", [None, float("nan")])
+def test_canonical_records_require_finite_tau_for_adaptive_rows(tau: float | None) -> None:
+    columns = _canonical_columns(budget_pct=[float("nan")])
+    if tau is not None:
+        columns["tau"] = [tau]
+    with pytest.raises(ValueError, match="columns.tau: expected finite values"):
+        make_canonical_records(("only",), columns)
 
 
 def test_visited_reader_normalizes_external_csr_without_unpacking(tmp_path: Path) -> None:
@@ -141,18 +179,6 @@ def test_reads_adaptive_maxsim_schema(tmp_path: Path) -> None:
     assert views[0].source_schema == "adaptive_maxsim"
     assert views[0].record.metrics["plain_rank"] == 2
     assert views[1].aliases["stop_k"] == 5
-
-
-def _record(seed: int, query: int, method: str) -> CanonicalRecord:
-    return CanonicalRecord(seed=seed, query_id=query, site_id=query, fold=0, method=method,
-                           requested_cap=None, realized_cap=CapValue(count=1))
-
-
-def test_tuple_join_uses_seed_and_query() -> None:
-    left = [_record(0, 1, "a"), _record(1, 1, "a")]
-    right = [_record(1, 1, "b"), _record(0, 1, "b")]
-    pairs = join_on_seed_query(left, right)
-    assert [(a.seed, a.query_id, b.method) for a, b in pairs] == [(0, 1, "b"), (1, 1, "b")]
 
 
 def test_atomic_writer_modes_and_validation(tmp_path: Path) -> None:

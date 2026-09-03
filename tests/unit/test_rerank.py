@@ -99,6 +99,19 @@ def test_plain_text_rerank_does_not_require_patch_tokens() -> None:
     assert "maxsim" not in result.table["sizeaware"]["50.0"]
 
 
+def test_schema_valid_adaptive_records_are_consumable() -> None:
+    source = _records()
+    columns = {key: np.asarray(value).copy() for key, value in source.columns.items()}
+    columns["budget_pct"][:] = np.nan
+    columns["tau"][:] = 0.2
+    visits = [source.visits.row(index) for index in range(len(source))]
+    records = make_canonical_records(source.arms, columns, visits)
+    batch = select_visited(records, ("sizeaware",))
+    scores = rescore_plain(batch, _cosine(), [0, 7])
+    table = summarize_visited(batch, scores, n_nodes=8, n_boot=10)
+    assert table["sizeaware"]["taus_selected"] == [0.2]
+
+
 def _write_bound_cache(stem: Path) -> None:
     nodes = _cosine().T.copy()
     queries = np.eye(2, dtype=np.float32)

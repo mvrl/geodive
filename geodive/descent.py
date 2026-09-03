@@ -81,6 +81,7 @@ class DescentResult:
     selection: tuple[Mapping[str, Any], ...]
     fit: Mapping[str, tuple[Mapping[str, Any], ...]]
     heads: tuple[HeadRecord, ...]
+    tau_grid: tuple[float, ...]
 
 
 def load_descent_data(stem: str | Path) -> DescentData:
@@ -242,7 +243,8 @@ def _zoomeye_priority(
     cosine: np.ndarray, direct: np.ndarray, depth: np.ndarray, bias: float,
 ) -> np.ndarray:
     max_depth = float(depth.max())
-    weight = ((1.0 - bias) / max_depth**2) * depth**2 + bias
+    weight = (np.full_like(depth, bias) if max_depth == 0.0 else
+              ((1.0 - bias) / max_depth**2) * depth**2 + bias)
     return (_zscore(cosine) * weight[None, :] + _zscore(direct) * (1.0 - weight[None, :])).astype(np.float32)
 
 
@@ -522,7 +524,10 @@ def _run_fold(
         direct = (_score_head(modules["direct_pinball"], data, val_q, sizes, zoom, options.device),
                   _score_head(modules["direct_pinball"], data, test_q, sizes, zoom, options.device))
     points = _budget_points(options, data) if options.mode == "fixed" else ()
-    cap = max(len(data.tree.index_view().roots) + 1, int(options.cap_frac * len(data.tree.nodes)))
+    cap = min(
+        len(data.tree.nodes),
+        max(len(data.tree.index_view().roots) + 1, int(options.cap_frac * len(data.tree.nodes))),
+    )
     selections = []
     for arm_index, arm in enumerate(options.arms):
         test, val, extra = _priority_pair(
@@ -565,15 +570,13 @@ def run_descent(
     records = make_canonical_records(options.arms, rows, visits)
     table, paired = summarize_records(records, options, len(data.tree.nodes))
     frozen_fit = {arm: tuple(values) for arm, values in fit.items()}
-    return DescentResult(records, table, paired, tuple(selections), frozen_fit, tuple(heads))
-
-
-def with_query_limit(options: RunnerOptions, limit: int | None) -> RunnerOptions:
-    """Return options with a test-only per-fold query limit."""
-    return replace(options, query_limit=limit)
+    tau_grid = options.tau_grid if options.mode == "adaptive" else ()
+    return DescentResult(
+        records, table, paired, tuple(selections), frozen_fit, tuple(heads), tau_grid,
+    )
 
 
 __all__ = [
     "DescentData", "DescentResult", "RunnerOptions", "ZOOMEYE_BIASES",
-    "load_descent_data", "resolve_tau_grid", "run_descent", "summarize_records", "with_query_limit",
+    "load_descent_data", "resolve_tau_grid", "run_descent", "summarize_records",
 ]

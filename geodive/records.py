@@ -1,4 +1,4 @@
-"""Provide canonical record views, CSR visits, format readers, and tuple joins."""
+"""Provide canonical record views, CSR visits, and format readers."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class CapValue:
 
 @dataclass(frozen=True)
 class CanonicalRecord:
-    """Expose the canonical per-query record envelope."""
+    """Expose the row-wise compatibility view used for external record formats."""
 
     query_id: int
     site_id: int
@@ -70,7 +70,7 @@ class CanonicalRecord:
 
 @dataclass(frozen=True)
 class ExternalRecordView:
-    """Pair a canonical record with read-only source-format aliases."""
+    """Pair an imported row with diagnostic source-format names and aliases."""
 
     record: CanonicalRecord
     source_schema: str
@@ -119,7 +119,7 @@ class CSRVisits:
 
 @dataclass(frozen=True)
 class CanonicalRecords:
-    """Store aligned scalar records and optional CSR visit sequences."""
+    """Store the columnar NPZ records used by descent, comparisons, and reranking."""
 
     arms: tuple[str, ...]
     columns: Mapping[str, np.ndarray]
@@ -129,18 +129,33 @@ class CanonicalRecords:
         missing = sorted(set(CANONICAL_COLUMNS).difference(self.columns))
         if missing:
             raise ValueError(f"columns: expected {list(CANONICAL_COLUMNS)}, got missing {missing}")
-        lengths = {key: len(np.asarray(self.columns[key])) for key in CANONICAL_COLUMNS}
+        lengths = {key: len(np.asarray(value)) for key, value in self.columns.items()}
         if len(set(lengths.values())) != 1:
             raise ValueError(f"columns: expected equal lengths, got {lengths}")
         count = next(iter(lengths.values()))
-        for key in CANONICAL_COLUMNS:
+        for key in self.columns:
             if np.asarray(self.columns[key]).ndim != 1:
                 raise ValueError(f"columns.{key}: expected one-dimensional array, got {np.asarray(self.columns[key]).shape}")
         arm = np.asarray(self.columns["arm"])
         if np.any((arm < 0) | (arm >= len(self.arms))):
             raise ValueError(f"columns.arm: expected indices in [0, {len(self.arms)}), got invalid values")
-        if self.visits is not None and len(self.visits.offsets) != count + 1:
-            raise ValueError(f"visits: expected {count} sequences, got {len(self.visits.offsets) - 1}")
+        if self.visits is not None:
+            if len(self.visits.offsets) != count + 1:
+                raise ValueError(f"visits: expected {count} sequences, got {len(self.visits.offsets) - 1}")
+            realized = np.asarray(self.columns["realized_cap"], dtype=np.int64)
+            visit_lengths = np.diff(self.visits.offsets)
+            mismatches = np.flatnonzero(realized != visit_lengths)
+            if len(mismatches):
+                raise ValueError(
+                    f"columns.realized_cap: expected CSR row lengths, got mismatches at rows {mismatches[:5].tolist()}"
+                )
+        adaptive = ~np.isfinite(np.asarray(self.columns["budget_pct"], dtype=np.float64))
+        if np.any(adaptive):
+            if "tau" not in self.columns:
+                raise ValueError("columns.tau: expected finite values for adaptive rows, got missing")
+            tau = np.asarray(self.columns["tau"], dtype=np.float64)
+            if np.any(~np.isfinite(tau[adaptive])):
+                raise ValueError("columns.tau: expected finite values for adaptive rows, got non-finite values")
 
     def __len__(self) -> int:
         return len(np.asarray(self.columns["query"]))
@@ -429,35 +444,3 @@ def read_external_npz(path: str | Path) -> tuple[ExternalRecordView, ...]:
     visits = _visits(arrays, count)
     reader = _READERS[schema]
     return tuple(reader(arrays, index, visits[index]) for index in range(count))
-
-
-def _canonical(value: CanonicalRecord | ExternalRecordView) -> CanonicalRecord:
-    return value.record if isinstance(value, ExternalRecordView) else value
-
-
-def join_on_seed_query(
-    left: Sequence[CanonicalRecord | ExternalRecordView],
-    right: Sequence[CanonicalRecord | ExternalRecordView],
-) -> tuple[tuple[CanonicalRecord, CanonicalRecord], ...]:
-    """Join unique records by the exact `(seed, query_id)` tuple."""
-    right_index: dict[tuple[int, int], CanonicalRecord] = {}
-    for value in right:
-        record = _canonical(value)
-        key = (record.seed, record.query_id)
-        if key in right_index:
-            raise ValueError(f"right: expected unique (seed, query), got {key}")
-        right_index[key] = record
-    pairs: list[tuple[CanonicalRecord, CanonicalRecord]] = []
-    seen: set[tuple[int, int]] = set()
-    for value in left:
-        record = _canonical(value)
-        key = (record.seed, record.query_id)
-        if key in seen:
-            raise ValueError(f"left: expected unique (seed, query), got {key}")
-        seen.add(key)
-        if key not in right_index:
-            raise ValueError(f"right: expected matching (seed, query), got missing {key}")
-        pairs.append((record, right_index[key]))
-    if len(pairs) != len(right_index):
-        raise ValueError(f"left: expected {len(right_index)} joined records, got {len(pairs)}")
-    return tuple(pairs)

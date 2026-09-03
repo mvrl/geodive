@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from geodive.config import ScriptConfig, load_typed_config
+from geodive.config import ConfigError, ScriptConfig, load_typed_config
 
 RERANK_DEFAULTS = {
     "shortlist": 200,
@@ -44,31 +44,31 @@ class RerankConfig(ScriptConfig):
     reference_root: str
 
 
-def _error(message: str) -> ValueError:
-    from geodive.config import ConfigError
-
-    return ConfigError(message)
-
-
 def validate_rerank_config(config: Any) -> None:
     """Validate candidate universes, sources, and compute widths."""
     allowed = {"visited", "cosine_top_200", "full_gallery"}
     unknown = sorted(set(config.candidate_universes).difference(allowed))
     if not config.candidate_universes or unknown:
-        raise _error(f"candidate_universes: expected registered names, got {unknown or 'empty'}")
+        raise ConfigError(f"candidate_universes: expected registered names, got {unknown or 'empty'}")
     if len(set(config.candidate_universes)) != len(config.candidate_universes):
-        raise _error(f"candidate_universes: expected unique names, got {config.candidate_universes}")
-    if "visited" in config.candidate_universes and not (config.records or config.adaptive_records):
-        raise _error("records: expected fixed or adaptive visited source, got neither")
+        raise ConfigError(f"candidate_universes: expected unique names, got {config.candidate_universes}")
+    visited = "visited" in config.candidate_universes
+    has_records = bool(config.records or config.adaptive_records)
+    if visited and not has_records:
+        raise ConfigError("records: expected fixed or adaptive visited source, got neither")
+    if has_records and not visited:
+        raise ConfigError("candidate_universes: expected visited for record sources, got missing")
     if any(value != "visited" for value in config.candidate_universes) and not config.patch_cache:
-        raise _error("patch_cache: expected cache for MaxSim universes, got empty")
-    if config.records and (not config.arms or not config.budget_pcts):
-        raise _error("fixed replay: expected arms and budgets, got empty values")
+        raise ConfigError("patch_cache: expected cache for MaxSim universes, got empty")
+    if has_records and not config.arms:
+        raise ConfigError("arms: expected names for visited replay, got empty")
+    if config.records and not config.budget_pcts:
+        raise ConfigError("budget_pcts: expected values for fixed replay, got empty")
     widths = (config.shortlist, config.n_boot, config.query_batch,
               config.gallery_batch, config.visited_batch, config.candidate_batch,
               *config.k_values)
     if any(value <= 0 for value in widths):
-        raise _error(f"compute widths: expected positive values, got {widths}")
+        raise ConfigError(f"compute widths: expected positive values, got {widths}")
 
 
 def load_rerank_config(path: str | Path) -> RerankConfig:

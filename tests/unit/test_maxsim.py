@@ -15,7 +15,6 @@ from geodive.maxsim import (
     cosine_shortlist_maxsim_ranks,
     full_gallery_maxsim_ranks,
     load_patch_cache,
-    visited_set_maxsim_rank,
     visited_set_maxsim_ranks,
 )
 
@@ -45,6 +44,28 @@ def _strict_rank(scores: np.ndarray, candidates: np.ndarray, target: int, sentin
     return int(np.sum(scores[candidates] > scores[target])) + 1
 
 
+def _row_visited_result(
+    query_patches: np.ndarray,
+    gallery_patches: np.ndarray,
+    cosine: np.ndarray,
+    target: int,
+    visited: np.ndarray,
+    shortlist: int,
+    candidate_batch: int = 64,
+) -> tuple[int, np.float32]:
+    nodes = np.asarray(visited, dtype=np.int64)
+    if target not in nodes:
+        return len(nodes) + 1, np.float32(np.nan)
+    width = min(shortlist, len(nodes))
+    local = torch.topk(torch.as_tensor(cosine[nodes]), width).indices.numpy()
+    result = maxsim._candidate_result(
+        query_patches[None], gallery_patches, nodes[local][None], np.asarray([target]),
+        sentinel=len(nodes) + 1, device=torch.device("cpu"),
+        candidate_batch=candidate_batch,
+    )
+    return int(result.ranks[0]), result.target_scores[0]
+
+
 def test_three_universes_have_distinct_hand_computed_semantics() -> None:
     query_patches, gallery_patches = _tokens()
     query_global = np.asarray([[1.0, 0.0]], dtype=np.float32)
@@ -53,12 +74,14 @@ def test_three_universes_have_distinct_hand_computed_semantics() -> None:
     top_two = cosine_shortlist_maxsim_ranks(
         query_global, gallery_global, query_patches, gallery_patches, [0], shortlist=2,
     )
-    visited = visited_set_maxsim_rank(
-        query_patches[0], gallery_patches, gallery_global[:, 0], 0, [0, 1, 3], shortlist=2,
-    )
-    missing = visited_set_maxsim_rank(
-        query_patches[0], gallery_patches, gallery_global[:, 0], 0, [0, 1, 3], shortlist=1,
-    )
+    visited = _row_visited_result(
+        query_patches[0], gallery_patches, gallery_global[:, 0], 0,
+        np.asarray([0, 1, 3]), shortlist=2,
+    )[0]
+    missing = _row_visited_result(
+        query_patches[0], gallery_patches, gallery_global[:, 0], 0,
+        np.asarray([0, 1, 3]), shortlist=1,
+    )[0]
     assert full.tolist() == [2]
     assert top_two.tolist() == [3]
     assert visited == 1
@@ -95,10 +118,10 @@ def test_maxsim_matches_numpy_brute_force_for_every_universe() -> None:
     nodes = np.asarray([0, 2, 3, 5, 6])
     local = nodes[np.argsort(-cosine[1, nodes])[:3]]
     expected_visit = _strict_rank(maxsim[1], local, int(targets[1]), len(nodes) + 1)
-    assert visited_set_maxsim_rank(
+    assert _row_visited_result(
         query_patches[1], gallery_patches, cosine[1], int(targets[1]), nodes,
         shortlist=3, candidate_batch=2,
-    ) == expected_visit
+    )[0] == expected_visit
 
 
 def _shape_sensitive_tokens() -> tuple[np.ndarray, np.ndarray]:
@@ -119,10 +142,10 @@ def test_shape_sensitive_target_self_score_golden() -> None:
     shortlist = cosine_shortlist_maxsim_ranks(
         query_global, gallery_global, query_patches, gallery_patches, [0], shortlist=8,
     )
-    visited = visited_set_maxsim_rank(
+    visited = _row_visited_result(
         query_patches[0], gallery_patches, gallery_global[:, 0], 0, np.arange(8),
         shortlist=8, candidate_batch=8,
-    )
+    )[0]
     assert full.tolist() == [1]
     assert shortlist.tolist() == [1]
     assert visited == 1
@@ -151,10 +174,10 @@ def test_target_index_is_not_counted_as_a_competitor(
     assert cosine_shortlist_maxsim_ranks(
         query_global, gallery_global, query_patches, gallery_patches, [0], shortlist=4,
     ).tolist() == [1]
-    assert visited_set_maxsim_rank(
+    assert _row_visited_result(
         query_patches[0], gallery_patches, gallery_global[:, 0], 0, np.arange(4),
         shortlist=4, candidate_batch=4,
-    ) == 1
+    )[0] == 1
     visits = (np.arange(4), np.arange(3, -1, -1))
     assert visited_set_maxsim_ranks(
         query_patches, gallery_patches, gallery_global[:, 0][None, :], [0], [0, 0],
@@ -178,14 +201,14 @@ def test_batched_visited_sets_match_row_scoring_bit_for_bit() -> None:
     )
     widths = np.asarray([len(row) for row in visits], dtype=np.int64)
     row_results = [
-        maxsim._single_visited_result(
+        _row_visited_result(
             query_patches[query], gallery_patches, cosine[query], int(targets[query]),
-            visits[query], shortlist=3, device="cpu", candidate_batch=2,
+            visits[query], shortlist=3, candidate_batch=2,
         )
         for query in queries
     ]
-    expected_ranks = np.asarray([result.ranks[0] for result in row_results])
-    expected_scores = np.asarray([result.target_scores[0] for result in row_results])
+    expected_ranks = np.asarray([result[0] for result in row_results])
+    expected_scores = np.asarray([result[1] for result in row_results])
     batched = maxsim._batched_visited_result(
         query_patches, gallery_patches, cosine, targets, queries,
         visits.__getitem__, widths, shortlist=3, device="cpu",
@@ -223,10 +246,10 @@ def test_padded_visits_never_compete_with_the_target() -> None:
         visits.__getitem__, widths, shortlist=3, visited_batch=2, candidate_batch=3,
     )
     single = [
-        maxsim._single_visited_result(
+        _row_visited_result(
             query_patches[0], gallery_patches, cosine[0], 2, visit,
-            shortlist=3, device="cpu", candidate_batch=3,
-        ).ranks[0]
+            shortlist=3, candidate_batch=3,
+        )[0]
         for visit in visits
     ]
     assert single == [1, 1]

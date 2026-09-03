@@ -8,7 +8,6 @@ import pytest
 from geodive.metrics import (
     PIXEL_AREA_BUCKETS,
     POLICY_SIZE_BUCKETS,
-    mean_reciprocal_rank,
     retrieval_metrics,
     strict_ranks,
 )
@@ -25,7 +24,27 @@ def test_miss_masked_summary_uses_percentage_point_mrr() -> None:
         "reach": 66.67, "R@1": 33.33, "R@5": 66.67, "R@10": 66.67,
         "MRR": 50.0, "n": 3,
     }
-    assert mean_reciprocal_rank([1, 2, 0]) == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("target", [-1, 3])
+def test_strict_ranks_reject_out_of_range_targets(target: int) -> None:
+    with pytest.raises(ValueError, match="targets: expected indices"):
+        strict_ranks(np.zeros((1, 3)), [target])
+
+
+@pytest.mark.parametrize(
+    ("reached", "ranks"),
+    [([[1]], [1]), ([1, 0], [1])],
+)
+def test_retrieval_metrics_requires_aligned_vectors(reached, ranks) -> None:
+    with pytest.raises(ValueError, match="aligned one-dimensional values"):
+        retrieval_metrics(reached, ranks, [1])
+
+
+@pytest.mark.parametrize("cutoff", [0, -1])
+def test_retrieval_metrics_requires_positive_cutoffs(cutoff: int) -> None:
+    with pytest.raises(ValueError, match="k_values: expected positive integers"):
+        retrieval_metrics([1], [1], [cutoff])
 
 
 def test_bucket_axes_remain_distinct() -> None:

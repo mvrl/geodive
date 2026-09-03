@@ -239,7 +239,7 @@ def site_bootstrap_ci(
     seed: int = 0,
     scale: float = 1.0,
 ) -> tuple[float, float, float]:
-    """Bootstrap one absolute statistic with the shared site-draw primitive."""
+    """Provide the absolute interval companion imported by paper aggregation."""
     sites = np.asarray(site)
     _validate_bootstrap(sites, n_boot, alpha)
     if not callable(values) and len(values) != len(sites):

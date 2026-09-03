@@ -57,12 +57,25 @@ def test_exact_tree_is_immutable_and_nearest_mode_is_removed() -> None:
     assert tree.nodes == ("10_0_0", "11_0_0", "11_0_1")
     assert tree.children("10_0_0") == ("11_0_0", "11_0_1")
     assert tree.natural_roots() == ("10_0_0",)
+    assert not hasattr(tree, "link_mode")
     with pytest.raises(TypeError):
         tree.index_of["12_0_0"] = 3
     with pytest.raises(ValueError, match="link_mode"):
         PyramidTree(["13_0_0", "15_0_0"], link_mode="nearest")
     with pytest.raises(ValueError):
         tree.index_view().depth[0] = 2
+
+
+@pytest.mark.parametrize(
+    "node_ids",
+    [
+        ["0_0_0", "bad"],
+        ["0_0_0", "1_0_0_a", "1_0_0_b"],
+    ],
+)
+def test_tree_rejects_noncanonical_node_ids(node_ids: list[str]) -> None:
+    with pytest.raises(ValueError, match="node_ids: expected canonical z_x_y values"):
+        PyramidTree(node_ids)
 
 
 def test_cache_tree_honors_declared_link_mode() -> None:

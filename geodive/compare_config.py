@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from geodive.config import ScriptConfig, load_typed_config
+from geodive.config import ConfigError, ScriptConfig, load_typed_config
 
 
 LLAVA_MODEL = "llava-hf/llava-onevision-qwen2-7b-ov-hf"
@@ -87,12 +87,6 @@ class CompareConfig(ScriptConfig):
     parameters: Mapping[str, Any]
 
 
-def _error(message: str) -> ValueError:
-    from geodive.config import ConfigError
-
-    return ConfigError(message)
-
-
 def _validate_zoomeye(config: Any) -> None:
     values = config.parameters
     parameters = ZoomEyeParameters(
@@ -108,44 +102,44 @@ def _validate_zoomeye(config: Any) -> None:
         k_values=tuple(int(value) for value in values["k_values"]),
     )
     if parameters.kind != "zoomeye":
-        raise _error(f"parameters.kind: expected zoomeye, got {parameters.kind!r}")
+        raise ConfigError(f"parameters.kind: expected zoomeye, got {parameters.kind!r}")
     revision = ZOOMEYE_ENGINES.get(parameters.engine)
     if revision is None:
-        raise _error(f"parameters.engine: expected registered ZoomEye engine, got {parameters.engine!r}")
+        raise ConfigError(f"parameters.engine: expected registered ZoomEye engine, got {parameters.engine!r}")
     if parameters.model_revision != revision:
-        raise _error(f"parameters.model_revision: expected {revision}, got {parameters.model_revision}")
+        raise ConfigError(f"parameters.model_revision: expected {revision}, got {parameters.model_revision}")
     if not parameters.query_indices or len(parameters.query_indices) != len(set(parameters.query_indices)):
-        raise _error(f"parameters.query_indices: expected unique non-empty values, got {parameters.query_indices}")
+        raise ConfigError(f"parameters.query_indices: expected unique non-empty values, got {parameters.query_indices}")
     if any(index < 0 for index in parameters.query_indices):
-        raise _error(f"parameters.query_indices: expected non-negative values, got {parameters.query_indices}")
+        raise ConfigError(f"parameters.query_indices: expected non-negative values, got {parameters.query_indices}")
     if parameters.budget_pcts != (5.0, 10.0, 25.0):
-        raise _error(f"parameters.budget_pcts: expected [5, 10, 25], got {parameters.budget_pcts}")
+        raise ConfigError(f"parameters.budget_pcts: expected [5, 10, 25], got {parameters.budget_pcts}")
     if parameters.tiles != 4:
-        raise _error(f"parameters.tiles: expected 4, got {parameters.tiles}")
+        raise ConfigError(f"parameters.tiles: expected 4, got {parameters.tiles}")
     if parameters.k_values != (1, 5, 10):
-        raise _error(f"parameters.k_values: expected [1, 5, 10], got {parameters.k_values}")
+        raise ConfigError(f"parameters.k_values: expected [1, 5, 10], got {parameters.k_values}")
     for field in ("query_concurrency", "request_concurrency"):
         value = getattr(parameters, field)
         if value <= 0:
-            raise _error(f"parameters.{field}: expected positive integer, got {value}")
+            raise ConfigError(f"parameters.{field}: expected positive integer, got {value}")
     if parameters.timeout_seconds <= 0:
-        raise _error(f"parameters.timeout_seconds: expected positive value, got {parameters.timeout_seconds}")
+        raise ConfigError(f"parameters.timeout_seconds: expected positive value, got {parameters.timeout_seconds}")
 
 
 def validate_compare_config(config: Any) -> None:
     """Validate selected preset identity, complete parameters, and timing support."""
     if config.preset not in _REQUIRED:
-        raise _error(f"preset: expected registered preset, got {config.preset}")
+        raise ConfigError(f"preset: expected registered preset, got {config.preset}")
     if not isinstance(config.parameters, Mapping):
-        raise _error(f"parameters: expected mapping, got {type(config.parameters).__name__}")
+        raise ConfigError(f"parameters: expected mapping, got {type(config.parameters).__name__}")
     actual, required = set(config.parameters), _REQUIRED[config.preset]
     if actual != required:
-        raise _error(f"parameters: expected keys {sorted(required)}, got {sorted(actual)}")
+        raise ConfigError(f"parameters: expected keys {sorted(required)}, got {sorted(actual)}")
     if config.preset.startswith("zoomeye."):
         _validate_zoomeye(config)
     timed_presets = {"otm.image_fullgrid", "otm.image_sizeaware_control", "vas.paper_fullgrid"}
     if config.timed and config.preset not in timed_presets:
-        raise _error(f"timed: expected false for {config.preset}, got true")
+        raise ConfigError(f"timed: expected false for {config.preset}, got true")
 
 
 def _runtime_values(raw: dict[str, Any]) -> dict[str, Any]:

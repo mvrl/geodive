@@ -100,16 +100,6 @@ def strict_ranks(scores: np.ndarray, targets: Sequence[int]) -> np.ndarray:
     return (matrix > target_score[:, None]).sum(axis=1).astype(np.int64) + 1
 
 
-def mean_reciprocal_rank(ranks: Sequence[int]) -> float:
-    """Return mean reciprocal rank with non-positive ranks treated as misses."""
-    values = np.asarray(ranks, dtype=np.float64)
-    if values.ndim != 1:
-        raise ValueError(f"ranks: expected one-dimensional values, got {values.shape}")
-    reciprocal = np.zeros(values.shape, dtype=np.float64)
-    np.divide(1.0, values, out=reciprocal, where=values > 0)
-    return float(reciprocal.mean()) if len(values) else 0.0
-
-
 def retrieval_metrics(
     reached: Sequence[int | bool], ranks: Sequence[int], k_values: Sequence[int],
 ) -> RetrievalMetrics:
@@ -146,6 +136,6 @@ def retrieval_summary_schema() -> dict[str, str | int]:
 
 __all__ = [
     "Bucket", "BucketAxis", "BucketSpec", "PIXEL_AREA_BUCKETS",
-    "POLICY_SIZE_BUCKETS", "RetrievalMetrics", "mean_reciprocal_rank",
+    "POLICY_SIZE_BUCKETS", "RetrievalMetrics",
     "retrieval_metrics", "retrieval_summary_schema", "strict_ranks",
 ]
