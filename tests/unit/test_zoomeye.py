@@ -11,6 +11,7 @@ import pytest
 from PIL import Image
 
 from geodive.compare_config import LLAVA_MODEL, QWEN3_MODEL, ZoomEyeParameters
+from geodive.comparisons import get_arm_spec
 from geodive.comparisons.zoomeye.analyze import COSINE_RANKING, NATIVE_RANKING, analyze
 from geodive.comparisons.zoomeye.client import (
     NO_TOKEN_ID,
@@ -22,6 +23,12 @@ from geodive.comparisons.zoomeye.client import (
 )
 from geodive.comparisons.zoomeye.images import ImageRepository, encode_image, focus_rectangle
 from geodive.comparisons.zoomeye.manifest import load_manifest, select_stratified, write_manifest
+from geodive.comparisons.zoomeye.run import (
+    ZoomEyeRequest,
+    _canonical_output,
+    _manifest as run_manifest,
+    _parameters,
+)
 from geodive.comparisons.zoomeye.search import (
     EnginePolicy,
     build_tree_index,
@@ -30,7 +37,6 @@ from geodive.comparisons.zoomeye.search import (
     run_tiles4_search,
 )
 from geodive.config import CompareConfig, load_stage_config
-from geodive.stages.compare import _manifest as run_manifest
 from geodive.tree import PyramidTree, child_ids
 
 ROOT = Path(__file__).parents[2]
@@ -172,20 +178,30 @@ def test_manifest_writer_round_trips(tmp_path: Path) -> None:
         ("zoomeye.qwen3_caption_first_tiles4", QWEN3_MODEL),
     ],
 )
-def test_zoom_config_presets_are_typed(preset: str, engine: str) -> None:
+def test_zoom_config_presets_are_registered(preset: str, engine: str) -> None:
     config = load_stage_config(ROOT / "configs/compare.yaml", "compare", preset=preset)
     assert isinstance(config, CompareConfig)
-    assert isinstance(config.parameters, ZoomEyeParameters)
-    assert config.parameters.engine == engine
-    assert config.parameters.query_indices == tuple(range(50))
+    parameters = _parameters(config.parameters)
+    assert isinstance(parameters, ZoomEyeParameters)
+    assert parameters.engine == engine
+    assert parameters.query_indices == tuple(range(50))
+    assert parameters.tiles == 4
+    assert parameters.k_values == (1, 5, 10)
+    assert get_arm_spec(preset).evaluate.__module__.endswith("zoomeye.run")
 
 
 def test_run_manifest_keeps_required_counts(tmp_path: Path) -> None:
-    config = load_stage_config(ROOT / "configs/compare.yaml", "compare")
+    config = load_stage_config(
+        ROOT / "configs/compare.yaml", "compare",
+        preset="zoomeye.llava_caption_first_tiles4",
+    )
     tree = PyramidTree(["10_0_0", "10_1_1"])
+    request = ZoomEyeRequest(
+        config.preset, config.run.id, config.run.seed, _parameters(config.parameters),
+        tree, {"ordered_gallery_sha256": "digest"}, (), {5.0: 2, 10.0: 2, 25.0: 2}, "test",
+    )
     artifact = run_manifest(
-        config, config.parameters, tree, {"ordered_gallery_sha256": "digest"},
-        [{"complete": True}, {"complete": False}], tmp_path,
+        request, [{"complete": True}, {"complete": False}],
     )
     required = {
         "n_nodes", "n_roots", "seed", "run_id", "n_queries_requested",
@@ -193,6 +209,36 @@ def test_run_manifest_keeps_required_counts(tmp_path: Path) -> None:
     }
     assert required <= set(artifact)
     assert [artifact[key] for key in ("n_queries_requested", "n_queries_complete", "n_queries_failed")] == [2, 1, 1]
+
+
+def test_run_records_follow_comparison_contract() -> None:
+    root = "10_0_0"
+    child = child_ids(root)[0]
+    tree = PyramidTree([root, child])
+    parameters = ZoomEyeParameters(
+        "zoomeye", LLAVA_MODEL, "0d50680527681998e456c7b78950205bedd8a068",
+        "http://127.0.0.1:8000", "EMPTY", "manifest", "cache", "imagery",
+        (0,), (5.0, 10.0, 25.0), 1, 1, 1.0, 4, (1, 5, 10),
+    )
+    request = ZoomEyeRequest(
+        "zoomeye.llava_caption_first_tiles4", "run", 0, parameters, tree,
+        {"ordered_gallery_sha256": "digest"}, (), {5.0: 1, 10.0: 2, 25.0: 2}, "test",
+    )
+    checkpoints = {
+        "5.0": {"unique_tiles_visited": 1, "target_reached": False, "native_rank": None},
+        "10.0": {"unique_tiles_visited": 2, "target_reached": True, "native_rank": 1},
+        "25.0": {"unique_tiles_visited": 2, "target_reached": True, "native_rank": 1},
+    }
+    summaries = [{"complete": True, "subset_index": 0, "site_id": "site-a", "checkpoints": checkpoints}]
+    visits = [
+        {"query": 0, "step": 1, "tile": root, "existence": 0.1},
+        {"query": 0, "step": 2, "tile": child, "existence": 0.9},
+    ]
+    records = _canonical_output(request, summaries, visits)
+    assert len(records) == 3
+    assert records.visits is not None
+    assert records.visits.unpack() == ((0,), (0, 1), (0, 1))
+    assert records.columns["rank"].tolist() == [2, 1, 1]
 
 
 @pytest.mark.reference

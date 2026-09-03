@@ -1,6 +1,6 @@
-"""Expose the two maintained ZoomEye engines."""
+"""Expose the two maintained ZoomEye comparison presets."""
 
 from geodive.compare_config import LLAVA_MODEL, QWEN3_MODEL
+from geodive.comparisons.zoomeye.run import PRESETS
 
-__all__ = ["LLAVA_MODEL", "QWEN3_MODEL"]
-
+__all__ = ["LLAVA_MODEL", "PRESETS", "QWEN3_MODEL"]

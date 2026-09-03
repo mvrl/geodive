@@ -14,6 +14,7 @@ import torch
 
 from geodive.bounds.bundle import read_head_bundle, restore_head
 from geodive.bounds.fit import FitOptions, fit_head
+from geodive.bounds.registry import get_head_spec
 from geodive.bounds.targets import (
     _padded_members,
     exact_descendant_maxima,
@@ -230,3 +231,13 @@ def test_stored_sizeaware_bundle_matches_cpu_fit_claims(
         assert cpu_metrics[key] == pytest.approx(
             float(stored.fit_metrics[key]), abs=CROSS_PLATFORM_METRIC_ATOL, rel=0
         )
+
+
+@pytest.mark.reference
+def test_corrected_tdm_fit_matches_frozen_old_path(real_fits) -> None:
+    fixture = json.loads((FIXTURES / "head_fit_goldens.json").read_text())
+    expected = fixture["tdm"]
+    assert dict(get_head_spec("tdm").fit_kwargs) == expected["fit_kwargs"]
+    metrics = real_fits["tdm"][0][1]
+    for key, value in expected["final_metrics"].items():
+        assert metrics[key] == pytest.approx(value, abs=CROSS_PLATFORM_METRIC_ATOL, rel=0)

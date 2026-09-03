@@ -13,9 +13,21 @@ from typing import Any, Mapping, get_args, get_origin, get_type_hints
 
 import yaml
 
-from geodive.compare_config import CompareParameters, resolve_compare_preset, validate_compare_config
+from geodive.compare_config import resolve_compare_preset, validate_compare_config
 from geodive.descent_config import DescentFitOptions, resolve_descent_preset, validate_descent_config
 from geodive.rerank_config import resolve_rerank_preset, validate_rerank_config
+from geodive.train_config import (
+    DatasetRefs,
+    CaptionOptions,
+    LoraOptions,
+    ModelOptions,
+    BoundLossOptions,
+    LossOptions,
+    CropOptions,
+    OptimizerOptions,
+    TrainerOptions,
+)
+from geodive.data.instances import InstanceOptions
 
 _ENV_PATTERN = re.compile(r"\$\{([^}:]+)(?::-([^}]*))?\}")
 
@@ -64,95 +76,6 @@ class PathsConfig:
 
 
 @dataclass(frozen=True)
-class DatasetRefs:
-    """Identify external dataset snapshots and instance metadata."""
-
-    git10m_id: str
-    git10m_revision: str
-    dense20k_id: str
-    dense20k_revision: str
-    instance_metadata: str
-
-
-@dataclass(frozen=True)
-class CaptionOptions:
-    """Describe caption preparation inputs."""
-
-    preset: str
-    context_roots: tuple[str, ...]
-    example_ids: tuple[int, ...]
-
-
-@dataclass(frozen=True)
-class LoraOptions:
-    """Configure one adapter set."""
-
-    rank: int
-    alpha: int
-    dropout: float
-    targets: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class ModelOptions:
-    """Configure the frozen backbone and query adapter role."""
-
-    backbone: str
-    frozen_backbone: bool
-    query_encoder: str
-    lora: LoraOptions
-
-
-@dataclass(frozen=True)
-class BoundLossOptions:
-    """Configure the optional bound regression objective."""
-
-    enabled: bool
-    kind: str
-    quantile: float
-    weight: float
-    hidden: int
-    max_descendants: int
-
-
-@dataclass(frozen=True)
-class LossOptions:
-    """Configure retrieval and optional bound losses."""
-
-    temperature_i2i: float
-    duplicate_anchor_mask: bool
-    bound: BoundLossOptions
-
-
-@dataclass(frozen=True)
-class CropOptions:
-    """Configure square context crops."""
-
-    padding: float
-    min_pixels: int
-    fill: str
-
-
-@dataclass(frozen=True)
-class OptimizerOptions:
-    """Configure an optimizer recipe."""
-
-    name: str
-    learning_rate: float
-    weight_decay: float
-    warmup_steps: int
-
-
-@dataclass(frozen=True)
-class TrainerOptions:
-    """Configure the training loop."""
-
-    batch_size: int
-    accumulate_grad_batches: int
-    epochs: int
-
-
-@dataclass(frozen=True)
 class FoldOptions:
     """Configure site-blocked folds."""
 
@@ -183,7 +106,6 @@ class SampleSizeOptions:
     """Configure fit sample counts."""
 
     positives: int
-    negatives: int
     descendants: int
 
 
@@ -232,6 +154,7 @@ class TrainConfig(StageConfig):
     model: ModelOptions
     loss: LossOptions
     data: CropOptions
+    instances: InstanceOptions
     optimizer: OptimizerOptions
     trainer: TrainerOptions
 
@@ -268,6 +191,7 @@ class FitConfig(StageConfig):
     sample_sizes: SampleSizeOptions
     optimizer: OptimizerOptions
     cache: str
+    epochs: int
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -322,7 +246,7 @@ class CompareConfig(StageConfig):
     arm_spec: str
     preset: str
     timed: bool
-    parameters: CompareParameters
+    parameters: Mapping[str, Any]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -384,6 +308,7 @@ CONFIG_TYPES: dict[str, type[StageConfig]] = {
 
 
 COMPARE_PRESETS = {
+    "baselines.paper", "mechanisms.admissibility",
     "tdm.paper", "otm.image_fullgrid", "otm.image_sizeaware_control", "otm.text_s74",
     "vas.paper_fullgrid", "rl_pointer.image_ninecell", "rl_pointer.text_s74",
     "mechanisms.paper", "cascade.paper", "systems.paper",
@@ -529,8 +454,6 @@ def _validate_semantics(config: StageConfig) -> None:
         raise ConfigError(f"profile: expected paper, smoke, or heldout_overlap, got {config.profile}")
     if isinstance(config, CompareConfig) and config.preset not in COMPARE_PRESETS:
         raise ConfigError(f"preset: expected maintained preset, got {config.preset}")
-    if isinstance(config, CompareConfig):
-        validate_compare_config(config)
     if isinstance(config, CacheConfig) and config.mode not in {"image", "patch", "text", "subset"}:
         raise ConfigError(f"mode: expected image, patch, text, or subset, got {config.mode}")
     if isinstance(config, ExportCheckpointConfig):
@@ -542,27 +465,30 @@ def _validate_semantics(config: StageConfig) -> None:
         validate_descent_config(config)
     if isinstance(config, RerankConfig):
         validate_rerank_config(config)
+    if isinstance(config, CompareConfig):
+        validate_compare_config(config)
     if isinstance(config, QualitativeConfig) and config.mode not in {"mine", "export"}:
         raise ConfigError(f"mode: expected mine or export, got {config.mode}")
     if isinstance(config, VerifyConfig) and config.profile not in {"submitted", "camera_ready"}:
         raise ConfigError(f"profile: expected submitted or camera_ready, got {config.profile}")
 
 
-def load_stage_config(path: str | Path, expected_stage: str, *, preset: str | None = None) -> StageConfig:
+def load_stage_config(path: str | Path, expected_stage: str, preset: str | None = None) -> StageConfig:
     """Load one strict YAML file and return its typed stage schema."""
     if expected_stage not in CONFIG_TYPES:
         raise ConfigError(f"stage: expected known stage, got {expected_stage}")
+    from geodive.text_config import build_text_stage_config, resolve_text_preset
     raw = _load_yaml(Path(path))
-    raw = _expand_env(raw)
     if preset is not None:
         raw["preset"] = preset
-    if raw.get("stage") == "compare" and raw.get("preset") not in COMPARE_PRESETS:
-        raise ConfigError(f"preset: expected maintained preset, got {raw.get('preset')}")
-    raw = resolve_compare_preset(resolve_rerank_preset(resolve_descent_preset(raw)))
+    raw = resolve_compare_preset(
+        resolve_rerank_preset(resolve_descent_preset(resolve_text_preset(_expand_env(raw))))
+    )
     raw = _derive_paths(raw)
     if raw.get("stage") != expected_stage:
         raise ConfigError(f"stage: expected {expected_stage}, got {raw.get('stage')}")
-    config = _build_dataclass(CONFIG_TYPES[expected_stage], raw, "config")
+    config = build_text_stage_config(raw, expected_stage, _build_dataclass)
+    config = config or _build_dataclass(CONFIG_TYPES[expected_stage], raw, "config")
     _validate_common(config, expected_stage)
     _validate_semantics(config)
     return config

@@ -30,16 +30,10 @@ class FitOptions:
     epochs: int = 400
     learning_rate: float = 1e-3
     batch_pairs: int = 2048
-    n_neg: int | None = None
     max_descendants: int = 24
     loss_kind: str | None = None
     quantile: float | None = None
-    margin: float | None = None
-    lambda_tight: float | None = None
-    beta: float | None = None
-    neg_mode: str | None = None
-    lambda_heap: float = 0.0
-    n_heap: int = 512
+    seed_override: int | None = None
 
 
 @dataclass
@@ -89,17 +83,15 @@ def _loss_hparams(spec: HeadSpec, options: FitOptions, loss_name: str) -> dict[s
         "l2": {},
         "trapezoid": {"quantile": 0.9, "margin": 0.05, "lambda_tight": 0.5},
         "beta_nll": {"beta": 0.5},
-        "bce": {"neg_mode": "level"},
+        "bce": {},
     }
     if loss_name not in defaults:
         raise ValueError(f"loss_kind: expected registered loss, got {loss_name!r}")
     values = dict(defaults[loss_name])
     if loss_name == spec.default_loss.name:
         values.update(spec.default_loss.hparams)
-    for field in ("quantile", "margin", "lambda_tight", "beta", "neg_mode"):
-        value = getattr(options, field)
-        if value is not None:
-            values[field] = value
+    if options.quantile is not None and "quantile" in values:
+        values["quantile"] = options.quantile
     return values
 
 
@@ -124,7 +116,12 @@ def _seeded_head(
     spec: HeadSpec, dim: int, base_seed: int, fold: int,
     head_hparams: Mapping[str, Any], options: FitOptions,
 ) -> tuple[int, nn.Module, str, dict[str, Any]]:
-    seed = seed_fit(base_seed, fold, spec.seed_label)
+    seed = (
+        seed_fit(base_seed, fold, spec.seed_label)
+        if options.seed_override is None else int(options.seed_override)
+    )
+    if options.seed_override is not None:
+        torch.manual_seed(seed)
     module = spec.create(dim, **dict(head_hparams))
     torch.manual_seed(seed)
     if spec.seed_owned_reset:
@@ -145,10 +142,6 @@ def _validate_options(options: FitOptions) -> None:
         raise ValueError(
             f"batch_pairs: expected positive integer, got {options.batch_pairs}"
         )
-    if options.n_neg is not None and options.n_neg <= 0:
-        raise ValueError(f"n_neg: expected positive integer, got {options.n_neg}")
-
-
 def _tensor(values: np.ndarray, device: torch.device) -> torch.Tensor:
     return torch.as_tensor(np.asarray(values, dtype=np.float32), device=device)
 
@@ -274,15 +267,16 @@ def _prepare_tdm_data(
 
 def _subtree_batch(
     data: _SubtreeData, module: nn.Module, rng: np.random.Generator,
-    options: FitOptions,
+    options: FitOptions, fit_kwargs: Mapping[str, Any],
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     size = min(options.batch_pairs, data.pos_query.numel())
+    n_neg = int(fit_kwargs["n_neg"])
     if isinstance(module, RungModule):
         selected = rng.integers(0, data.pos_query.numel(), size=size)
         query_pos = data.pos_query.cpu().numpy()[selected]
         row_pos = data.pos_row.cpu().numpy()[selected]
-        row_neg = rng.integers(0, len(data.internal), size=size * int(options.n_neg or 2))
-        query_index = np.concatenate([query_pos, np.tile(query_pos, int(options.n_neg or 2))])
+        row_neg = rng.integers(0, len(data.internal), size=size * n_neg)
+        query_index = np.concatenate([query_pos, np.tile(query_pos, n_neg)])
         row_index = np.concatenate([row_pos, row_neg])
         return (
             torch.as_tensor(query_index, device=data.nodes.device),
@@ -294,10 +288,10 @@ def _subtree_batch(
     )
     query_pos, row_pos = data.pos_query[selected], data.pos_row[selected]
     row_neg = torch.as_tensor(
-        rng.integers(0, len(data.internal), size=size * int(options.n_neg or 2)),
+        rng.integers(0, len(data.internal), size=size * n_neg),
         device=data.nodes.device,
     )
-    query_index = torch.cat([query_pos, query_pos.repeat(int(options.n_neg or 2))])
+    query_index = torch.cat([query_pos, query_pos.repeat(n_neg)])
     row_index = torch.cat([row_pos, row_neg])
     node_index = torch.as_tensor(
         data.internal[row_index.cpu().numpy()], device=data.nodes.device
@@ -324,8 +318,11 @@ def _regression_loss(
 def _subtree_step(
     data: _SubtreeData, module: nn.Module, rng: np.random.Generator,
     options: FitOptions, loss_name: str, loss_hparams: Mapping[str, Any],
+    fit_kwargs: Mapping[str, Any],
 ) -> tuple[torch.Tensor, dict[str, float]]:
-    query_index, row_index, node_index = _subtree_batch(data, module, rng, options)
+    query_index, row_index, node_index = _subtree_batch(
+        data, module, rng, options, fit_kwargs
+    )
     query, node = data.queries[query_index], data.nodes[node_index]
     target = sampled_subtree_max_targets(data.nodes, query, data.members, row_index)
     if isinstance(module, RungModule):
@@ -361,13 +358,13 @@ def _subtree_step(
 
 def _tdm_step(
     data: _TDMData, module: TDMHead, rng: np.random.Generator,
-    options: FitOptions, loss_hparams: Mapping[str, Any],
+    options: FitOptions, fit_kwargs: Mapping[str, Any],
 ) -> tuple[torch.Tensor, dict[str, float]]:
     size = min(options.batch_pairs, len(data.pos_query))
     selected = rng.integers(0, len(data.pos_query), size=size)
     query_pos, node_pos = data.pos_query[selected], data.pos_node[selected]
-    n_neg = int(options.n_neg or 4)
-    if loss_hparams.get("neg_mode", "level") == "level":
+    n_neg = int(fit_kwargs["n_neg"])
+    if fit_kwargs["neg_mode"] == "level":
         depth = data.depth[node_pos]
         choice = (rng.random((len(selected), n_neg)) * data.by_depth_count[depth][:, None]).astype(np.int64)
         node_neg = data.by_depth[depth[:, None], choice]
@@ -391,9 +388,10 @@ def _tdm_step(
     score = module.logit(data.queries[query_tensor], data.nodes[node_tensor])
     loss = nn.functional.binary_cross_entropy_with_logits(score, target)
     heap_value = 0.0
-    if options.lambda_heap > 0 and len(data.internal_nodes):
-        parent = data.internal_nodes[rng.integers(0, len(data.internal_nodes), size=options.n_heap)]
-        heap_query = data.pos_query[rng.integers(0, len(data.pos_query), size=options.n_heap)]
+    lambda_heap, n_heap = float(fit_kwargs["lambda_heap"]), int(fit_kwargs["n_heap"])
+    if lambda_heap > 0 and len(data.internal_nodes):
+        parent = data.internal_nodes[rng.integers(0, len(data.internal_nodes), size=n_heap)]
+        heap_query = data.pos_query[rng.integers(0, len(data.pos_query), size=n_heap)]
         query = data.queries[torch.as_tensor(heap_query, device=index_device)]
         parent_score = module.logit(
             query, data.nodes[torch.as_tensor(parent, device=index_device)]
@@ -402,7 +400,7 @@ def _tdm_step(
         child_query = query.unsqueeze(1).expand(-1, children.shape[1], -1).reshape(-1, query.shape[1])
         child_score = module.logit(child_query, data.nodes[children.reshape(-1)]).view(children.shape)
         violation = torch.relu(child_score.max(1).values - parent_score)
-        loss = loss + options.lambda_heap * violation.mean()
+        loss = loss + lambda_heap * violation.mean()
         heap_value = float(violation.mean().item())
     accuracy = float(((score > 0).float() == target).float().mean().item())
     return loss, {"loss": float(loss.item()), "acc": accuracy, "heap_viol": heap_value}
@@ -428,6 +426,7 @@ def fit_head(
     """Construct and fit one registered head under its stable seed stream."""
     selected = get_head_spec(spec) if isinstance(spec, str) else spec
     fit_options = options or FitOptions()
+    fit_kwargs = dict(selected.fit_kwargs)
     _validate_options(fit_options)
     fit_seed_value, module, loss_name, loss_hparams = _seeded_head(
         selected, node_embeddings.shape[1], base_seed, fold,
@@ -452,10 +451,10 @@ def fit_head(
     for _ in range(fit_options.epochs):
         optimizer.zero_grad()
         if isinstance(module, TDMHead):
-            loss, last = _tdm_step(data, module, rng, fit_options, loss_hparams)
+            loss, last = _tdm_step(data, module, rng, fit_options, fit_kwargs)
         else:
             loss, last = _subtree_step(
-                data, module, rng, fit_options, loss_name, loss_hparams
+                data, module, rng, fit_options, loss_name, loss_hparams, fit_kwargs
             )
         loss.backward()
         optimizer.step()

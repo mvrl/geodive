@@ -35,6 +35,20 @@ data:
   padding: 0.15
   min_pixels: 4
   fill: normalization_mean
+instances:
+  imagery: git10m/imagery
+  metadata: git10m/instances/inst_metadata.npz
+  location_index: git10m/location_to_indices.pkl
+  spatial_split: git10m/spatial_split.json
+  spatial_split_key: train_caption_ids
+  target_mode: parent
+  min_pixel_area: 10
+  min_anchor_zoom: 10
+  max_anchor_zoom: 18
+  val_ratio: 0.1
+  split_seed: 42
+  max_train_samples: null
+  max_val_samples: null
 optimizer:
   name: adamw
   learning_rate: 0.0001

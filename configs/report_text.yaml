@@ -1,0 +1,18 @@
+schema_version: 1
+stage: report
+run:
+  id: report-text
+  seed: 0
+  device: cpu
+  workers: 0
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+output: text/rlp_text_s74.json
+mode: rlp_text
+input_root: ${GEODIVE_DATA_ROOT}/results/text
+seeds: [0, 1, 2]
+folds: [0, 1, 2]
+budget_pcts: [5.0, 10.0, 25.0]
+expected_queries: 4522

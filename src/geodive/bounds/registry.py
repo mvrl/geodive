@@ -39,6 +39,7 @@ class HeadSpec:
     features: tuple[str, ...]
     default_loss: LossSpec
     hparams: MappingProxyType[str, Any]
+    fit_kwargs: MappingProxyType[str, Any]
     seed_owned_reset: bool = False
 
     def create(self, dim: int, **overrides: Any) -> nn.Module:
@@ -57,6 +58,7 @@ class HeadSpec:
             "features": list(self.features),
             "default_loss": self.default_loss.as_dict(),
             "hparams": dict(self.hparams),
+            "fit_kwargs": dict(self.fit_kwargs),
             "seed_owned_reset": self.seed_owned_reset,
         }
 
@@ -72,6 +74,7 @@ def _head(
     features: tuple[str, ...],
     loss: LossSpec,
     *,
+    fit_kwargs: MappingProxyType[str, Any],
     seed_owned_reset: bool = False,
     **hparams: Any,
 ) -> HeadSpec:
@@ -82,58 +85,70 @@ def _head(
         features=features,
         default_loss=loss,
         hparams=MappingProxyType(dict(hparams)),
+        fit_kwargs=fit_kwargs,
         seed_owned_reset=seed_owned_reset,
     )
 
 
 _PINBALL = _loss("pinball", quantile=0.99)
 _TRAPEZOID = _loss("trapezoid", margin=0.05, lambda_tight=0.5, quantile=0.9)
+_TWO_NEGATIVES = MappingProxyType({"n_neg": 2})
+_TDM_FIT = MappingProxyType({
+    "neg_mode": "level", "n_neg": 4, "lambda_heap": 0.0, "n_heap": 512,
+})
 
 _SPECS = (
     _head(
         "sizeaware", "sizeaware", SizeAwareBound,
         ("query", "node", "logn"), _PINBALL,
-        hidden=256, feature="logn", seed_owned_reset=True,
+        hidden=256, feature="logn", fit_kwargs=_TWO_NEGATIVES,
+        seed_owned_reset=True,
     ),
     _head(
         "zoomaware", "zoomaware", SizeAwareBound,
         ("query", "node", "zoom"), _PINBALL,
-        hidden=256, feature="zoom", seed_owned_reset=True,
+        hidden=256, feature="zoom", fit_kwargs=_TWO_NEGATIVES,
+        seed_owned_reset=True,
     ),
     _head(
         "direct_pinball", "direct_pinball", M1cModule,
-        ("query", "node"), _PINBALL, hidden=256,
+        ("query", "node"), _PINBALL, hidden=256, fit_kwargs=_TWO_NEGATIVES,
     ),
     _head(
         "direct_l2", "direct_l2", M1cModule,
         ("query", "node"), _loss("l2"), hidden=256,
+        fit_kwargs=_TWO_NEGATIVES,
     ),
     _head(
         "direct_trapezoid", "direct_trapezoid", M1cModule,
         ("query", "node"), _TRAPEZOID, hidden=256,
+        fit_kwargs=_TWO_NEGATIVES,
     ),
     _head(
         "variance_fixedk", "variance_shared", RungModule,
         ("query", "node"), _loss("beta_nll", beta=0.5),
-        hidden=256, n_extra=0,
+        hidden=256, n_extra=0, fit_kwargs=_TWO_NEGATIVES,
     ),
     _head(
         "tdm", "tdm", TDMHead,
-        ("query", "node", "depth"), _loss("bce", neg_mode="level"),
-        hidden=256, seed_owned_reset=True,
+        ("query", "node", "depth"), _loss("bce"),
+        hidden=256, fit_kwargs=_TDM_FIT, seed_owned_reset=True,
     ),
     _head(
         "sizezoom", "sizezoom", SizeZoomBound,
         ("query", "node", "logn", "zoom"), _PINBALL,
-        hidden=256, feature="both", seed_owned_reset=True,
+        hidden=256, feature="both", fit_kwargs=_TWO_NEGATIVES,
+        seed_owned_reset=True,
     ),
     _head(
         "cv_adaptive.bound", "bound", M1cModule,
         ("query", "node"), _PINBALL, hidden=256,
+        fit_kwargs=_TWO_NEGATIVES,
     ),
     _head(
         "cv_descent.bound", "bound", M1cModule,
         ("query", "node"), _TRAPEZOID, hidden=256,
+        fit_kwargs=_TWO_NEGATIVES,
     ),
 )
 

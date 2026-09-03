@@ -13,7 +13,6 @@ class DescentFitOptions:
     epochs: int
     learning_rate: float
     batch_pairs: int
-    n_neg: int
     max_descendants: int
     quantile: float
 

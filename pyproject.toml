@@ -46,8 +46,7 @@ packages = ["src/geodive", "figures"]
 
 [tool.uv]
 package = true
-# TODO: restore >=0.11; the cluster reference uses uv 0.11 or newer.
-required-version = ">=0.6"
+required-version = ">=0.11"
 
 [[tool.uv.index]]
 name = "pytorch-cu124"

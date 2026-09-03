@@ -1,0 +1,11 @@
+{
+  "seed0_fold0": {
+    "cosine_sha256": "620c0e4671ce2b92ce69291294d2353f3147fa6d3bb21d5b4c2799c80fa91489",
+    "depth_sha256": "cb14d8281709e65d3a00f1bb8ab8e8f1ba8b6b61ac6fcb3205cc02f885da5838",
+    "direct_sha256": "e2b786b815f3118c27bb2b8d8f3b42fcf16c5fc133f975ba25f816fa68c37487",
+    "max_depth": 4.0,
+    "query_count": 1906,
+    "query_sha256": "d87a605795dd6b9262a85f11683e76447e12d5d516d8f1f374a66e74ef99a058",
+    "zoomeye_b04_sha256": "c38df8fd05e4dd4fe5ff0fb838029c971be2907014c8cbcc376a355d4262642e"
+  }
+}

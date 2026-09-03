@@ -31,6 +31,7 @@ class CheckpointSpec:
     query_encoder: str
     adapter_names: tuple[str, ...]
     lora: dict[str, Any] | None
+    bound_head: dict[str, Any] | None
 
     @classmethod
     def from_hparams(cls, hparams: Mapping[str, Any]) -> "CheckpointSpec":
@@ -56,7 +57,21 @@ class CheckpointSpec:
             raise ValueError(f"embed_dim: expected positive integer, got {embed_dim}")
         query_encoder = str(hparams.get("query_encoder", "shared"))
         names = cls._adapter_names(hparams, query_encoder)
-        return cls(model_name, model_type, channels, embed_dim, query_encoder, names, validate_lora_config(vision.get("lora")))
+        bound_head = hparams.get("bound_head")
+        if bound_head is not None and not isinstance(bound_head, Mapping):
+            raise ValueError(f"bound_head: expected mapping or null, got {type(bound_head).__name__}")
+        if isinstance(bound_head, Mapping):
+            hidden = int(bound_head.get("hidden", 256))
+            feature = str(bound_head.get("feature", "logn"))
+            if hidden <= 0:
+                raise ValueError(f"bound_head.hidden: expected positive integer, got {hidden}")
+            if feature != "logn":
+                raise ValueError(f"bound_head.feature: expected logn, got {feature!r}")
+        return cls(
+            model_name, model_type, channels, embed_dim, query_encoder, names,
+            validate_lora_config(vision.get("lora")),
+            None if bound_head is None else dict(bound_head),
+        )
 
     @staticmethod
     def _adapter_names(hparams: Mapping[str, Any], query_encoder: str) -> tuple[str, ...]:
@@ -172,13 +187,38 @@ def slim_hparams(hparams: Mapping[str, Any]) -> dict[str, Any]:
     spec = CheckpointSpec.from_hparams(hparams)
     vision = dict(hparams["vision_config"])
     clean_vision = {key: vision[key] for key in _VISION_KEYS if key in vision and key != "lora"}
-    return {
+    output = {
         "schema_version": 1,
         "vision_config": clean_vision,
         "embed_dim": spec.embed_dim,
         "query_encoder": "shared",
         "adapter_names": ["shared"],
     }
+    if spec.bound_head is not None:
+        output["bound_head"] = dict(spec.bound_head)
+    return output
+
+
+def export_model_state(
+    state_dict: Mapping[str, torch.Tensor], hparams: Mapping[str, Any],
+    output_path: str | Path, *, mode: str = "error",
+) -> ArtifactInfo:
+    """Export a trainable model state as dense shared or named-role adapters."""
+    spec = CheckpointSpec.from_hparams(hparams)
+    if spec.query_encoder == "shared":
+        state, _ = merge_lora_state_dict(state_dict, hparams, adapter="shared")
+        clean = slim_hparams(hparams)
+    else:
+        state = OrderedDict(state_dict)
+        vision = dict(hparams["vision_config"])
+        clean = {
+            "schema_version": 1, "vision_config": vision, "embed_dim": spec.embed_dim,
+            "query_encoder": "separate", "adapter_names": ["gallery", "query"],
+        }
+        if spec.bound_head is not None:
+            clean["bound_head"] = dict(spec.bound_head)
+    payload = {"state_dict": state, "hyper_parameters": clean}
+    return atomic_write(output_path, payload, kind="torch", mode=mode)
 
 
 def export_checkpoint(
@@ -206,6 +246,7 @@ __all__ = [
     "CheckpointSpec",
     "LEGACY_STATE_KEY_MAP",
     "export_checkpoint",
+    "export_model_state",
     "load_checkpoint_payload",
     "map_state_dict",
     "map_state_key",

@@ -1,0 +1,42 @@
+schema_version: 1
+stage: compare
+preset: otm.text_s74
+run:
+  id: compare-text
+  seed: 0
+  device: cuda
+  workers: 0
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+presets:
+  otm.text_s74:
+    output: text/otm_s74.json
+    arm_spec: otm
+    timed: false
+    cache: ${GEODIVE_DATA_ROOT}/caches/text_adapted_s74
+    budget_pcts: [2.0, 5.0, 10.0, 15.0, 25.0, 40.0, 50.0]
+    k_values: [1, 5, 10, 50]
+    folds: 3
+    seeds: [0, 1, 2]
+    rounds: 3
+    warm_epochs: 400
+    onpolicy_epochs: 150
+    learning_rate: 0.001
+    quantile: 0.9
+    mining: updating
+    weighting: traj_count
+    support_mix: 0.0
+    evaluate_round_zero: true
+  rl_pointer.text_s74:
+    output: text/rlp_cells
+    arm_spec: rl_pointer
+    timed: false
+    cache: ${GEODIVE_DATA_ROOT}/caches/text_adapted_s74
+    budget_pcts: [5.0, 10.0, 25.0]
+    k_values: [1, 5, 10, 25, 50, 100]
+    seeds: [0, 1, 2]
+    folds: [0, 1, 2]
+    policy_validation_fraction: 0.2
+    reinforcement_epochs: 0

@@ -35,6 +35,20 @@ data:
   padding: 0.15
   min_pixels: 4
   fill: normalization_mean
+instances:
+  imagery: smoke
+  metadata: smoke
+  location_index: smoke
+  spatial_split: smoke
+  spatial_split_key: train_caption_ids
+  target_mode: parent
+  min_pixel_area: 10
+  min_anchor_zoom: 10
+  max_anchor_zoom: 18
+  val_ratio: 0.25
+  split_seed: 42
+  max_train_samples: 8
+  max_val_samples: 4
 optimizer:
   name: adamw
   learning_rate: 0.0001

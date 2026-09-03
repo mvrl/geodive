@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 from geodive.config import (
+    CacheConfig,
     ConfigError,
     DescentConfig,
     RerankConfig,
@@ -17,6 +18,13 @@ from geodive.config import (
 )
 
 ROOT = Path(__file__).parents[2]
+
+
+def test_image_cache_uses_released_batch_shape(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path))
+    config = load_stage_config(ROOT / "configs/cache.yaml", "cache")
+    assert isinstance(config, CacheConfig)
+    assert config.batch.size == 128
 
 
 def test_loads_typed_config_and_derives_roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -64,6 +72,15 @@ def test_unknown_nested_key_is_rejected(tmp_path: Path) -> None:
         load_stage_config(path, "data")
 
 
+def test_head_owned_fit_key_is_rejected(tmp_path: Path) -> None:
+    def add_negative_count(raw) -> None:
+        raw["presets"][raw["preset"]]["fit"]["n_neg"] = 2
+
+    path = _write_variant(tmp_path, "configs/descent.yaml", add_negative_count)
+    with pytest.raises(ConfigError, match="config.fit: expected known keys"):
+        load_stage_config(path, "descent")
+
+
 def test_duplicate_yaml_key_is_rejected(tmp_path: Path) -> None:
     path = tmp_path / "duplicate.yaml"
     path.write_text("schema_version: 1\nschema_version: 1\n")
@@ -75,7 +92,7 @@ def test_stage_mismatch_and_unknown_preset_fail(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="stage: expected data"):
         load_stage_config(ROOT / "configs/descent.yaml", "data")
     path = _write_variant(tmp_path, "configs/compare.yaml", lambda raw: raw.update({"preset": "retired"}))
-    with pytest.raises(ConfigError, match="maintained preset"):
+    with pytest.raises(ConfigError, match="preset: expected one of"):
         load_stage_config(path, "compare")
     path = _write_variant(tmp_path, "configs/descent.yaml", lambda raw: raw.update({"preset": "missing"}))
     with pytest.raises(ConfigError, match="expected one of"):
@@ -91,6 +108,22 @@ def test_common_overrides_only_change_run_and_output() -> None:
     assert updated.run == replace(config.run, seed=9, device="cpu", workers=3)
     assert updated.output == "/tmp/out.npz"
     assert updated.arms == config.arms
+
+
+def test_preset_override_resolves_selected_complete_block() -> None:
+    config = load_stage_config(ROOT / "configs/compare.yaml", "compare", "vas.paper_fullgrid")
+    assert config.preset == "vas.paper_fullgrid"
+    assert config.arm_spec == "vas"
+    assert config.timed is True
+    assert config.parameters["epochs"] == 30
+
+    text_otm = load_stage_config(ROOT / "configs/compare.yaml", "compare", "otm.text_s74")
+    assert text_otm.parameters["budget_fracs"] == [0.02, 0.05, 0.10, 0.15, 0.25, 0.40, 0.50]
+    assert text_otm.parameters["k_values"] == [1, 5, 10, 50]
+    assert text_otm.parameters["quantile"] == 0.9
+
+    text_rl = load_stage_config(ROOT / "configs/compare.yaml", "compare", "rl_pointer.text_s74")
+    assert text_rl.parameters["k_values"] == [1, 5, 10, 25, 50, 100]
 
 
 @pytest.mark.parametrize(

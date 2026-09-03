@@ -8,6 +8,11 @@ from types import MappingProxyType
 
 import pytest
 
+import numpy as np
+
+from geodive.descent import DescentData
+from geodive.tree import PyramidTree
+
 
 _REFERENCE_LOCATIONS = MappingProxyType(
     {
@@ -27,6 +32,7 @@ _REFERENCE_LOCATIONS = MappingProxyType(
         "router_records": Path(
             "results_pull/unified_2026-08-28/router_all_arms.records.npz"
         ),
+        "tdm_verification": Path("results_pull/tdm_fix_verify/verification.json"),
     }
 )
 
@@ -90,9 +96,36 @@ def router_records(reference_root: Path) -> Path:
     return _reference_file(reference_root, "router_records")
 
 
+@pytest.fixture(scope="session")
+def tdm_verification(reference_root: Path) -> Path:
+    """Return the fixed-trainer TDM verification summary path."""
+    return _reference_file(reference_root, "tdm_verification")
+
+
 @pytest.fixture(autouse=True)
 def geodive_data_root(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     """Set the required root without creating any data artifacts."""
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path / "data"))
     monkeypatch.delenv("GEODIVE_CKPT_ROOT", raising=False)
     monkeypatch.delenv("GEODIVE_RESULTS_ROOT", raising=False)
+
+
+@pytest.fixture
+def comparison_data() -> DescentData:
+    """Return a small six-site bound cache for comparison smoke tests."""
+    nodes = []
+    for root in range(6):
+        nodes.extend([f"0_{root}_0", f"1_{2 * root}_0", f"1_{2 * root}_1",
+                      f"1_{2 * root + 1}_0", f"1_{2 * root + 1}_1"])
+    tree = PyramidTree(nodes); rng = np.random.default_rng(2)
+    node_emb = rng.normal(size=(len(tree.nodes), 4)).astype(np.float32)
+    node_emb /= np.linalg.norm(node_emb, axis=1, keepdims=True)
+    targets = np.asarray([value for root in range(6) for value in (root * 5 + 1, root * 5 + 2)])
+    queries = node_emb[targets].copy()
+    ancestors = np.asarray([root * 5 for root in range(6) for _ in range(2)])
+    arrays = {"node_emb": node_emb, "query_emb": queries, "gt": targets,
+              "size_fracs": np.ones(len(queries), np.float32), "anc_idx": ancestors,
+              "gap": np.ones(len(queries), np.float32), "query_idx": np.arange(len(queries)),
+              "target_score": np.ones(len(queries), np.float32),
+              "dzoom": np.ones(len(queries), np.int64)}
+    return DescentData(arrays, {"dataset": "synthetic"}, tree, "synthetic")

@@ -19,7 +19,6 @@ def _runner_options(config: DescentConfig) -> RunnerOptions:
         epochs=config.fit.epochs,
         learning_rate=config.fit.learning_rate,
         batch_pairs=config.fit.batch_pairs,
-        n_neg=config.fit.n_neg,
         max_descendants=config.fit.max_descendants,
         quantile=config.fit.quantile,
     )

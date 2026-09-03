@@ -15,7 +15,7 @@ import torch
 from geodive.bounds.bundle import HeadBundle, HeadRecord, make_head_record, restore_head
 from geodive.bounds.calibration import kappa_blom
 from geodive.bounds.fit import FitOptions, fit_head
-from geodive.bounds.heads import HeadScorer, RungModule, rung_matrices
+from geodive.bounds.heads import HeadScorer, M1cModule, RungModule, rung_matrices
 from geodive.bounds.registry import HEAD_SPECS
 from geodive.bounds.targets import oracle_priority, subtree_member_rows
 from geodive.cache.schema import validate_bound_cache
@@ -192,12 +192,34 @@ def _score_head(
     module: torch.nn.Module, data: DescentData, queries: np.ndarray,
     sizes: np.ndarray, zoom: np.ndarray, device: str,
 ) -> np.ndarray:
+    if type(module) is M1cModule:
+        return _direct_priority(module, data, queries, device)
     scorer = HeadScorer(
         module, data.arrays["node_emb"], subtree_size=sizes, node_zoom=zoom,
         device=device, optimized=True,
     )
     priority, _ = scorer.matrices(data.arrays["query_emb"][queries])
     return np.asarray(priority, dtype=np.float32)
+
+
+@torch.no_grad()
+def _direct_priority(
+    module: M1cModule, data: DescentData, queries: np.ndarray, device: str,
+) -> np.ndarray:
+    target = torch.device(device)
+    head = module.eval().to(target)
+    nodes = torch.as_tensor(
+        np.asarray(data.arrays["node_emb"], dtype=np.float32), device=target
+    )
+    query_values = torch.as_tensor(
+        np.asarray(data.arrays["query_emb"][queries], dtype=np.float32), device=target
+    )
+    output = np.empty((len(query_values), len(nodes)), dtype=np.float32)
+    for index, query in enumerate(query_values):
+        aligned = query.unsqueeze(0).expand(len(nodes), -1)
+        residual = head.sp(head.head(torch.cat([aligned, nodes], -1))).squeeze(-1)
+        output[index] = ((nodes @ query) + residual).cpu().numpy()
+    return output
 
 
 def _zscore(matrix: np.ndarray) -> np.ndarray:
@@ -328,11 +350,12 @@ def _budget_label(value: float) -> str:
 
 def _summary_cell(records: CanonicalRecords, mask: np.ndarray, k_values: Sequence[int]) -> dict[str, Any]:
     rank = np.asarray(records.columns["rank"])[mask]
-    reached = np.asarray(records.columns["reached"])[mask]
+    reached = np.asarray(records.columns["reached"])[mask].astype(np.bool_)
     return {
         "reach": round(100.0 * float(reached.mean()), 2),
-        **{f"R@{k}": round(100.0 * float((rank <= k).mean()), 2) for k in k_values},
-        "MRR": round(mean_reciprocal_rank(rank), 6), "n": int(mask.sum()),
+        **{f"R@{k}": round(100.0 * float((reached & (rank <= k)).mean()), 2) for k in k_values},
+        "MRR": round(100.0 * mean_reciprocal_rank(np.where(reached, rank, 0)), 3),
+        "n": int(mask.sum()),
     }
 
 
@@ -386,9 +409,15 @@ def _paired_cell(
 ) -> dict[str, Any]:
     rank, reached = np.asarray(records.columns["rank"]), np.asarray(records.columns["reached"])
     site = np.asarray(records.columns["site"])[left]
-    pairs = {"reach": (reached[left], reached[right], 100.0)}
-    pairs.update({f"R@{k}": (rank[left] <= k, rank[right] <= k, 100.0) for k in options.k_values})
-    pairs["MRR"] = (1.0 / rank[left], 1.0 / rank[right], 1.0)
+    left_reached, right_reached = reached[left].astype(bool), reached[right].astype(bool)
+    pairs = {"reach": (left_reached, right_reached, 100.0)}
+    pairs.update({
+        f"R@{k}": (left_reached & (rank[left] <= k), right_reached & (rank[right] <= k), 100.0)
+        for k in options.k_values
+    })
+    left_mrr = np.where(left_reached, 1.0 / np.maximum(rank[left], 1), 0.0)
+    right_mrr = np.where(right_reached, 1.0 / np.maximum(rank[right], 1), 0.0)
+    pairs["MRR"] = (left_mrr, right_mrr, 100.0)
     return {
         name: paired_site_bootstrap(site, a, b, n_boot=options.n_boot, seed=0, scale=scale).as_dict()
         for name, (a, b, scale) in pairs.items()
@@ -453,7 +482,8 @@ def _variance_priorities(
 def _priority_pair(
     arm: str, modules: Mapping[str, torch.nn.Module], data: DescentData, fold: Fold,
     test_q: np.ndarray, cosine_val: np.ndarray, cosine_test: np.ndarray,
-    options: RunnerOptions, sizes: np.ndarray, zoom: np.ndarray, direct: tuple[np.ndarray, np.ndarray] | None,
+    options: RunnerOptions, sizes: np.ndarray, zoom: np.ndarray, depth: np.ndarray,
+    direct: tuple[np.ndarray, np.ndarray] | None,
 ) -> tuple[np.ndarray, np.ndarray | None, Mapping[str, Any]]:
     val_q = np.asarray(fold.split.val_q, dtype=np.int64)
     if arm == "cosine":
@@ -463,8 +493,8 @@ def _priority_pair(
     if arm in ZOOMEYE_BIASES:
         if direct is None:
             raise ValueError(f"arm: expected direct_pinball dependency, got missing for {arm}")
-        test = _zoomeye_priority(cosine_test, direct[1], zoom, ZOOMEYE_BIASES[arm])
-        val = (_zoomeye_priority(cosine_val, direct[0], zoom, ZOOMEYE_BIASES[arm])
+        test = _zoomeye_priority(cosine_test, direct[1], depth, ZOOMEYE_BIASES[arm])
+        val = (_zoomeye_priority(cosine_val, direct[0], depth, ZOOMEYE_BIASES[arm])
                if len(cosine_val) else None)
         return test, val, {"bias": ZOOMEYE_BIASES[arm]}
     if arm == "direct_pinball" and direct is not None:
@@ -480,7 +510,9 @@ def _run_fold(
     data: DescentData, options: RunnerOptions, fold: Fold, bundle: HeadBundle | None,
     rows: dict[str, list[Any]], visits: list[Sequence[int]] | None,
 ) -> tuple[list[HeadRecord], dict[str, Mapping[str, Any]], list[Mapping[str, Any]]]:
-    sizes, zoom = subtree_sizes(data.tree).astype(np.float32), data.tree.index_view().zoom.astype(np.float32)
+    view = data.tree.index_view()
+    sizes = subtree_sizes(data.tree).astype(np.float32)
+    zoom, depth = view.zoom.astype(np.float32), view.depth.astype(np.float32)
     members = subtree_member_rows(data.tree)
     modules, heads, fit_metrics = _obtain_heads(data, options, fold, bundle, members, zoom)
     test_q, val_q = _query_ids(fold, options.query_limit), np.asarray(fold.split.val_q, np.int64)
@@ -495,7 +527,10 @@ def _run_fold(
     cap = max(len(data.tree.index_view().roots) + 1, int(options.cap_frac * len(data.tree.nodes)))
     selections = []
     for arm_index, arm in enumerate(options.arms):
-        test, val, extra = _priority_pair(arm, modules, data, fold, test_q, cosine_val, cosine_test, options, sizes, zoom, direct)
+        test, val, extra = _priority_pair(
+            arm, modules, data, fold, test_q, cosine_val, cosine_test,
+            options, sizes, zoom, depth, direct,
+        )
         fit_metrics[arm] = {**fit_metrics.get(arm, {}), **extra}
         if options.mode == "fixed":
             _fixed_records(rows, visits, test, cosine_test, test_q, data, fold, arm_index, points)

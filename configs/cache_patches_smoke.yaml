@@ -1,0 +1,24 @@
+schema_version: 1
+stage: cache
+run:
+  id: cache-patches-smoke
+  seed: 0
+  device: cpu
+  workers: 0
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+output: ${GEODIVE_DATA_ROOT}/caches/smoke_patches
+mode: patch
+encoder: result:train/image-smoke/released.ckpt
+dataset: smoke
+crop:
+  padding: 0.15
+  min_pixels: 4
+  fill: normalization_mean
+ordering: gallery_then_query
+batch:
+  size: 8
+  workers: 0
+source_cache: caches/smoke

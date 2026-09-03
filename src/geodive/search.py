@@ -301,7 +301,7 @@ def _beam_capped(
     root_list, scores = _validate_order_inputs(roots, view.children, priority, cap)
     order, frontier = list(root_list), list(root_list)
     while frontier and len(order) < cap:
-        selected = sorted(frontier, key=lambda node: -float(scores[node]))[:width]
+        selected = sorted(frontier, key=lambda node: (float(scores[node]), int(node)), reverse=True)[:width]
         candidates = []
         for node in selected:
             children = view.children[node]
