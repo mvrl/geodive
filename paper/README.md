@@ -20,4 +20,4 @@ uv run --locked python paper/qualitative.py --config paper/configs/qualitative.y
 uv run --locked python paper/verify.py --config paper/configs/verify.yaml
 ```
 
-The default profile is `submitted`. A `camera_ready` build requires the current-cache S-T9 artifact configured by `mechanism_exact_cap`; its non-beam rows must include `method`, `reference`, and `enc_pct`. Missing inputs fail closed. Larger static sources stay external and are checked against `artifacts/static_manifest.json`.
+`figures.py` needs the `figures` extra, which `uv sync --locked --all-extras` installs. The default profile is `submitted`. A `camera_ready` build requires the current-cache S-T9 artifact configured by `mechanism_exact_cap`; its non-beam rows must include `method`, `reference`, and `enc_pct`. Missing inputs fail closed. Larger static sources stay external and are checked against `artifacts/static_manifest.json`.

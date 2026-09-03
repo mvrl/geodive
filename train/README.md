@@ -18,4 +18,4 @@ uv run --locked python train/train.py --config train/config.yaml --device cpu
 uv run --locked python train/export.py --config train/export.yaml
 ```
 
-Use `--seed`, `--output`, `--overwrite`, or `--dry-run` when a script exposes that operation.
+Use `--seed`, `--output`, or `--overwrite` when a script exposes that operation; `--dry-run` resolves the configuration, its paths, and the roots without touching data.
