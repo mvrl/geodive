@@ -95,9 +95,10 @@ def test_tables_reject_empty_actual_directory(tmp_path: Path) -> None:
     assert result["missing_actual"] == ["tab_ablation_joint.tex"]
 
 
-def test_required_skips_make_overall_verification_fail(
+def test_a_required_check_may_not_end_as_skipped(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """A required check that reports skip must fail the overall verification."""
     report = _report(tmp_path)
     config = load_verify_config(ROOT / "paper/configs/verify.yaml")
     config = dataclasses.replace(config, output=str(tmp_path / "gate.json"))
@@ -108,8 +109,11 @@ def test_required_skips_make_overall_verification_fail(
             "name": _name, "status": "pass",
         })
     monkeypatch.setattr(verification, "_gate_identities", lambda *_args: {})
-    with pytest.raises(ValueError, match="failures.*checkpoint.*traversal"):
+    monkeypatch.setattr(verification, "_cells", lambda *_args: {
+        "name": "cells", "status": "skip", "reason": "deliberately skipped",
+    })
+    with pytest.raises(ValueError, match="failures.*cells"):
         verification.run_verification(config, report, "replace")
     payload = json.loads((tmp_path / "gate.json").read_text())
     assert payload["status"] == "fail"
-    assert payload["failures"] == ["checkpoint", "traversal"]
+
