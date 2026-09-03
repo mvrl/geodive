@@ -7,8 +7,10 @@ tests/conftest.py
 tests/module_size_allowlist.txt
 tests/gates.py
 
-# Development-only tree builder.
-tools
+# The rest of tools/ ships, so a published tree can rebuild itself. Only the
+# fixture generator is removed: it imports the config inventory from
+# tests/unit/test_resolved_configs.py, which the entries above strip.
+tools/freeze_resolved_configs.py
 
 # Contributor notes for the development branch.
 CLAUDE.md

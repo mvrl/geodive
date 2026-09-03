@@ -17,6 +17,9 @@ Regenerate the resolved-config fixture with `uv run --locked --no-sync python to
 Two branches ship, both built from this one by `tools/make_shareable.py`, which
 copies the tracked files, drops everything named by `tools/shareable_strip.txt`,
 and removes each `dev-only` block. The tests, fixtures and this file stay here.
+`tools/` ships with the published trees so they can rebuild themselves; the one
+exception is the fixture generator, which reads the config inventory from the
+stripped tests.
 
 ```bash
 uv run --locked python tools/make_shareable.py <dir>                          # geodive_submitted

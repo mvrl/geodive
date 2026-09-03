@@ -142,7 +142,8 @@ def test_marked_development_sections_leave_the_shareable_tree(tmp_path: Path) ->
         body = document.read_text(encoding="utf-8")
         relative = document.relative_to(target)
         assert "dev-only" not in body, f"{relative} still carries a marker"
-        for removed in ("tests/unit", "tests/smoke", "tests/integration", "tools/"):
+        for removed in ("tests/unit", "tests/smoke", "tests/integration",
+                        "tools/freeze_resolved_configs.py"):
             assert removed not in body, f"{relative} cites stripped path {removed}"
 
     environment = (target / "envs/geodive.env.example").read_text(encoding="utf-8")
