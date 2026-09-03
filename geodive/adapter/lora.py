@@ -181,6 +181,7 @@ def activate_adapter(root: nn.Module, role: str) -> int:
     for module in root.modules():
         if not isinstance(module, LoRALinear):
             continue
+        # cropmid_final_hparams.json omits role metadata and requires one shared adapter.
         selected = "shared" if "shared" in module.adapters else role
         module.set_adapter(selected)
         count += 1
@@ -218,6 +219,7 @@ def validate_lora_config(
         raise ValueError(f"lora: expected known keys, got {unknown!r}")
     rank = lora.get("rank", lora.get("r"))
     alpha = lora.get("alpha")
+    # cropmid_final_hparams.json predates explicit LoRA dropout; retain the zero default.
     dropout = lora.get("dropout", 0.0)
     targets = lora.get("targets", lora.get("target_modules"))
     if not isinstance(rank, int) or isinstance(rank, bool) or rank <= 0:

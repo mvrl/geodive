@@ -117,3 +117,15 @@ def test_resume_rejects_incomplete_configured_coverage(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="complete configured coverage"):
         _resume_bundle(path, config, "cache", 3, 3)
+
+
+def test_schema_two_bundle_requires_nonempty_head_specs(tmp_path: Path) -> None:
+    path = tmp_path / "heads.pt"
+    torch.save({
+        "schema_version": BUNDLE_SCHEMA_VERSION,
+        "cache_identity": {"n_nodes": 3, "n_queries": 2},
+        "config_identity": {"id": "fit"},
+        "heads": [],
+    }, path)
+    with pytest.raises(ValueError, match="head_specs: expected non-empty mapping"):
+        read_head_bundle(path)

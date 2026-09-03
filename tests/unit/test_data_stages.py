@@ -12,7 +12,7 @@ import torch
 from PIL import Image
 
 from geodive.cache_config import DataConfig, load_cache_config
-from geodive.data.evalset import build_dense20k_evalset
+from geodive.data.evalset import build_dense20k_evalset, load_dense20k_imagery
 from geodive.data.instances import Git10MInstanceDataset, InstanceOptions, instance_collate
 from geodive.data.runner import execute as validate_data
 
@@ -65,6 +65,58 @@ def test_dense20k_builder_preserves_query_and_complete_site_order(tmp_path: Path
     assert evalset.gallery_ids == sorted(locations)
     assert evalset.target_ids == ["11_2_2", "11_10_10"]
     assert evalset.crop(evalset.queries[0]).width == evalset.crop(evalset.queries[0]).height
+
+
+def test_dense20k_imagery_rejects_missing_local_path(tmp_path: Path) -> None:
+    missing = tmp_path / "missing-dataset"
+    with pytest.raises(
+        ValueError, match=f"imagery: expected existing local path, got {missing}"
+    ):
+        load_dense20k_imagery(missing)
+
+
+def test_dense20k_builder_rejects_duplicate_imagery_locations(tmp_path: Path) -> None:
+    imagery = TinyImagery([
+        {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
+        {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
+    ])
+    with pytest.raises(ValueError, match="imagery.location: expected unique tile ids"):
+        build_dense20k_evalset(imagery, tmp_path / "unused.npz")
+
+
+def test_dense20k_builder_requires_tag_arrays_with_vocabulary(tmp_path: Path) -> None:
+    metadata = tmp_path / "instances.npz"
+    np.savez(
+        metadata, pixel_area_at_anchor=np.asarray([400]),
+        anchor_zoom=np.asarray([1]), anchor_x=np.asarray([0]),
+        anchor_y=np.asarray([0]), bbox_px=np.asarray([[1, 1, 7, 7]], np.float32),
+    )
+    vocabulary = tmp_path / "tags.pt"
+    torch.save({("building", "yes"): 0}, vocabulary)
+    imagery = TinyImagery([
+        {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
+    ])
+    with pytest.raises(ValueError, match="expected tag arrays with tag_vocab"):
+        build_dense20k_evalset(
+            imagery, metadata, tag_vocab=vocabulary, num_queries=None,
+            min_pixel_area=1,
+        )
+
+
+def test_dense20k_builder_rejects_degenerate_sampled_boxes(tmp_path: Path) -> None:
+    metadata = tmp_path / "instances.npz"
+    np.savez(
+        metadata, pixel_area_at_anchor=np.asarray([400]),
+        anchor_zoom=np.asarray([1]), anchor_x=np.asarray([0]),
+        anchor_y=np.asarray([0]), bbox_px=np.asarray([[2, 2, 2, 7]], np.float32),
+    )
+    imagery = TinyImagery([
+        {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
+    ])
+    with pytest.raises(ValueError, match="got 1 degenerate rows"):
+        build_dense20k_evalset(
+            imagery, metadata, num_queries=None, min_pixel_area=1,
+        )
 
 
 def test_instance_rows_resolve_split_crop_and_collate(tmp_path: Path) -> None:

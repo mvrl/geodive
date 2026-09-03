@@ -13,7 +13,7 @@ import pytest
 import torch
 
 from geodive.bounds.bundle import read_head_bundle, restore_head
-from geodive.bounds.fit import FitOptions, _selected_loss, fit_head
+from geodive.bounds.fit import FitOptions, _selected_loss, _tdm_arrays, fit_head
 from geodive.bounds.heads import HeadScorer
 from geodive.bounds.registry import get_head_spec
 from geodive.bounds.targets import (
@@ -215,6 +215,29 @@ def test_padded_and_sampled_targets_preserve_member_order() -> None:
         nodes, queries, torch.as_tensor(padded), torch.as_tensor([0])
     )
     torch.testing.assert_close(target, torch.asarray([1.0]))
+
+
+def test_tdm_rejects_an_empty_training_depth() -> None:
+    tree = PyramidTree(["0_0_0", "1_0_0", "2_0_0"])
+    mask = np.asarray([True, False, True])
+    with pytest.raises(ValueError, match="got empty levels \\[1\\]"):
+        _tdm_arrays(tree, mask)
+
+
+def test_zoom_feature_fit_requires_node_zoom() -> None:
+    tree = PyramidTree(["0_0_0", "1_0_0", "1_0_1"])
+    nodes = np.asarray([[1.0, 0.0], [0.8, 0.2], [0.1, 0.9]], np.float32)
+    queries = np.asarray([[0.9, 0.1]], np.float32)
+    rows = {
+        "anc_idx": np.asarray([0], np.int64),
+        "query_idx": np.asarray([0], np.int64),
+    }
+    with pytest.raises(ValueError, match="node_zoom: expected values for zoomaware"):
+        fit_head(
+            "zoomaware", nodes, queries, rows, np.ones(3, dtype=np.bool_),
+            subtree_members(tree), base_seed=0, fold=0, tree=tree,
+            options=FitOptions(epochs=0),
+        )
 
 
 def test_exact_maxima_and_gap_rows_follow_present_ancestors() -> None:

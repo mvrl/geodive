@@ -140,6 +140,28 @@ def test_bound_cache_rejects_out_of_range_indices(
         validate_bound_cache(stem)
 
 
+def test_bound_cache_rejects_noncanonical_array_dtype(tmp_path: Path) -> None:
+    stem = tmp_path / "bound"
+    _write_bound_cache(stem)
+    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
+        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    arrays["gt"] = arrays["gt"].astype(np.int32)
+    np.savez(stem.with_suffix(".npz"), **arrays)
+    with pytest.raises(ValueError, match=r"^arrays\.dtype: expected"):
+        validate_bound_cache(stem)
+
+
+def test_bound_cache_preserves_numpy_value_error_cause(tmp_path: Path) -> None:
+    stem = tmp_path / "bound"
+    _write_bound_cache(stem)
+    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
+        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    arrays["gap"] = np.asarray([{"invalid": True}, {"invalid": False}], dtype=object)
+    np.savez(stem.with_suffix(".npz"), **arrays)
+    with pytest.raises(ValueError, match="Object arrays cannot be loaded"):
+        validate_bound_cache(stem)
+
+
 class _PatchModel:
     def encode_with_patches(
         self, batch: torch.Tensor, role: str = "query",

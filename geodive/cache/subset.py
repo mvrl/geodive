@@ -55,8 +55,14 @@ def _subset_metadata(
     node_ids = [source.metadata["node_ids"][int(index)] for index in nodes]
     for key in ("categories", "query_ids", "source_query_indices", "query_src_idx"):
         values = source.metadata.get(key)
-        if isinstance(values, list) and len(values) == query_count:
-            metadata[key] = [values[int(index)] for index in queries]
+        if values is None:
+            continue
+        if not isinstance(values, list) or len(values) != query_count:
+            actual = len(values) if isinstance(values, list) else type(values).__name__
+            raise ValueError(
+                f"metadata.{key}: expected {query_count} values, got {actual}"
+            )
+        metadata[key] = [values[int(index)] for index in queries]
     metadata.update({
         "node_ids": node_ids, "n_queries": len(queries), "n_gap_rows": len(arrays["gap"]),
         "parent_query_indices": [int(index) for index in queries],

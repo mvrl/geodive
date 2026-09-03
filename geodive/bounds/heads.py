@@ -242,6 +242,15 @@ class HeadScorer:
         self.module = module.eval().to(self.device)
         self.nodes = _as_float_tensor(node_embeddings, self.device)
         count = len(self.nodes)
+        if isinstance(module, (SizeAwareBound, SizeZoomBound)):
+            if subtree_size is None:
+                raise ValueError(
+                    f"subtree_size: expected values for {type(module).__name__}, got None"
+                )
+            if node_zoom is None:
+                raise ValueError(
+                    f"node_zoom: expected values for {type(module).__name__}, got None"
+                )
         sizes = np.ones(count, dtype=np.float32) if subtree_size is None else subtree_size
         zoom = np.zeros(count, dtype=np.float32) if node_zoom is None else node_zoom
         self.subtree_size = _as_float_tensor(sizes, self.device)

@@ -170,9 +170,14 @@ def read_head_bundle(
         cache, config = _schema_one_identities(payload)
         specs = _infer_specs(records)
     else:
+        specs_value = payload.get("head_specs")
+        if not isinstance(specs_value, Mapping) or not specs_value:
+            raise ValueError(
+                f"head_specs: expected non-empty mapping, got {specs_value!r}"
+            )
         cache = dict(payload.get("cache_identity", {}))
         config = dict(payload.get("config_identity", {}))
-        specs = dict(payload.get("head_specs", {}))
+        specs = dict(specs_value)
     _validate_expected_identity(cache, expected_nodes, expected_queries)
     return HeadBundle(
         schema_version=schema,

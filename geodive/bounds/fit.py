@@ -213,12 +213,21 @@ def _tdm_arrays(
         raise ValueError("train_node_mask: expected training nodes, got empty")
     depth = np.asarray(view.depth, dtype=np.int64)
     groups = [train_nodes[depth[train_nodes] == level] for level in range(int(depth.max()) + 1)]
-    counts = np.asarray([max(len(group), 1) for group in groups], dtype=np.int64)
+    empty = [level for level, group in enumerate(groups) if not len(group)]
+    if empty:
+        raise ValueError(
+            f"train_node_mask: expected nodes at every depth, got empty levels {empty}"
+        )
+    counts = np.asarray([len(group) for group in groups], dtype=np.int64)
     by_depth = np.full((len(groups), int(counts.max())), int(train_nodes[0]), dtype=np.int64)
     for level, group in enumerate(groups):
-        if len(group):
-            by_depth[level, : len(group)] = group
+        by_depth[level, : len(group)] = group
     return depth, by_depth, counts
+
+
+def _validate_fit_features(selected: HeadSpec, node_zoom: np.ndarray | None) -> None:
+    if "zoom" in selected.features and node_zoom is None:
+        raise ValueError(f"node_zoom: expected values for {selected.name}, got None")
 
 
 def _prepare_tdm_data(
@@ -396,6 +405,7 @@ def fit_head(
 ) -> tuple[nn.Module, dict[str, float]]:
     """Construct and fit one registered head under its stable seed stream."""
     selected = get_head_spec(spec) if isinstance(spec, str) else spec
+    _validate_fit_features(selected, node_zoom)
     fit_options = options or FitOptions()
     fit_kwargs = dict(selected.fit_kwargs)
     _validate_options(fit_options)
@@ -406,7 +416,6 @@ def fit_head(
     target_device = torch.device(device)
     rng = np.random.default_rng(fit_seed_value)
     if isinstance(module, TDMHead):
-        # TDM fits labeled node pairs and does not sample descendant members.
         if tree is None:
             raise ValueError("tree: expected PyramidTree for tdm, got None")
         data = _prepare_tdm_data(

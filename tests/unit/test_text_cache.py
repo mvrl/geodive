@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -12,8 +13,9 @@ import pytest
 import torch
 
 from geodive.bounds.targets import object_ancestor_gaps
-from geodive.cache.subset import build_cache_subset
-from geodive.cache.text import build_text_cache
+from geodive.cache.schema import validate_bound_cache
+from geodive.cache.subset import _subset_metadata, build_cache_subset
+from geodive.cache.text import _metadata, build_text_cache
 from geodive.text_config import TextCacheConfig, TextEncoderOptions, TextSubsetConfig
 from geodive.tree import PyramidTree, subtree_members
 
@@ -165,3 +167,42 @@ def test_subset_resume_refuses_changed_source_or_selection(tmp_path: Path) -> No
     np.savez(text.with_suffix(".npz"), **arrays)
     with pytest.raises(ValueError, match="subset"):
         build_cache_subset(config, "resume")
+
+
+def test_subset_rejects_misaligned_optional_query_metadata(tmp_path: Path) -> None:
+    source = tmp_path / "image"
+    _source_cache(source)
+    info = validate_bound_cache(source)
+    metadata = dict(info.metadata)
+    metadata["source_query_indices"] = [0]
+    broken = replace(info, metadata=metadata)
+    config = TextSubsetConfig(
+        **_header(tmp_path / "subset"), mode="subset", source_cache=str(source),
+        n_sites=1, subset_seed=0,
+    )
+    with pytest.raises(
+        ValueError, match="metadata.source_query_indices: expected 3 values, got 1"
+    ):
+        _subset_metadata(
+            broken, {"gap": np.zeros(1)}, np.asarray([0]), np.asarray([0]),
+            config, total_sites=3,
+        )
+
+
+def test_text_metadata_requires_source_dataset_name(tmp_path: Path) -> None:
+    source = tmp_path / "image"
+    _source_cache(source)
+    info = validate_bound_cache(source)
+    metadata = dict(info.metadata)
+    metadata.pop("dataset")
+    broken = replace(info, metadata=metadata)
+    frame = pd.DataFrame({
+        "inst_local_id": [11], "sample_label": ["x"],
+        "source_query_index": [0],
+    })
+    config = _text_config(tmp_path / "text", source, tmp_path / "captions")
+    with pytest.raises(ValueError, match="source.dataset: expected non-empty string"):
+        _metadata(
+            config, broken, frame, SimpleNamespace(name="text"),
+            {"gap": np.zeros(1)},
+        )
