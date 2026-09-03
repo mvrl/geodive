@@ -208,6 +208,31 @@ def test_batched_visited_sets_match_row_scoring_bit_for_bit() -> None:
     assert np.isnan(batched.target_scores[2])
 
 
+def test_padded_visits_never_compete_with_the_target() -> None:
+    query_patches = np.zeros((1, 1, 2), dtype=np.float32)
+    query_patches[0, 0] = [1.0, 0.0]
+    gallery_patches = np.zeros((4, 1, 2), dtype=np.float32)
+    gallery_patches[0, 0] = [4.0, 0.0]
+    gallery_patches[2, 0] = [1.0, 0.0]
+    gallery_patches[3, 0] = [0.5, 0.0]
+    cosine = np.asarray([[0.1, 0.2, 0.9, 0.8]], dtype=np.float32)
+    visits = (np.asarray([2, 3, 1]), np.asarray([2]))
+    widths = np.asarray([3, 1], dtype=np.int64)
+    ranks = visited_set_maxsim_ranks(
+        query_patches, gallery_patches, cosine, [2], [0, 0],
+        visits.__getitem__, widths, shortlist=3, visited_batch=2, candidate_batch=3,
+    )
+    single = [
+        maxsim._single_visited_result(
+            query_patches[0], gallery_patches, cosine[0], 2, visit,
+            shortlist=3, device="cpu", candidate_batch=3,
+        ).ranks[0]
+        for visit in visits
+    ]
+    assert single == [1, 1]
+    np.testing.assert_array_equal(ranks, np.asarray(single))
+
+
 def _bound_info(stem: Path) -> BoundCacheInfo:
     shapes = {"node_emb": (4, 2), "query_emb": (1, 2)}
     return BoundCacheInfo(stem, "bound", "image", shapes, {}, {})
