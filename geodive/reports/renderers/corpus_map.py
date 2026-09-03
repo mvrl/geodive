@@ -11,7 +11,7 @@ import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.patches import Polygon
 
-from figures.paper.style import INK, MUTED, ORANGE, apply_style, save_figure
+from geodive.reports.renderers.style import INK, MUTED, ORANGE, apply_style, save_figure
 
 REQUIRED_GIT = {"node_id", "zoom", "depth", "tree", "answer_mask"}
 REQUIRED_DENSE = {"gallery_id", "zoom", "depth", "tree", "is_leaf"}

@@ -254,5 +254,87 @@
       }
     }
   },
-  "schema_version": 1
+  "schema_version": 1,
+  "source_map": [
+    {
+      "basis": "missing_head_sidecar",
+      "encode_path": "",
+      "filename": "",
+      "method_path": "table.tdm.16.beam",
+      "reference_path": "table.tdm.16.bestfirst",
+      "row": "beam_16",
+      "source": "mechanism_beam",
+      "source_key": "mechanism_beam"
+    },
+    {
+      "basis": "missing_head_sidecar",
+      "encode_path": "",
+      "filename": "",
+      "method_path": "table.tdm.64.beam",
+      "reference_path": "table.tdm.64.bestfirst",
+      "row": "beam_64",
+      "source": "mechanism_beam",
+      "source_key": "mechanism_beam"
+    },
+    {
+      "basis": "missing_head_sidecar",
+      "encode_path": "",
+      "filename": "",
+      "method_path": "table.tdm.128.beam",
+      "reference_path": "table.tdm.128.bestfirst",
+      "row": "beam_128",
+      "source": "mechanism_beam",
+      "source_key": "mechanism_beam"
+    },
+    {
+      "basis": "missing_head_sidecar",
+      "encode_path": "",
+      "filename": "",
+      "method_path": "table.tdm.512.beam",
+      "reference_path": "table.tdm.512.bestfirst",
+      "row": "beam_512",
+      "source": "mechanism_beam",
+      "source_key": "mechanism_beam"
+    },
+    {
+      "basis": "legacy_cache",
+      "encode_path": "cost_accounting.avg_encode_pct.greedy_path",
+      "filename": "greedy_path.json",
+      "method_path": "table.greedy_path",
+      "reference_path": "table.sizeaware",
+      "row": "greedy",
+      "source": "mechanisms_submitted/greedy_path.json",
+      "source_key": "mechanisms_submitted"
+    },
+    {
+      "basis": "legacy_cache",
+      "encode_path": "cost_accounting.avg_encode_pct.attention_sampling",
+      "filename": "attention_sampling.json",
+      "method_path": "table.attention_sampling",
+      "reference_path": "table.sizeaware",
+      "row": "attention",
+      "source": "mechanisms_submitted/attention_sampling.json",
+      "source_key": "mechanisms_submitted"
+    },
+    {
+      "basis": "missing_bound_sidecar",
+      "encode_path": "cost_accounting.avg_encode_pct.levelsync_topk",
+      "filename": "levelsync_fixed_w512.json",
+      "method_path": "table.levelsync_topk",
+      "reference_path": "table.sizeaware",
+      "row": "levelsync",
+      "source": "mechanisms_levelsync/levelsync_fixed_w512.json",
+      "source_key": "mechanisms_levelsync"
+    },
+    {
+      "basis": "legacy_cache",
+      "encode_path": "cost_accounting.avg_encode_pct.zoomsearch_transplant",
+      "filename": "zoomsearch_transplant.json",
+      "method_path": "table.zoomsearch_transplant",
+      "reference_path": "table.sizeaware",
+      "row": "zoomsearch",
+      "source": "mechanisms_submitted/zoomsearch_transplant.json",
+      "source_key": "mechanisms_submitted"
+    }
+  ]
 }

@@ -10,7 +10,7 @@ caps:
 case_ids: []
 inputs:
   cache_metadata: results:caches/image.json
-  cases: results:report/paper_artifacts/inputs/m_f4_qualitative.json
+  cases: results:paper/artifacts/inputs/m_f4_qualitative.json
   elite: data:references/qualitative/elite_transitions.json
   records: results:descent/router_all_arms.records.npz
   tiles:

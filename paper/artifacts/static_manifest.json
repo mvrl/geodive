@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "static_root": "figures/static",
+  "static_root": "paper/assets/static",
   "size_limit_bytes": 2097152,
-  "note": "Entries with location archive exceed the size limit and are not tracked here; restore them from the named repository and commit into figures/static before running the figures stage with them present. Every present file must match its sha256.",
+  "note": "Entries with location archive exceed the size limit and are not tracked here; restore them from the named repository and commit into paper/assets/static before running the figures stage with them present. Every present file must match its sha256.",
   "sources": [
     {
       "path": "boundeo_figures_autosaved.pptx",

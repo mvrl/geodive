@@ -11,7 +11,7 @@ import pytest
 from geodive.reports.tables import TABLE_INPUTS, non_comment_text, render_table
 
 ROOT = Path(__file__).parents[2]
-ARTIFACTS = ROOT / "paper_artifacts"
+ARTIFACTS = ROOT / "paper/artifacts"
 
 
 @pytest.mark.parametrize("name", tuple(TABLE_INPUTS))

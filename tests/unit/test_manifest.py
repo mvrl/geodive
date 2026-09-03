@@ -13,7 +13,7 @@ ROOT = Path(__file__).parents[2]
 
 
 def test_manifest_declares_all_asset_ids_and_valid_configs() -> None:
-    manifest = json.loads((ROOT / "paper_artifacts/manifest.json").read_text())
+    manifest = json.loads((ROOT / "paper/artifacts/manifest.json").read_text())
     expected = (
         {f"M-F{index}" for index in range(1, 6)}
         | {f"M-T{index}" for index in range(1, 4)}
@@ -53,9 +53,9 @@ def test_manifest_declares_all_asset_ids_and_valid_configs() -> None:
 
 def test_published_json_contains_no_machine_paths() -> None:
     paths = (
-        ROOT / "paper_artifacts/manifest.json",
-        ROOT / "paper_artifacts/PROVENANCE.json",
-        ROOT / "paper_artifacts/inputs/prose_controls.json",
+        ROOT / "paper/artifacts/manifest.json",
+        ROOT / "paper/artifacts/PROVENANCE.json",
+        ROOT / "paper/artifacts/inputs/prose_controls.json",
     )
     for path in paths:
         text = path.read_text(encoding="utf-8")

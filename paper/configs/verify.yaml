@@ -2,10 +2,10 @@ run_id: verify-bundle
 output: verify/gate.json
 profile: submitted
 references:
-  artifact_root: results:report/paper_artifacts
+  artifact_root: results:paper/artifacts
   lock: uv.lock
   source_root: geodive
-  static_manifest: results:report/paper_artifacts/static_manifest.json
+  static_manifest: results:paper/artifacts/static_manifest.json
   tests_root: tests
 report_config: paper/configs/tables.yaml
 required_checks:

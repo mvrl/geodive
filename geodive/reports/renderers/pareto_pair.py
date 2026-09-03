@@ -8,7 +8,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-from figures.paper.style import (
+from geodive.reports.renderers.style import (
     BLUE, GREEN, GRID, INK, MUTED, PURPLE, SKY, YELLOW, apply_style, clean_axis, save_figure,
 )
 

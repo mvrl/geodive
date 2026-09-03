@@ -1,7 +1,7 @@
 """Register generated paper renderers by stable asset identifier."""
 
-from figures.paper import corpus_map, money_traversal, order_stats, pareto_pair
-from figures.paper import qualitative_traversal, rerank_frontier
+from geodive.reports.renderers import corpus_map, money_traversal, order_stats, pareto_pair
+from geodive.reports.renderers import qualitative_traversal, rerank_frontier
 
 GENERATED_RENDERERS = {
     "m_f3": pareto_pair.render,

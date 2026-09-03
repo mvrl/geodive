@@ -9,8 +9,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from figures.paper import corpus_map, money_traversal, order_stats, pareto_pair
-from figures.paper import qualitative_traversal, rerank_frontier
+from geodive.reports.renderers import corpus_map, money_traversal, order_stats, pareto_pair
+from geodive.reports.renderers import qualitative_traversal, rerank_frontier
 
 from geodive.figure_compare import compare_pdfs
 from geodive.figure_config import FigureConfig

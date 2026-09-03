@@ -67,7 +67,7 @@ def test_zoomeye_combines_disjoint_cohorts(tmp_path: Path) -> None:
 
 def test_published_inline_ledger_cardinalities() -> None:
     expected = {"m_t3": 45, "s_t1": 56, "s_t7": 18}
-    actual = {name: json.loads((ROOT / f"paper_artifacts/ledgers/{name}.json").read_text())["count"]
+    actual = {name: json.loads((ROOT / f"paper/artifacts/ledgers/{name}.json").read_text())["count"]
               for name in expected}
     assert actual == expected
 

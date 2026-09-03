@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 from PIL import Image
 
-from figures.paper.style import INK, MUTED, ORANGE, apply_style, save_figure
+from geodive.reports.renderers.style import INK, MUTED, ORANGE, apply_style, save_figure
 
 
 def load_values(case_pack: Path) -> dict:

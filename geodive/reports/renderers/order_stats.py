@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import FancyArrowPatch
 
-from figures.paper.style import GRID, INK, MUTED, ORANGE, apply_style, save_figure
+from geodive.reports.renderers.style import GRID, INK, MUTED, ORANGE, apply_style, save_figure
 
 BUCKETS = ("2-8", "8-32", "32-128", "128-512")
 

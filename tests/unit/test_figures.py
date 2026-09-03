@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from figures.paper import corpus_map, money_traversal, order_stats, pareto_pair
-from figures.paper import qualitative_traversal, rerank_frontier
+from geodive.reports.renderers import corpus_map, money_traversal, order_stats, pareto_pair
+from geodive.reports.renderers import qualitative_traversal, rerank_frontier
 from geodive.config import ConfigError
 from geodive.figure_compare import compare_pdfs
 from geodive.figure_config import FigureConfig, load_figure_config
@@ -57,8 +57,8 @@ def test_figure_config_rejects_unknown_asset(tmp_path: Path) -> None:
 
 
 def test_corpus_map_values_match_frozen_source_output() -> None:
-    values = corpus_map.load_values(ROOT / "figures/data/git10m_lazy__w0_nodes.csv",
-                                    ROOT / "figures/data/costcurve__dense20k_forest_nodes.csv")[0]
+    values = corpus_map.load_values(ROOT / "paper/assets/data/git10m_lazy__w0_nodes.csv",
+                                    ROOT / "paper/assets/data/costcurve__dense20k_forest_nodes.csv")[0]
     expected = FROZEN["source_literals"]["corpus_map"]
     assert values["git_gallery_count"] == expected["git_gallery_count"]
     assert values["dense_tile_count"] == expected["dense_tile_count"]
@@ -69,10 +69,9 @@ def test_corpus_map_values_match_frozen_source_output() -> None:
 
 
 def test_static_source_ledger_covers_every_copied_file() -> None:
-    static_root = ROOT / "figures/static"
-    ledger = (static_root / "README.md").read_text(encoding="utf-8")
+    static_root = ROOT / "paper/assets/static"
     sources = [path for path in static_root.rglob("*") if path.is_file() and path.name != "README.md"]
-    manifest = json.loads((ROOT / "paper_artifacts/static_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((ROOT / "paper/artifacts/static_manifest.json").read_text(encoding="utf-8"))
     tracked = {entry["path"]: entry for entry in manifest["sources"] if entry["location"] == "repo"}
     assert len(manifest["sources"]) == 58 and len(tracked) == 50
     assert {path.relative_to(static_root).as_posix() for path in sources} == set(tracked)
@@ -81,12 +80,11 @@ def test_static_source_ledger_covers_every_copied_file() -> None:
     for path in sources:
         relative = path.relative_to(static_root).as_posix()
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        assert f"`{relative}`" in ledger
-        assert digest in ledger
+        assert tracked[relative]["sha256"] == digest
 
 
 def test_all_nine_submitted_references_are_present() -> None:
-    reference_root = ROOT / "paper_artifacts/reference_figures"
+    reference_root = ROOT / "paper/artifacts/reference_figures"
     assert {path.name for path in reference_root.glob("*.pdf")} == {
         "m_f1.pdf", "m_f2.pdf", "m_f3.pdf", "m_f4.pdf", "m_f5.pdf",
         "s_f1.pdf", "s_f2.pdf", "s_f3.pdf", "s_f4.pdf",
@@ -123,7 +121,7 @@ def test_real_artifact_values_match_frozen_renderer_outputs(reference_root: Path
 
 def _export_real_cases(paths: dict[str, Path], output: Path) -> None:
     export_case_pack(
-        ROOT / "paper_artifacts/inputs/m_f4_qualitative.json",
+        ROOT / "paper/artifacts/inputs/m_f4_qualitative.json",
         paths["winners"] / "wins_summary.json", paths["elite"] / "elite_transitions.json",
         (paths["winners"] / "tiles", paths["cases"] / "tiles", paths["elite"] / "tiles"),
         output,
@@ -139,11 +137,11 @@ def test_generated_pdfs_have_submitted_structure(reference_root: Path, tmp_path:
         "m_f3": pareto_pair.render(paths["unified"], paths["crop"], paths["policy"], paths["text"], tmp_path / "m_f3.pdf", basis="submitted"),
         "m_f4": qualitative_traversal.render(case_pack, tmp_path / "m_f4.pdf"),
         "m_f5": rerank_frontier.render(paths["unified"], paths["crop"], tmp_path / "m_f5.pdf"),
-        "s_f1": corpus_map.render(ROOT / "figures/data/git10m_lazy__w0_nodes.csv", ROOT / "figures/data/costcurve__dense20k_forest_nodes.csv", tmp_path / "s_f1.pdf"),
+        "s_f1": corpus_map.render(ROOT / "paper/assets/data/git10m_lazy__w0_nodes.csv", ROOT / "paper/assets/data/costcurve__dense20k_forest_nodes.csv", tmp_path / "s_f1.pdf"),
         "s_f3": order_stats.render(paths["crop"], tmp_path / "s_f3.pdf"),
-        "s_f4": money_traversal.render(paths["cases"], paths["winners"], (paths["winners"] / "tiles", paths["cases"] / "tiles"), tmp_path / "s_f4.pdf", custody_manifest=ROOT / "paper_artifacts/inputs/s_f4_money_traversal.json"),
+        "s_f4": money_traversal.render(paths["cases"], paths["winners"], (paths["winners"] / "tiles", paths["cases"] / "tiles"), tmp_path / "s_f4.pdf", custody_manifest=ROOT / "paper/artifacts/inputs/s_f4_money_traversal.json"),
     }
-    references = ROOT / "paper_artifacts/reference_figures"
+    references = ROOT / "paper/artifacts/reference_figures"
     for asset in outputs:
         pdf = tmp_path / f"{asset}.pdf"
         assert pdf.is_file() and pdf.stat().st_size > 1000

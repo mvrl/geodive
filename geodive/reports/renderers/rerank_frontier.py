@@ -7,7 +7,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-from figures.paper.style import BLUE, GRID, INK, MUTED, SKY, apply_style, save_figure
+from geodive.reports.renderers.style import BLUE, GRID, INK, MUTED, SKY, apply_style, save_figure
 
 BUDGETS = (1.5, 2.0, 3.0, 5.0, 10.0, 25.0, 40.0, 60.0)
 COSINE_BUDGETS = BUDGETS[:6]

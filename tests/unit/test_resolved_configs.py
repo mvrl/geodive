@@ -55,9 +55,38 @@ def _new_shape(value: dict, old_name: str) -> dict:
     if old_name == "configs/verify.yaml::default":
         expected["report_config"] = "paper/configs/tables.yaml"
         expected["references"]["source_root"] = "geodive"
+        expected["references"]["artifact_root"] = "/tmp/geodive-data/results/paper/artifacts"
+        expected["references"]["static_manifest"] = (
+            "/tmp/geodive-data/results/paper/artifacts/static_manifest.json"
+        )
     if old_name == "configs/report.yaml::default":
         inputs = expected["bundle_inputs"]
         inputs["mechanisms_levelsync"] = inputs.pop("mechanisms")
+        expected["bundle_inputs"] = {
+            key: value.replace("results_pull/unified/", "results_pull/unified_2026-08-28/")
+            for key, value in inputs.items()
+        }
+        expected["output"] = "/tmp/geodive-data/results/paper/artifacts"
+    if old_name == "configs/figures.yaml::default":
+        expected["input_manifest"] = "/tmp/geodive-data/results/paper/artifacts/manifest.json"
+        expected["inputs"]["corpus_dense"] = (
+            "paper/assets/data/costcurve__dense20k_forest_nodes.csv"
+        )
+        expected["inputs"]["corpus_git"] = "paper/assets/data/git10m_lazy__w0_nodes.csv"
+        expected["inputs"]["money_manifest"] = (
+            "/tmp/geodive-data/results/paper/artifacts/inputs/s_f4_money_traversal.json"
+        )
+        expected["inputs"]["reference_root"] = (
+            "/tmp/geodive-data/results/paper/artifacts/reference_figures"
+        )
+        expected["static_manifest"] = (
+            "/tmp/geodive-data/results/paper/artifacts/static_manifest.json"
+        )
+        expected["static_root"] = "paper/assets/static"
+    if old_name == "configs/qualitative.yaml::default":
+        expected["inputs"]["cases"] = (
+            "/tmp/geodive-data/results/paper/artifacts/inputs/m_f4_qualitative.json"
+        )
     if old_name == "configs/compare.yaml::mechanisms.paper":
         expected["parameters"]["levelsync_topk"] = 512
     return expected
