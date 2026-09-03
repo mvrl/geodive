@@ -1,7 +1,6 @@
 run_id: compare-mechanisms
 output: compare/tdm.paper.json
 preset: tdm.paper
-arm_spec: tdm
 parameters:
   batch_pairs: 2048
   budget_pcts:

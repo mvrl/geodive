@@ -10,7 +10,6 @@ from geodive.train_config import CropOptions, DatasetRefs
 
 CACHE_DEFAULTS = {
     "crop": {"padding": 0.15, "min_pixels": 4},
-    "ordering": "gallery_then_query",
     "batch": {"size": 128, "workers": 8},
     "source_cache": "",
 }
@@ -40,7 +39,6 @@ class CacheConfig(ScriptConfig):
     encoder: str
     dataset: str
     crop: CropOptions
-    ordering: str
     batch: BatchOptions
     source_cache: str
 

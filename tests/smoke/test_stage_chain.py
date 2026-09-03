@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 from geodive.bounds.bundle import read_head_bundle
 from geodive.cache.image import load_bound_cache
@@ -38,8 +39,6 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     )
     assert cache_main(["--config", str(ROOT / "eval/configs/data_smoke.yaml")]) == 0
     assert train_main(["--config", str(ROOT / "train/config_smoke.yaml")]) == 0
-    with pytest.raises(ValueError, match="loss.bound.enabled: expected false"):
-        train_main(["--config", str(ROOT / "train/config_bound_smoke.yaml")])
     assert cache_main(["--config", str(ROOT / "eval/configs/cache_smoke.yaml")]) == 0
     assert cache_main(["--config", str(ROOT / "eval/configs/cache_patches_smoke.yaml")]) == 0
     assert fit_main(["--config", str(ROOT / "eval/configs/fit_smoke.yaml")]) == 0
@@ -79,11 +78,20 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     reranked = json.loads((result_root / "rerank/smoke.json").read_text())
     assert reranked["status"] == "ok"
     universes = reranked["metrics"]["universes"]
-    assert universes["cosine_top_200"]["n"] == 24
-    assert universes["paired"]["cosine_top_200"]["R@1"]["n_boot"] == 32
+    assert universes["cosine_shortlist"]["n"] == 24
+    assert universes["paired"]["cosine_shortlist"]["R@1"]["n_boot"] == 32
     replay = reranked["metrics"]["fixed"]["sizeaware"]["50.0"]
     assert replay["identical_visited_cohort"] is True
     assert replay["maxsim"]["n"] == 24
+
+
+def test_bound_training_is_rejected(tmp_path: Path) -> None:
+    raw = yaml.safe_load((ROOT / "train/config_smoke.yaml").read_text(encoding="utf-8"))
+    raw["loss"]["bound"]["enabled"] = True
+    path = tmp_path / "bound-enabled.yaml"
+    path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ValueError, match="loss.bound.enabled: expected false"):
+        train_main(["--config", str(path)])
 
 
 def test_launcher_uses_plain_scripts_and_has_environment_template() -> None:

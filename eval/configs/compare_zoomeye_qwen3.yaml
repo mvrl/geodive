@@ -1,7 +1,6 @@
 run_id: compare-mechanisms
 output: compare/zoomeye.qwen3_caption_first_tiles4.json
 preset: zoomeye.qwen3_caption_first_tiles4
-arm_spec: zoomeye
 parameters:
   budget_pcts:
   - 5.0
@@ -9,15 +8,12 @@ parameters:
   - 25.0
   cache: results:caches/image
   endpoint: http://127.0.0.1:8000
-  engine: Qwen/Qwen3-VL-8B-Instruct
   imagery: data:dense20k/imagery
   k_values:
   - 1
   - 5
   - 10
-  kind: zoomeye
   manifest: data:references/zoomeye/zoomeye_500_manifest.jsonl
-  model_revision: 0c351dd01ed87e9c1b53cbc748cba10e6187ff3b
   query_concurrency: 10
   query_indices:
   - 0
@@ -71,5 +67,4 @@ parameters:
   - 48
   - 49
   request_concurrency: 2
-  tiles: 4
   timeout_seconds: 180.0

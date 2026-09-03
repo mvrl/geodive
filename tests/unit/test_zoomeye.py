@@ -8,6 +8,7 @@ from collections import OrderedDict
 from pathlib import Path
 
 import pytest
+import yaml
 from PIL import Image
 
 from geodive.compare_config import LLAVA_MODEL, QWEN3_MODEL, ZoomEyeParameters
@@ -157,7 +158,10 @@ def test_query_image_hash_is_semantic() -> None:
 )
 def test_zoom_config_presets_are_registered(preset: str, engine: str) -> None:
     name = "compare_zoomeye_llava.yaml" if "llava" in preset else "compare_zoomeye_qwen3.yaml"
-    config = load_compare_config(ROOT / "eval/configs" / name)
+    path = ROOT / "eval/configs" / name
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert not {"engine", "model_revision", "kind", "tiles"}.intersection(raw["parameters"])
+    config = load_compare_config(path)
     assert isinstance(config, CompareConfig)
     parameters = _parameters(config.parameters)
     assert isinstance(parameters, ZoomEyeParameters)
@@ -166,6 +170,20 @@ def test_zoom_config_presets_are_registered(preset: str, engine: str) -> None:
     assert parameters.tiles == 4
     assert parameters.k_values == (1, 5, 10)
     assert get_arm_spec(preset).evaluate.__module__.endswith("zoomeye.run")
+
+
+@pytest.mark.parametrize("key", ("engine", "model_revision", "kind", "tiles"))
+def test_zoom_config_rejects_preset_derived_yaml_keys(tmp_path: Path, key: str) -> None:
+    source = ROOT / "eval/configs/compare_zoomeye_llava.yaml"
+    raw = yaml.safe_load(source.read_text(encoding="utf-8"))
+    raw["parameters"][key] = "duplicate"
+    path = tmp_path / "zoomeye.yaml"
+    path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+    with pytest.raises(
+        ValueError,
+        match=rf"parameters\.{key}: expected absent \(derived from preset\)",
+    ):
+        load_compare_config(path)
 
 
 def test_run_manifest_keeps_required_counts(tmp_path: Path) -> None:

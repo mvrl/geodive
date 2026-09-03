@@ -1,7 +1,6 @@
 run_id: compare-mechanisms
 output: compare/otm.image_fullgrid.json
 preset: otm.image_fullgrid
-arm_spec: otm
 parameters:
   baseline_head_bundle: ''
   batch_pairs: 2048

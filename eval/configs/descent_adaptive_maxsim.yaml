@@ -12,3 +12,11 @@ head_bundle: results:descent/budget_sweep.heads.pt
 record_mode: visited_csr
 tau_grid: []
 tau_source: results:descent/adaptive_fine.json
+stop_k: 1
+target_reach: 95.0
+cap_frac: 0.6
+folds:
+  val_frac: 0.2
+fit:
+  learning_rate: 0.001
+  quantile: 0.99

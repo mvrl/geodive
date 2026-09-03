@@ -2,6 +2,8 @@ run_id: rerank-paper
 output: rerank/paper.json
 preset: paper.canonical
 device: cuda
+query_batch: 4
+allow_tf32: false
 adaptive_records: results:descent/adaptive_maxsim.records.npz
 arms:
 - sizeaware
@@ -24,9 +26,9 @@ budget_pcts:
 - 60.0
 cache: results:caches/image
 candidate_universes:
-- visited
-- cosine_top_200
+- cosine_shortlist
 - full_gallery
 patch_cache: results:caches/image.patches
 records: results:descent/budget_sweep.records.npz
+reference_root: ''
 visited_batch: 32

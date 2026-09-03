@@ -112,7 +112,7 @@ def test_the_cache_runner_reads_the_dataset_directory_the_config_names(tmp_path,
         return CacheConfig(
             run_id="cache-image", output="caches/image", device="cpu", run_seed=0,
             mode="image", encoder="released/example.ckpt", dataset=dataset,
-            crop=CropOptions(padding=0.15, min_pixels=4), ordering="source",
+            crop=CropOptions(padding=0.15, min_pixels=4),
             batch=BatchOptions(size=8, workers=0), source_cache="caches/image",
         )
 
@@ -165,7 +165,7 @@ def test_a_dataset_directory_in_the_documented_layout_loads(tmp_path, monkeypatc
     evalset = _evalset(CacheConfig(
         run_id="cache-image", output="caches/image", device="cpu", run_seed=0,
         mode="image", encoder="released/example.ckpt", dataset="my_tiles",
-        crop=CropOptions(padding=0.15, min_pixels=4), ordering="source",
+        crop=CropOptions(padding=0.15, min_pixels=4),
         batch=BatchOptions(size=8, workers=0), source_cache="caches/image",
     ))
     assert evalset.name == "my_tiles"

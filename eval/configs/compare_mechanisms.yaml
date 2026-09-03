@@ -1,7 +1,6 @@
 run_id: compare-mechanisms
 output: compare/mechanisms.paper.json
 preset: mechanisms.paper
-arm_spec: mechanisms
 parameters:
   attention_level: 1
   attention_temperature: 0.1

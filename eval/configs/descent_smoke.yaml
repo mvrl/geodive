@@ -14,6 +14,9 @@ budget_pcts:
 record_mode: visited_csr
 tau_grid: []
 tau_source: ''
+stop_k: 1
+target_reach: 95.0
+cap_frac: 0.6
 cache: results:caches/smoke
 n_boot: 32
 folds:

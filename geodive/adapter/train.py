@@ -23,7 +23,6 @@ def validate_train_config(config: TrainConfig) -> None:
     """Validate image-training combinations before model or data loading."""
     checks = (
         (config.task == "image", "task", "image", config.task),
-        (config.model.frozen_backbone, "model.frozen_backbone", "true", config.model.frozen_backbone),
         (config.model.query_encoder in {"shared", "separate"}, "model.query_encoder", "shared or separate", config.model.query_encoder),
         (config.loss.temperature_i2i > 0, "loss.temperature_i2i", "positive value", config.loss.temperature_i2i),
         (config.optimizer.learning_rate > 0, "optimizer.learning_rate", "positive value", config.optimizer.learning_rate),

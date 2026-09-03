@@ -7,8 +7,7 @@ arms:
 budget_pcts:
 - 50.0
 candidate_universes:
-- visited
-- cosine_top_200
+- cosine_shortlist
 records: results:descent/smoke.records.npz
 adaptive_records: ''
 cache: results:caches/smoke
@@ -19,6 +18,7 @@ k_values:
 - 5
 n_boot: 32
 query_batch: 4
+allow_tf32: false
 gallery_batch: 16
 visited_batch: 8
 candidate_batch: 8

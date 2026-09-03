@@ -32,7 +32,6 @@ loss:
   temperature_i2i: 0.03
 model:
   backbone: dinov3_sat_vitl16
-  frozen_backbone: true
   lora:
     alpha: 32
     dropout: 0.05

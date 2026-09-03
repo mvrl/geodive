@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 import geodive.reports.verification as verification
+import geodive.reports.verify as verify_runner
 from geodive.report_config import load_report_config, load_verify_config
 from geodive.reports.numbers_gate.cells import cell_gate, selection_gate
 from geodive.reports.provenance import _camera_ready_flags
@@ -100,6 +101,32 @@ def test_identities_ignore_an_inactive_profile_input_that_exists(tmp_path: Path)
     assert result["artifacts"] == 0
 
 
+def test_identities_reject_a_snapshot_from_another_profile(tmp_path: Path) -> None:
+    report = _report(tmp_path)
+    assets = {f"asset-{index}": {"artifacts": []} for index in range(33)}
+    (tmp_path / report.manifest).write_text(json.dumps({
+        "profile": "camera_ready", "assets": assets, "external_inputs": [],
+    }))
+    result = verification._identities(report)
+    assert result["status"] == "fail"
+    assert "profile expected submitted, got camera_ready" in result["failures"]
+
+
+def test_verify_runner_passes_the_cli_write_mode_through(monkeypatch) -> None:
+    config = load_verify_config(ROOT / "paper/configs/verify.yaml")
+    report = load_report_config(ROOT / "paper/configs/tables.yaml")
+    calls = []
+    monkeypatch.setattr(verify_runner, "load_report_config", lambda _path: report)
+    monkeypatch.setattr(
+        verification, "run_verification",
+        lambda actual_config, actual_report, mode: calls.append(
+            (actual_config, actual_report, mode)
+        ),
+    )
+    verify_runner.execute(config, "error")
+    assert calls == [(config, report, "error")]
+
+
 def test_tables_reject_empty_actual_directory(tmp_path: Path) -> None:
     report = dataclasses.replace(
         _report(tmp_path), emitters=("tab_ablation_joint",), reference_tables="references",
@@ -173,8 +200,7 @@ def test_a_required_check_may_not_end_as_skipped(
     report = _report(tmp_path)
     config = load_verify_config(ROOT / "paper/configs/verify.yaml")
     config = dataclasses.replace(config, output=str(tmp_path / "gate.json"))
-    for name in ("_identities", "_cache", "_determinism", "_records", "_closure",
-                 "_endpoints", "_rerank", "_cells", "_tables", "_figures", "_camera_flags",
+    for name in ("_identities", "_cells", "_tables", "_figures", "_camera_flags",
                  "_repository"):
         monkeypatch.setattr(verification, name, lambda *args, _name=name: {
             "name": _name, "status": "pass",

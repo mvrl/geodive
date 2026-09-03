@@ -1,14 +1,6 @@
 run_id: verify-bundle
 output: verify/gate.json
-profile: camera_ready
 references:
   lock: uv.lock
   source_root: geodive
 report_config: paper/configs/tables_camera_ready.yaml
-required_checks:
-- identities
-- cells
-- tables
-- figures
-- camera_ready_flags
-- repository

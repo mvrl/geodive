@@ -53,7 +53,7 @@ def _visited_result(config: RerankConfig, arrays, tree, patches, cosine, path: s
 
 
 def _universe_result(config: RerankConfig, arrays, tree, patches, cosine):
-    requested = tuple(value for value in config.candidate_universes if value != "visited")
+    requested = config.candidate_universes
     if not requested:
         return {}, {}
     if patches is None:

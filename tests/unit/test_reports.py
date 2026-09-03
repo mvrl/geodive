@@ -178,3 +178,21 @@ def test_report_names_missing_external_source_bundle(
     config = load_report_config(ROOT / "paper/configs/tables.yaml")
     with pytest.raises(ValueError, match="paper source bundle: expected every configured path"):
         run_report(config, "error")
+
+
+def test_report_runner_passes_the_cli_write_mode_through(monkeypatch) -> None:
+    import geodive.reports.aggregates as aggregates
+    import geodive.reports.provenance as provenance
+    import geodive.reports.publish as publish
+    import geodive.reports.tables as tables
+
+    config = load_report_config(ROOT / "paper/configs/tables.yaml")
+    calls = []
+    monkeypatch.setattr(aggregates, "required_source_paths", lambda _config: {})
+    monkeypatch.setattr(aggregates, "build_inputs", lambda _config, mode: calls.append(mode))
+    monkeypatch.setattr(tables, "emit_tables", lambda _config, mode: calls.append(mode))
+    monkeypatch.setattr(publish, "build_ledgers", lambda _config, mode: calls.append(mode))
+    monkeypatch.setattr(provenance, "build_provenance", lambda _config, mode: calls.append(mode))
+    monkeypatch.setattr(publish, "build_manifest", lambda _config, mode: calls.append(mode))
+    run_report(config, "error")
+    assert calls == ["error"] * 5

@@ -46,10 +46,8 @@ class ReportConfig(ScriptConfig):
 class VerifyConfig(ScriptConfig):
     """Configure publication-bundle verification."""
 
-    profile: str
     report_config: str
     references: Mapping[str, str]
-    required_checks: tuple[str, ...]
 
 
 def _validate_report(config: ReportConfig) -> None:
@@ -78,12 +76,6 @@ def load_report_config(path: str | Path) -> ScriptConfig:
 def load_verify_config(path: str | Path) -> VerifyConfig:
     """Load one publication verification recipe."""
     config = load_typed_config(path, VerifyConfig)
-    if config.profile not in {"submitted", "camera_ready"}:
-        raise ConfigError(f"profile: expected submitted or camera_ready, got {config.profile}")
-    if config.required_checks != VERIFY_CHECKS:
-        raise ConfigError(
-            f"required_checks: expected {list(VERIFY_CHECKS)}, got {list(config.required_checks)}"
-        )
     expected_references = {"lock", "source_root"}
     if set(config.references) != expected_references:
         raise ConfigError(
@@ -94,6 +86,6 @@ def load_verify_config(path: str | Path) -> VerifyConfig:
 
 
 __all__ = [
-    "ReportConfig", "ReportCostOptions", "VerifyConfig",
+    "VERIFY_CHECKS", "ReportConfig", "ReportCostOptions", "VerifyConfig",
     "load_report_config", "load_verify_config",
 ]

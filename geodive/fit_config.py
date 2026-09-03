@@ -7,10 +7,8 @@ from pathlib import Path
 
 from geodive.config import ScriptConfig, load_typed_config
 FIT_DEFAULTS = {
-    "folds": {"k": 3, "seeds": [0, 1, 2], "val_frac": 0.2, "strict_nodes": True},
-    "loss": {"kind": "default", "quantile": 0.99},
+    "loss": {"kind": "default"},
     "sample_sizes": {"positives": 2048, "descendants": 24},
-    "optimizer": {"learning_rate": 0.001},
     "cache": "results:caches/image",
     "epochs": 400,
 }

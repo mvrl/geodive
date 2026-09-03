@@ -96,7 +96,7 @@ def test_extended_text_descent_grid_is_exact() -> None:
 def test_text_rerank_replays_plain_cosine_without_patch_tokens() -> None:
     config = load_rerank_config(ROOT / "eval/configs/text_rerank_gallery_s74.yaml")
     assert isinstance(config, RerankConfig)
-    assert config.candidate_universes == ("visited",)
+    assert config.candidate_universes == ()
     assert config.patch_cache == ""
     assert config.records == str(roots().results / "descent/gallery_s74_ext.records.npz")
 
@@ -138,7 +138,7 @@ def test_every_accepted_text_data_config_has_a_real_executor(monkeypatch) -> Non
     header = {"run_id": "test", "run_seed": 0, "device": "cpu", "output": "out"}
     configs = [
         CaptionDataConfig(
-            **header, mode="captions", sample_manifest="sample.json",
+            **header, sample_manifest="sample.json",
             instance_metadata="instances.npz", context="context.npz", tiles="tiles.parquet",
             dataset="dataset", tag_vocab="tags.pt",
             model=CaptionModelOptions("model", 1, 1024, 0.5),
@@ -147,14 +147,14 @@ def test_every_accepted_text_data_config_has_a_real_executor(monkeypatch) -> Non
             ),
             shard=CaptionShardOptions(1, 0, 4),
         ),
-        CaptionMergeConfig(**header, mode="caption_merge", inputs=("*.parquet",), identity_column="id"),
+        CaptionMergeConfig(**header, inputs=("*.parquet",), identity_column="id"),
         TextContextConfig(
-            **header, mode="context", workers=0, tile_ids="tiles.txt",
+            **header, workers=0, tile_ids="tiles.txt",
             settlement_raster="settlement.tif", landcover_root="worldcover",
             max_cells=64, skip_landcover=False,
         ),
         CaptionExampleConfig(
-            **header, mode="caption_example", captions="captions.parquet",
+            **header, captions="captions.parquet",
             instance_metadata="instances.npz", tiles="tiles.parquet", dataset="dataset",
             example_ids=(1, 2), padding_fraction=0.3, min_padding_pixels=16,
             wrap=40, dpi=100,

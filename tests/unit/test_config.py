@@ -95,7 +95,7 @@ def test_head_owned_fit_key_is_rejected(tmp_path: Path) -> None:
 def test_base_seed_mode_is_restricted_to_tdm_only(tmp_path: Path) -> None:
     path = _write_variant(
         tmp_path, CONFIGS / "descent_router.yaml",
-        lambda raw: raw.update({"fit": {"seed_mode": "base"}}),
+        lambda raw: raw["fit"].update({"seed_mode": "base"}),
     )
     with pytest.raises(ConfigError, match="tdm-only base seed mode"):
         load_descent_config(path)
@@ -222,12 +222,15 @@ def test_adaptive_rerank_requires_arms(tmp_path: Path) -> None:
         load_rerank_config(path)
 
 
-def test_rerank_record_sources_require_visited_universe(tmp_path: Path) -> None:
+def test_rerank_record_sources_replace_the_visited_universe_token(tmp_path: Path) -> None:
+    config = load_rerank_config(CONFIGS / "rerank_adaptive.yaml")
+    assert config.candidate_universes == ()
+    assert config.adaptive_records
     path = _write_variant(
         tmp_path, CONFIGS / "rerank_adaptive.yaml",
-        lambda raw: raw.update({"candidate_universes": ["full_gallery"]}),
+        lambda raw: raw.update({"adaptive_records": "", "candidate_universes": []}),
     )
-    with pytest.raises(ConfigError, match="expected visited for record sources"):
+    with pytest.raises(ConfigError, match="expected registered names or record sources"):
         load_rerank_config(path)
 
 

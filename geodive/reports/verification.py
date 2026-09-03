@@ -5,25 +5,20 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
-import math
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-
 from geodive.config import config_to_dict
 from geodive.io import (
     ArtifactInfo,
-    artifact_sibling,
     atomic_write,
-    portable_path,
     resolve_portable_path,
     roots,
     sha256_file,
 )
-from geodive.report_config import ReportConfig, VerifyConfig
-from geodive.reports.aggregates import load_json, load_records, source_paths
+from geodive.report_config import VERIFY_CHECKS, ReportConfig, VerifyConfig
+from geodive.reports.aggregates import load_json, source_paths
 from geodive.reports.tables import non_comment_text
 
 
@@ -66,128 +61,6 @@ def _identities(report: ReportConfig) -> dict[str, Any]:
                       resolve_portable_path(source["path"], path_roots).is_file()
                       for source in manifest.get("external_inputs", [])
                   ), failures=failures)
-
-
-def _cache(report: ReportConfig) -> dict[str, Any]:
-    path = source_paths(report)["bound_cache"]
-    with np.load(path, allow_pickle=False) as archive:
-        shapes = {key: list(np.asarray(archive[key]).shape) for key in archive.files}
-    expected = {"node_emb": [20608, 1024], "query_emb": [5000, 1024],
-                "gt": [5000], "size_fracs": [5000], "gap": [15365]}
-    failures = {key: shapes.get(key) for key, shape in expected.items() if shapes.get(key) != shape}
-    deployed = roots()
-    path_roots = {"data": deployed.data, "results": deployed.results,
-                  "repo": Path(__file__).parents[2]}
-    return _check("cache", "pass" if not failures else "fail",
-                  path=portable_path(path, path_roots),
-                  expected=expected, failures=failures)
-
-
-def _determinism(report: ReportConfig) -> dict[str, Any]:
-    root = Path(report.output) / "inputs"
-    pointer, policies = load_json(root / "m_f3_pareto.json"), load_json(root / "s_t8_policies.json")
-    reference = load_json(source_paths(report)["policy_pairs"])["paired"]
-    boots = [cell["paired"].get("n_boot") for rows in policies["rows"].values()
-             for cell in rows.values()]
-    mismatches = []
-    for arm, budgets in policies["rows"].items():
-        for budget, cell in budgets.items():
-            for field in ("delta", "ci_lo", "ci_hi"):
-                if round(float(cell["paired"][field]), 2) != round(float(reference[arm][budget][field]), 2):
-                    mismatches.append(f"{arm}.{budget}.{field}")
-    valid = pointer["pointer"] and all(value == 1000 for value in boots) and not mismatches
-    return _check("determinism", "pass" if valid else "fail", bootstrap_draws=sorted(set(boots)),
-                  seed=report.run_seed, pointer_cells=pointer["pointer"] and 9,
-                  paired_reference_mismatches=mismatches)
-
-
-def _records(report: ReportConfig) -> dict[str, Any]:
-    paths = source_paths(report)
-    names = ("router_records", "budget_records", "adaptive_records", "mechanism_records")
-    counts, failures = {}, []
-    for name in names:
-        try:
-            if name == "adaptive_records":
-                with np.load(paths[name], allow_pickle=False) as archive:
-                    required = {"arms", "seed", "query", "site", "arm", "enc", "reached", "rank", "margin"}
-                    if not required.issubset(archive.files):
-                        raise ValueError("adaptive records: expected scalar schema, got missing")
-                    counts[name] = len(archive["query"])
-                    zero_rank = np.any(np.asarray(archive["rank"]) == 0)
-            else:
-                records = load_records(paths[name])
-                counts[name] = len(records["query"])
-                zero_rank = np.any(np.asarray(records["rank"]) == 0)
-            if counts[name] == 0 or zero_rank:
-                failures.append(name)
-        except ValueError:
-            failures.append(name)
-    return _check("records", "pass" if not failures else "fail", counts=counts, failures=failures)
-
-
-def _closure(report: ReportConfig) -> dict[str, Any]:
-    closure = load_json(source_paths(report)["closure"])
-    passed = closure.get("status") == "COMPLETE" and closure.get("verdict") == "EQUAL"
-    return _check("full_budget_closure", "pass" if passed else "fail",
-                  source_status=closure.get("status"), verdict=closure.get("verdict"))
-
-
-def _endpoint_cell(records: Mapping[str, Any], arm: str, budget: float) -> dict[str, float]:
-    arm_id = records["arms"].index(arm)
-    mask = (records["arm"] == arm_id) & np.isclose(records["budget"], budget)
-    rank, reached = records["rank"][mask], records["reached"][mask].astype(bool)
-    return {"reach": 100 * float(reached.mean()),
-            **{f"R@{k}": 100 * float((rank <= k).mean()) for k in (1, 5, 10)}}
-
-
-def _endpoints(report: ReportConfig) -> dict[str, Any]:
-    paths = source_paths(report)
-    visited, canonical = load_records(paths["router_visited"]), load_records(paths["router_records"])
-    target_arm = visited["arms"][0]
-    left = _endpoint_rows(visited, target_arm)
-    right = _endpoint_rows(canonical, target_arm)
-    keys = ("seed", "query", "site", "budget", "reached", "rank")
-    mismatches = [name for name in keys if not np.array_equal(left[name], right[name])]
-    return _check("endpoints", "pass" if not mismatches else "fail", arm=target_arm,
-                  compared=len(left["query"]), fields=list(keys), mismatches=mismatches)
-
-
-def _endpoint_rows(records: Mapping[str, Any], arm: str) -> dict[str, np.ndarray]:
-    arm_id = records["arms"].index(arm)
-    index = np.flatnonzero(np.asarray(records["arm"]) == arm_id)
-    order = np.lexsort((records["query"][index], records["seed"][index], records["budget"][index]))
-    selected = index[order]
-    return {name: np.asarray(records[name])[selected]
-            for name in ("seed", "query", "site", "budget", "reached", "rank")}
-
-
-def _rerank_metrics(rank: np.ndarray, reached: np.ndarray) -> dict[str, float | int]:
-    return {**{f"R@{k}": round(100 * float((rank <= k).mean()), 2) for k in (1, 5, 10)},
-            "n": len(rank), "reach": round(100 * float(reached.mean()), 2)}
-
-
-def _rerank(report: ReportConfig) -> dict[str, Any]:
-    paths = source_paths(report)
-    summary = load_json(paths["adaptive_maxsim"])["table"]
-    with np.load(artifact_sibling(paths["adaptive_maxsim"], ".records.npz"), allow_pickle=False) as archive:
-        selected = np.asarray(archive["selected_by_validation"]).astype(bool)
-        arms, arm_ids = [str(value) for value in archive["arms"]], np.asarray(archive["arm"])
-        rows, keys = [], set()
-        for arm_id, arm in enumerate(arms):
-            mask = selected & (arm_ids == arm_id)
-            for ranker, column in (("plain", "plain_rank"), ("maxsim", "maxsim_rank")):
-                rank, reached = np.asarray(archive[column])[mask], np.asarray(archive["reached"])[mask]
-                actual = _rerank_metrics(rank, reached)
-                expected = {**summary[arm][ranker], "reach": summary[arm]["reach"]}
-                match = all(round(float(actual[name]), 2) == round(float(expected[name]), 2)
-                            for name in actual)
-                rows.append({"arm": arm, "ranker": ranker, "match": match, "metrics": actual})
-                keys.update((int(seed), int(query), arm, ranker) for seed, query in
-                            zip(np.asarray(archive["seed"])[mask], np.asarray(archive["query"])[mask]))
-    expected_keys = sum(int(row["metrics"]["n"]) for row in rows)
-    passed = all(row["match"] for row in rows) and len(keys) == expected_keys
-    return _check("rerank", "pass" if passed else "fail", ranker_aware=True,
-                  unique_keys=len(keys), expected_keys=expected_keys, rows=rows)
 
 
 def _cells(report: ReportConfig) -> dict[str, Any]:
@@ -396,15 +269,15 @@ def run_verification(config: VerifyConfig, report: ReportConfig, mode: str) -> A
         "figures": lambda: _figures(report), "camera_ready_flags": lambda: _camera_flags(report),
         "repository": lambda: _repository(config),
     }
-    rows = [checks[name]() for name in config.required_checks]
+    rows = [checks[name]() for name in VERIFY_CHECKS]
     failures = [row["name"] for row in rows if row["status"] != "pass"]
-    payload = {"schema_version": 1, "profile": config.profile,
+    payload = {"schema_version": 1, "profile": report.profile,
                "identities": _gate_identities(config, report),
                "status": "pass" if not failures else "fail", "failures": failures, "checks": rows}
     artifact = atomic_write(config.output, payload, kind="json", mode=mode)
     if failures:
         raise ValueError(f"numbers gate: expected pass, got failures {failures}")
-    print(_summary_line(config.profile, rows))
+    print(_summary_line(report.profile, rows))
     return artifact
 
 

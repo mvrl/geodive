@@ -1,7 +1,6 @@
 run_id: compare-mechanisms
 output: compare/sampled_target_bias.paper.json
 preset: sampled_target_bias.paper
-arm_spec: sampled_target_bias
 parameters:
   cache: results:caches/image
   k: 3

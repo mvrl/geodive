@@ -7,3 +7,6 @@ batch:
   workers: 8
 dataset: dense20k
 encoder: released/cropmid_final.sanitized.ckpt
+crop:
+  padding: 0.15
+  min_pixels: 4

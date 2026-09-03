@@ -185,9 +185,12 @@ def test_the_camera_ready_tree_publishes_the_camera_ready_profile(tmp_path: Path
     destination = build_shareable(tmp_path / "tree", profile="camera_ready")
     for name in ("tables", "verify"):
         assert not (destination / f"paper/configs/{name}_camera_ready.yaml").exists()
-        text = (destination / f"paper/configs/{name}.yaml").read_text(encoding="utf-8")
-        assert "profile: camera_ready" in text
-        assert "_camera_ready.yaml" not in text
+    tables = (destination / "paper/configs/tables.yaml").read_text(encoding="utf-8")
+    verify = (destination / "paper/configs/verify.yaml").read_text(encoding="utf-8")
+    assert "profile: camera_ready" in tables
+    assert "profile:" not in verify
+    assert "_camera_ready.yaml" not in tables
+    assert "_camera_ready.yaml" not in verify
     assert "report_config: paper/configs/tables.yaml" in (
         destination / "paper/configs/verify.yaml"
     ).read_text(encoding="utf-8")

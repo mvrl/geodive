@@ -10,6 +10,8 @@
 - Do not place dates, job IDs, personal names, process history, or result claims in code or configuration.
 - Preserve dataset, fold, seed-label, cost-basis, and record identities across stage boundaries.
 
+Regenerate the resolved-config fixture with `uv run --locked --no-sync python tools/freeze_resolved_configs.py`.
+
 ## Producing the shareable branches
 
 Two branches ship, both built from this one by `tools/make_shareable.py`, which

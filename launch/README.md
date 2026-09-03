@@ -42,4 +42,6 @@ It prints the partition and nodes the job would use.
 
 Set `GEODIVE_REPO` when submission does not start in the checkout. The single ZoomEye launcher accepts `ZOOMEYE_ENGINE=llava` or `ZOOMEYE_ENGINE=qwen3` and selects the pinned config and server flags.
 
+`VLLM_API_KEY` supplies the optional bearer token for an authenticated OpenAI-compatible endpoint; unset defaults to `EMPTY`, which is what the local launcher needs.
+
 The ZoomEye runtime is intentionally supplied outside this cross-platform repository. Before submission, a Linux CUDA administrator must place a compatible `envs/zoomeye/uv.lock` and synchronized `envs/zoomeye/.venv` in the checkout. The launcher checks both before invoking uv, so a missing runtime cannot create an empty environment or start a partial deployment. See [envs/zoomeye/README.md](../envs/zoomeye/README.md).
