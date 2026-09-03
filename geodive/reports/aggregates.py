@@ -28,6 +28,7 @@ from geodive.tree import tree_from_metadata
 IMAGE_AREA = 256 * 256
 POLICY_BUDGETS = (5.0, 10.0, 25.0)
 POLICY_ARMS = ("otm_r0", "vas_flat_leaf", "rl_pointer_bc", "rl_pointer_ctrl")
+CAMERA_READY_ONLY_INPUTS = frozenset({"mechanism_exact_cap"})
 
 
 def load_json(path: str | Path) -> dict[str, Any]:
@@ -46,6 +47,14 @@ def source_paths(config: ReportConfig) -> dict[str, Path]:
     """Resolve configured inputs beneath the data root."""
     root = roots().data
     return {name: root / value for name, value in config.bundle_inputs.items()}
+
+
+def required_source_paths(config: ReportConfig) -> dict[str, Path]:
+    """Return inputs that must exist for the selected publication profile."""
+    paths = source_paths(config)
+    if config.profile == "camera_ready":
+        return paths
+    return {name: path for name, path in paths.items() if name not in CAMERA_READY_ONLY_INPUTS}
 
 
 def _decode(values: np.ndarray) -> tuple[str, ...]:
@@ -543,4 +552,5 @@ def build_inputs(config: ReportConfig, mode: str) -> dict[str, ArtifactInfo]:
 
 
 __all__ = ["build_inputs", "load_json", "load_records", "nine_cell_summary",
-           "policy_rows", "size_policy_table", "source_paths", "stratified_rows", "zoomeye_rows"]
+           "policy_rows", "required_source_paths", "size_policy_table", "source_paths",
+           "stratified_rows", "zoomeye_rows"]

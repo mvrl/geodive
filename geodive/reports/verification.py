@@ -52,6 +52,8 @@ def _identities(report: ReportConfig) -> dict[str, Any]:
                 if path.stat().st_size != artifact["bytes"] or sha256_file(path) != artifact["sha256"]:
                     failures.append(f"{asset}: identity mismatch {path}")
     for source in manifest.get("external_inputs", []):
+        if not source.get("available", False):
+            continue
         path = resolve_portable_path(source["path"], path_roots)
         if not path.is_file():
             continue
@@ -254,7 +256,7 @@ def _tables(report: ReportConfig) -> dict[str, Any]:
             differences[filename] = {"generated_sha256": sha256_file(path),
                                      "reference_sha256": sha256_file(reference)}
     allowed = {"supp_tab_encoders.tex", "supp_tab_strata.tex", "supp_tab_main_full.tex",
-               "tab_rerank.tex"} if report.profile == "camera_ready" else set()
+               "tab_ablation_joint.tex", "tab_rerank.tex"} if report.profile == "camera_ready" else set()
     unexpected = sorted(set(differences).difference(allowed))
     missing_actual = sorted(expected.difference(actual))
     missing_references = sorted(expected.difference(references))
@@ -288,14 +290,33 @@ def _figures(report: ReportConfig) -> dict[str, Any]:
 
 def _camera_flags(report: ReportConfig) -> dict[str, Any]:
     provenance = load_json(Path(report.output) / report.provenance)
-    flags = provenance.get("camera_ready_flags", [])
-    fields = [row.get("field") for row in flags]
-    unavailable = [row["field"] for row in flags if not row.get("available", False)]
+    declarations = provenance.get("camera_ready_flags", [])
+    paths = source_paths(report)
+    flags, invalid = [], []
+    for row in declarations:
+        source, kind = row.get("source"), row.get("source_kind")
+        if kind == "builtin":
+            available = source == "report.costs"
+        elif source not in paths:
+            available = False
+            invalid.append(row.get("field"))
+        elif kind == "directory":
+            available = paths[source].is_dir()
+        elif kind == "file":
+            available = paths[source].is_file()
+        else:
+            available = False
+            invalid.append(row.get("field"))
+        flags.append({**row, "available": available})
+    fields = [row.get("field") for row in declarations]
+    snapshot_availability = [row.get("field") for row in declarations if "available" in row]
+    unavailable = [row["field"] for row in flags if not row["available"]]
     ready = report.profile != "camera_ready" or not unavailable
-    passed = (len(flags) == 7 and len(set(fields)) == len(fields) and
-              Path("README.md").is_file() and ready)
+    passed = (len(declarations) == 7 and len(set(fields)) == len(fields) and
+              not snapshot_availability and not invalid and Path("README.md").is_file() and ready)
     return _check("camera_ready_flags", "pass" if passed else "fail",
-                  active_profile=report.profile, flags=flags, unavailable=unavailable)
+                  active_profile=report.profile, flags=flags, unavailable=unavailable,
+                  invalid=invalid, snapshot_availability=snapshot_availability)
 
 
 def _repository(verify: VerifyConfig) -> dict[str, Any]:

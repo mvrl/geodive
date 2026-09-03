@@ -37,6 +37,7 @@ class MechanismSource:
     reference_path: str
     encode_path: str
     basis: str
+    budget: str | None = None
 
     @property
     def source(self) -> str:
@@ -147,10 +148,19 @@ def _mechanism_sources(profile: str) -> tuple[MechanismSource, ...]:
     )
     if profile == "submitted":
         return beam + submitted
+    current_rows = (
+        ("greedy", "greedy", "5.0"),
+        ("attention", "attention", "10.0"),
+        ("levelsync", "levelsync_5", "5.0"),
+        ("levelsync", "levelsync_10", "10.0"),
+        ("levelsync", "levelsync_25", "25.0"),
+        ("zoomsearch", "zoomsearch", "10.0"),
+    )
     current = tuple(MechanismSource(
-        source.row, "mechanism_exact_cap", "", f"rows.{source.row}.method",
-        f"rows.{source.row}.reference", f"rows.{source.row}.enc_pct", "current_cache",
-    ) for source in submitted)
+        row, "mechanism_exact_cap", "", f"rows.{artifact_row}.method",
+        f"rows.{artifact_row}.reference", f"rows.{artifact_row}.enc_pct", "current_cache",
+        budget,
+    ) for row, artifact_row, budget in current_rows)
     return _beam_sources("submitted_beam") + current
 
 
@@ -269,8 +279,13 @@ def mechanism_source_rows(profile: str) -> list[dict[str, str]]:
     """Serialize one mechanism source profile for reports and provenance."""
     if profile not in MECHANISM_PROFILE_SOURCES:
         raise ValueError(f"profile: expected submitted or camera_ready, got {profile!r}")
-    return [asdict(source) | {"source": source.source}
-            for source in MECHANISM_PROFILE_SOURCES[profile]]
+    rows = []
+    for source in MECHANISM_PROFILE_SOURCES[profile]:
+        row = asdict(source) | {"source": source.source}
+        if row["budget"] is None:
+            del row["budget"]
+        rows.append(row)
+    return rows
 
 
 def mechanism_profile_reference(
@@ -288,6 +303,21 @@ def mechanism_profile_reference(
         reference = deepcopy(_mapping_path(artifact, source.reference_path))
         if source.row.startswith("beam_"):
             rows[source.row] = {"beam": method, "bestfirst": reference}
+        elif source.budget is not None:
+            if not isinstance(method, Mapping) or not isinstance(reference, Mapping):
+                raise ValueError(
+                    f"reference.{source.method_path}: expected flat metric mappings, got invalid"
+                )
+            row = rows.setdefault(source.row, {"method": {}, "reference": {}, "enc_pct": {}})
+            if source.budget in row["method"]:
+                raise ValueError(
+                    f"mechanism source: expected one {source.row}.{source.budget} row, got duplicate"
+                )
+            row["method"][source.budget] = method
+            row["reference"][source.budget] = reference
+            row["enc_pct"][source.budget] = deepcopy(
+                _mapping_path(artifact, source.encode_path)
+            )
         else:
             rows[source.row] = {"method": method, "reference": reference,
                                 "enc_pct": deepcopy(_mapping_path(artifact, source.encode_path))}

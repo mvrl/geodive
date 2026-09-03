@@ -315,17 +315,24 @@ def test_mechanism_profiles_route_submitted_rows_to_artifacts() -> None:
     assert {row["basis"] for row in submitted["source_map"]} == {
         "legacy_cache", "missing_bound_sidecar", "missing_head_sidecar",
     }
+    exact_rows = ("greedy", "attention", "levelsync_5", "levelsync_10",
+                  "levelsync_25", "zoomsearch")
     references["mechanism_exact_cap"] = {"rows": {
-        name: {"method": {"10.0": {"R@10": index}},
-               "reference": {"10.0": {"R@10": index + 1}}, "enc_pct": 10.0}
-        for index, name in enumerate(("greedy", "attention", "levelsync", "zoomsearch"))
+        name: {"method": {"R@10": index}, "reference": {"R@10": index + 1},
+               "enc_pct": 5.0078 if name == "levelsync_5" else 10.0}
+        for index, name in enumerate(exact_rows)
     }}
     current = mechanism_profile_reference("camera_ready", references)
-    assert current["rows"]["greedy"]["method"]["10.0"]["R@10"] == 0
+    assert current["rows"]["greedy"]["method"]["5.0"]["R@10"] == 0
+    assert current["rows"]["levelsync"]["method"] == {
+        "5.0": {"R@10": 2}, "10.0": {"R@10": 3}, "25.0": {"R@10": 4},
+    }
+    assert current["rows"]["levelsync"]["enc_pct"]["5.0"] == 5.0078
     non_beam = [source for source in MECHANISM_PROFILE_SOURCES["camera_ready"]
                 if not source.row.startswith("beam_")]
     assert {source.basis for source in non_beam} == {"current_cache"}
     assert {source.source_key for source in non_beam} == {"mechanism_exact_cap"}
+    assert not any(source.method_path == "rows.levelsync.method" for source in non_beam)
 
 
 def test_camera_ready_beam_rows_stay_on_the_submitted_beam_artifact() -> None:
