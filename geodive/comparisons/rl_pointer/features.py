@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -200,8 +201,10 @@ class FeatureBuilder:
         best, second = (float(top[0]) if len(top) else -1.0), (float(top[1]) if len(top) > 1 else -1.0)
         tenth, tenth_ok = (float(top[9]) if len(top) > 9 else -1.0), float(len(top) > 9)
         node = np.column_stack((fcos, fmu, np.log(fsigma + 1e-6), self.tree.zoom_normalized[frontier],
-            self.tree.depth[frontier] / MAX_DEPTH, np.log1p(self.tree.subtree_size[frontier]) / self._subtree_den,
-            np.asarray([len(self.tree.children[node]) for node in frontier]) / 4.0, fcos - best, fmu - fmu.max())).astype(np.float32)
+            self.tree.depth[frontier].astype(np.float32) / MAX_DEPTH,
+            np.log1p(self.tree.subtree_size[frontier].astype(np.float32)) / self._subtree_den,
+            np.asarray([len(self.tree.children[node]) for node in frontier], np.float32) / 4.0,
+            fcos - best, fmu - float(fmu.max()))).astype(np.float32)
         depth_used = snapshot.visited_depth_counts.astype(np.float32); depth_used /= max(depth_used.sum(), 1.0)
         depth_frontier = np.bincount(np.minimum(self.tree.depth[frontier], MAX_DEPTH), minlength=MAX_DEPTH + 1).astype(np.float32)
         depth_frontier /= max(depth_frontier.sum(), 1.0)
@@ -219,8 +222,9 @@ class FeatureBuilder:
         """Build the seven state-free control features."""
         cosine, mu, sigma = map(lambda value: np.asarray(value, np.float32), (cosine, mu, sigma))
         return np.column_stack((cosine, mu, np.log(sigma + 1e-6), self.tree.zoom_normalized,
-            self.tree.depth / MAX_DEPTH, np.log1p(self.tree.subtree_size) / self._subtree_den,
-            np.asarray([len(row) for row in self.tree.children]) / 4.0)).astype(np.float32)
+            self.tree.depth.astype(np.float32) / MAX_DEPTH,
+            np.log1p(self.tree.subtree_size.astype(np.float32)) / self._subtree_den,
+            np.asarray([len(row) for row in self.tree.children], np.float32) / 4.0)).astype(np.float32)
 
 
 @dataclass(frozen=True)
@@ -239,22 +243,72 @@ class FeatureScaler:
         state = np.clip((raw.state - self.state_mean) / self.state_scale, -self.clip, self.clip)
         return RawFeatures(node.astype(np.float32), state.astype(np.float32))
 
+    def clip_rates(self, raws: Iterable[RawFeatures]) -> dict[str, object]:
+        """Measure per-feature clipping rates on the fitting states."""
+        node_hit = np.zeros(NODE_FEATURE_DIM, dtype=np.int64)
+        state_hit = np.zeros(STATE_FEATURE_DIM, dtype=np.int64)
+        n_node = n_state = 0
+        for raw in raws:
+            node = (raw.node - self.node_mean) / self.node_scale
+            state = (raw.state - self.state_mean) / self.state_scale
+            node_hit += (np.abs(node) > self.clip).sum(0)
+            state_hit += (np.abs(state) > self.clip).astype(np.int64)
+            n_node += len(node)
+            n_state += 1
+        return {
+            "node_overall": float(node_hit.sum() / max(n_node * NODE_FEATURE_DIM, 1)),
+            "state_overall": float(state_hit.sum() / max(n_state * STATE_FEATURE_DIM, 1)),
+            "node_by_feature": (node_hit / max(n_node, 1)).astype(float).tolist(),
+            "state_by_feature": (state_hit / max(n_state, 1)).astype(float).tolist(),
+        }
+
+
+class _RunningMoments:
+    """Accumulate float64 pooled moments in original demonstration order."""
+
+    def __init__(self, dim: int) -> None:
+        self.dim, self.count = int(dim), 0
+        self.total = np.zeros(dim, dtype=np.float64)
+        self.total_sq = np.zeros(dim, dtype=np.float64)
+
+    def update(self, values: np.ndarray) -> None:
+        values = np.asarray(values, dtype=np.float64).reshape(-1, self.dim)
+        if not np.isfinite(values).all():
+            raise ValueError("values: expected finite moment inputs, got non-finite")
+        self.count += len(values)
+        self.total += values.sum(0)
+        self.total_sq += np.square(values).sum(0)
+
+    def finish(self) -> tuple[np.ndarray, np.ndarray]:
+        if self.count == 0:
+            raise ValueError("moments: expected at least one value, got 0")
+        mean = self.total / self.count
+        variance = np.maximum(self.total_sq / self.count - np.square(mean), 0.0)
+        scale = np.sqrt(variance)
+        scale[scale < 1e-6] = 1.0
+        return mean.astype(np.float32), scale.astype(np.float32)
+
 
 def fit_scaler(raws: Iterable[RawFeatures]) -> FeatureScaler:
     """Fit pooled node and state moments from training examples."""
-    nodes, states = [], []
+    node_moments = _RunningMoments(NODE_FEATURE_DIM)
+    state_moments = _RunningMoments(STATE_FEATURE_DIM)
     for raw in raws:
-        nodes.append(raw.node.astype(np.float64)); states.append(raw.state.astype(np.float64))
-    if not nodes:
-        raise ValueError("raws: expected at least one training state, got empty")
-    node, state = np.concatenate(nodes), np.stack(states)
-    node_scale, state_scale = node.std(0), state.std(0)
-    node_scale[node_scale < 1e-6] = 1.0; state_scale[state_scale < 1e-6] = 1.0
-    return FeatureScaler(node.mean(0).astype(np.float32), node_scale.astype(np.float32),
-                         state.mean(0).astype(np.float32), state_scale.astype(np.float32))
+        node_moments.update(raw.node)
+        state_moments.update(raw.state[None, :])
+    node_mean, node_scale = node_moments.finish()
+    state_mean, state_scale = state_moments.finish()
+    return FeatureScaler(node_mean, node_scale, state_mean, state_scale)
+
+
+def derived_seed(base_seed: int, fold: int, stream: str) -> int:
+    """Derive the original stable RNG stream independent of salted hashes."""
+    payload = f"rl-pointer|{int(base_seed)}|{int(fold)}|{stream}".encode()
+    return int.from_bytes(hashlib.sha256(payload).digest()[:4], "little")
 
 
 __all__ = [
     "BUDGET_PCTS", "FeatureBuilder", "FeatureScaler", "NODE_FEATURE_DIM", "RawFeatures",
-    "STATE_FEATURE_DIM", "SearchEnvironment", "SearchSnapshot", "TreeSpec", "fit_scaler",
+    "STATE_FEATURE_DIM", "SearchEnvironment", "SearchSnapshot", "TreeSpec", "derived_seed",
+    "fit_scaler",
 ]

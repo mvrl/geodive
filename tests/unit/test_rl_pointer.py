@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -16,7 +18,10 @@ from geodive.comparisons.common import empty_rows
 from geodive.comparisons.rl_pointer.evaluate import derived_seed, policy_query_split
 from geodive.comparisons.rl_pointer.features import FeatureBuilder, SearchEnvironment, TreeSpec
 from geodive.comparisons.rl_pointer.model import PointwiseControl, PointerPolicy
-from geodive.comparisons.rl_pointer.train import FeatureBank, oracle_subtree_values, oracle_trace
+from geodive.comparisons.rl_pointer.train import (
+    FeatureBank, build_demonstrations, oracle_subtree_values, oracle_trace,
+    target_rule_from_prevalence,
+)
 from geodive.tree import PyramidTree
 
 
@@ -65,6 +70,93 @@ def test_demonstrations_compute_each_oracle_row_once(monkeypatch) -> None:
     assert len(calls) == len(cosine)
 
 
+def test_original_oracle_demo_seed_and_sample_fixture() -> None:
+    # Frozen by importing scripts.rl_pointer.{features,bc} from the read-only
+    # boundeo_dan tree and calling its derived_seed(..., "oracle-demo") plus
+    # sample_progress_steps on used_before=np.arange(1, 125), n_nodes=500,
+    # n_roots=1, and per_bin=4. This test does not import that old tree.
+    fixture = json.loads(
+        (Path(__file__).parents[1] / "fixtures/rl_pointer_sampler.json").read_text()
+    )
+    n_nodes = fixture["trace"]["n_nodes"]
+    children = tuple((node + 1,) if node + 1 < n_nodes else () for node in range(n_nodes))
+    tree = TreeSpec.from_arrays((0,), children, np.arange(n_nodes), np.arange(n_nodes))
+    cosine = np.linspace(0.0, 1.0, n_nodes, dtype=np.float32)
+    bank = FeatureBank(
+        np.stack([cosine] * 8), np.stack([cosine] * 8),
+        np.full((8, n_nodes), 0.2, dtype=np.float32),
+    )
+    examples = build_demonstrations(
+        tree, bank, seed=fixture["sampler_seed"], per_bin=fixture["trace"]["per_bin"],
+    )
+    for expected in fixture["queries"]:
+        query = expected["query"]
+        assert derived_seed(fixture["sampler_seed"], query, fixture["stream"]) == expected["derived_seed"]
+        indices = sorted({example.snapshot.used - 1 for example in examples if example.query_row == query})
+        assert indices == expected["sampled_state_indices"]
+
+
+def test_tie_prevalence_derives_original_target_rule() -> None:
+    assert target_rule_from_prevalence(2e-5) == "canonical_smaller_node_index"
+    assert target_rule_from_prevalence(2e-3) == "uniform_over_exact_argmax_set"
+
+
+def test_feature_bank_cosine_uses_torch_float32_on_run_device(monkeypatch) -> None:
+    tree = _tree()
+    nodes = np.arange(27, dtype=np.float64).reshape(9, 3) / 27.0
+    queries = np.arange(6, dtype=np.float64).reshape(2, 3) / 6.0
+    request = SimpleNamespace(
+        data=SimpleNamespace(arrays={"node_emb": nodes, "query_emb": queries}),
+        device="cpu",
+    )
+    monkeypatch.setattr(
+        pointer_evaluate, "rung_matrices",
+        lambda module, node, query, indices, device: (
+            np.zeros((len(query), len(node)), np.float32),
+            np.ones((len(query), len(node)), np.float32), None,
+        ),
+    )
+    original, calls = torch.as_tensor, []
+
+    def tracked(value, *args, **kwargs):
+        calls.append((np.asarray(value).dtype, kwargs.get("device")))
+        return original(value, *args, **kwargs)
+
+    monkeypatch.setattr(pointer_evaluate.torch, "as_tensor", tracked)
+    bank = pointer_evaluate._feature_bank(request, object(), tree, np.asarray([0, 1]))
+    expected = (original(queries.astype(np.float32)) @ original(nodes.astype(np.float32)).T).numpy()
+    np.testing.assert_array_equal(bank.cosine, expected)
+    assert calls == [(np.dtype("float32"), "cpu"), (np.dtype("float32"), "cpu")]
+
+
+def test_final_rank_reuses_device_cosine_bank(monkeypatch) -> None:
+    tree = _tree(); cosine = np.arange(9, dtype=np.float32)[None, :] / 10.0
+    bank = FeatureBank(cosine, cosine + 0.1, np.full_like(cosine, 0.2))
+    request = SimpleNamespace(
+        data=SimpleNamespace(arrays={
+            "gt": np.asarray([4]), "query_emb": np.zeros((1, 2)),
+            "node_emb": np.ones((9, 2)),
+        }),
+        parameters={}, device="cpu",
+    )
+    fold = SimpleNamespace(seed=0, index=0, split=SimpleNamespace(node_root=np.zeros(9)))
+    monkeypatch.setattr(pointer_evaluate, "_control_priority", lambda *args: np.zeros(9))
+    monkeypatch.setattr(pointer_evaluate, "_rollout_pointer", lambda *args: np.asarray([0, 5]))
+    monkeypatch.setattr(pointer_evaluate, "_rollout_static", lambda *args: np.asarray([0, 5]))
+    observed = []
+    monkeypatch.setattr(
+        pointer_evaluate, "append_visit",
+        lambda rows, **kwargs: observed.append(np.asarray(kwargs["retrieval"])),
+    )
+    pointer_evaluate._append_test_rows(
+        empty_rows(), [], request, fold, tree, bank, np.asarray([0]),
+        object(), object(), object(), object(),
+    )
+    assert len(observed) == 6
+    for retrieval in observed:
+        np.testing.assert_array_equal(retrieval, bank.cosine[0])
+
+
 def test_outside_target_fails_before_comparison_rows_are_appended() -> None:
     rows, visits = empty_rows(), []
     request = SimpleNamespace(
@@ -82,10 +174,10 @@ def test_outside_target_fails_before_comparison_rows_are_appended() -> None:
 def test_bc_rejects_empty_evaluation_and_nonpositive_epochs() -> None:
     model = PointerPolicy(dropout=0)
     with pytest.raises(ValueError, match="examples: expected non-empty evaluation states, got 0"):
-        pointer_train.evaluate_bc(model, [], None, None, None, device="cpu")
+        pointer_train.evaluate_bc(model, [], None, None, None, None, device="cpu")
     with pytest.raises(ValueError, match="max_epochs: expected positive integer, got 0"):
         pointer_train.train_bc(
-            model, [], [], None, None, None, None, device="cpu", seed=0,
+            model, [], [], None, None, None, None, None, device="cpu", seed=0,
             max_epochs=0, patience=1, batch_size=1, microbatch_states=1,
             learning_rate=0.001, weight_decay=0.0, use_tie_targets=False,
         )
