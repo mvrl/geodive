@@ -3,10 +3,6 @@
     "sha256": "40765eaca220ad8e39aaedc636d0b8175a20d5ff12eb01c65252be8971c0fb79",
     "shape": [12, 12, 3]
   },
-  "caption": {
-    "sha256": "1fcb0fe0506e20049f81abdf532c9d7506de27cce96d6752a53d6094348b5f62",
-    "shape": [38, 38, 3]
-  },
   "image": {
     "sha256": "9d4cd0fbd528a4cce175be51883f9bbbd53450bc047f6b57870812cfd328d193",
     "shape": [14, 14, 3]

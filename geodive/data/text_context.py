@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -14,7 +15,6 @@ from geodive.io import ArtifactInfo, atomic_write
 from geodive.text_config import TextContextConfig
 
 WC_CODES = (10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100)
-_WORLD_COVER_INDEX: list[tuple[float, float, float, float, str]] | None = None
 
 
 def tile_bounds(zoom: int, x: int, y: int) -> tuple[float, float, float, float]:
@@ -32,18 +32,16 @@ def tile_centroid(zoom: int, x: int, y: int) -> tuple[float, float]:
     return longitude, latitude
 
 
+@lru_cache(maxsize=None)
 def _world_cover_index(root: str) -> list[tuple[float, float, float, float, str]]:
-    global _WORLD_COVER_INDEX
-    if _WORLD_COVER_INDEX is None:
-        import rasterio
+    import rasterio
 
-        result = []
-        for path in sorted(Path(root).glob("*.tif")):
-            with rasterio.open(path) as raster:
-                bounds = raster.bounds
-                result.append((bounds.left, bounds.bottom, bounds.right, bounds.top, str(path)))
-        _WORLD_COVER_INDEX = result
-    return _WORLD_COVER_INDEX
+    result = []
+    for path in sorted(Path(root).glob("*.tif")):
+        with rasterio.open(path) as raster:
+            bounds = raster.bounds
+            result.append((bounds.left, bounds.bottom, bounds.right, bounds.top, str(path)))
+    return result
 
 
 def _world_cover_histogram(payload: tuple[str, str, int]) -> tuple[np.ndarray, float, int]:

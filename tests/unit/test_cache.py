@@ -108,6 +108,38 @@ def test_bound_cache_rejects_unsupported_link_mode(tmp_path: Path) -> None:
         validate_bound_cache(stem)
 
 
+def test_bound_cache_content_identity_hashes_arrays(tmp_path: Path) -> None:
+    stem = tmp_path / "bound"
+    _write_bound_cache(stem)
+    first = validate_bound_cache(stem)
+    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
+        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    arrays["node_emb"] = arrays["node_emb"].copy()
+    arrays["node_emb"][0, 0] = 1.0
+    np.savez(stem.with_suffix(".npz"), **arrays)
+    second = validate_bound_cache(stem)
+    assert first.identity == second.identity
+    assert first.content_identity != second.content_identity
+
+
+@pytest.mark.parametrize(
+    ("field", "invalid"),
+    [("gt", 3), ("query_idx", 2), ("anc_idx", 3)],
+)
+def test_bound_cache_rejects_out_of_range_indices(
+    tmp_path: Path, field: str, invalid: int,
+) -> None:
+    stem = tmp_path / "bound"
+    _write_bound_cache(stem)
+    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
+        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    arrays[field] = arrays[field].copy()
+    arrays[field][0] = invalid
+    np.savez(stem.with_suffix(".npz"), **arrays)
+    with pytest.raises(ValueError, match=rf"^{field}: expected integer indices"):
+        validate_bound_cache(stem)
+
+
 class _PatchModel:
     def encode_with_patches(
         self, batch: torch.Tensor, role: str = "query",
@@ -155,6 +187,8 @@ def test_dotted_patch_cache_stem_round_trips_through_writer_and_loader(
     )
     assert all(path.is_file() for path in expected)
     loaded = load_patch_cache(stem, bound)
+    metadata = json.loads(Path(f"{stem}.patch.json").read_text())
+    assert set(metadata) == {"schema_version", "modality", "bound_identity", "source"}
     assert loaded.info.gallery_shape == (2, 3, 2)
     assert loaded.info.query_shape == (2, 3, 2)
     np.testing.assert_array_equal(loaded.gallery, np.ones((2, 3, 2)))

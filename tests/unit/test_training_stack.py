@@ -20,6 +20,7 @@ from geodive.adapter.losses import (
 )
 from geodive.adapter.lora import LoRALinear
 from geodive.adapter.model import AdapterModel, checkpoint_hparams
+from geodive.adapter.runner import _restore_best_state
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -38,7 +39,7 @@ class ParityBackbone(nn.Module):
 
 
 class RoundTripBackbone(nn.Module):
-    """Provide a deterministic released-width synthetic backbone."""
+    """Provide a deterministic fixture-width synthetic backbone."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -119,6 +120,24 @@ def test_released_checkpoint_export_reload_preserves_embeddings(tmp_path: Path) 
     loaded = CheckpointModel(payload["hyper_parameters"], backbone=RoundTripBackbone()).eval()
     loaded.load_state_dict(map_state_dict(payload["state_dict"]), strict=True)
     assert torch.equal(loaded.encode_image(inputs, role="gallery"), expected)
+
+
+def test_best_checkpoint_is_restored_before_release(tmp_path: Path) -> None:
+    module = nn.Linear(2, 1)
+    with torch.no_grad():
+        module.weight.fill_(1.0)
+        module.bias.fill_(1.0)
+    path = tmp_path / "best.ckpt"
+    torch.save({"state_dict": module.state_dict()}, path)
+    with torch.no_grad():
+        module.weight.fill_(2.0)
+        module.bias.fill_(2.0)
+    trainer = SimpleNamespace(
+        checkpoint_callback=SimpleNamespace(best_model_path=str(path)),
+    )
+    _restore_best_state(trainer, module)
+    assert torch.equal(module.weight, torch.ones_like(module.weight))
+    assert torch.equal(module.bias, torch.ones_like(module.bias))
 
 
 def test_exact_targets_and_bound_losses_cover_both_objectives() -> None:

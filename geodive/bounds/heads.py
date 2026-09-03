@@ -89,12 +89,9 @@ class SizeAwareBound(nn.Module):
 class SizeZoomBound(nn.Module):
     """Predict a positive residual using size and zoom together."""
 
-    def __init__(self, dim: int, hidden: int = 256, *, feature: str = "both") -> None:
+    def __init__(self, dim: int, hidden: int = 256) -> None:
         super().__init__()
-        if feature != "both":
-            raise ValueError(f"feature: expected both, got {feature!r}")
-        self.feature = feature
-        self.hparams = {"dim": int(dim), "hidden": int(hidden), "feature": feature}
+        self.hparams = {"dim": int(dim), "hidden": int(hidden)}
         self.head = _mlp(2 * dim + 2, hidden, 1)
         self.sp = nn.Softplus()
 
@@ -121,7 +118,7 @@ class SizeZoomBound(nn.Module):
 
 
 class RungModule(nn.Module):
-    """Predict anchored location, positive scale, and containment logit."""
+    """Preserve the variance-head bundle schema for location, scale, and containment."""
 
     def __init__(self, dim: int, hidden: int = 256, n_extra: int = 0) -> None:
         super().__init__()
@@ -336,20 +333,6 @@ def rung_matrices(
     return tuple(value.cpu().numpy() for value in outputs)
 
 
-@torch.no_grad()
-def logit_matrix(
-    head: TDMHead,
-    query_embeddings: np.ndarray,
-    query_indices: Sequence[int],
-    node_embeddings: np.ndarray,
-    device: str = "cpu",
-) -> np.ndarray:
-    """Return TDM logits for selected queries against all nodes."""
-    scorer = HeadScorer(head, node_embeddings, device=device)
-    priority, _ = scorer.matrices(np.asarray(query_embeddings)[list(query_indices)])
-    return priority
-
-
 __all__ = [
     "HeadScorer",
     "M1cModule",
@@ -358,6 +341,5 @@ __all__ = [
     "SizeAwareBound",
     "SizeZoomBound",
     "TDMHead",
-    "logit_matrix",
     "rung_matrices",
 ]

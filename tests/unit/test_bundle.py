@@ -15,7 +15,12 @@ from geodive.bounds.bundle import (
     restore_head,
     write_head_bundle,
 )
-from geodive.bounds.heads import M1cModule, SizeAwareBound
+from geodive.bounds.heads import M1cModule, SizeAwareBound, SizeZoomBound
+from geodive.bounds.runner import _resume_bundle
+from geodive.config import config_to_dict
+from geodive.fit_config import load_fit_config
+
+ROOT = Path(__file__).parents[2]
 
 
 def _assert_schema_one_bundle(path: Path, head_count: int, arms: set[str]) -> None:
@@ -44,6 +49,9 @@ def test_reads_real_mechanism_bundle(mechanism_head_bundle: Path) -> None:
     _assert_schema_one_bundle(
         mechanism_head_bundle, 27, {"direct_pinball", "sizeaware", "sizezoom"}
     )
+    bundle = read_head_bundle(mechanism_head_bundle)
+    restored = restore_head(bundle.select("sizezoom", 0, 0))
+    assert isinstance(restored, SizeZoomBound)
 
 
 def test_current_bundle_round_trip_is_atomic(tmp_path: Path) -> None:
@@ -80,3 +88,32 @@ def test_current_bundle_round_trip_is_atomic(tmp_path: Path) -> None:
 def test_bundle_expected_identity_rejects_mismatch(router_head_bundle: Path) -> None:
     with pytest.raises(ValueError, match="cache_identity.n_nodes"):
         read_head_bundle(router_head_bundle, expected_nodes=1)
+
+
+def test_bundle_writer_rejects_duplicate_head_keys(tmp_path: Path) -> None:
+    record = make_head_record(
+        "direct_pinball", 0, 0, M1cModule(3, hidden=5),
+        train_q=np.asarray([0]), val_q=np.asarray([1]), test_q=np.asarray([2]),
+    )
+    with pytest.raises(ValueError, match="unique arm-seed-fold"):
+        write_head_bundle(
+            tmp_path / "heads.pt", [record, record],
+            cache_identity={"n_nodes": 3, "n_queries": 3},
+            config_identity={"id": "fit"},
+        )
+
+
+def test_resume_rejects_incomplete_configured_coverage(tmp_path: Path) -> None:
+    config = load_fit_config(ROOT / "eval/configs/fit_smoke.yaml")
+    record = make_head_record(
+        "sizeaware", 0, 0, SizeAwareBound(3, hidden=5),
+        train_q=np.asarray([0]), val_q=np.asarray([1]), test_q=np.asarray([2]),
+    )
+    path = tmp_path / "heads.pt"
+    write_head_bundle(
+        path, [record],
+        cache_identity={"identity": "cache", "n_nodes": 3, "n_queries": 3},
+        config_identity=config_to_dict(config),
+    )
+    with pytest.raises(ValueError, match="complete configured coverage"):
+        _resume_bundle(path, config, "cache", 3, 3)

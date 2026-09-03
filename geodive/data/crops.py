@@ -19,8 +19,7 @@ class CropPreset:
 
 
 IMAGE_QUERY_CROP = CropPreset(padding=0.15, min_pixels=4)
-CAPTION_CROP = CropPreset(padding=0.30, min_pixels=16)
-CROP_PRESETS = {"image": IMAGE_QUERY_CROP, "caption": CAPTION_CROP}
+CROP_PRESETS = {"image": IMAGE_QUERY_CROP}
 
 
 def _fill_value(image: np.ndarray, value: Sequence[float] | np.ndarray | float) -> np.ndarray | int:
@@ -130,9 +129,9 @@ def crop_query(
     tile_size: int = 256,
     normalization_mean: Sequence[float] = SATELLITE_MEAN,
 ) -> np.ndarray | None:
-    """Apply the image-query or caption-query crop preset."""
+    """Apply the image-query crop preset."""
     if preset not in CROP_PRESETS:
-        raise ValueError(f"preset: expected image or caption, got {preset!r}")
+        raise ValueError(f"preset: expected image, got {preset!r}")
     settings = CROP_PRESETS[preset]
     return crop_with_padding(
         image,
@@ -145,7 +144,6 @@ def crop_query(
 
 
 __all__ = [
-    "CAPTION_CROP",
     "CROP_PRESETS",
     "CropPreset",
     "IMAGE_QUERY_CROP",

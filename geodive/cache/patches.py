@@ -18,11 +18,6 @@ from geodive.io import ArtifactInfo, artifact_sibling, atomic_write, sha256_file
 def _write_npy(path: Path, values: np.ndarray, mode: str) -> ArtifactInfo:
     if path.exists() and mode == "error":
         raise FileExistsError(f"path: expected absent for mode error, got {path}")
-    if path.exists() and mode == "resume":
-        loaded = np.load(path, mmap_mode="r", allow_pickle=False)
-        if loaded.shape != values.shape or loaded.dtype != values.dtype:
-            raise ValueError(f"path: expected NPY {values.shape}/{values.dtype}, got {loaded.shape}/{loaded.dtype}")
-        return ArtifactInfo(path, sha256_file(path), path.stat().st_size, "npy", False)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
@@ -107,9 +102,7 @@ def build_patch_cache(
     )
     metadata = {
         "schema_version": 1, "modality": "image_patches",
-        "bound_identity": bound_cache.identity, "patch_count": int(gallery.shape[1]),
-        "dimension": int(gallery.shape[2]), "n_nodes": int(gallery.shape[0]),
-        "n_queries": int(queries.shape[0]), "dtype": "float16",
+        "bound_identity": bound_cache.identity,
         "source": str(encoder.name),
     }
     atomic_write(artifact_sibling(target, ".patch.json"), metadata, kind="json", mode=mode)

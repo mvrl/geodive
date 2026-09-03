@@ -49,6 +49,9 @@ def test_split_merge_and_repack_are_exact_for_a_tiny_attention_block() -> None:
     assert apply_lora([block], rank=2, alpha=4.0) == 6
     for module in block.modules():
         if isinstance(module, LoRALinear):
+            assert set(module.state_dict()) == {
+                "lora_a", "lora_b", "base.weight", "base.bias",
+            }
             with torch.no_grad():
                 module.lora_b.normal_(std=0.01)
     adapted = _attention(block, inputs, mask)

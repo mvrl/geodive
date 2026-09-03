@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 import torch
 from PIL import Image
 
-from geodive.cache.image import encode_gallery, encode_queries
+from geodive.cache.image import build_image_cache, encode_gallery, encode_queries
 from geodive.data.evalset import Dense20KEvalSet, ImageQuery
 
 
@@ -43,3 +44,41 @@ def test_gallery_and_queries_encode_in_source_row_order_then_restore() -> None:
     queries = encode_queries(evalset, preprocess, encode, batch_size=2, workers=0)
     assert seen == [0, 1, 2]
     assert torch.equal(queries[:, 0], torch.tensor([2.0, 0.0, 1.0]))
+
+
+class _Encoder:
+    name = "fixture:weights-a"
+
+    @staticmethod
+    def preprocess(image: Image.Image) -> torch.Tensor:
+        value = float(np.asarray(image)[0, 0, 0]) + 1.0
+        return torch.tensor([value, 1.0])
+
+    @staticmethod
+    def encode(batch: torch.Tensor, role: str = "query") -> torch.Tensor:
+        del role
+        return torch.nn.functional.normalize(batch, dim=-1)
+
+
+def test_image_cache_resume_binds_encoder_and_every_crop_setting(tmp_path) -> None:
+    evalset = _evalset()
+    stem = tmp_path / "cache"
+    info = build_image_cache(evalset, _Encoder(), stem, batch_size=2, workers=0)
+    assert info.metadata["query_crop"] == {
+        "crop_padding": 0.0,
+        "min_pad_px": 0,
+        "crop_fill_value": [0.43, 0.411, 0.296],
+    }
+    build_image_cache(evalset, _Encoder(), stem, batch_size=2, workers=0, mode="resume")
+    evalset.min_pad_px = 1
+    with pytest.raises(ValueError, match="cache identity"):
+        build_image_cache(evalset, _Encoder(), stem, mode="resume")
+    evalset.min_pad_px = 0
+    evalset.crop_fill_value = (0.5, 0.4, 0.3)
+    with pytest.raises(ValueError, match="cache identity"):
+        build_image_cache(evalset, _Encoder(), stem, mode="resume")
+    evalset.crop_fill_value = (0.430, 0.411, 0.296)
+    changed = _Encoder()
+    changed.name = "fixture:weights-b"
+    with pytest.raises(ValueError, match="cache identity"):
+        build_image_cache(evalset, changed, stem, mode="resume")

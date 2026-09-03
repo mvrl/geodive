@@ -13,6 +13,7 @@ import torch
 import torch.nn as nn
 from PIL import Image
 
+from geodive.adapter.checkpoint import export_model_state
 from geodive.adapter.encoders import (
     CLIP_MEAN,
     CLIP_STD,
@@ -27,6 +28,7 @@ from geodive.adapter.encoders import (
     configure_gpu_math,
     get_normalization,
 )
+from geodive.adapter.model import checkpoint_hparams
 from geodive.data.crops import crop_with_padding
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -46,7 +48,7 @@ class RoleModel(nn.Module):
 
 
 class GoldenBackbone(nn.Module):
-    """Expose deterministic released-width features for forward parity."""
+    """Expose deterministic synthetic-width features for forward parity."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -116,7 +118,7 @@ def test_checkpoint_encoder_preserves_the_role_seam() -> None:
     torch.testing.assert_close(query, -expected)
 
 
-def test_released_preprocess_and_forward_match_source_golden() -> None:
+def test_synthetic_preprocess_and_forward_match_source_golden() -> None:
     expected = json.loads((FIXTURES / "encode_goldens.json").read_text())
     hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
     crop = crop_with_padding(
@@ -141,6 +143,28 @@ def test_released_preprocess_and_forward_match_source_golden() -> None:
     assert _digest(output.numpy()) == expected["forward_sha256"]
     for index, value in expected["forward_samples"].items():
         assert output[int(index)].item() == value
+
+
+def test_exported_tiny_checkpoint_loads_through_runtime_and_hashes_content(
+    tmp_path: Path,
+) -> None:
+    hparams = checkpoint_hparams(
+        backbone="geodive/tiny-patch16", embed_dim=16,
+        lora={"rank": 2, "alpha": 2.0, "dropout": 0.0, "targets": ["q"]},
+        query_encoder="shared", bound=None,
+    )
+    model = CheckpointModel(hparams).eval()
+    path = tmp_path / "released.ckpt"
+    export_model_state(model.state_dict(), hparams, path)
+    first = CheckpointEncoder(str(path), image_size=32, device="cpu")
+    tensor = first.preprocess(Image.fromarray(_synthetic_tile())).unsqueeze(0)
+    output = first.encode(tensor, role="query")
+    assert output.shape == (1, 16) and torch.isfinite(output).all()
+    with torch.no_grad():
+        model.backbone.q_proj.weight[0, 0].add_(1.0)
+    export_model_state(model.state_dict(), hparams, path, mode="replace")
+    second = CheckpointEncoder(str(path), image_size=32, device="cpu")
+    assert first.name != second.name
 
 
 def test_cuda_math_policy_enables_float32_tensor_cores() -> None:

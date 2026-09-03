@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
 import lightning.pytorch as pl
@@ -12,7 +13,7 @@ from geodive.adapter.text_train import train_text_adapter
 from geodive.adapter.train import AdapterModule, validate_train_config
 from geodive.config import config_to_dict
 from geodive.data.instances import build_instance_datamodule, build_synthetic_datamodule
-from geodive.io import atomic_write
+from geodive.io import atomic_write, load_torch_artifact
 from geodive.rng import reset_rngs
 from geodive.text_config import TextTrainConfig
 from geodive.train_config import TrainConfig
@@ -73,6 +74,20 @@ def _trainer(config: TrainConfig, output: Path) -> pl.Trainer:
     )
 
 
+def _restore_best_state(trainer: pl.Trainer, module: AdapterModule) -> None:
+    callback = trainer.checkpoint_callback
+    path = Path(callback.best_model_path) if callback is not None else Path()
+    if callback is None or not callback.best_model_path or not path.is_file():
+        raise ValueError(f"best_model_path: expected checkpoint file, got {path}")
+    payload = load_torch_artifact(path)
+    state = payload.get("state_dict") if isinstance(payload, Mapping) else None
+    if not isinstance(state, Mapping):
+        raise ValueError(
+            f"best_checkpoint.state_dict: expected mapping, got {type(state).__name__}"
+        )
+    module.load_state_dict(dict(state), strict=True)
+
+
 def execute(config: TrainConfig | TextTrainConfig, mode: str) -> None:
     if isinstance(config, TextTrainConfig):
         train_text_adapter(config, mode)
@@ -88,7 +103,9 @@ def execute(config: TrainConfig | TextTrainConfig, mode: str) -> None:
     reset_rngs(config.run_seed)
     module = _build_module(config)
     data = _build_data(config, module)
-    _trainer(config, output).fit(module, datamodule=data, ckpt_path=resume)
+    trainer = _trainer(config, output)
+    trainer.fit(module, datamodule=data, ckpt_path=resume)
+    _restore_best_state(trainer, module)
     write_mode = "replace" if mode in {"replace", "resume"} else "error"
     export_model_state(
         module.model.state_dict(), module.checkpoint_hparams, released, mode=write_mode,

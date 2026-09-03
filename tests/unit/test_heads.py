@@ -17,7 +17,6 @@ from geodive.bounds.heads import (
     SizeAwareBound,
     SizeZoomBound,
     TDMHead,
-    logit_matrix,
     rung_matrices,
 )
 from geodive.bounds.registry import HEAD_SPECS, get_head_spec
@@ -67,9 +66,8 @@ def _synthetic_fit_inputs():
 def test_flat_registry_and_explicit_bound_aliases() -> None:
     assert "bound" not in HEAD_SPECS
     assert get_head_spec("cv_adaptive.bound").default_loss.name == "pinball"
-    assert get_head_spec("cv_descent.bound").default_loss.name == "trapezoid"
     assert get_head_spec("variance_fixedk").seed_label == "variance_shared"
-    with pytest.raises(ValueError, match="cv_adaptive.bound or cv_descent.bound"):
+    with pytest.raises(ValueError, match="cv_adaptive.bound"):
         get_head_spec("bound")
 
 
@@ -81,10 +79,9 @@ def test_registry_fit_kwargs_match_frozen_call_sites() -> None:
         "direct_l2": {"n_neg": 2},
         "direct_trapezoid": {"n_neg": 2},
         "variance_fixedk": {"n_neg": 2},
-        "tdm": {"neg_mode": "level", "n_neg": 4, "lambda_heap": 0.0, "n_heap": 512},
+        "tdm": {"neg_mode": "level", "n_neg": 4},
         "sizezoom": {"n_neg": 2},
         "cv_adaptive.bound": {"n_neg": 2},
-        "cv_descent.bound": {"n_neg": 2},
     }
     assert {name: dict(spec.fit_kwargs) for name, spec in HEAD_SPECS.items()} == expected
 
@@ -120,8 +117,9 @@ def test_rung_and_tdm_compatibility_functions_match_source_forward() -> None:
         np.testing.assert_allclose(actual, expected[name], atol=1e-6, rtol=0)
     torch.manual_seed(15)
     tdm = TDMHead(4, hidden=5)
+    tdm_priority, _ = HeadScorer(tdm, nodes).matrices(queries)
     np.testing.assert_allclose(
-        logit_matrix(tdm, queries, [0, 1, 2], nodes),
+        tdm_priority,
         expected["tdm_priority"], atol=1e-6, rtol=0,
     )
 

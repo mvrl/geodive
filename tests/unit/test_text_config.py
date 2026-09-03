@@ -15,12 +15,20 @@ from geodive.io import roots
 from geodive.report_config import load_report_config
 from geodive.rerank_config import RerankConfig, load_rerank_config
 from geodive.text_config import (
+    CaptionDataConfig,
+    CaptionExampleConfig,
+    CaptionGenerationOptions,
+    CaptionMergeConfig,
+    CaptionModelOptions,
+    CaptionShardOptions,
     TextCacheConfig,
+    TextContextConfig,
     TextReportConfig,
     TextSubsetConfig,
     TextTrainConfig,
 )
 from geodive.train_config import load_train_config
+from eval import cache as cache_entry
 
 ROOT = Path(__file__).parents[2]
 
@@ -124,3 +132,46 @@ def test_generic_cache_executor_dispatches_text_configs(monkeypatch, preset: str
     monkeypatch.setattr(cache_runner, function, lambda value, mode: calls.append((value, mode)))
     cache_runner.execute(config, "error")
     assert calls == [(config, "error")]
+
+
+def test_every_accepted_text_data_config_has_a_real_executor(monkeypatch) -> None:
+    header = {"run_id": "test", "run_seed": 0, "device": "cpu", "output": "out"}
+    configs = [
+        CaptionDataConfig(
+            **header, mode="captions", sample_manifest="sample.json",
+            instance_metadata="instances.npz", context="context.npz", tiles="tiles.parquet",
+            dataset="dataset", tag_vocab="tags.pt",
+            model=CaptionModelOptions("model", 1, 1024, 0.5),
+            generation=CaptionGenerationOptions(
+                "v8_terse_exemplars", 8, 0.0, 1.0, 1, 0.3, 16,
+            ),
+            shard=CaptionShardOptions(1, 0, 4),
+        ),
+        CaptionMergeConfig(**header, mode="caption_merge", inputs=("*.parquet",), identity_column="id"),
+        TextContextConfig(
+            **header, mode="context", workers=0, tile_ids="tiles.txt",
+            settlement_raster="settlement.tif", landcover_root="worldcover",
+            max_cells=64, skip_landcover=False,
+        ),
+        CaptionExampleConfig(
+            **header, mode="caption_example", captions="captions.parquet",
+            instance_metadata="instances.npz", tiles="tiles.parquet", dataset="dataset",
+            example_ids=(1, 2), padding_fraction=0.3, min_padding_pixels=16,
+            wrap=40, dpi=100,
+        ),
+    ]
+    calls = []
+    names = (
+        "generate_caption_corpus", "merge_caption_shards",
+        "build_text_context", "render_caption_examples",
+    )
+    for name in names:
+        monkeypatch.setattr(
+            cache_runner, name,
+            lambda config, mode, selected=name: calls.append((selected, config, mode)),
+        )
+    for config in configs:
+        cache_entry._execute(config, "error")
+    assert [(name, mode) for name, _, mode in calls] == [
+        (name, "error") for name in names
+    ]

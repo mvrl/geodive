@@ -49,13 +49,10 @@
     },
     "final_metrics": {
       "acc": 0.9921875,
-      "heap_viol": 0.0,
       "loss": 0.04213675111532211,
       "n_pos": 7012
     },
     "fit_kwargs": {
-      "lambda_heap": 0.0,
-      "n_heap": 512,
       "n_neg": 4,
       "neg_mode": "level"
     },
@@ -72,7 +69,6 @@
   "tdm_base_seed": {
     "final_metrics": {
       "acc": 0.991894543170929,
-      "heap_viol": 0.0,
       "loss": 0.04073037952184677,
       "n_pos": 7012
     },

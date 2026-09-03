@@ -57,6 +57,18 @@ def _resume_bundle(
         raise ValueError("cache_identity: expected current cache, got mismatch")
     if dict(bundle.config_identity) != config_to_dict(config):
         raise ValueError("config_identity: expected current fit config, got mismatch")
+    expected = {
+        (head, int(seed), fold)
+        for head in _head_names(config.head_spec)
+        for seed in config.folds.seeds
+        for fold in range(config.folds.k)
+    }
+    actual = {(record.arm, record.seed, record.fold) for record in bundle.heads}
+    if actual != expected:
+        missing, extra = sorted(expected - actual), sorted(actual - expected)
+        raise ValueError(
+            f"heads: expected complete configured coverage, got missing {missing} extra {extra}"
+        )
     return True
 
 
