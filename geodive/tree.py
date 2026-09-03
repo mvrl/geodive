@@ -140,29 +140,31 @@ class PyramidTree:
         object.__setattr__(self, "index_of", index_of)
         object.__setattr__(self, "_view", view)
 
+    def _index(self, tile: str) -> int:
+        index = self.index_of.get(tile)
+        if index is None:
+            raise ValueError(f"tile: expected a tree node, got {tile!r}")
+        return index
+
     def parent(self, tile: str) -> str | None:
         """Return a node's present immediate parent."""
-        index = self.index_of.get(tile)
-        if index is None or self._view.parent[index] < 0:
+        index = self._index(tile)
+        if self._view.parent[index] < 0:
             return None
         return self.nodes[int(self._view.parent[index])]
 
     def children(self, tile: str) -> tuple[str, ...]:
         """Return a node's present immediate children in node order."""
-        index = self.index_of.get(tile)
-        if index is None:
-            return ()
+        index = self._index(tile)
         return tuple(self.nodes[int(child)] for child in self._view.children[index])
 
     def is_leaf(self, tile: str) -> bool:
         """Return whether a node has no present children."""
-        index = self.index_of.get(tile)
-        return True if index is None else bool(self._view.is_leaf[index])
+        return bool(self._view.is_leaf[self._index(tile)])
 
     def is_root(self, tile: str) -> bool:
         """Return whether a node has no present parent."""
-        index = self.index_of.get(tile)
-        return index is not None and self._view.parent[index] < 0
+        return bool(self._view.parent[self._index(tile)] < 0)
 
     def natural_roots(self) -> tuple[str, ...]:
         """Return parentless nodes in node order."""

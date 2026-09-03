@@ -39,14 +39,20 @@ def structural_score(actual: Image.Image, reference: Image.Image) -> float:
     """Return a tolerant score from edge occupancy and projection profiles."""
     left, right = _normalized_edges(actual), _normalized_edges(reference)
     left_mask, right_mask = left > 0.12, right > 0.12
-    union = np.logical_or(left_mask, right_mask).sum()
-    overlap = np.logical_and(left_mask, right_mask).sum() / max(int(union), 1)
+    union = int(np.logical_or(left_mask, right_mask).sum())
+    if union == 0:
+        raise ValueError("figure edges: expected a non-empty edge union, got 0 pixels")
+    overlap = np.logical_and(left_mask, right_mask).sum() / union
     projections = []
     for axis in (0, 1):
         a = left.mean(axis=axis)
         b = right.mean(axis=axis)
-        denominator = np.linalg.norm(a) * np.linalg.norm(b)
-        projections.append(float(np.dot(a, b) / denominator) if denominator else 1.0)
+        denominator = float(np.linalg.norm(a) * np.linalg.norm(b))
+        if denominator == 0.0:
+            raise ValueError(
+                f"figure projection[{axis}]: expected non-zero edge norms, got 0.0"
+            )
+        projections.append(float(np.dot(a, b) / denominator))
     return float(np.clip(0.45 * overlap + 0.275 * sum(projections), 0.0, 1.0))
 
 

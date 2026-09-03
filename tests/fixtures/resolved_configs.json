@@ -243,7 +243,7 @@
  },
  "eval/configs/compare_otm.yaml": {
   "arm_spec": "otm",
-  "device": "cpu",
+  "device": "cuda",
   "output": "fixture-data/results/compare/otm.image_fullgrid.json",
   "parameters": {
    "baseline_head_bundle": "",
@@ -286,7 +286,7 @@
  },
  "eval/configs/compare_otm_control.yaml": {
   "arm_spec": "otm",
-  "device": "cpu",
+  "device": "cuda",
   "output": "fixture-data/results/compare/otm.image_sizeaware_control.json",
   "parameters": {
    "baseline_head_bundle": "",
@@ -488,7 +488,7 @@
  },
  "eval/configs/compare_vas.yaml": {
   "arm_spec": "vas",
-  "device": "cpu",
+  "device": "cuda",
   "output": "fixture-data/results/compare/vas.paper_fullgrid.json",
   "parameters": {
    "baseline_epochs": 400,
@@ -1085,52 +1085,52 @@
   "tau_source": ""
  },
  "eval/configs/descent_smoke.yaml": {
-  "run_id": "descent-smoke",
-  "run_seed": 0,
-  "device": "cpu",
-  "output": "fixture-data/results/descent/smoke.json",
-  "preset": "smoke.chain",
-  "mode": "fixed",
   "arms": [
    "cosine",
    "sizeaware",
    "oracle"
   ],
+  "baseline_arm": "sizeaware",
   "budget_pcts": [
    25.0,
    50.0
   ],
-  "tau_grid": [],
-  "tau_source": "",
-  "stop_k": 1,
-  "target_reach": 95.0,
+  "cache": "fixture-data/results/caches/smoke",
   "cap_frac": 0.6,
-  "k_values": [
-   1,
-   5,
-   10
-  ],
-  "n_boot": 32,
-  "baseline_arm": "sizeaware",
+  "device": "cpu",
+  "fit": {
+   "batch_pairs": 64,
+   "epochs": 8,
+   "learning_rate": 0.001,
+   "max_descendants": 8,
+   "quantile": 0.99,
+   "seed_mode": "labeled"
+  },
   "folds": {
    "k": 2,
    "seeds": [
     0
    ],
-   "val_frac": 0.2,
-   "strict_nodes": false
+   "strict_nodes": false,
+   "val_frac": 0.2
   },
-  "fit": {
-   "epochs": 8,
-   "learning_rate": 0.001,
-   "batch_pairs": 64,
-   "max_descendants": 8,
-   "quantile": 0.99,
-   "seed_mode": "labeled"
-  },
-  "cache": "fixture-data/results/caches/smoke",
   "head_bundle": "",
-  "record_mode": "visited_csr"
+  "k_values": [
+   1,
+   5,
+   10
+  ],
+  "mode": "fixed",
+  "n_boot": 32,
+  "output": "fixture-data/results/descent/smoke.json",
+  "preset": "smoke.chain",
+  "record_mode": "visited_csr",
+  "run_id": "descent-smoke",
+  "run_seed": 0,
+  "stop_k": 1,
+  "target_reach": 95.0,
+  "tau_grid": [],
+  "tau_source": ""
  },
  "eval/configs/descent_tdm_paper.yaml": {
   "arms": [
@@ -1384,37 +1384,37 @@
   "visited_batch": 32
  },
  "eval/configs/rerank_smoke.yaml": {
-  "run_id": "rerank-smoke",
-  "run_seed": 0,
-  "device": "cpu",
-  "output": "fixture-data/results/rerank/smoke.json",
-  "preset": "smoke.chain",
+  "adaptive_records": "",
+  "allow_tf32": false,
+  "arms": [
+   "sizeaware"
+  ],
+  "budget_pcts": [
+   50.0
+  ],
+  "cache": "fixture-data/results/caches/smoke",
+  "candidate_batch": 8,
   "candidate_universes": [
    "visited",
    "cosine_top_200"
   ],
-  "arms": [
-   "sizeaware"
-  ],
-  "shortlist": 8,
-  "budget_pcts": [
-   50.0
-  ],
-  "records": "fixture-data/results/descent/smoke.records.npz",
-  "adaptive_records": "",
-  "cache": "fixture-data/results/caches/smoke",
-  "patch_cache": "fixture-data/results/caches/smoke.patches",
+  "device": "cpu",
+  "gallery_batch": 16,
   "k_values": [
    1,
    5
   ],
   "n_boot": 32,
+  "output": "fixture-data/results/rerank/smoke.json",
+  "patch_cache": "fixture-data/results/caches/smoke.patches",
+  "preset": "smoke.chain",
   "query_batch": 4,
-  "gallery_batch": 16,
-  "visited_batch": 8,
-  "candidate_batch": 8,
-  "allow_tf32": false,
-  "reference_root": ""
+  "records": "fixture-data/results/descent/smoke.records.npz",
+  "reference_root": "",
+  "run_id": "rerank-smoke",
+  "run_seed": 0,
+  "shortlist": 8,
+  "visited_batch": 8
  },
  "eval/configs/rerank_visited.yaml": {
   "adaptive_records": "",

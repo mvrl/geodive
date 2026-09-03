@@ -24,6 +24,7 @@ from geodive.comparisons.zoomeye.images import ImageRepository, encode_image, fo
 from geodive.comparisons.zoomeye.manifest import load_manifest
 from geodive.comparisons.zoomeye.run import (
     ZoomEyeRequest,
+    _budget_caps,
     _canonical_output,
     _manifest as run_manifest,
     _parameters,
@@ -166,6 +167,16 @@ def test_zoom_config_presets_are_registered(preset: str, engine: str) -> None:
     assert parameters.tiles == 4
     assert parameters.k_values == (1, 5, 10)
     assert get_arm_spec(preset).evaluate.__module__.endswith("zoomeye.run")
+
+
+def test_shipped_zoomeye_budgets_use_shared_exact_caps() -> None:
+    tree = type("Tree", (), {
+        "nodes": tuple(range(20_608)),
+        "natural_roots": lambda self: tuple(range(256)),
+    })()
+    assert _budget_caps(tree, (5.0, 10.0, 25.0)) == {
+        5.0: 1030, 10.0: 2060, 25.0: 5152,
+    }
 
 
 def test_run_manifest_keeps_required_counts(tmp_path: Path) -> None:

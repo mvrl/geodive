@@ -1,4 +1,5 @@
 run_id: compare-mechanisms
+device: cuda
 output: compare/otm.image_sizeaware_control.json
 preset: otm.image_sizeaware_control
 arm_spec: otm

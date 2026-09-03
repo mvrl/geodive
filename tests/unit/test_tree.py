@@ -84,6 +84,14 @@ def test_cache_tree_honors_declared_link_mode() -> None:
         tree_from_metadata(metadata)
 
 
+@pytest.mark.parametrize("lookup", ("parent", "children", "is_leaf", "is_root"))
+def test_tree_lookups_reject_unknown_nodes(lookup: str) -> None:
+    tree = PyramidTree(["10_0_0"])
+    with pytest.raises(ValueError) as exc_info:
+        getattr(tree, lookup)("11_9_9")
+    assert str(exc_info.value) == "tile: expected a tree node, got '11_9_9'"
+
+
 def test_subtree_members_and_oracle_priority() -> None:
     nodes = ["10_0_0", "11_0_0", "11_0_1", "12_0_2"]
     tree = PyramidTree(nodes)
