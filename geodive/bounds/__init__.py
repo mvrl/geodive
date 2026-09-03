@@ -1,4 +1,4 @@
-"""Expose fitted-head, bundle, registry, and target contracts."""
+"""Bound heads, targets, calibration, and serialization."""
 
 from geodive.bounds.bundle import HeadBundle, HeadRecord, read_head_bundle, write_head_bundle
 from geodive.bounds.fit import FitOptions, fit_head

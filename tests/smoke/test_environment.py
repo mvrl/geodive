@@ -44,11 +44,8 @@ import pytest
         "geodive.search",
         "geodive.tree",
         "geodive.data.crops",
-        "geodive.data.caption_prompt",
-        "geodive.data.captions",
         "geodive.data.evalset",
         "geodive.data.instances",
-        "geodive.data.text_context",
         "geodive.reports.text",
         "geodive.text_config",
         "numpy",
@@ -61,11 +58,11 @@ def test_locked_imports(module: str) -> None:
 
 
 @pytest.mark.parametrize("module", ["aiohttp", "matplotlib", "open_clip"])
-def test_optional_imports_when_installed(module: str) -> None:
+def test_feature_imports_when_installed(module: str) -> None:
     pytest.importorskip(module)
 
 
-def test_eval_script_import_does_not_require_figure_extra() -> None:
+def test_eval_script_import_does_not_import_matplotlib() -> None:
     code = """
 import importlib.abc
 import sys
@@ -73,7 +70,7 @@ import sys
 class BlockFigures(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path, target=None):
         if fullname == "matplotlib" or fullname.startswith("matplotlib."):
-            raise ImportError("blocked optional figure dependency")
+            raise ImportError("blocked figure dependency")
         return None
 
 sys.meta_path.insert(0, BlockFigures())

@@ -22,8 +22,8 @@ exception is the fixture generator, which reads the config inventory from the
 stripped tests.
 
 ```bash
-uv run --locked python tools/make_shareable.py <dir>                          # geodive_submitted
-uv run --locked python tools/make_shareable.py <dir> --profile camera_ready   # geodive_camera_ready
+uv run --locked --no-sync python tools/make_shareable.py <dir>                          # geodive_submitted
+uv run --locked --no-sync python tools/make_shareable.py <dir> --profile camera_ready   # geodive_camera_ready
 ```
 
 The camera-ready build additionally gives that profile's configs the default
@@ -33,7 +33,7 @@ profile before the tree is committed:
 
 ```bash
 GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT=$PWD \
-  uv run --locked python paper/tables.py --config paper/configs/tables.yaml --overwrite
+  uv run --locked --no-sync python paper/tables.py --config paper/configs/tables.yaml --overwrite
 ```
 
 Each tree is publishable once `uv sync --locked` and `paper/verify.py` both pass

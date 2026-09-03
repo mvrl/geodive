@@ -1,4 +1,4 @@
-"""Expose GeoDIVE's stable shared contract types."""
+"""Public GeoDIVE configuration and result types."""
 
 from geodive.costs import CapAccounting
 from geodive.protocol import Fold, SiteSplit

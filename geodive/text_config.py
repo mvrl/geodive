@@ -1,93 +1,10 @@
-"""Define typed configuration schemas for the text retrieval lane."""
+"""Typed recipes for the text-retrieval lane."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 from geodive.config import ConfigError, ScriptConfig
-
-
-@dataclass(frozen=True)
-class CaptionModelOptions:
-    """Configure the caption model runtime."""
-
-    name: str
-    tensor_parallel: int
-    session_length: int
-    cache_fraction: float
-
-
-@dataclass(frozen=True)
-class CaptionGenerationOptions:
-    """Configure deterministic caption decoding."""
-
-    prompt: str
-    max_new_tokens: int
-    temperature: float
-    top_p: float
-    top_k: int
-    padding_fraction: float
-    min_padding_pixels: int
-
-
-@dataclass(frozen=True)
-class CaptionShardOptions:
-    """Configure one resumable caption shard."""
-
-    count: int
-    index: int
-    chunk_size: int
-
-
-@dataclass(frozen=True, kw_only=True)
-class CaptionDataConfig(ScriptConfig):
-    """Configure caption-corpus generation."""
-
-    sample_manifest: str
-    instance_metadata: str
-    context: str
-    tiles: str
-    dataset: str
-    tag_vocab: str
-    model: CaptionModelOptions
-    generation: CaptionGenerationOptions
-    shard: CaptionShardOptions
-
-
-@dataclass(frozen=True, kw_only=True)
-class CaptionMergeConfig(ScriptConfig):
-    """Configure deterministic caption-shard merging."""
-
-    inputs: tuple[str, ...]
-    identity_column: str
-
-
-@dataclass(frozen=True, kw_only=True)
-class TextContextConfig(ScriptConfig):
-    """Configure settlement and land-cover context construction."""
-
-    workers: int
-    tile_ids: str
-    settlement_raster: str
-    landcover_root: str
-    max_cells: int
-    skip_landcover: bool
-
-
-@dataclass(frozen=True, kw_only=True)
-class CaptionExampleConfig(ScriptConfig):
-    """Configure the caption-example renderer."""
-
-    captions: str
-    instance_metadata: str
-    tiles: str
-    dataset: str
-    example_ids: tuple[int, ...]
-    padding_fraction: float
-    min_padding_pixels: int
-    wrap: int
-    dpi: int
 
 
 @dataclass(frozen=True)
@@ -204,24 +121,6 @@ def _positive(field: str, value: int | float) -> None:
 
 def validate_text_config(config: ScriptConfig) -> None:
     """Validate text-only combinations without loading artifacts."""
-    if isinstance(config, CaptionDataConfig):
-        _positive("shard.count", config.shard.count)
-        if not 0 <= config.shard.index < config.shard.count:
-            raise ConfigError(f"shard.index: expected value in [0, {config.shard.count}), got {config.shard.index}")
-        _positive("shard.chunk_size", config.shard.chunk_size)
-        if config.generation.prompt != "v8_terse_exemplars":
-            raise ConfigError(f"generation.prompt: expected v8_terse_exemplars, got {config.generation.prompt}")
-        crop = (config.generation.padding_fraction, config.generation.min_padding_pixels)
-        if crop != (0.3, 16):
-            raise ConfigError(f"generation crop: expected (0.3, 16), got {crop}")
-    if isinstance(config, CaptionMergeConfig) and not config.inputs:
-        raise ConfigError("inputs: expected non-empty caption shard patterns, got empty")
-    if isinstance(config, TextContextConfig):
-        _positive("max_cells", config.max_cells)
-        if config.workers < 0:
-            raise ConfigError(f"workers: expected non-negative integer, got {config.workers}")
-    if isinstance(config, CaptionExampleConfig) and len(config.example_ids) != 2:
-        raise ConfigError(f"example_ids: expected two instance ids, got {list(config.example_ids)}")
     if isinstance(config, TextTrainConfig):
         if config.encoder.type != "open_clip":
             raise ConfigError(f"encoder.type: expected open_clip, got {config.encoder.type}")
@@ -241,8 +140,7 @@ def validate_text_config(config: ScriptConfig) -> None:
 
 
 __all__ = [
-    "CaptionDataConfig", "CaptionExampleConfig", "CaptionMergeConfig",
-    "TextCacheConfig", "TextContextConfig", "TextOptimizerOptions",
+    "TextCacheConfig", "TextOptimizerOptions",
     "TextReportConfig", "TextSubsetConfig", "TextTrainerOptions", "TextTrainConfig",
     "validate_text_config",
 ]

@@ -1,4 +1,4 @@
-"""Expose image encoders, LoRA adapters, and checkpoint helpers."""
+"""Image encoders, LoRA adapters, and checkpoint utilities."""
 
 from geodive.adapter.checkpoint import CheckpointSpec, export_checkpoint, export_model_state
 from geodive.adapter.encoders import ENCODER_REGISTRY, build_encoder

@@ -1,4 +1,4 @@
-"""Represent traversal caps and stable budget labels."""
+"""Convert budget fractions into exact traversal caps."""
 
 from __future__ import annotations
 

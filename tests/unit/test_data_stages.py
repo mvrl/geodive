@@ -256,7 +256,7 @@ def test_parent_target_uses_anchor_only_as_crop_source(tmp_path: Path) -> None:
 
 
 def test_data_validation_opens_the_instance_metadata_schema() -> None:
-    config = load_cache_config(ROOT / "eval/configs/data_smoke.yaml")
+    config = load_cache_config(ROOT / "eval/configs/data_validate.yaml")
     assert isinstance(config, DataConfig)
     metadata = Path(config.datasets.instance_metadata)
     metadata.parent.mkdir(parents=True)

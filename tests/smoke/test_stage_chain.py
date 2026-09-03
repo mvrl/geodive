@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path
 
-import numpy as np
 import pytest
 import yaml
 
@@ -27,17 +26,6 @@ ROOT = Path(__file__).parents[2]
 
 def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     data_root = Path(os.environ["GEODIVE_DATA_ROOT"])
-    metadata = data_root / "smoke/instances.npz"
-    metadata.parent.mkdir(parents=True)
-    np.savez(
-        metadata,
-        pixel_area_at_anchor=np.asarray([400]),
-        anchor_zoom=np.asarray([10]),
-        anchor_x=np.asarray([1]),
-        anchor_y=np.asarray([1]),
-        bbox_px=np.asarray([[32, 48, 160, 192]], dtype=np.float32),
-    )
-    assert cache_main(["--config", str(ROOT / "eval/configs/data_smoke.yaml")]) == 0
     assert train_main(["--config", str(ROOT / "train/config_smoke.yaml")]) == 0
     assert cache_main(["--config", str(ROOT / "eval/configs/cache_smoke.yaml")]) == 0
     assert cache_main(["--config", str(ROOT / "eval/configs/cache_patches_smoke.yaml")]) == 0
