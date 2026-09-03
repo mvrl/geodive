@@ -133,7 +133,9 @@ def test_descent_cli_writes_dotted_summary_and_records(tmp_path: Path) -> None:
     assert main(["--config", str(config)]) == 0
     summary = tmp_path / "results/descent/probe.paper.json"
     assert summary.is_file()
-    assert json.loads(summary.read_text())["metric_schema"] == {
+    payload = json.loads(summary.read_text())
+    assert payload["dataset"] == "synthetic"
+    assert payload["metric_schema"] == {
         "MRR_decimals": 3, "miss_policy": "zero", "unit": "percentage_points",
     }
     assert summary.with_name("probe.paper.records.npz").is_file()
@@ -188,7 +190,8 @@ def test_adaptive_summary_reuses_the_grid_consumed_by_the_run() -> None:
     result = type("Result", (), {
         "table": {}, "paired": {}, "selection": (), "fit": {}, "tau_grid": (0.3,),
     })()
-    summary = _summary(config, result, Path("adaptive.records.npz"), None)
+    summary = _summary(config, result, Path("adaptive.records.npz"), None, "synthetic")
+    assert summary["dataset"] == "synthetic"
     assert summary["tau_grid"] == [0.3]
 
 

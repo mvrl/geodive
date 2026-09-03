@@ -5,6 +5,7 @@ tests/smoke
 tests/unit
 tests/conftest.py
 tests/module_size_allowlist.txt
+tests/gates.py
 
 # Development-only tree builder.
 tools

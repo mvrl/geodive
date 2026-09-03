@@ -13,10 +13,9 @@ import pytest
 import geodive.reports.verification as verification
 import geodive.reports.verify as verify_runner
 from geodive.report_config import load_report_config, load_verify_config
-from geodive.reports.numbers_gate.cells import cell_gate, selection_gate
 from geodive.reports.provenance import _camera_ready_flags
-import geodive.reports.numbers_gate.records as record_checks
-from geodive.reports.numbers_gate.records import ComparableRecords, record_gate
+import tests.gates as record_checks
+from tests.gates import ComparableRecords, cell_gate, record_gate, selection_gate
 
 ROOT = Path(__file__).parents[2]
 

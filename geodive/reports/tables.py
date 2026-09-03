@@ -191,11 +191,16 @@ def _late_cells(cell: Mapping[str, Any], mrr: float) -> list[str]:
 
 def _main_full(data: Mapping[str, Any], _profile: str) -> dict[str, str]:
     records, rerank = data["record_metrics"], data["rerank"]
+    cascade_costs = data["costs"]
+    cascade_shortlist = int(cascade_costs["cascade_shortlist"])
     uniform = next(row for row in data["controls"]["uniform"]["rows"]
                    if row["mode"] == "uniform" and row["encode_pct"] == 10.0)
     coarse = next(row for row in data["controls"]["coarse"]["rows"]
                   if row["kind"] == "depth" and row["level"] == 1 and not row["cumulative"])
-    cascade = next(row for row in data["controls"]["cascade"]["arms"]["lores96"]["rows"] if row["K"] == 100)
+    cascade = next(
+        row for row in data["controls"]["cascade"]["arms"]["lores96"]["rows"]
+        if row["K"] == cascade_shortlist
+    )
     tdm = {name: float(cell["percent_float64"]) for name, cell in data["tdm"]["10.0"].items()}
     adaptive, oracle = data["adaptive"]["sizeaware"], data["adaptive_oracle"]
     rows = _row("uniform", _quality_cells("10.0\\%", "4.5", "259", uniform))
@@ -207,8 +212,10 @@ def _main_full(data: Mapping[str, Any], _profile: str) -> dict[str, str]:
         "10.0\\%", "4.5", "259", records["cosine"]["10.0"],
     )))
     rows.update(_row("cascade", _quality_cells(
-        "21.3\\%", "9.6", str(_round_tflops(data["costs"]["cascade_tflops"])), cascade,
-    )))
+        f"{cascade_costs['cascade_encode_pct']:.1f}\\%",
+        f"{cascade_costs['cascade_seconds']:.1f}",
+        str(_round_tflops(cascade_costs["cascade_tflops"])), cascade,
+    ) + [str(cascade_shortlist)]))
     rows.update(_row("zoomeye", _quality_cells(
         "10.0\\%", "4.5", "259", records["zoomeye_b00"]["10.0"],
     )))

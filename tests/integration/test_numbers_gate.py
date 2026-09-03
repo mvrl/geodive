@@ -20,11 +20,11 @@ from geodive.reports.numbers_gate import (
     MECHANISM_PROFILE_SOURCES,
     OTM_PROFILE_SOURCES,
     ROUTER_PROFILE_SOURCES,
-    compare_numbers,
     mechanism_profile_reference,
     otm_profile_gate,
     router_profile_reference,
 )
+from tests.gates import compare_numbers
 
 
 def _synthetic_files(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
