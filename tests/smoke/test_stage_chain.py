@@ -1,7 +1,8 @@
-"""Run the data, train, cache, patch, subset, and fit stages on CPU."""
+"""Run the data, train, cache, patch, subset, fit, descent, and rerank stages on CPU."""
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -12,9 +13,12 @@ from geodive.bounds.bundle import read_head_bundle
 from geodive.cache.image import load_bound_cache
 from geodive.cache.schema import validate_patch_cache
 from geodive.cache.subset import build_cache_subset
+from geodive.records import read_visited_records
 from geodive.text_config import TextSubsetConfig
 from eval.cache import main as cache_main
+from eval.descent import main as descent_main
 from eval.fit import main as fit_main
+from eval.rerank import main as rerank_main
 from train.train import main as train_main
 
 ROOT = Path(__file__).parents[2]
@@ -67,6 +71,19 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     subset_arrays, _, _, _ = load_bound_cache(subset)
     assert subset_arrays["node_emb"].shape == (5, 16)
     assert subset_arrays["query_emb"].shape == (4, 16)
+    assert descent_main(["--config", str(ROOT / "eval/configs/descent_smoke.yaml")]) == 0
+    assert rerank_main(["--config", str(ROOT / "eval/configs/rerank_smoke.yaml")]) == 0
+    descended = read_visited_records(result_root / "descent/smoke.records.npz")
+    assert len(descended) == 144
+    assert descended.arms == ("cosine", "sizeaware", "oracle")
+    reranked = json.loads((result_root / "rerank/smoke.json").read_text())
+    assert reranked["status"] == "ok"
+    universes = reranked["metrics"]["universes"]
+    assert universes["cosine_top_200"]["n"] == 24
+    assert universes["paired"]["cosine_top_200"]["R@1"]["n_boot"] == 32
+    replay = reranked["metrics"]["fixed"]["sizeaware"]["50.0"]
+    assert replay["identical_visited_cohort"] is True
+    assert replay["maxsim"]["n"] == 24
 
 
 def test_launcher_uses_plain_scripts_and_has_environment_template() -> None:

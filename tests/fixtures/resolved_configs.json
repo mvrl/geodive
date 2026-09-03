@@ -1084,6 +1084,54 @@
   "tau_grid": [],
   "tau_source": ""
  },
+ "eval/configs/descent_smoke.yaml": {
+  "run_id": "descent-smoke",
+  "run_seed": 0,
+  "device": "cpu",
+  "output": "fixture-data/results/descent/smoke.json",
+  "preset": "smoke.chain",
+  "mode": "fixed",
+  "arms": [
+   "cosine",
+   "sizeaware",
+   "oracle"
+  ],
+  "budget_pcts": [
+   25.0,
+   50.0
+  ],
+  "tau_grid": [],
+  "tau_source": "",
+  "stop_k": 1,
+  "target_reach": 95.0,
+  "cap_frac": 0.6,
+  "k_values": [
+   1,
+   5,
+   10
+  ],
+  "n_boot": 32,
+  "baseline_arm": "sizeaware",
+  "folds": {
+   "k": 2,
+   "seeds": [
+    0
+   ],
+   "val_frac": 0.2,
+   "strict_nodes": false
+  },
+  "fit": {
+   "epochs": 8,
+   "learning_rate": 0.001,
+   "batch_pairs": 64,
+   "max_descendants": 8,
+   "quantile": 0.99,
+   "seed_mode": "labeled"
+  },
+  "cache": "fixture-data/results/caches/smoke",
+  "head_bundle": "",
+  "record_mode": "visited_csr"
+ },
  "eval/configs/descent_tdm_paper.yaml": {
   "arms": [
    "tdm"
@@ -1334,6 +1382,39 @@
   "run_seed": 0,
   "shortlist": 200,
   "visited_batch": 32
+ },
+ "eval/configs/rerank_smoke.yaml": {
+  "run_id": "rerank-smoke",
+  "run_seed": 0,
+  "device": "cpu",
+  "output": "fixture-data/results/rerank/smoke.json",
+  "preset": "smoke.chain",
+  "candidate_universes": [
+   "visited",
+   "cosine_top_200"
+  ],
+  "arms": [
+   "sizeaware"
+  ],
+  "shortlist": 8,
+  "budget_pcts": [
+   50.0
+  ],
+  "records": "fixture-data/results/descent/smoke.records.npz",
+  "adaptive_records": "",
+  "cache": "fixture-data/results/caches/smoke",
+  "patch_cache": "fixture-data/results/caches/smoke.patches",
+  "k_values": [
+   1,
+   5
+  ],
+  "n_boot": 32,
+  "query_batch": 4,
+  "gallery_batch": 16,
+  "visited_batch": 8,
+  "candidate_batch": 8,
+  "allow_tf32": false,
+  "reference_root": ""
  },
  "eval/configs/rerank_visited.yaml": {
   "adaptive_records": "",

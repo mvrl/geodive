@@ -158,6 +158,22 @@ def _validate_visit(visited: np.ndarray, n_nodes: int, row: int) -> None:
         raise ValueError(f"visits[{row}]: expected unique indices, got duplicates")
 
 
+def _tie_width(scores: np.ndarray, target: int, visited: np.ndarray, reached: int) -> int:
+    """Return how many visited tiles score exactly what the target scores.
+
+    A descent records the target's ordinal position, which places tiles it tied
+    with ahead of it, while :func:`plain_rank` counts only strictly greater
+    tiles. The two agree whenever nothing ties and otherwise differ by less than
+    the size of the tie group, so that group is how far apart a stored rank and
+    a recomputed one may sit before the record is the thing at fault. Ties are
+    absent from a real cache and common in a degenerate one, such as the tiny
+    synthetic gallery the smoke configurations run on.
+    """
+    if not reached:
+        return 1
+    return int((scores[visited] == scores[int(target)]).sum())
+
+
 def rescore_plain(
     batch: VisitedBatch,
     cosine: np.ndarray,
@@ -181,8 +197,13 @@ def rescore_plain(
         reached[row], ranks[row] = plain_rank(matrix[query], int(gt[query]), visited)
         if verify_expected and expected_reach[row] >= 0 and reached[row] != expected_reach[row]:
             raise ValueError(f"reached[{row}]: expected {expected_reach[row]}, got {reached[row]}")
-        if verify_expected and expected_rank[row] >= 0 and ranks[row] != expected_rank[row]:
-            raise ValueError(f"rank[{row}]: expected {expected_rank[row]}, got {ranks[row]}")
+        if verify_expected and expected_rank[row] >= 0:
+            width = _tie_width(matrix[query], int(gt[query]), visited, int(reached[row]))
+            if not ranks[row] <= expected_rank[row] < ranks[row] + width:
+                raise ValueError(
+                    f"rank[{row}]: expected {expected_rank[row]}, got {ranks[row]} "
+                    f"with {width} tied tiles"
+                )
     return RerankScores(reached, ranks, None)
 
 

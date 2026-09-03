@@ -1,0 +1,31 @@
+run_id: descent-smoke
+output: descent/smoke.json
+mode: fixed
+preset: smoke.chain
+device: cpu
+arms:
+- cosine
+- sizeaware
+- oracle
+baseline_arm: sizeaware
+budget_pcts:
+- 25.0
+- 50.0
+record_mode: visited_csr
+tau_grid: []
+tau_source: ''
+cache: results:caches/smoke
+n_boot: 32
+folds:
+  k: 2
+  seeds:
+  - 0
+  val_frac: 0.2
+  strict_nodes: false
+fit:
+  epochs: 8
+  learning_rate: 0.001
+  batch_pairs: 64
+  max_descendants: 8
+  quantile: 0.99
+  seed_mode: labeled

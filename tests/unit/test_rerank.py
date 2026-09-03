@@ -203,3 +203,32 @@ def test_real_sizeaware_plain_endpoints_reproduce_both_summaries(
         actual = _metric_values(scores.reached[mask], scores.plain_rank[mask])
         assert actual == {key: plain[f"{pct:.1f}"][key] for key in actual}
         assert actual == {key: canonical[f"{pct:.1f}"][key] for key in actual}
+
+
+def _tied_records(rank: int):
+    columns = {
+        "seed": [0], "fold": [0], "query": [0], "site": [10], "arm": [0],
+        "budget_pct": [50.0], "requested_cap": [4], "realized_cap": [4],
+        "reached": [1], "rank": [rank], "tau": [np.nan],
+    }
+    return make_canonical_records(("sizeaware",), columns, ([0, 1, 2, 3],))
+
+
+def _tied_cosine() -> np.ndarray:
+    return np.asarray(
+        [[0.9, 0.9, 1.0, 0.1, 0.0, -0.1, -0.2, -0.3],
+         [-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.9, 0.8]],
+        dtype=np.float32,
+    )
+
+
+def test_a_rank_a_tie_could_explain_replays_without_complaint() -> None:
+    batch = select_visited(_tied_records(3), ("sizeaware",))
+    scores = rescore_plain(batch, _tied_cosine(), [0, 7])
+    np.testing.assert_array_equal(scores.plain_rank, [2])
+
+
+def test_a_rank_no_tie_could_explain_still_fails_the_replay() -> None:
+    batch = select_visited(_tied_records(4), ("sizeaware",))
+    with pytest.raises(ValueError, match="rank.0.: expected 4, got 2 with 2 tied tiles"):
+        rescore_plain(batch, _tied_cosine(), [0, 7])
