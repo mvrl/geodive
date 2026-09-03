@@ -10,8 +10,10 @@ import numpy as np
 from geodive.bounds.bundle import read_head_bundle
 from geodive.cache.image import load_bound_cache
 from geodive.cache.schema import validate_patch_cache
-from geodive.cache.subset import build_site_subset
+from geodive.cache.subset import build_cache_subset
 from geodive.cli import main
+from geodive.config import PathsConfig, RunConfig
+from geodive.text_config import TextSubsetConfig
 
 ROOT = Path(__file__).parents[2]
 
@@ -46,7 +48,13 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     assert len({record.arm for record in all_heads.heads}) == 8
     assert (data_root / "results/train/image-bound-smoke/released.ckpt").is_file()
     subset = data_root / "caches/subset"
-    build_site_subset(data_root / "caches/smoke", subset, [tree.natural_roots()[0]])
+    subset_config = TextSubsetConfig(
+        schema_version=1, stage="cache", run=RunConfig("smoke", 0, "cpu", 0),
+        paths=PathsConfig(data_root, data_root, data_root), output=str(subset),
+        preset="smoke", mode="subset", source_cache=str(data_root / "caches/smoke"),
+        n_sites=1, subset_seed=0,
+    )
+    build_cache_subset(subset_config, "error")
     subset_arrays, _, _, _ = load_bound_cache(subset)
     assert subset_arrays["node_emb"].shape == (5, 16)
     assert subset_arrays["query_emb"].shape == (4, 16)

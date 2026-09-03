@@ -22,4 +22,3 @@ batch:
   size: 8
   workers: 0
 source_cache: caches/smoke
-subset_sites: []

@@ -20,3 +20,23 @@ GeoDIVE has one ordered, configuration-driven path. Every stage reads a typed YA
 The `data`, `train`, `export-checkpoint`, `cache`, `fit`, `descent`, `rerank`, and `compare` stages execute their declared artifact boundaries. A dry run never opens a dataset, cache, checkpoint, or model.
 
 Large arrays and runtime outputs live beneath the configured deployment roots. The repository contains code, compact configurations, documentation, tests, and later the bounded publication artifact inputs.
+
+## Text retrieval lane
+
+The text lane uses the same cache, fold, fit, traversal, rerank, and reporting contracts as image retrieval:
+
+```text
+caption context -> caption shards -> merged caption corpus
+                                      |
+                                      +-> aligned tower training
+                                      |
+image gallery cache + captions + aligned checkpoint -> text cache -> 74-site subset
+                                                               |
+                                                               +-> fit -> descent -> rerank
+                                                               |
+                                                               +-> OTM or pointer comparison -> report
+```
+
+The fixed recipes live in `configs/data_text.yaml`, `configs/train_text.yaml`, `configs/cache_text.yaml`, `configs/descent_text.yaml`, `configs/compare_text.yaml`, and `configs/report_text.yaml`. Use `--preset` to select a named block from a multi-preset file. The caption example preset pins instance IDs 10822 and 9184, and every caption crop uses 0.30 proportional padding with a 16-pixel minimum.
+
+Caption generation, raster context construction, aligned tower training, image-gallery cache construction, text-cache encoding, head fitting, descent, reranking, and comparison require the cluster datasets and checkpoints beneath `GEODIVE_DATA_ROOT`. Configuration dry runs, prompt and crop tests, synthetic cache/subset tests, result JSON loading, and pointer-record aggregation run on CPU without those large inputs. The optional caption runtime is installed by the `text` extra on Linux.

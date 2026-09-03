@@ -179,7 +179,6 @@ class CacheConfig(StageConfig):
     ordering: str
     batch: BatchOptions
     source_cache: str
-    subset_sites: tuple[str, ...]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -478,14 +477,18 @@ def load_stage_config(path: str | Path, expected_stage: str, preset: str | None 
     """Load one strict YAML file and return its typed stage schema."""
     if expected_stage not in CONFIG_TYPES:
         raise ConfigError(f"stage: expected known stage, got {expected_stage}")
+    from geodive.text_config import build_text_stage_config, resolve_text_preset
     raw = _load_yaml(Path(path))
     if preset is not None:
         raw["preset"] = preset
-    raw = resolve_compare_preset(resolve_rerank_preset(resolve_descent_preset(_expand_env(raw))))
+    raw = resolve_compare_preset(
+        resolve_rerank_preset(resolve_descent_preset(resolve_text_preset(_expand_env(raw))))
+    )
     raw = _derive_paths(raw)
     if raw.get("stage") != expected_stage:
         raise ConfigError(f"stage: expected {expected_stage}, got {raw.get('stage')}")
-    config = _build_dataclass(CONFIG_TYPES[expected_stage], raw, "config")
+    config = build_text_stage_config(raw, expected_stage, _build_dataclass)
+    config = config or _build_dataclass(CONFIG_TYPES[expected_stage], raw, "config")
     _validate_common(config, expected_stage)
     _validate_semantics(config)
     return config

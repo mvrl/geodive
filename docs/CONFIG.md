@@ -21,6 +21,8 @@ output: records/descent.npz
 
 The CLI accepts `--config` and only these common overrides: `--output`, `--seed`, `--device`, `--workers`, `--dry-run`, `--resume`, and `--overwrite`. Resume and overwrite are mutually exclusive.
 
+Multi-preset text configurations also accept `--preset` to select a complete typed block.
+
 ## Stage schemas
 
 - `DataConfig`: mode, dataset identities and revisions, instance metadata, caption preset, context roots, and example IDs.

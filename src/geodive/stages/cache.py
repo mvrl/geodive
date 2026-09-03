@@ -9,7 +9,7 @@ from geodive.adapter.encoders import CheckpointEncoder
 from geodive.cache.image import build_image_cache
 from geodive.cache.patches import build_patch_cache
 from geodive.cache.schema import validate_bound_cache
-from geodive.cache.subset import build_site_subset
+from geodive.cache.subset import build_cache_subset
 from geodive.config import CacheConfig
 from geodive.data.evalset import (
     build_dense20k_evalset,
@@ -17,6 +17,7 @@ from geodive.data.evalset import (
     load_dense20k_imagery,
 )
 from geodive.stages import validate_or_raise
+from geodive.text_config import TextSubsetConfig
 
 
 def _checkpoint_path(config: CacheConfig) -> Path:
@@ -47,6 +48,11 @@ def _evalset(config: CacheConfig):
 
 
 def _execute(config: CacheConfig, mode: str) -> None:
+    if config.mode == "subset":
+        if not isinstance(config, TextSubsetConfig):
+            raise ValueError(f"mode: expected n_sites and subset_seed for subset, got {type(config).__name__}")
+        build_cache_subset(config, mode)
+        return
     output = Path(config.output)
     if config.ordering != "gallery_then_query":
         raise ValueError(f"ordering: expected gallery_then_query, got {config.ordering!r}")
@@ -54,11 +60,8 @@ def _execute(config: CacheConfig, mode: str) -> None:
         raise ValueError(f"crop.fill: expected normalization_mean, got {config.crop.fill!r}")
     if config.batch.size <= 0 or config.batch.workers < 0:
         raise ValueError(f"batch: expected positive size and non-negative workers, got {(config.batch.size, config.batch.workers)!r}")
-    if config.mode in {"patch", "subset"} and not config.source_cache:
-        raise ValueError(f"source_cache: expected non-empty path for {config.mode}, got empty")
-    if config.mode == "subset":
-        build_site_subset(_source_cache(config), output, config.subset_sites, mode=mode)
-        return
+    if config.mode == "patch" and not config.source_cache:
+        raise ValueError("source_cache: expected non-empty path for patch, got empty")
     evalset = _evalset(config)
     encoder = CheckpointEncoder(str(_checkpoint_path(config)), device=config.run.device)
     if config.mode == "image":

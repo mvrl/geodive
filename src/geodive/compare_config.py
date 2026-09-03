@@ -47,14 +47,11 @@ def _error(message: str) -> ValueError:
 
 def resolve_compare_preset(raw: dict[str, Any]) -> dict[str, Any]:
     """Replace the comparison catalog with its selected complete block."""
-    if raw.get("stage") != "compare":
+    if raw.get("stage") != "compare" or "presets" not in raw:
         return raw
     presets, selected = raw.get("presets"), raw.get("preset")
     if not isinstance(presets, dict):
         raise _error(f"presets: expected mapping, got {type(presets).__name__}")
-    missing = sorted(set(_REQUIRED).difference(presets))
-    if missing:
-        raise _error(f"presets: expected complete maintained catalog, got missing {missing}")
     if selected not in presets:
         raise _error(f"preset: expected one of {sorted(presets)}, got {selected!r}")
     block = presets[selected]

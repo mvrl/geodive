@@ -350,11 +350,12 @@ def _budget_label(value: float) -> str:
 
 def _summary_cell(records: CanonicalRecords, mask: np.ndarray, k_values: Sequence[int]) -> dict[str, Any]:
     rank = np.asarray(records.columns["rank"])[mask]
-    reached = np.asarray(records.columns["reached"])[mask]
+    reached = np.asarray(records.columns["reached"])[mask].astype(np.bool_)
     return {
         "reach": round(100.0 * float(reached.mean()), 2),
-        **{f"R@{k}": round(100.0 * float((rank <= k).mean()), 2) for k in k_values},
-        "MRR": round(mean_reciprocal_rank(rank), 6), "n": int(mask.sum()),
+        **{f"R@{k}": round(100.0 * float((reached & (rank <= k)).mean()), 2) for k in k_values},
+        "MRR": round(100.0 * mean_reciprocal_rank(np.where(reached, rank, 0)), 3),
+        "n": int(mask.sum()),
     }
 
 
@@ -408,9 +409,15 @@ def _paired_cell(
 ) -> dict[str, Any]:
     rank, reached = np.asarray(records.columns["rank"]), np.asarray(records.columns["reached"])
     site = np.asarray(records.columns["site"])[left]
-    pairs = {"reach": (reached[left], reached[right], 100.0)}
-    pairs.update({f"R@{k}": (rank[left] <= k, rank[right] <= k, 100.0) for k in options.k_values})
-    pairs["MRR"] = (1.0 / rank[left], 1.0 / rank[right], 1.0)
+    left_reached, right_reached = reached[left].astype(bool), reached[right].astype(bool)
+    pairs = {"reach": (left_reached, right_reached, 100.0)}
+    pairs.update({
+        f"R@{k}": (left_reached & (rank[left] <= k), right_reached & (rank[right] <= k), 100.0)
+        for k in options.k_values
+    })
+    left_mrr = np.where(left_reached, 1.0 / np.maximum(rank[left], 1), 0.0)
+    right_mrr = np.where(right_reached, 1.0 / np.maximum(rank[right], 1), 0.0)
+    pairs["MRR"] = (left_mrr, right_mrr, 100.0)
     return {
         name: paired_site_bootstrap(site, a, b, n_boot=options.n_boot, seed=0, scale=scale).as_dict()
         for name, (a, b, scale) in pairs.items()
