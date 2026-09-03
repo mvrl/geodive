@@ -169,3 +169,31 @@ def test_unbalanced_development_markers_are_rejected() -> None:
         drop_dev_only(f"a\n# {DEV_ONLY_END}\n", Path("doc.md"))
     with pytest.raises(ValueError, match="nested dev-only marker"):
         drop_dev_only(f"# {DEV_ONLY_START}\n# {DEV_ONLY_START}\n# {DEV_ONLY_END}\n", Path("doc.md"))
+
+
+def test_the_camera_ready_tree_publishes_the_camera_ready_profile(tmp_path: Path) -> None:
+    """A camera-ready tree names one profile, under the documented config names."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from make_shareable import build_shareable
+
+    destination = build_shareable(tmp_path / "tree", profile="camera_ready")
+    for name in ("tables", "verify"):
+        assert not (destination / f"paper/configs/{name}_camera_ready.yaml").exists()
+        text = (destination / f"paper/configs/{name}.yaml").read_text(encoding="utf-8")
+        assert "profile: camera_ready" in text
+        assert "_camera_ready.yaml" not in text
+    assert "report_config: paper/configs/tables.yaml" in (
+        destination / "paper/configs/verify.yaml"
+    ).read_text(encoding="utf-8")
+
+
+def test_the_submitted_tree_keeps_both_profiles_addressable(tmp_path: Path) -> None:
+    """Stripping without a profile leaves the development default untouched."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from make_shareable import build_shareable
+
+    destination = build_shareable(tmp_path / "tree")
+    assert (destination / "paper/configs/tables_camera_ready.yaml").is_file()
+    assert "profile: submitted" in (
+        destination / "paper/configs/tables.yaml"
+    ).read_text(encoding="utf-8")

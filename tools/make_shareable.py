@@ -91,6 +91,32 @@ def drop_dev_only(text: str, relative: Path) -> str:
     return re.sub(r"\n{3,}", "\n\n", "".join(kept))
 
 
+PROFILE_CONFIGS = {
+    "paper/configs/tables_camera_ready.yaml": "paper/configs/tables.yaml",
+    "paper/configs/verify_camera_ready.yaml": "paper/configs/verify.yaml",
+}
+
+
+def promote_camera_ready(destination: Path) -> None:
+    """Give the camera-ready configs the names the published commands use.
+
+    A shareable tree publishes one profile, so the other profile's config is
+    only a second way to name the same run. The gate refuses a snapshot built
+    under a different profile than the one it verifies, so a tree carrying
+    camera-ready artifacts has to name camera-ready by default or its first
+    documented command fails.
+    """
+    for variant, default in PROFILE_CONFIGS.items():
+        source = destination / variant
+        if not source.is_file():
+            raise ValueError(f"{variant}: expected a camera-ready config, got missing")
+        text = source.read_text(encoding="utf-8")
+        for other, renamed in PROFILE_CONFIGS.items():
+            text = text.replace(other, renamed)
+        (destination / default).write_text(text, encoding="utf-8")
+        source.unlink()
+
+
 def _remove(path: Path) -> None:
     if path.is_dir() and not path.is_symlink():
         shutil.rmtree(path)
@@ -98,7 +124,7 @@ def _remove(path: Path) -> None:
         path.unlink(missing_ok=True)
 
 
-def build_shareable(target: str | Path, root: Path = ROOT) -> Path:
+def build_shareable(target: str | Path, root: Path = ROOT, profile: str = "submitted") -> Path:
     """Copy repository files, remove development-only paths, and add one smoke test."""
     destination = Path(target).resolve()
     if destination == root.resolve() or root.resolve() in destination.parents:
@@ -119,6 +145,8 @@ def build_shareable(target: str | Path, root: Path = ROOT) -> Path:
         rewritten = drop_dev_only(text, path.relative_to(destination))
         if rewritten != text:
             path.write_text(rewritten, encoding="utf-8")
+    if profile == "camera_ready":
+        promote_camera_ready(destination)
     smoke = destination / "tests/test_smoke.py"
     smoke.parent.mkdir(parents=True, exist_ok=True)
     smoke.write_text(SMOKE_TEST, encoding="ascii")
@@ -129,8 +157,12 @@ def main() -> int:
     """Build one shareable tree at the requested target path."""
     parser = argparse.ArgumentParser(description="Build the shareable GeoDIVE tree.")
     parser.add_argument("target", help="Absent or empty destination directory.")
+    parser.add_argument(
+        "--profile", default="submitted", choices=("submitted", "camera_ready"),
+        help="Report profile the tree publishes by default.",
+    )
     args = parser.parse_args()
-    print(build_shareable(args.target))
+    print(build_shareable(args.target, profile=args.profile))
     return 0
 
 

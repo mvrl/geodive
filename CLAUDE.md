@@ -9,3 +9,27 @@
 - Do not commit generated environments, caches, records, checkpoints, logs, rendered builds, or other runtime outputs.
 - Do not place dates, job IDs, personal names, process history, or result claims in code or configuration.
 - Preserve dataset, fold, seed-label, cost-basis, and record identities across stage boundaries.
+
+## Producing the shareable branches
+
+Two branches ship, both built from this one by `tools/make_shareable.py`, which
+copies the tracked files, drops everything named by `tools/shareable_strip.txt`,
+and removes each `dev-only` block. The tests, fixtures and this file stay here.
+
+```bash
+python tools/make_shareable.py <dir>                          # geodive_submitted
+python tools/make_shareable.py <dir> --profile camera_ready   # geodive_camera_ready
+```
+
+The camera-ready build additionally gives that profile's configs the default
+names, because the gate refuses a snapshot built under a different profile than
+the one it verifies. Its `paper/artifacts` must therefore be rebuilt under that
+profile before the tree is committed:
+
+```bash
+GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT=$PWD \
+  uv run --locked python paper/tables.py --config paper/configs/tables.yaml --overwrite
+```
+
+Each tree is publishable once `uv sync --locked` and `paper/verify.py` both pass
+inside it.
