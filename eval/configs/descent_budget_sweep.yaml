@@ -1,5 +1,6 @@
 run_id: descent-image
 output: descent/budget_sweep.json
+cache: results:caches/image
 mode: fixed
 preset: image.budget_sweep
 device: cuda

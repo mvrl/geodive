@@ -1,4 +1,4 @@
-"""Provide stable fit seeds and explicit random-state reset hooks."""
+"""Create stable fit seeds and reset random generators."""
 
 from __future__ import annotations
 

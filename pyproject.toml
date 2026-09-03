@@ -15,18 +15,10 @@ dependencies = [
     "scipy>=1.11,<2",
     "transformers>=4.57,<5",
     "huggingface-hub>=0.30",
-]
-
-[project.optional-dependencies]
-encoders = ["open-clip-torch>=2.20"]
-text = [
     "open-clip-torch>=2.20",
-    "lmdeploy; sys_platform == 'linux'",
-    "rasterio",
-    "pyproj",
+    "aiohttp>=3.9",
+    "matplotlib>=3.7",
 ]
-zoomeye = ["aiohttp>=3.9"]
-figures = ["matplotlib>=3.7"]
 
 [dependency-groups]
 dev = ["pytest>=8"]
@@ -51,9 +43,3 @@ explicit = true
 torch = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
 torchvision = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
 
-[tool.pytest.ini_options]
-markers = [
-    "integration: exercises multiple pipeline contracts",
-    "reference: uses optional artifacts under GEODIVE_REFERENCE_ROOT",
-    "slow: long CPU replays, selected only with --slow",
-]

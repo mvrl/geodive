@@ -1,4 +1,4 @@
-"""Expose deterministic qualitative mining and case export helpers."""
+"""Qualitative case mining and export."""
 
 from geodive.qualitative.export_cases import export_case_pack
 from geodive.qualitative.mine import mine_transition_cases

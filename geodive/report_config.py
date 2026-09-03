@@ -1,4 +1,4 @@
-"""Define and load typed publication and verification configurations."""
+"""Typed recipes for paper artifacts and verification."""
 
 from __future__ import annotations
 

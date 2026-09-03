@@ -120,7 +120,7 @@ def _active_ids(
     mask = (area >= options.min_pixel_area) & (zoom >= options.min_anchor_zoom)
     mask &= zoom <= options.max_anchor_zoom
     if options.target_mode == "parent":
-        mask &= zoom > 10
+        mask &= zoom > options.min_anchor_zoom
     elif options.target_mode != "anchor":
         raise ValueError(f"instances.target_mode: expected anchor or parent, got {options.target_mode!r}")
     mask &= _spatial_mask(len(zoom), split_path, options.spatial_split_key)

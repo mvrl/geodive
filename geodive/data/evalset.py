@@ -42,6 +42,12 @@ class Dense20KEvalSet:
     queries: list[ImageQuery]
     fetch_image: Callable[[int], Image.Image]
     tile_to_row: dict[str, int]
+    num_queries: int | None
+    seed: int
+    min_pixel_area: int
+    gallery_size: int | None
+    tile_px: int
+    categories_source: str
     crop_padding: float = 0.15
     min_pad_px: int = 4
     crop_fill_value: Sequence[float] = (0.430, 0.411, 0.296)
@@ -102,15 +108,54 @@ def load_dense20k_imagery(ref: str | Path):
     return load_dataset(value, split="train")
 
 
-def _inverse_vocab(path: str | Path | None) -> dict[int, tuple[str, str]]:
-    if path is None or not Path(path).is_file():
-        return {}
+def _inverse_vocab(path: Path | None) -> dict[int, tuple[str, str]] | None:
+    if path is None:
+        return None
+    if not path.is_file():
+        raise ValueError(f"tag_vocab: expected existing file or explicit null, got {path}")
     import torch
 
     value = torch.load(path, map_location="cpu", weights_only=False)
     if not isinstance(value, Mapping):
         raise ValueError(f"tag_vocab: expected mapping, got {type(value).__name__}")
     return {int(index): tuple(pair) for pair, index in value.items()}
+
+
+def _tag_vocab_path(instances: str | Path, value: str | Path | None) -> Path | None:
+    if value is None:
+        return None
+    path = Path(value)
+    return path if path.is_absolute() else Path(instances).parent.parent / path
+
+
+def _validated_fetch(
+    imagery: Any, locations: Sequence[str], tile_px: int,
+) -> Callable[[int], Image.Image]:
+    def fetch(row: int) -> Image.Image:
+        tile = str(locations[int(row)])
+        image = image_to_rgb(imagery[int(row)]["image"])
+        if image.size != (tile_px, tile_px):
+            raise ValueError(
+                f"imagery.image[{tile}]: expected {tile_px}x{tile_px} pixels, "
+                f"got {image.width}x{image.height}"
+            )
+        return image
+
+    return fetch
+
+
+def _validate_evalset_options(
+    num_queries: int | None, min_pixel_area: int,
+    gallery_size: int | None, tile_px: int,
+) -> None:
+    if num_queries is not None and num_queries <= 0:
+        raise ValueError(f"num_queries: expected positive integer or null, got {num_queries}")
+    if min_pixel_area < 0:
+        raise ValueError(f"min_pixel_area: expected non-negative integer, got {min_pixel_area}")
+    if gallery_size is not None and gallery_size <= 0:
+        raise ValueError(f"gallery_size: expected positive integer or null, got {gallery_size}")
+    if tile_px <= 0:
+        raise ValueError(f"tile_px: expected positive integer, got {tile_px}")
 
 
 def _category(
@@ -161,6 +206,7 @@ def _eligible_instances(
 def _queries(
     arrays: Mapping[str, np.ndarray], ids: Sequence[int],
     tile_to_row: Mapping[str, int], vocabulary: Mapping[int, tuple[str, str]],
+    tile_px: int,
 ) -> list[ImageQuery]:
     output = []
     tag_ids, tag_ptr = arrays.get("tag_ids"), arrays.get("tag_ids_ptr")
@@ -171,10 +217,20 @@ def _queries(
             continue
         output.append(ImageQuery(
             int(instance), tile, bbox,
-            float(arrays["pixel_area_at_anchor"][instance]) / (256.0 * 256.0),
+            float(arrays["pixel_area_at_anchor"][instance]) / float(tile_px * tile_px),
             _category(instance, tag_ids, tag_ptr, vocabulary),
         ))
     return output
+
+
+def _require_category_hits(
+    queries: Sequence[ImageQuery], vocabulary: Mapping[int, tuple[str, str]] | None,
+) -> None:
+    if vocabulary is not None and queries and all(query.category == "other" for query in queries):
+        raise ValueError(
+            f"categories: expected at least one Tier-1 tag from tag_vocab, "
+            f"got 0 of {len(queries)} queries"
+        )
 
 
 def _gallery_ids(
@@ -196,17 +252,19 @@ def _gallery_ids(
 
 
 def build_dense20k_evalset(
-    imagery: Any, instances: str | Path, *, tag_vocab: str | Path | None = None,
-    num_queries: int | None = 5000, seed: int = 42, min_pixel_area: int = 300,
+    imagery: Any, instances: str | Path, *, tag_vocab: str | Path | None,
+    num_queries: int | None, seed: int, min_pixel_area: int,
+    gallery_size: int | None, tile_px: int,
     crop_padding: float = 0.15, min_pad_px: int = 4,
     crop_fill_value: Sequence[float] = (0.430, 0.411, 0.296),
-    gallery_size: int | None = None, name: str = "dense20k",
+    name: str = "dense20k",
 ) -> Dense20KEvalSet:
     """Build the paper query sample and complete-site gallery ordering.
 
     ``name`` identifies the source dataset and is recorded in every cache built
     from this evalset, so a cache cannot be resumed against a different one.
     """
+    _validate_evalset_options(num_queries, min_pixel_area, gallery_size, tile_px)
     locations, site_ids = list(imagery["location"]), list(imagery["site_id"])
     normalized = [str(tile) for tile in locations]
     seen: set[str] = set()
@@ -223,37 +281,67 @@ def build_dense20k_evalset(
     for tile, site in zip(locations, site_ids, strict=True):
         members.setdefault(str(site), []).append(str(tile))
         site_of[str(tile)] = str(site)
-    vocabulary = _inverse_vocab(tag_vocab)
-    arrays = _instance_arrays(instances, bool(vocabulary))
+    vocabulary = _inverse_vocab(_tag_vocab_path(instances, tag_vocab))
+    arrays = _instance_arrays(instances, vocabulary is not None)
     eligible = _eligible_instances(arrays, tile_to_row, min_pixel_area, num_queries, seed)
-    queries = _queries(arrays, eligible, tile_to_row, vocabulary)
+    queries = _queries(arrays, eligible, tile_to_row, vocabulary or {}, tile_px)
     if len(queries) != len(eligible):
         dropped = len(eligible) - len(queries)
         raise ValueError(
             f"instances.bbox_px: expected positive-area boxes, got {dropped} degenerate rows"
         )
+    _require_category_hits(queries, vocabulary)
     gallery = _gallery_ids(set(query.target_id for query in queries), site_of, members, gallery_size, seed)
     return Dense20KEvalSet(
         gallery, [tile_to_row[tile] for tile in gallery], queries,
-        lambda row: image_to_rgb(imagery[int(row)]["image"]), tile_to_row,
+        _validated_fetch(imagery, normalized, tile_px), tile_to_row,
+        num_queries, seed, min_pixel_area, gallery_size, tile_px,
+        "disabled" if tag_vocab is None else str(tag_vocab),
         crop_padding, min_pad_px, crop_fill_value, name,
     )
 
 
-def build_smoke_evalset(seed: int = 0) -> Dense20KEvalSet:
+def build_smoke_evalset(
+    *, num_queries: int | None, seed: int, min_pixel_area: int,
+    gallery_size: int | None, tile_px: int,
+) -> Dense20KEvalSet:
     """Build a tiny complete forest with synthetic PIL imagery."""
+    _validate_evalset_options(num_queries, min_pixel_area, gallery_size, tile_px)
     rng = np.random.default_rng(seed)
     node_ids = []
+    site_of: dict[str, str] = {}
     for site in range(6):
         x = 100 + site
-        node_ids.append(f"10_{x}_{x}")
-        node_ids.extend(f"11_{2 * x + dx}_{2 * x + dy}" for dx in range(2) for dy in range(2))
+        members = [f"10_{x}_{x}"]
+        members.extend(f"11_{2 * x + dx}_{2 * x + dy}" for dx in range(2) for dy in range(2))
+        node_ids.extend(members)
+        site_of.update({tile: str(site) for tile in members})
     node_ids = sorted(node_ids)
-    images = [Image.fromarray(rng.integers(0, 256, (32, 32, 3), dtype=np.uint8)) for _ in node_ids]
+    images = [
+        Image.fromarray(rng.integers(0, 256, (tile_px, tile_px, 3), dtype=np.uint8))
+        for _ in node_ids
+    ]
     tile_to_row = {tile: index for index, tile in enumerate(node_ids)}
     targets = [tile for tile in node_ids if tile.startswith("11_")]
-    queries = [ImageQuery(i, tile, np.array([6, 6, 26, 26], np.float32), 0.1, "other") for i, tile in enumerate(targets)]
-    return Dense20KEvalSet(node_ids, list(range(len(node_ids))), queries, images.__getitem__, tile_to_row)
+    pixel_area = 0.1 * tile_px * tile_px
+    eligible = [index for index in range(len(targets)) if pixel_area >= min_pixel_area]
+    if num_queries is not None and num_queries < len(eligible):
+        eligible = sorted(random.Random(seed).sample(eligible, num_queries))
+    low, high = 3 * tile_px / 16, 13 * tile_px / 16
+    queries = [ImageQuery(
+        index, targets[index], np.array([low, low, high, high], np.float32), 0.1, "other",
+    ) for index in eligible]
+    site_members: dict[str, list[str]] = {}
+    for tile in node_ids:
+        site_members.setdefault(site_of[tile], []).append(tile)
+    gallery = _gallery_ids(
+        set(query.target_id for query in queries), site_of, site_members, gallery_size, seed,
+    )
+    rows = [tile_to_row[tile] for tile in gallery]
+    return Dense20KEvalSet(
+        gallery, rows, queries, images.__getitem__, tile_to_row,
+        num_queries, seed, min_pixel_area, gallery_size, tile_px, "disabled",
+    )
 
 
 __all__ = [

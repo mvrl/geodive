@@ -11,24 +11,14 @@ from geodive.cache.schema import validate_bound_cache
 from geodive.cache.subset import build_cache_subset
 from geodive.cache.text import build_text_cache
 from geodive.cache_config import CacheConfig
-from geodive.data.captions import (
-    generate_caption_corpus,
-    merge_caption_shards,
-    render_caption_examples,
-)
 from geodive.data.evalset import (
     build_dense20k_evalset,
     build_smoke_evalset,
     load_dense20k_imagery,
 )
-from geodive.data.text_context import build_text_context
 from geodive.io import roots
 from geodive.text_config import (
-    CaptionDataConfig,
-    CaptionExampleConfig,
-    CaptionMergeConfig,
     TextCacheConfig,
-    TextContextConfig,
     TextSubsetConfig,
 )
 
@@ -53,36 +43,33 @@ def _evalset(config: CacheConfig):
     resumed against another.
     """
     if config.dataset == "smoke":
-        return build_smoke_evalset(config.run_seed)
+        if config.tag_vocab is not None:
+            raise ValueError(
+                f"tag_vocab: expected null for smoke categories, got {config.tag_vocab!r}"
+            )
+        return build_smoke_evalset(
+            num_queries=config.num_queries, seed=config.seed,
+            min_pixel_area=config.min_pixel_area,
+            gallery_size=config.gallery_size, tile_px=config.tile_px,
+        )
     root = roots().data / config.dataset
     if not root.is_dir():
         raise ValueError(f"dataset: expected a directory below the data root, got {root}")
     imagery = load_dense20k_imagery(root / "imagery")
     return build_dense20k_evalset(
         imagery, root / "instances/inst_metadata.npz",
-        tag_vocab=root / "instances/tag_vocab.pt",
+        tag_vocab=config.tag_vocab, num_queries=config.num_queries,
+        seed=config.seed, min_pixel_area=config.min_pixel_area,
+        gallery_size=config.gallery_size, tile_px=config.tile_px,
         crop_padding=config.crop.padding, min_pad_px=config.crop.min_pixels,
         name=config.dataset,
     )
 
 
 def execute(
-    config: CacheConfig | TextCacheConfig | TextSubsetConfig | CaptionDataConfig
-    | CaptionMergeConfig | TextContextConfig | CaptionExampleConfig,
+    config: CacheConfig | TextCacheConfig | TextSubsetConfig,
     mode: str,
 ) -> None:
-    if isinstance(config, CaptionDataConfig):
-        generate_caption_corpus(config, mode)
-        return
-    if isinstance(config, CaptionMergeConfig):
-        merge_caption_shards(config, mode)
-        return
-    if isinstance(config, TextContextConfig):
-        build_text_context(config, mode)
-        return
-    if isinstance(config, CaptionExampleConfig):
-        render_caption_examples(config, mode)
-        return
     if isinstance(config, TextCacheConfig):
         build_text_cache(config, mode)
         return

@@ -1,5 +1,6 @@
 run_id: descent-image
 output: descent/adaptive_maxsim.json
+cache: results:caches/image
 mode: adaptive
 preset: image.adaptive_maxsim
 device: cuda

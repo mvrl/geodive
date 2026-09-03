@@ -1,5 +1,6 @@
 run_id: descent-image
 output: descent/tdm_paper.json
+cache: results:caches/image
 mode: fixed
 preset: image.tdm_paper
 device: cuda

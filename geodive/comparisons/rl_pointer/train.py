@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import heapq
 from collections.abc import Mapping
 from collections.abc import Iterable, Sequence
@@ -14,7 +13,7 @@ import torch
 
 from geodive.comparisons.rl_pointer.features import (
     BUDGET_PCTS, FeatureBuilder, FeatureScaler, RawFeatures, SearchEnvironment,
-    SearchSnapshot, TreeSpec, fit_scaler,
+    SearchSnapshot, TreeSpec, derived_seed, fit_scaler,
 )
 from geodive.comparisons.rl_pointer.model import POINTWISE_FEATURE_DIM, PointwiseControl, PointerPolicy
 
@@ -135,16 +134,25 @@ def build_demonstrations(
     tree: TreeSpec, bank: FeatureBank, *, seed: int, per_bin: int = 32,
 ) -> list[PointerExample]:
     """Build maximal oracle traces and sampled demonstrations for one split."""
+    return build_oracle_demonstrations(tree, bank, seed=seed, per_bin=per_bin)[1]
+
+
+def build_oracle_demonstrations(
+    tree: TreeSpec, bank: FeatureBank, *, seed: int, per_bin: int = 32,
+) -> tuple[np.ndarray, list[PointerExample]]:
+    """Build oracle values and demonstrations with the original query stream."""
+    oracle = np.empty_like(bank.cosine, dtype=np.float32)
     examples = []
     maximum = int(0.25 * tree.n_nodes)
     for query in range(len(bank.cosine)):
         values = oracle_subtree_values(bank.cosine[query], tree)
+        oracle[query] = values
         trace = oracle_trace(tree, bank.cosine[query], maximum, values)
-        rng = np.random.default_rng(np.random.SeedSequence([int(seed), query]))
+        rng = np.random.default_rng(derived_seed(seed, query, "oracle-demo"))
         examples.extend(demonstrations_from_trace(tree, bank.cosine[query], trace,
                                                   query_row=query, rng=rng, values=values,
                                                   per_bin=per_bin))
-    return examples
+    return oracle, examples
 
 
 def raw_features(examples, bank: FeatureBank, builder: FeatureBuilder) -> Iterable[RawFeatures]:
@@ -155,9 +163,50 @@ def raw_features(examples, bank: FeatureBank, builder: FeatureBuilder) -> Iterab
                           budget_pct=example.budget_pct)
 
 
-def fit_training_scaler(examples, bank: FeatureBank, builder: FeatureBuilder) -> FeatureScaler:
+def fit_training_scaler(
+    examples, bank: FeatureBank, builder: FeatureBuilder,
+) -> tuple[FeatureScaler, dict[str, object]]:
     """Fit standardization only from training demonstrations."""
-    return fit_scaler(raw_features(examples, bank, builder))
+    if not examples:
+        raise ValueError("examples: expected training demonstrations, got 0")
+    scaler = fit_scaler(raw_features(examples, bank, builder))
+    return scaler, scaler.clip_rates(raw_features(examples, bank, builder))
+
+
+TIE_PREVALENCE_THRESHOLD = 0.001
+CANONICAL_TARGET_RULE = "canonical_smaller_node_index"
+UNIFORM_TARGET_RULE = "uniform_over_exact_argmax_set"
+
+
+def target_rule_from_prevalence(prevalence: float) -> str:
+    """Map measured exact-V* tie prevalence to the original target rule."""
+    return (
+        UNIFORM_TARGET_RULE
+        if float(prevalence) > TIE_PREVALENCE_THRESHOLD
+        else CANONICAL_TARGET_RULE
+    )
+
+
+def tie_statistics(examples: Sequence[PointerExample]) -> dict[str, object]:
+    """Measure exact-V* ties over unique retained oracle prefixes."""
+    unique: dict[tuple[int, int, tuple[int, ...]], PointerExample] = {}
+    for example in examples:
+        key = (
+            int(example.query_row), int(example.snapshot.used),
+            tuple(int(value) for value in example.snapshot.frontier),
+        )
+        unique.setdefault(key, example)
+    tied = sum(len(example.argmax_actions) > 1 for example in unique.values())
+    states = len(unique)
+    prevalence = float(tied / max(states, 1))
+    target_rule = target_rule_from_prevalence(prevalence)
+    return {
+        "unique_prefix_states": int(states),
+        "tied_prefix_states": int(tied),
+        "prevalence": prevalence,
+        "threshold": TIE_PREVALENCE_THRESHOLD,
+        "use_uniform_argmax_targets": target_rule == UNIFORM_TARGET_RULE,
+    }
 
 
 def oracle_target_distributions(examples, width: int, *, use_tie_targets: bool) -> np.ndarray:
@@ -195,37 +244,86 @@ def _loss(model, examples, bank, builder, scaler, device, use_tie, pointwise):
     return -(target * log_prob).sum(1), logits
 
 
+PROGRESS_BINS = ("roots_to_5", "5_to_10", "10_to_25")
+
+
+def _progress_bin(example: PointerExample, n_nodes: int) -> str:
+    used = int(example.snapshot.used)
+    if used < int(0.05 * int(n_nodes)):
+        return PROGRESS_BINS[0]
+    if used < int(0.10 * int(n_nodes)):
+        return PROGRESS_BINS[1]
+    return PROGRESS_BINS[2]
+
+
+def _nll_by_progress_bin(examples, losses, n_nodes: int) -> dict[str, dict[str, float]]:
+    values = np.asarray(losses, dtype=np.float64)
+    if values.shape != (len(examples),):
+        raise ValueError(f"losses: expected shape ({len(examples)},), got {values.shape}")
+    output = {}
+    for name in PROGRESS_BINS:
+        take = np.asarray([_progress_bin(example, n_nodes) == name for example in examples])
+        output[name] = {
+            "n_states": int(take.sum()),
+            "nll": float(values[take].mean()) if take.any() else float("nan"),
+        }
+    return output
+
+
 @torch.no_grad()
-def evaluate_bc(model, examples, bank, builder, scaler, *, device, use_tie_targets=False, pointwise=False):
+def evaluate_bc(
+    model, examples, bank, oracle_values, builder, scaler, *, device,
+    microbatch_states=32, use_tie_targets=False, pointwise=False,
+):
     """Measure action NLL and exact-target agreement."""
     if not examples:
         raise ValueError("examples: expected non-empty evaluation states, got 0")
-    model.eval(); losses, correct = [], 0
-    for start in range(0, len(examples), 32):
-        batch = examples[start : start + 32]
+    model.eval(); total_nll = total_right = total_regret = 0.0
+    state_losses, count = [], 0
+    for start in range(0, len(examples), int(microbatch_states)):
+        batch = examples[start : start + int(microbatch_states)]
         loss, logits = _loss(model, batch, bank, builder, scaler, device, use_tie_targets, pointwise)
-        losses.extend(loss.cpu().tolist())
+        total_nll += float(loss.sum().item())
+        state_losses.extend(loss.cpu().tolist())
         for example, prediction in zip(batch, logits.argmax(1).cpu().numpy()):
             action = int(example.snapshot.frontier[int(prediction)])
             allowed = set(example.argmax_actions if use_tie_targets else (example.action,))
-            correct += int(action in allowed)
-    return {"nll": float(np.mean(losses)), "top1_agreement": correct / len(examples),
-            "n_states": len(examples)}
+            total_right += float(action in allowed)
+            values = oracle_values[int(example.query_row)]
+            total_regret += max(0.0, float(values[int(example.action)] - values[action]))
+        count += len(batch)
+    return {
+        "nll": total_nll / count,
+        "top1_agreement": total_right / count,
+        "oracle_value_regret": total_regret / count,
+        "n_states": count,
+        "nll_by_progress_bin": _nll_by_progress_bin(examples, state_losses, builder.tree.n_nodes),
+    }
+
+
+def _state_dict_cpu(model) -> dict[str, torch.Tensor]:
+    return {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
 
 
 def train_bc(
-    model, train_examples, val_examples, train_bank, val_bank, builder, scaler, *,
+    model, train_examples, val_examples, train_bank, val_bank, val_oracle_values,
+    builder, scaler, *,
     device, seed: int, max_epochs: int, patience: int, batch_size: int,
     microbatch_states: int, learning_rate: float, weight_decay: float,
     use_tie_targets: bool, pointwise: bool = False,
 ) -> dict[str, Any]:
     """Train by action NLL with validation selection and early stopping."""
+    if int(max_epochs) <= 0:
+        raise ValueError(f"max_epochs: expected positive integer, got {max_epochs}")
+    if not train_examples or not val_examples:
+        raise ValueError(
+            f"examples: expected non-empty train and validation states, "
+            f"got {len(train_examples)} and {len(val_examples)}"
+        )
     torch.manual_seed(int(seed)); model.to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
     rng, indices = np.random.default_rng(int(seed)), np.arange(len(train_examples))
-    if int(max_epochs) <= 0:
-        raise ValueError(f"max_epochs: expected positive integer, got {max_epochs}")
-    best, best_state, bad, history = float("inf"), copy.deepcopy(model.state_dict()), 0, []
+    best, best_state, bad, history = float("inf"), _state_dict_cpu(model), 0, []
     for epoch in range(int(max_epochs)):
         model.train(); rng.shuffle(indices); total = 0.0
         for logical_start in range(0, len(indices), int(batch_size)):
@@ -236,40 +334,57 @@ def train_bc(
                 loss, _ = _loss(model, examples, train_bank, builder, scaler, device, use_tie_targets, pointwise)
                 (loss.sum() / max(len(logical), 1)).backward(); total += float(loss.sum().detach().cpu())
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); optimizer.step()
-        metrics = evaluate_bc(model, val_examples, val_bank, builder, scaler, device=device,
-                              use_tie_targets=use_tie_targets, pointwise=pointwise)
+        metrics = evaluate_bc(
+            model, val_examples, val_bank, val_oracle_values, builder, scaler,
+            device=device, microbatch_states=microbatch_states,
+            use_tie_targets=use_tie_targets, pointwise=pointwise,
+        )
         history.append({"epoch": epoch + 1, "train_nll": total / len(train_examples), **metrics})
         if metrics["nll"] < best - 1e-8:
-            best, best_state, bad = metrics["nll"], copy.deepcopy(model.state_dict()), 0
+            best, best_state, bad = metrics["nll"], _state_dict_cpu(model), 0
         else:
             bad += 1
             if bad >= int(patience): break
     model.load_state_dict(best_state)
-    return {"epochs": len(history), "selected_by": "validation_action_nll",
-            "selected": evaluate_bc(model, val_examples, val_bank, builder, scaler, device=device,
-                                    use_tie_targets=use_tie_targets, pointwise=pointwise), "history": history}
+    selected = evaluate_bc(
+        model, val_examples, val_bank, val_oracle_values, builder, scaler,
+        device=device, microbatch_states=microbatch_states,
+        use_tie_targets=use_tie_targets, pointwise=pointwise,
+    )
+    return {
+        "epochs": len(history),
+        "selected_by": "val_mean_oracle_action_nll",
+        "target_rule": UNIFORM_TARGET_RULE if use_tie_targets else CANONICAL_TARGET_RULE,
+        "selected": selected,
+        "history": history,
+    }
 
 
-def train_pointer_and_control(train_examples, val_examples, train_bank, val_bank, builder, scaler,
-                              *, parameters, device, seeds: Mapping[str, int]):
+def train_pointer_and_control(
+    train_examples, val_examples, train_bank, val_bank, val_oracle_values,
+    builder, scaler, *, parameters, device, seeds: Mapping[str, int], ties,
+):
     """Train the pointer and pointwise control on identical states and labels."""
     common = dict(device=device, seed=seeds["bc_shuffle"], max_epochs=parameters["bc_epochs"], patience=parameters["patience"],
                   batch_size=parameters["batch_size"], microbatch_states=parameters["microbatch_states"],
                   learning_rate=parameters["learning_rate"], weight_decay=parameters["weight_decay"],
-                  use_tie_targets=parameters["use_tie_targets"])
+                  use_tie_targets=bool(ties["use_uniform_argmax_targets"]))
     torch.manual_seed(int(seeds["policy_init"]))
     pointer = PointerPolicy(hidden=parameters["hidden"], dropout=parameters["dropout"])
     torch.manual_seed(int(seeds["control_init"]))
     control = PointwiseControl(hidden=parameters["hidden"], dropout=parameters["dropout"])
     pointer_fit = train_bc(pointer, train_examples, val_examples, train_bank, val_bank,
-                           builder, scaler, **common)
+                           val_oracle_values, builder, scaler, **common)
     control_fit = train_bc(control, train_examples, val_examples, train_bank, val_bank,
-                           builder, scaler, pointwise=True, **common)
+                           val_oracle_values, builder, scaler, pointwise=True, **common)
     return pointer, control, {"pointer": pointer_fit, "pointwise": control_fit}
 
 
 __all__ = [
-    "FeatureBank", "OracleTrace", "PointerExample", "build_demonstrations", "demonstrations_from_trace",
-    "evaluate_bc", "fit_training_scaler", "materialize_batch", "oracle_subtree_values", "oracle_trace",
-    "oracle_target_distributions", "sample_progress_steps", "train_bc", "train_pointer_and_control",
+    "CANONICAL_TARGET_RULE", "FeatureBank", "OracleTrace", "PointerExample",
+    "TIE_PREVALENCE_THRESHOLD", "UNIFORM_TARGET_RULE", "build_demonstrations",
+    "build_oracle_demonstrations", "demonstrations_from_trace", "evaluate_bc",
+    "fit_training_scaler", "materialize_batch", "oracle_subtree_values", "oracle_trace",
+    "oracle_target_distributions", "sample_progress_steps", "target_rule_from_prevalence",
+    "tie_statistics", "train_bc", "train_pointer_and_control",
 ]

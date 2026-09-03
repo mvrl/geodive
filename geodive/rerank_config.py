@@ -1,4 +1,4 @@
-"""Define and load typed reranking configurations."""
+"""Typed recipes for reranking."""
 
 from __future__ import annotations
 

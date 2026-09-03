@@ -1,16 +1,17 @@
-"""Provide the small shared contract used by executable scripts."""
+"""Parse the shared command-line arguments for pipeline entry points."""
 
 from __future__ import annotations
 
 import argparse
 import json
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, Mapping
 
 from geodive.config import ScriptConfig, config_to_dict, override_config
 
 Loader = Callable[[str], ScriptConfig]
 Executor = Callable[[ScriptConfig, str], Any]
+DryRunDetails = Callable[[ScriptConfig], Mapping[str, Any]]
 
 
 def _parser(description: str, *, device: bool, seed: bool) -> argparse.ArgumentParser:
@@ -35,6 +36,7 @@ def run_script(
     description: str,
     device: bool = False,
     seed: bool = False,
+    dry_run_details: DryRunDetails | None = None,
 ) -> int:
     """Resolve one config, print a dry run, or call its library runner."""
     args = _parser(description, device=device, seed=seed).parse_args(argv)
@@ -48,6 +50,10 @@ def run_script(
     if args.dry_run:
         plan = {"script": name, "existing_output": "replace" if args.overwrite else "fail",
                 "config": config_to_dict(config)}
+        if dry_run_details is not None:
+            details = dict(dry_run_details(config))
+            if details:
+                plan["resolved_protocol"] = details
         print(json.dumps(plan, indent=2, sort_keys=True))
         return 0
     executor(config, mode)

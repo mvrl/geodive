@@ -33,6 +33,5 @@ parameters:
   - 0
   - 1
   - 2
-  use_tie_targets: true
   val_frac: 0.2
   weight_decay: 0.0001
