@@ -24,6 +24,8 @@ Remove `--dry-run` only after the prior stage has produced the required input.
 | 6 | Rerank | Descent records, cache, and optional patch cache | Summary and rerank records | Up to about eight hours on one H100 for full visited MaxSim |
 | 7 | Compare | Inputs listed by the selected preset | Preset-specific summary, records, and optional artifacts | Minutes to hours |
 
+The external `ann_query_seconds.json` input for Compare was measured in the research tree by `scripts/ann_query_seconds.py` with FAISS CPU (`IndexIVFFlat` and `IndexHNSWFlat`).
+
 The data-manifest stage intentionally validates only the configured instance metadata file. Dataset ids and revisions are recorded as provenance; this command does not inspect imagery, captions, the split, or the location index.
 
 For executable local smoke work, use `cache_smoke.yaml`, then `cache_patches_smoke.yaml`, `fit_smoke.yaml`, and `fit_all_smoke.yaml`. Full descent, rerank, and comparison configs need real caches.

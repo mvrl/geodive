@@ -8,7 +8,6 @@ dependencies = [
     "lightning>=2,<3",
     "numpy>=1.26,<2",
     "pillow>=9",
-    "tqdm>=4.62",
     "pyyaml>=6",
     "datasets>=2.19,<3",
     "pyarrow>=14,<15",
@@ -19,7 +18,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-train = ["wandb>=0.12"]
 encoders = ["open-clip-torch>=2.20"]
 text = [
     "open-clip-torch>=2.20",
@@ -29,7 +27,6 @@ text = [
 ]
 zoomeye = ["aiohttp>=3.9"]
 figures = ["matplotlib>=3.7"]
-systems = ["faiss-cpu>=1.7"]
 
 [dependency-groups]
 dev = ["pytest>=8"]
