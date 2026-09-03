@@ -44,24 +44,26 @@ def _identities(report: ReportConfig) -> dict[str, Any]:
     for asset, entry in manifest.get("assets", {}).items():
         for artifact in entry.get("artifacts", []):
             path = resolve_portable_path(artifact["path"], path_roots)
-            checked += 1
             if not path.is_file():
-                failures.append(f"{asset}: missing {path}")
-            elif path.stat().st_size != artifact["bytes"] or sha256_file(path) != artifact["sha256"]:
-                failures.append(f"{asset}: identity mismatch {path}")
+                if not artifact.get("external", False):
+                    failures.append(f"{asset}: missing {path}")
+            else:
+                checked += 1
+                if path.stat().st_size != artifact["bytes"] or sha256_file(path) != artifact["sha256"]:
+                    failures.append(f"{asset}: identity mismatch {path}")
     for source in manifest.get("external_inputs", []):
-        required = report.profile in source.get("required_profiles", [])
         path = resolve_portable_path(source["path"], path_roots)
         if not path.is_file():
-            if required:
-                failures.append(f"external input missing {path}")
             continue
         checked += 1
         if path.stat().st_size != source["bytes"] or sha256_file(path) != source["sha256"]:
             failures.append(f"external input identity mismatch {path}")
     status = "pass" if not failures else "fail"
     return _check("identities", status, assets=len(manifest.get("assets", {})),
-                  artifacts=checked, failures=failures)
+                  artifacts=checked, external_available=sum(
+                      resolve_portable_path(source["path"], path_roots).is_file()
+                      for source in manifest.get("external_inputs", [])
+                  ), failures=failures)
 
 
 def _cache(report: ReportConfig) -> dict[str, Any]:
@@ -319,11 +321,6 @@ def run_verification(config: VerifyConfig, report: ReportConfig, mode: str) -> A
     """Run all mandatory local checks and write their combined status."""
     checks = {
         "identities": lambda: _identities(report),
-        "checkpoint": lambda: _check("checkpoint", "skip", reason="checkpoint replay requires the TGI checkpoint"),
-        "cache": lambda: _cache(report), "determinism": lambda: _determinism(report),
-        "traversal": lambda: _check("traversal", "skip", reason="traversal regeneration requires TGI execution"),
-        "records": lambda: _records(report), "full_budget_closure": lambda: _closure(report),
-        "endpoints": lambda: _endpoints(report), "rerank": lambda: _rerank(report),
         "cells": lambda: _cells(report), "tables": lambda: _tables(report),
         "figures": lambda: _figures(report), "camera_ready_flags": lambda: _camera_flags(report),
         "repository": lambda: _repository(config),

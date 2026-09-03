@@ -21,15 +21,6 @@ class DatasetRefs:
 
 
 @dataclass(frozen=True)
-class CaptionOptions:
-    """Describe caption preparation inputs."""
-
-    preset: str
-    context_roots: tuple[str, ...]
-    example_ids: tuple[int, ...]
-
-
-@dataclass(frozen=True)
 class LoraOptions:
     """Configure one adapter set."""
 
@@ -58,7 +49,6 @@ class BoundLossOptions:
     quantile: float
     weight: float
     hidden: int
-    max_descendants: int
 
 
 @dataclass(frozen=True)
@@ -76,7 +66,6 @@ class CropOptions:
 
     padding: float
     min_pixels: int
-    fill: str
 
 
 @dataclass(frozen=True)
@@ -102,7 +91,6 @@ class InstanceOptions:
 class OptimizerOptions:
     """Configure an optimizer recipe."""
 
-    name: str
     learning_rate: float
     weight_decay: float
     warmup_steps: int
@@ -123,6 +111,7 @@ class TrainConfig(ScriptConfig):
 
     task: str
     profile: str
+    workers: int
     model: ModelOptions
     loss: LossOptions
     data: CropOptions
@@ -149,7 +138,7 @@ def load_train_config(path: str | Path) -> ScriptConfig:
         config = load_typed_config(path, TextTrainConfig)
         validate_text_config(config)
         return config
-    config = load_typed_config(path, TrainConfig)
+    config = load_typed_config(path, TrainConfig, defaults={"workers": 0})
     if config.profile not in {"paper", "smoke", "heldout_overlap"}:
         from geodive.config import ConfigError
 
@@ -173,5 +162,7 @@ def load_export_config(path: str | Path) -> ExportCheckpointConfig:
 
 
 __all__ = [
-    "DatasetRefs", "CaptionOptions", "LoraOptions", "ModelOptions", "BoundLossOptions", "LossOptions", "CropOptions", "InstanceOptions", "OptimizerOptions", "TrainerOptions", "TrainConfig", "ExportCheckpointConfig", "load_train_config", "load_export_config",
+    "DatasetRefs", "LoraOptions", "ModelOptions", "BoundLossOptions", "LossOptions",
+    "CropOptions", "InstanceOptions", "OptimizerOptions", "TrainerOptions",
+    "TrainConfig", "ExportCheckpointConfig", "load_train_config", "load_export_config",
 ]

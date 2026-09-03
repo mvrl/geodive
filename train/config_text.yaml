@@ -2,7 +2,6 @@ run_id: train-text
 output: train/text/georsclip_git10m.pt
 task: text
 device: cuda
-workers: 8
 run_seed: 42
 data:
   captions: results:captions/git10m_v8.parquet
@@ -30,10 +29,7 @@ lora:
   - c_proj
 optimizer:
   learning_rate: 0.0002
-  name: adamw
-  warmup_steps: 0
   weight_decay: 0.01
 trainer:
-  accumulate_grad_batches: 1
   batch_size: 48
   epochs: 8

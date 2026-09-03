@@ -1,7 +1,6 @@
 run_id: compare-text
 output: compare/otm_text_s74.json
 preset: otm.text_s74
-arm_spec: otm
 device: cuda
 parameters:
   baseline_head_bundle: ''
@@ -24,7 +23,6 @@ parameters:
   - 50
   learning_rate: 0.001
   max_descendants: 24
-  n_boot: 1000
   onpolicy_epochs: 150
   quantile: 0.9
   query_batch: 128

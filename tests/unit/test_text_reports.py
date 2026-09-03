@@ -29,7 +29,7 @@ EXPECTED_CELLS = {
 
 def _config(root: Path, output: Path, *, seeds=(0,), folds=(0,), queries=2) -> TextReportConfig:
     return TextReportConfig(
-        run_id="text-report", run_seed=0, device="cpu", workers=0,
+        run_id="text-report", run_seed=0, device="cpu",
         output=str(output), mode="rlp_text",
         input_root=str(root), seeds=seeds, folds=folds, budget_pcts=(5.0,),
         expected_queries=queries,

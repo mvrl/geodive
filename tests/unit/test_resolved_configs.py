@@ -1,4 +1,4 @@
-"""Compare every shipped configuration with the frozen pre-shape resolution."""
+"""Compare every shipped configuration with its frozen resolved value."""
 
 from __future__ import annotations
 
@@ -52,72 +52,39 @@ def _loader(path: Path):
     return load_cache_config
 
 
-def _new_shape(value: dict, old_name: str) -> dict:
-    expected = json.loads(json.dumps(value))
-    run = expected.pop("run")
-    expected.pop("schema_version")
-    expected.pop("stage")
-    expected.pop("paths")
-    expected.update({
-        "run_id": run["id"], "run_seed": run["seed"],
-        "device": run["device"], "workers": run["workers"],
-    })
-    if old_name == "configs/verify.yaml::default":
-        expected["report_config"] = "paper/configs/tables.yaml"
-        expected["references"]["source_root"] = "geodive"
-        expected["references"]["artifact_root"] = "/tmp/geodive-data/results/paper/artifacts"
-        expected["references"]["static_manifest"] = (
-            "/tmp/geodive-data/results/paper/artifacts/static_manifest.json"
-        )
-    if old_name == "configs/report.yaml::default":
-        inputs = expected["bundle_inputs"]
-        inputs["mechanisms_levelsync"] = inputs.pop("mechanisms")
-        expected["bundle_inputs"] = {
-            key: value.replace("results_pull/unified/", "results_pull/unified_2026-08-28/")
-            for key, value in inputs.items()
-        }
-        expected["output"] = "/tmp/geodive-data/results/paper/artifacts"
-    if old_name == "configs/figures.yaml::default":
-        expected["input_manifest"] = "/tmp/geodive-data/results/paper/artifacts/manifest.json"
-        expected["inputs"]["corpus_dense"] = (
-            "paper/assets/data/costcurve__dense20k_forest_nodes.csv"
-        )
-        expected["inputs"]["corpus_git"] = "paper/assets/data/git10m_lazy__w0_nodes.csv"
-        expected["inputs"]["money_manifest"] = (
-            "/tmp/geodive-data/results/paper/artifacts/inputs/s_f4_money_traversal.json"
-        )
-        expected["inputs"]["reference_root"] = (
-            "/tmp/geodive-data/results/paper/artifacts/reference_figures"
-        )
-        expected["static_manifest"] = (
-            "/tmp/geodive-data/results/paper/artifacts/static_manifest.json"
-        )
-        expected["static_root"] = "paper/assets/static"
-    if old_name == "configs/qualitative.yaml::default":
-        expected["inputs"]["cases"] = (
-            "/tmp/geodive-data/results/paper/artifacts/inputs/m_f4_qualitative.json"
-        )
-    if old_name == "configs/compare.yaml::mechanisms.paper":
-        expected["parameters"]["levelsync_topk"] = 512
-    if old_name.startswith(("configs/rerank.yaml::", "configs/rerank_text.yaml::")):
-        expected["visited_batch"] = 32
-    return expected
-
-
 def test_shipped_configs_match_frozen_resolutions(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("GEODIVE_DATA_ROOT", "/tmp/geodive-data")
-    monkeypatch.setenv("GEODIVE_CKPT_ROOT", "/tmp/geodive-data/checkpoints")
-    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", "/tmp/geodive-data/results")
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", "fixture-data")
+    monkeypatch.setenv("GEODIVE_CKPT_ROOT", "fixture-data/checkpoints")
+    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", "fixture-data/results")
+    monkeypatch.delenv("VLLM_API_KEY", raising=False)
     frozen = json.loads((ROOT / "tests/fixtures/resolved_configs.json").read_text())
-    migration = json.loads((ROOT / "tests/fixtures/config_migration.json").read_text())
-    assert len(migration["mapping"]) == 64
-    assert len(migration["retired"]) == 2
-    for old_name, relative in migration["mapping"].items():
-        path = ROOT / relative
-        actual = config_to_dict(_loader(path)(path))
-        assert actual == _new_shape(frozen[old_name], old_name), old_name
+    relative_paths = [str(path.relative_to(ROOT)) for path in SHIPPED_CONFIGS]
+    assert sorted(frozen) == relative_paths
+    actual = {
+        relative: config_to_dict(_loader(ROOT / relative)(ROOT / relative))
+        for relative in relative_paths
+    }
+    assert actual == frozen
+
+
+def test_comparison_outputs_are_unique(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", "fixture-data")
+    configs = [
+        load_compare_config(path) for path in SHIPPED_CONFIGS
+        if path.name.startswith(("compare_", "text_compare_"))
+    ]
+    outputs = [config.output for config in configs]
+    assert len(outputs) == len(set(outputs))
+
+
+def test_primary_cache_workers_are_nested(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", "fixture-data")
+    for name in ("cache_image.yaml", "cache_patches.yaml"):
+        config = load_cache_config(ROOT / "eval/configs" / name)
+        assert "workers" not in config_to_dict(config)
+        assert config.batch.workers == 8
 
 
 def _named_strings(value: Any) -> Iterator[tuple[tuple[str, ...], str]]:

@@ -6,15 +6,28 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
+from geodive.report_config import load_report_config
 from geodive.reports.aggregates import (
     _mechanism_rows,
     nine_cell_summary,
     text_pointer_summary,
     zoomeye_rows,
 )
+from geodive.reports.runner import execute as run_report
 
 ROOT = Path(__file__).parents[2]
+
+
+def test_report_names_missing_external_source_bundle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path / "data"))
+    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(tmp_path / "results"))
+    config = load_report_config(ROOT / "paper/configs/tables.yaml")
+    with pytest.raises(ValueError, match="paper source bundle: expected every configured path"):
+        run_report(config, "error")
 
 
 def _cell(path: Path, *, text: bool = False) -> None:

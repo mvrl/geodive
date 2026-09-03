@@ -149,7 +149,9 @@ def test_each_comparison_file_resolves_one_complete_experiment() -> None:
     vas = load_compare_config(CONFIGS / "compare_vas.yaml")
     text_otm = load_compare_config(CONFIGS / "text_compare_otm_s74.yaml")
     text_rl = load_compare_config(CONFIGS / "text_compare_rl_s74.yaml")
-    assert (vas.arm_spec, vas.timed, vas.parameters["epochs"]) == ("vas", True, 30)
+    assert (vas.preset, vas.timed, vas.parameters["epochs"]) == (
+        "vas.paper_fullgrid", True, 30,
+    )
     assert text_otm.parameters["quantile"] == 0.9
     assert text_rl.parameters["k_values"] == [1, 5, 10, 25, 50, 100]
 

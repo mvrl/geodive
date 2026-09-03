@@ -28,8 +28,6 @@ def _head_names(value: str) -> tuple[str, ...]:
 
 
 def _fit_options(config: FitConfig) -> FitOptions:
-    if config.optimizer.name != "adam":
-        raise ValueError(f"optimizer.name: expected adam, got {config.optimizer.name!r}")
     return FitOptions(
         epochs=config.epochs, learning_rate=config.optimizer.learning_rate,
         batch_pairs=config.sample_sizes.positives,

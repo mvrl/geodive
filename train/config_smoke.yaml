@@ -3,7 +3,6 @@ output: train/image-smoke
 profile: smoke
 task: image
 data:
-  fill: normalization_mean
   min_pixels: 4
   padding: 0.15
 instances:
@@ -25,7 +24,6 @@ loss:
     enabled: false
     hidden: 256
     kind: pinball
-    max_descendants: 24
     quantile: 0.99
     weight: 1.0
   duplicate_anchor_mask: true
@@ -47,7 +45,6 @@ model:
   query_encoder: shared
 optimizer:
   learning_rate: 0.0001
-  name: adamw
   warmup_steps: 2
   weight_decay: 0.01
 trainer:

@@ -1,334 +1,83 @@
 {
-  "configs/cache.yaml::default": {
+  "eval/configs/cache_image.yaml": {
     "batch": {
       "size": 128,
       "workers": 8
     },
     "crop": {
-      "fill": "normalization_mean",
       "min_pixels": 4,
       "padding": 0.15
     },
     "dataset": "dense20k",
+    "device": "cuda",
     "encoder": "released/cropmid_final.sanitized.ckpt",
     "mode": "image",
     "ordering": "gallery_then_query",
-    "output": "/tmp/geodive-data/results/caches/image",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cuda",
-      "id": "cache-image",
-      "seed": 0,
-      "workers": 8
-    },
-    "schema_version": 1,
-    "source_cache": "",
-    "stage": "cache"
+    "output": "fixture-data/results/caches/image",
+    "run_id": "cache-image",
+    "run_seed": 0,
+    "source_cache": ""
   },
-  "configs/cache_patches.yaml::default": {
+  "eval/configs/cache_patches.yaml": {
     "batch": {
       "size": 128,
       "workers": 8
     },
     "crop": {
-      "fill": "normalization_mean",
       "min_pixels": 4,
       "padding": 0.15
     },
     "dataset": "dense20k",
+    "device": "cuda",
     "encoder": "released/cropmid_final.sanitized.ckpt",
     "mode": "patch",
     "ordering": "gallery_then_query",
-    "output": "/tmp/geodive-data/results/caches/image.patches",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cuda",
-      "id": "cache-patches",
-      "seed": 0,
-      "workers": 8
-    },
-    "schema_version": 1,
-    "source_cache": "/tmp/geodive-data/results/caches/image",
-    "stage": "cache"
+    "output": "fixture-data/results/caches/image.patches",
+    "run_id": "cache-patches",
+    "run_seed": 0,
+    "source_cache": "fixture-data/results/caches/image"
   },
-  "configs/cache_patches_smoke.yaml::default": {
+  "eval/configs/cache_patches_smoke.yaml": {
     "batch": {
       "size": 8,
       "workers": 0
     },
     "crop": {
-      "fill": "normalization_mean",
       "min_pixels": 4,
       "padding": 0.15
     },
     "dataset": "smoke",
-    "encoder": "/tmp/geodive-data/results/train/image-smoke/released.ckpt",
+    "device": "cpu",
+    "encoder": "fixture-data/results/train/image-smoke/released.ckpt",
     "mode": "patch",
     "ordering": "gallery_then_query",
-    "output": "/tmp/geodive-data/results/caches/smoke.patches",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cpu",
-      "id": "cache-patches-smoke",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "source_cache": "/tmp/geodive-data/results/caches/smoke",
-    "stage": "cache"
+    "output": "fixture-data/results/caches/smoke.patches",
+    "run_id": "cache-patches-smoke",
+    "run_seed": 0,
+    "source_cache": "fixture-data/results/caches/smoke"
   },
-  "configs/cache_smoke.yaml::default": {
+  "eval/configs/cache_smoke.yaml": {
     "batch": {
       "size": 8,
       "workers": 0
     },
     "crop": {
-      "fill": "normalization_mean",
       "min_pixels": 4,
       "padding": 0.15
     },
     "dataset": "smoke",
-    "encoder": "/tmp/geodive-data/results/train/image-smoke/released.ckpt",
+    "device": "cpu",
+    "encoder": "fixture-data/results/train/image-smoke/released.ckpt",
     "mode": "image",
     "ordering": "gallery_then_query",
-    "output": "/tmp/geodive-data/results/caches/smoke",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cpu",
-      "id": "cache-image-smoke",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "source_cache": "",
-    "stage": "cache"
+    "output": "fixture-data/results/caches/smoke",
+    "run_id": "cache-image-smoke",
+    "run_seed": 0,
+    "source_cache": ""
   },
-  "configs/cache_text.yaml::text.adapted": {
-    "batch_size": 128,
-    "captions": "/tmp/geodive-data/captions/dense20k_v8.parquet",
-    "category_column": "sample_label",
-    "encoder": {
-      "checkpoint": "/tmp/geodive-data/results/train/text/georsclip_git10m.pt",
-      "model_name": "ViT-L-14",
-      "pretrained": "",
-      "type": "open_clip"
-    },
-    "max_queries": 12000,
-    "mode": "text",
-    "output": "/tmp/geodive-data/results/caches/text_adapted",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "text.adapted",
-    "query_id_column": "inst_local_id",
-    "run": {
-      "device": "cuda",
-      "id": "cache-text",
-      "seed": 0,
-      "workers": 8
-    },
-    "sampling_seed": 42,
-    "schema_version": 1,
-    "source_cache": "/tmp/geodive-data/results/caches/image_adapted",
-    "stage": "cache"
-  },
-  "configs/cache_text.yaml::text.clip": {
-    "batch_size": 128,
-    "captions": "/tmp/geodive-data/captions/dense20k_v8.parquet",
-    "category_column": "sample_label",
-    "encoder": {
-      "checkpoint": "",
-      "model_name": "ViT-L-14",
-      "pretrained": "openai",
-      "type": "open_clip"
-    },
-    "max_queries": 12000,
-    "mode": "text",
-    "output": "/tmp/geodive-data/results/caches/text_clip",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "text.clip",
-    "query_id_column": "inst_local_id",
-    "run": {
-      "device": "cuda",
-      "id": "cache-text",
-      "seed": 0,
-      "workers": 8
-    },
-    "sampling_seed": 42,
-    "schema_version": 1,
-    "source_cache": "/tmp/geodive-data/results/caches/image_clip",
-    "stage": "cache"
-  },
-  "configs/cache_text.yaml::text.georsclip": {
-    "batch_size": 128,
-    "captions": "/tmp/geodive-data/captions/dense20k_v8.parquet",
-    "category_column": "sample_label",
-    "encoder": {
-      "checkpoint": "/tmp/geodive-data/checkpoints/encoders/RS5M_ViT-L-14.pt",
-      "model_name": "ViT-L-14",
-      "pretrained": "",
-      "type": "open_clip"
-    },
-    "max_queries": 12000,
-    "mode": "text",
-    "output": "/tmp/geodive-data/results/caches/text_georsclip",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "text.georsclip",
-    "query_id_column": "inst_local_id",
-    "run": {
-      "device": "cuda",
-      "id": "cache-text",
-      "seed": 0,
-      "workers": 8
-    },
-    "sampling_seed": 42,
-    "schema_version": 1,
-    "source_cache": "/tmp/geodive-data/results/caches/image_georsclip",
-    "stage": "cache"
-  },
-  "configs/cache_text.yaml::text.openclip": {
-    "batch_size": 128,
-    "captions": "/tmp/geodive-data/captions/dense20k_v8.parquet",
-    "category_column": "sample_label",
-    "encoder": {
-      "checkpoint": "",
-      "model_name": "ViT-L-14",
-      "pretrained": "laion2b_s32b_b82k",
-      "type": "open_clip"
-    },
-    "max_queries": 12000,
-    "mode": "text",
-    "output": "/tmp/geodive-data/results/caches/text_openclip",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "text.openclip",
-    "query_id_column": "inst_local_id",
-    "run": {
-      "device": "cuda",
-      "id": "cache-text",
-      "seed": 0,
-      "workers": 8
-    },
-    "sampling_seed": 42,
-    "schema_version": 1,
-    "source_cache": "/tmp/geodive-data/results/caches/image_openclip",
-    "stage": "cache"
-  },
-  "configs/cache_text.yaml::text.remoteclip": {
-    "batch_size": 128,
-    "captions": "/tmp/geodive-data/captions/dense20k_v8.parquet",
-    "category_column": "sample_label",
-    "encoder": {
-      "checkpoint": "/tmp/geodive-data/checkpoints/encoders/RemoteCLIP-ViT-L-14.pt",
-      "model_name": "ViT-L-14",
-      "pretrained": "",
-      "type": "open_clip"
-    },
-    "max_queries": 12000,
-    "mode": "text",
-    "output": "/tmp/geodive-data/results/caches/text_remoteclip",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "text.remoteclip",
-    "query_id_column": "inst_local_id",
-    "run": {
-      "device": "cuda",
-      "id": "cache-text",
-      "seed": 0,
-      "workers": 8
-    },
-    "sampling_seed": 42,
-    "schema_version": 1,
-    "source_cache": "/tmp/geodive-data/results/caches/image_remoteclip",
-    "stage": "cache"
-  },
-  "configs/cache_text.yaml::text.siglip2": {
-    "batch_size": 128,
-    "captions": "/tmp/geodive-data/captions/dense20k_v8.parquet",
-    "category_column": "sample_label",
-    "encoder": {
-      "checkpoint": "",
-      "model_name": "ViT-SO400M-14-SigLIP2",
-      "pretrained": "webli",
-      "type": "open_clip"
-    },
-    "max_queries": 12000,
-    "mode": "text",
-    "output": "/tmp/geodive-data/results/caches/text_siglip2",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "text.siglip2",
-    "query_id_column": "inst_local_id",
-    "run": {
-      "device": "cuda",
-      "id": "cache-text",
-      "seed": 0,
-      "workers": 8
-    },
-    "sampling_seed": 42,
-    "schema_version": 1,
-    "source_cache": "/tmp/geodive-data/results/caches/image_siglip2",
-    "stage": "cache"
-  },
-  "configs/cache_text.yaml::text.subset_s74": {
-    "mode": "subset",
-    "n_sites": 74,
-    "output": "/tmp/geodive-data/results/caches/text_adapted_s74",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "text.subset_s74",
-    "run": {
-      "device": "cuda",
-      "id": "cache-text",
-      "seed": 0,
-      "workers": 8
-    },
-    "schema_version": 1,
-    "source_cache": "/tmp/geodive-data/results/caches/text_adapted",
-    "stage": "cache",
-    "subset_seed": 0
-  },
-  "configs/compare.yaml::adapter_overlap.paper": {
-    "arm_spec": "adapter_overlap",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_adapter_overlap.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/adapter_overlap.paper.json",
     "parameters": {
       "arms": [
         "sizeaware"
@@ -338,9 +87,9 @@
         10.0,
         25.0
       ],
-      "canonical_records": "/tmp/geodive-data/references/adapter_overlap/canonical_replay.records.npz",
-      "heldout_pool": "/tmp/geodive-data/references/adapter_overlap/heldout_pool.json",
-      "heldout_records": "/tmp/geodive-data/references/adapter_overlap/heldout_retrain.records.npz",
+      "canonical_records": "fixture-data/references/adapter_overlap/canonical_replay.records.npz",
+      "heldout_pool": "fixture-data/references/adapter_overlap/heldout_pool.json",
+      "heldout_records": "fixture-data/references/adapter_overlap/heldout_retrain.records.npz",
       "k_values": [
         1,
         5,
@@ -348,30 +97,19 @@
       ],
       "n_boot": 1000
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "adapter_overlap.paper",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare.yaml::baselines.paper": {
-    "arm_spec": "baselines",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_baselines.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/baselines.paper.json",
     "parameters": {
       "budget_pcts": [
         10.0
       ],
-      "cache": "/tmp/geodive-data/results/caches/image",
+      "cache": "fixture-data/results/caches/image",
       "depth_levels": [
         1
       ],
@@ -389,31 +127,20 @@
       ],
       "val_frac": 0.2
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "baselines.paper",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare.yaml::cascade.paper": {
-    "arm_spec": "cascade",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_cascade.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/cascade.paper.json",
     "parameters": {
       "backbone_flops": 125.68,
-      "cache": "/tmp/geodive-data/results/caches/image",
+      "cache": "fixture-data/results/caches/image",
       "cheap_flops": 5.68,
-      "cheap_gallery": "/tmp/geodive-data/references/cascade/lores96.gallery.npy",
-      "cheap_queries": "/tmp/geodive-data/references/cascade/lores96.query.npy",
+      "cheap_gallery": "fixture-data/references/cascade/lores96.gallery.npy",
+      "cheap_queries": "fixture-data/references/cascade/lores96.query.npy",
       "k": 3,
       "k_values": [
         1,
@@ -431,27 +158,16 @@
       ],
       "val_frac": 0.2
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "cascade.paper",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare.yaml::mechanisms.admissibility": {
-    "arm_spec": "mechanisms",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_mechanism_admissibility.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/mechanisms.admissibility.json",
     "parameters": {
-      "cache": "/tmp/geodive-data/results/caches/image",
+      "cache": "fixture-data/results/caches/image",
       "head_bundle": "",
       "k": 3,
       "query_limit": null,
@@ -462,25 +178,14 @@
       ],
       "val_frac": 0.2
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "mechanisms.admissibility",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare.yaml::mechanisms.paper": {
-    "arm_spec": "mechanisms",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_mechanisms.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/mechanisms.paper.json",
     "parameters": {
       "attention_level": 1,
       "attention_temperature": 0.1,
@@ -495,7 +200,7 @@
         10.0,
         25.0
       ],
-      "cache": "/tmp/geodive-data/results/caches/image",
+      "cache": "fixture-data/results/caches/image",
       "epochs": 400,
       "head_bundle": "",
       "k": 3,
@@ -504,19 +209,7 @@
         5,
         10
       ],
-      "levelsync_topk": [
-        1,
-        2,
-        4,
-        8,
-        16,
-        32,
-        64,
-        128,
-        256,
-        512
-      ],
-      "n_boot": 1000,
+      "levelsync_topk": 512,
       "query_limit": null,
       "seeds": [
         0,
@@ -538,25 +231,14 @@
         0.8
       ]
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "mechanisms.paper",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare.yaml::otm.image_fullgrid": {
-    "arm_spec": "otm",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_otm.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/otm.image_fullgrid.json",
     "parameters": {
       "baseline_head_bundle": "",
       "batch_pairs": 2048,
@@ -570,7 +252,7 @@
         0.4,
         0.6
       ],
-      "cache": "/tmp/geodive-data/results/caches/image",
+      "cache": "fixture-data/results/caches/image",
       "epochs": 400,
       "k": 3,
       "k_values": [
@@ -579,7 +261,6 @@
       ],
       "learning_rate": 0.001,
       "max_descendants": 24,
-      "n_boot": 1000,
       "onpolicy_epochs": 150,
       "quantile": 0.99,
       "query_batch": 128,
@@ -592,25 +273,14 @@
       ],
       "val_frac": 0.2
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "otm.image_fullgrid",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": true
   },
-  "configs/compare.yaml::otm.image_sizeaware_control": {
-    "arm_spec": "otm",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_otm_control.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/otm.image_sizeaware_control.json",
     "parameters": {
       "baseline_head_bundle": "",
       "batch_pairs": 2048,
@@ -619,7 +289,7 @@
         0.1,
         0.25
       ],
-      "cache": "/tmp/geodive-data/results/caches/image",
+      "cache": "fixture-data/results/caches/image",
       "epochs": 400,
       "k": 3,
       "k_values": [
@@ -628,7 +298,6 @@
       ],
       "learning_rate": 0.001,
       "max_descendants": 24,
-      "n_boot": 1000,
       "onpolicy_epochs": 150,
       "quantile": 0.99,
       "query_batch": 128,
@@ -641,80 +310,14 @@
       ],
       "val_frac": 0.2
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "otm.image_sizeaware_control",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": true
   },
-  "configs/compare.yaml::otm.text_s74": {
-    "arm_spec": "otm",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
-    "parameters": {
-      "baseline_head_bundle": "",
-      "batch_pairs": 2048,
-      "budget_fracs": [
-        0.02,
-        0.05,
-        0.1,
-        0.15,
-        0.25,
-        0.4,
-        0.5
-      ],
-      "cache": "/tmp/geodive-data/results/caches/text_adapted_s74",
-      "epochs": 400,
-      "k": 3,
-      "k_values": [
-        1,
-        5,
-        10,
-        50
-      ],
-      "learning_rate": 0.001,
-      "max_descendants": 24,
-      "n_boot": 1000,
-      "onpolicy_epochs": 150,
-      "quantile": 0.9,
-      "query_batch": 128,
-      "query_limit": null,
-      "rounds": 3,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "val_frac": 0.2
-    },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "otm.text_s74",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
-    "timed": true
-  },
-  "configs/compare.yaml::rl_pointer.image_ninecell": {
-    "arm_spec": "rl_pointer",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_rl.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/rl_pointer.image_ninecell.json",
     "parameters": {
       "batch_size": 256,
       "bc_epochs": 30,
@@ -723,7 +326,7 @@
         10,
         25
       ],
-      "cache": "/tmp/geodive-data/results/caches/image",
+      "cache": "fixture-data/results/caches/image",
       "cells": [
         "s0f0",
         "s0f1",
@@ -759,93 +362,16 @@
       "val_frac": 0.2,
       "weight_decay": 0.0001
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "rl_pointer.image_ninecell",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare.yaml::rl_pointer.text_s74": {
-    "arm_spec": "rl_pointer",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_sampled_targets.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/sampled_target_bias.paper.json",
     "parameters": {
-      "batch_size": 256,
-      "bc_epochs": 30,
-      "budget_pcts": [
-        5,
-        10,
-        25
-      ],
-      "cache": "/tmp/geodive-data/results/caches/text_adapted_s74",
-      "cells": [
-        "s0f0",
-        "s0f1",
-        "s0f2",
-        "s1f0",
-        "s1f1",
-        "s1f2",
-        "s2f0",
-        "s2f1",
-        "s2f2"
-      ],
-      "dropout": 0.1,
-      "head_bundle": "",
-      "head_epochs": 400,
-      "hidden": 128,
-      "k": 3,
-      "k_values": [
-        1,
-        5,
-        10,
-        25,
-        50,
-        100
-      ],
-      "learning_rate": 0.0003,
-      "microbatch_states": 32,
-      "patience": 5,
-      "policy_val_frac": 0.2,
-      "query_limit": null,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "use_tie_targets": true,
-      "val_frac": 0.2,
-      "weight_decay": 0.0001
-    },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "rl_pointer.text_s74",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
-    "timed": false
-  },
-  "configs/compare.yaml::sampled_target_bias.paper": {
-    "arm_spec": "sampled_target_bias",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
-    "parameters": {
-      "cache": "/tmp/geodive-data/results/caches/image",
+      "cache": "fixture-data/results/caches/image",
       "k": 3,
       "max_descendants": 24,
       "sampling_seed": 0,
@@ -856,25 +382,14 @@
       ],
       "val_frac": 0.2
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "sampled_target_bias.paper",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare.yaml::synthetic_depth.paper": {
-    "arm_spec": "synthetic_depth",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_synthetic_depth.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/synthetic_depth.paper.json",
     "parameters": {
       "budget_pcts": [
         2.0,
@@ -901,58 +416,36 @@
         2
       ]
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "synthetic_depth.paper",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare.yaml::systems.paper": {
-    "arm_spec": "systems",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_systems.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/systems.paper.json",
     "parameters": {
-      "ann_query_seconds": "/tmp/geodive-data/references/systems/ann_query_seconds.json",
+      "ann_query_seconds": "fixture-data/references/systems/ann_query_seconds.json",
       "budgets": [
         1030,
         2060,
         5152
       ],
-      "cache": "/tmp/geodive-data/results/caches/image",
-      "latency_measurement": "/tmp/geodive-data/references/systems/latency_measured.json",
+      "cache": "fixture-data/results/caches/image",
+      "latency_measurement": "fixture-data/references/systems/latency_measured.json",
       "query_limit": 100,
-      "records": "/tmp/geodive-data/results/compare/mechanisms.paper.records.npz",
+      "records": "fixture-data/results/compare/mechanisms.paper.records.npz",
       "repeats": 5,
       "warmup": 1
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "systems.paper",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare.yaml::tdm.paper": {
-    "arm_spec": "tdm",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_tdm.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/tdm.paper.json",
     "parameters": {
       "batch_pairs": 2048,
       "budget_pcts": [
@@ -961,7 +454,7 @@
         15.0,
         25.0
       ],
-      "cache": "/tmp/geodive-data/results/caches/image",
+      "cache": "fixture-data/results/caches/image",
       "epochs": 400,
       "head_bundle": "",
       "k": 3,
@@ -981,25 +474,14 @@
       ],
       "val_frac": 0.2
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "tdm.paper",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare.yaml::vas.paper_fullgrid": {
-    "arm_spec": "vas",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_vas.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/vas.paper_fullgrid.json",
     "parameters": {
       "baseline_epochs": 400,
       "batch_queries": 16,
@@ -1013,7 +495,7 @@
         0.4,
         0.6
       ],
-      "cache": "/tmp/geodive-data/results/caches/image",
+      "cache": "fixture-data/results/caches/image",
       "epochs": 30,
       "gamma": 0.01,
       "hidden": 64,
@@ -1025,7 +507,6 @@
       ],
       "key_dim": 32,
       "learning_rate": 0.0003,
-      "n_boot": 1000,
       "query_batch": 128,
       "query_limit": null,
       "reward": "target",
@@ -1037,25 +518,14 @@
       "train_horizon": 64,
       "val_frac": 0.2
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "vas.paper_fullgrid",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": true
   },
-  "configs/compare.yaml::zoomeye.llava_caption_first_tiles4": {
-    "arm_spec": "zoomeye",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_zoomeye_llava.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/zoomeye.llava_caption_first_tiles4.json",
     "parameters": {
       "api_key": "EMPTY",
       "budget_pcts": [
@@ -1063,17 +533,17 @@
         10.0,
         25.0
       ],
-      "cache": "/tmp/geodive-data/results/caches/image",
+      "cache": "fixture-data/results/caches/image",
       "endpoint": "http://127.0.0.1:8000",
       "engine": "llava-hf/llava-onevision-qwen2-7b-ov-hf",
-      "imagery": "/tmp/geodive-data/dense20k/imagery",
+      "imagery": "fixture-data/dense20k/imagery",
       "k_values": [
         1,
         5,
         10
       ],
       "kind": "zoomeye",
-      "manifest": "/tmp/geodive-data/references/zoomeye/zoomeye_500_manifest.jsonl",
+      "manifest": "fixture-data/references/zoomeye/zoomeye_500_manifest.jsonl",
       "model_revision": "0d50680527681998e456c7b78950205bedd8a068",
       "query_concurrency": 10,
       "query_indices": [
@@ -1132,25 +602,14 @@
       "tiles": 4,
       "timeout_seconds": 180.0
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "zoomeye.llava_caption_first_tiles4",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare.yaml::zoomeye.qwen3_caption_first_tiles4": {
-    "arm_spec": "zoomeye",
-    "output": "/tmp/geodive-data/results/compare/mechanisms.paper.json",
+  "eval/configs/compare_zoomeye_qwen3.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/compare/zoomeye.qwen3_caption_first_tiles4.json",
     "parameters": {
       "api_key": "EMPTY",
       "budget_pcts": [
@@ -1158,17 +617,17 @@
         10.0,
         25.0
       ],
-      "cache": "/tmp/geodive-data/results/caches/image",
+      "cache": "fixture-data/results/caches/image",
       "endpoint": "http://127.0.0.1:8000",
       "engine": "Qwen/Qwen3-VL-8B-Instruct",
-      "imagery": "/tmp/geodive-data/dense20k/imagery",
+      "imagery": "fixture-data/dense20k/imagery",
       "k_values": [
         1,
         5,
         10
       ],
       "kind": "zoomeye",
-      "manifest": "/tmp/geodive-data/references/zoomeye/zoomeye_500_manifest.jsonl",
+      "manifest": "fixture-data/references/zoomeye/zoomeye_500_manifest.jsonl",
       "model_revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
       "query_concurrency": 10,
       "query_indices": [
@@ -1227,25 +686,804 @@
       "tiles": 4,
       "timeout_seconds": 180.0
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "zoomeye.qwen3_caption_first_tiles4",
-    "run": {
-      "device": "cpu",
-      "id": "compare-mechanisms",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-mechanisms",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare_text.yaml::otm.text_s74": {
-    "arm_spec": "otm",
-    "output": "/tmp/geodive-data/results/compare/otm_text_s74.json",
+  "eval/configs/data_smoke.yaml": {
+    "datasets": {
+      "dense20k_id": "local-smoke",
+      "dense20k_revision": "fixture",
+      "git10m_id": "local-smoke",
+      "git10m_revision": "fixture",
+      "instance_metadata": "fixture-data/smoke/instances.npz"
+    },
+    "device": "cpu",
+    "mode": "validate",
+    "output": "fixture-data/results/manifests/data-smoke.json",
+    "run_id": "data-validate-smoke",
+    "run_seed": 0
+  },
+  "eval/configs/data_validate.yaml": {
+    "datasets": {
+      "dense20k_id": "dcher95/global-dense-satellite",
+      "dense20k_revision": "pinned",
+      "git10m_id": "dcher95/git10m",
+      "git10m_revision": "pinned",
+      "instance_metadata": "fixture-data/git10m/instances/inst_metadata.npz"
+    },
+    "device": "cpu",
+    "mode": "validate",
+    "output": "fixture-data/results/manifests/data.json",
+    "run_id": "data-validate",
+    "run_seed": 0
+  },
+  "eval/configs/descent_adaptive.yaml": {
+    "arms": [
+      "cosine",
+      "sizeaware"
+    ],
+    "baseline_arm": "cosine",
+    "budget_pcts": [],
+    "cache": "fixture-data/results/caches/image",
+    "cap_frac": 0.6,
+    "device": "cuda",
+    "fit": {
+      "batch_pairs": 2048,
+      "epochs": 400,
+      "learning_rate": 0.001,
+      "max_descendants": 24,
+      "quantile": 0.99,
+      "seed_mode": "labeled"
+    },
+    "folds": {
+      "k": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "strict_nodes": true,
+      "val_frac": 0.2
+    },
+    "head_bundle": "",
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "mode": "adaptive",
+    "n_boot": 1000,
+    "output": "fixture-data/results/descent/adaptive_fine.json",
+    "preset": "image.adaptive_fine",
+    "record_mode": "scalar",
+    "run_id": "descent-image",
+    "run_seed": 0,
+    "stop_k": 1,
+    "target_reach": 95.0,
+    "tau_grid": [
+      0.05,
+      0.075,
+      0.1,
+      0.125,
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25,
+      0.275,
+      0.3,
+      0.325,
+      0.35,
+      0.375,
+      0.4,
+      0.425,
+      0.45,
+      0.475,
+      0.5,
+      0.525,
+      0.55,
+      0.575,
+      0.6
+    ],
+    "tau_source": ""
+  },
+  "eval/configs/descent_adaptive_maxsim.yaml": {
+    "arms": [
+      "sizeaware",
+      "direct_pinball"
+    ],
+    "baseline_arm": "sizeaware",
+    "budget_pcts": [],
+    "cache": "fixture-data/results/caches/image",
+    "cap_frac": 0.6,
+    "device": "cuda",
+    "fit": {
+      "batch_pairs": 2048,
+      "epochs": 400,
+      "learning_rate": 0.001,
+      "max_descendants": 24,
+      "quantile": 0.99,
+      "seed_mode": "labeled"
+    },
+    "folds": {
+      "k": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "strict_nodes": true,
+      "val_frac": 0.2
+    },
+    "head_bundle": "fixture-data/results/descent/budget_sweep.heads.pt",
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "mode": "adaptive",
+    "n_boot": 1000,
+    "output": "fixture-data/results/descent/adaptive_maxsim.json",
+    "preset": "image.adaptive_maxsim",
+    "record_mode": "visited_csr",
+    "run_id": "descent-image",
+    "run_seed": 0,
+    "stop_k": 1,
+    "target_reach": 95.0,
+    "tau_grid": [],
+    "tau_source": "fixture-data/results/descent/adaptive_fine.json"
+  },
+  "eval/configs/descent_budget_sweep.yaml": {
+    "arms": [
+      "sizeaware",
+      "direct_pinball",
+      "cosine",
+      "zoomeye_b00",
+      "oracle"
+    ],
+    "baseline_arm": "sizeaware",
+    "budget_pcts": [
+      1.5,
+      1.75,
+      2.0,
+      2.25,
+      2.5,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      12.5,
+      15.0,
+      20.0,
+      25.0,
+      40.0,
+      60.0
+    ],
+    "cache": "fixture-data/results/caches/image",
+    "cap_frac": 0.6,
+    "device": "cuda",
+    "fit": {
+      "batch_pairs": 2048,
+      "epochs": 400,
+      "learning_rate": 0.001,
+      "max_descendants": 24,
+      "quantile": 0.99,
+      "seed_mode": "labeled"
+    },
+    "folds": {
+      "k": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "strict_nodes": true,
+      "val_frac": 0.2
+    },
+    "head_bundle": "",
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "mode": "fixed",
+    "n_boot": 1000,
+    "output": "fixture-data/results/descent/budget_sweep.json",
+    "preset": "image.budget_sweep",
+    "record_mode": "visited_csr",
+    "run_id": "descent-image",
+    "run_seed": 0,
+    "stop_k": 1,
+    "target_reach": 95.0,
+    "tau_grid": [],
+    "tau_source": ""
+  },
+  "eval/configs/descent_controls.yaml": {
+    "arms": [
+      "direct_l2",
+      "direct_pinball",
+      "direct_trapezoid",
+      "sizeaware"
+    ],
+    "baseline_arm": "direct_pinball",
+    "budget_pcts": [
+      5.0,
+      10.0,
+      15.0,
+      25.0
+    ],
+    "cache": "fixture-data/results/caches/image",
+    "cap_frac": 0.6,
+    "device": "cuda",
+    "fit": {
+      "batch_pairs": 2048,
+      "epochs": 400,
+      "learning_rate": 0.001,
+      "max_descendants": 24,
+      "quantile": 0.99,
+      "seed_mode": "labeled"
+    },
+    "folds": {
+      "k": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "strict_nodes": true,
+      "val_frac": 0.2
+    },
+    "head_bundle": "",
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "mode": "fixed",
+    "n_boot": 1000,
+    "output": "fixture-data/results/descent/direct_l2_control.json",
+    "preset": "image.direct_l2_control",
+    "record_mode": "scalar",
+    "run_id": "descent-image",
+    "run_seed": 0,
+    "stop_k": 1,
+    "target_reach": 95.0,
+    "tau_grid": [],
+    "tau_source": ""
+  },
+  "eval/configs/descent_mechanisms.yaml": {
+    "arms": [
+      "variance_fixedk",
+      "variance_blom",
+      "sizezoom",
+      "sizeaware",
+      "direct_pinball",
+      "oracle"
+    ],
+    "baseline_arm": "direct_pinball",
+    "budget_pcts": [
+      5.0,
+      10.0,
+      15.0,
+      25.0
+    ],
+    "cache": "fixture-data/results/caches/image",
+    "cap_frac": 0.6,
+    "device": "cuda",
+    "fit": {
+      "batch_pairs": 2048,
+      "epochs": 400,
+      "learning_rate": 0.001,
+      "max_descendants": 24,
+      "quantile": 0.99,
+      "seed_mode": "labeled"
+    },
+    "folds": {
+      "k": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "strict_nodes": true,
+      "val_frac": 0.2
+    },
+    "head_bundle": "",
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "mode": "fixed",
+    "n_boot": 1000,
+    "output": "fixture-data/results/descent/mechanism_arms.json",
+    "preset": "image.mechanism_arms",
+    "record_mode": "scalar",
+    "run_id": "descent-image",
+    "run_seed": 0,
+    "stop_k": 1,
+    "target_reach": 95.0,
+    "tau_grid": [],
+    "tau_source": ""
+  },
+  "eval/configs/descent_router.yaml": {
+    "arms": [
+      "cosine",
+      "tdm",
+      "variance_fixedk",
+      "zoomaware",
+      "direct_pinball",
+      "zoomeye_b00",
+      "zoomeye_b02",
+      "zoomeye_b04",
+      "zoomeye_b06",
+      "zoomeye_b08",
+      "zoomeye_b10",
+      "sizeaware",
+      "oracle"
+    ],
+    "baseline_arm": "sizeaware",
+    "budget_pcts": [
+      5.0,
+      10.0,
+      15.0,
+      25.0
+    ],
+    "cache": "fixture-data/results/caches/image",
+    "cap_frac": 0.6,
+    "device": "cuda",
+    "fit": {
+      "batch_pairs": 2048,
+      "epochs": 400,
+      "learning_rate": 0.001,
+      "max_descendants": 24,
+      "quantile": 0.99,
+      "seed_mode": "labeled"
+    },
+    "folds": {
+      "k": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "strict_nodes": true,
+      "val_frac": 0.2
+    },
+    "head_bundle": "",
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "mode": "fixed",
+    "n_boot": 1000,
+    "output": "fixture-data/results/descent/router_all_arms.json",
+    "preset": "image.router_all_arms",
+    "record_mode": "scalar",
+    "run_id": "descent-image",
+    "run_seed": 0,
+    "stop_k": 1,
+    "target_reach": 95.0,
+    "tau_grid": [],
+    "tau_source": ""
+  },
+  "eval/configs/descent_tdm_paper.yaml": {
+    "arms": [
+      "tdm"
+    ],
+    "baseline_arm": "tdm",
+    "budget_pcts": [
+      5.0,
+      10.0,
+      25.0
+    ],
+    "cache": "fixture-data/results/caches/image",
+    "cap_frac": 0.6,
+    "device": "cuda",
+    "fit": {
+      "batch_pairs": 2048,
+      "epochs": 400,
+      "learning_rate": 0.001,
+      "max_descendants": 24,
+      "quantile": 0.99,
+      "seed_mode": "base"
+    },
+    "folds": {
+      "k": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "strict_nodes": true,
+      "val_frac": 0.2
+    },
+    "head_bundle": "",
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "mode": "fixed",
+    "n_boot": 1000,
+    "output": "fixture-data/results/descent/tdm_paper.json",
+    "preset": "image.tdm_paper",
+    "record_mode": "scalar",
+    "run_id": "descent-image",
+    "run_seed": 0,
+    "stop_k": 1,
+    "target_reach": 95.0,
+    "tau_grid": [],
+    "tau_source": ""
+  },
+  "eval/configs/fit_all_smoke.yaml": {
+    "cache": "fixture-data/results/caches/smoke",
+    "device": "cpu",
+    "epochs": 0,
+    "folds": {
+      "k": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "strict_nodes": true,
+      "val_frac": 0.2
+    },
+    "head_spec": "image.all",
+    "loss": {
+      "kind": "default",
+      "quantile": 0.99
+    },
+    "optimizer": {
+      "learning_rate": 0.001
+    },
+    "output": "fixture-data/results/heads/image-all-smoke.pt",
+    "run_id": "fit-all-smoke",
+    "run_seed": 0,
+    "sample_sizes": {
+      "descendants": 5,
+      "positives": 8
+    }
+  },
+  "eval/configs/fit_image.yaml": {
+    "cache": "fixture-data/results/caches/image",
+    "device": "cuda",
+    "epochs": 400,
+    "folds": {
+      "k": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "strict_nodes": true,
+      "val_frac": 0.2
+    },
+    "head_spec": "image.all",
+    "loss": {
+      "kind": "default",
+      "quantile": 0.99
+    },
+    "optimizer": {
+      "learning_rate": 0.001
+    },
+    "output": "fixture-data/results/heads/image-all.pt",
+    "run_id": "fit-sizeaware",
+    "run_seed": 0,
+    "sample_sizes": {
+      "descendants": 24,
+      "positives": 2048
+    }
+  },
+  "eval/configs/fit_smoke.yaml": {
+    "cache": "fixture-data/results/caches/smoke",
+    "device": "cpu",
+    "epochs": 2,
+    "folds": {
+      "k": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "strict_nodes": true,
+      "val_frac": 0.2
+    },
+    "head_spec": "sizeaware",
+    "loss": {
+      "kind": "pinball",
+      "quantile": 0.99
+    },
+    "optimizer": {
+      "learning_rate": 0.001
+    },
+    "output": "fixture-data/results/heads/sizeaware-smoke.pt",
+    "run_id": "fit-sizeaware-smoke",
+    "run_seed": 0,
+    "sample_sizes": {
+      "descendants": 5,
+      "positives": 8
+    }
+  },
+  "eval/configs/rerank_adaptive.yaml": {
+    "adaptive_records": "fixture-data/results/descent/adaptive_maxsim.records.npz",
+    "allow_tf32": false,
+    "arms": [
+      "sizeaware",
+      "direct_pinball"
+    ],
+    "budget_pcts": [],
+    "cache": "fixture-data/results/caches/image",
+    "candidate_batch": 64,
+    "candidate_universes": [
+      "visited"
+    ],
+    "device": "cuda",
+    "gallery_batch": 256,
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "n_boot": 1000,
+    "output": "fixture-data/results/rerank/adaptive.json",
+    "patch_cache": "fixture-data/results/caches/image.patches",
+    "preset": "paper.adaptive",
+    "query_batch": 4,
+    "records": "",
+    "reference_root": "",
+    "run_id": "rerank-paper",
+    "run_seed": 0,
+    "shortlist": 200,
+    "visited_batch": 32
+  },
+  "eval/configs/rerank_canonical.yaml": {
+    "adaptive_records": "fixture-data/results/descent/adaptive_maxsim.records.npz",
+    "allow_tf32": false,
+    "arms": [
+      "sizeaware",
+      "cosine",
+      "direct_pinball",
+      "oracle"
+    ],
+    "budget_pcts": [
+      1.5,
+      2.0,
+      3.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      15.0,
+      25.0,
+      40.0,
+      60.0
+    ],
+    "cache": "fixture-data/results/caches/image",
+    "candidate_batch": 64,
+    "candidate_universes": [
+      "visited",
+      "cosine_top_200",
+      "full_gallery"
+    ],
+    "device": "cuda",
+    "gallery_batch": 256,
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "n_boot": 1000,
+    "output": "fixture-data/results/rerank/paper.json",
+    "patch_cache": "fixture-data/results/caches/image.patches",
+    "preset": "paper.canonical",
+    "query_batch": 4,
+    "records": "fixture-data/results/descent/budget_sweep.records.npz",
+    "reference_root": "fixture-data/references/rerank",
+    "run_id": "rerank-paper",
+    "run_seed": 0,
+    "shortlist": 200,
+    "visited_batch": 32
+  },
+  "eval/configs/rerank_exhaustive.yaml": {
+    "adaptive_records": "",
+    "allow_tf32": false,
+    "arms": [],
+    "budget_pcts": [],
+    "cache": "fixture-data/results/caches/image",
+    "candidate_batch": 64,
+    "candidate_universes": [
+      "cosine_top_200",
+      "full_gallery"
+    ],
+    "device": "cuda",
+    "gallery_batch": 256,
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "n_boot": 1000,
+    "output": "fixture-data/results/rerank/exhaustive.json",
+    "patch_cache": "fixture-data/results/caches/image.patches",
+    "preset": "paper.exhaustive",
+    "query_batch": 4,
+    "records": "",
+    "reference_root": "",
+    "run_id": "rerank-paper",
+    "run_seed": 0,
+    "shortlist": 200,
+    "visited_batch": 32
+  },
+  "eval/configs/rerank_visited.yaml": {
+    "adaptive_records": "",
+    "allow_tf32": false,
+    "arms": [
+      "sizeaware"
+    ],
+    "budget_pcts": [
+      5.0,
+      10.0,
+      15.0,
+      25.0
+    ],
+    "cache": "fixture-data/results/caches/image",
+    "candidate_batch": 64,
+    "candidate_universes": [
+      "visited"
+    ],
+    "device": "cuda",
+    "gallery_batch": 256,
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "n_boot": 1000,
+    "output": "fixture-data/results/rerank/visited.json",
+    "patch_cache": "fixture-data/results/caches/image.patches",
+    "preset": "paper.visited",
+    "query_batch": 4,
+    "records": "fixture-data/results/descent/router_all_arms.records.npz",
+    "reference_root": "",
+    "run_id": "rerank-paper",
+    "run_seed": 0,
+    "shortlist": 200,
+    "visited_batch": 32
+  },
+  "eval/configs/text_cache_adapted.yaml": {
+    "batch_size": 128,
+    "captions": "fixture-data/captions/dense20k_v8.parquet",
+    "category_column": "sample_label",
+    "device": "cuda",
+    "encoder": {
+      "checkpoint": "fixture-data/results/train/text/georsclip_git10m.pt",
+      "model_name": "ViT-L-14",
+      "pretrained": "",
+      "type": "open_clip"
+    },
+    "max_queries": 12000,
+    "mode": "text",
+    "output": "fixture-data/results/caches/text_adapted",
+    "query_id_column": "inst_local_id",
+    "run_id": "cache-text",
+    "run_seed": 0,
+    "sampling_seed": 42,
+    "source_cache": "fixture-data/results/caches/image_adapted"
+  },
+  "eval/configs/text_cache_clip.yaml": {
+    "batch_size": 128,
+    "captions": "fixture-data/captions/dense20k_v8.parquet",
+    "category_column": "sample_label",
+    "device": "cuda",
+    "encoder": {
+      "checkpoint": "",
+      "model_name": "ViT-L-14",
+      "pretrained": "openai",
+      "type": "open_clip"
+    },
+    "max_queries": 12000,
+    "mode": "text",
+    "output": "fixture-data/results/caches/text_clip",
+    "query_id_column": "inst_local_id",
+    "run_id": "cache-text",
+    "run_seed": 0,
+    "sampling_seed": 42,
+    "source_cache": "fixture-data/results/caches/image_clip"
+  },
+  "eval/configs/text_cache_georsclip.yaml": {
+    "batch_size": 128,
+    "captions": "fixture-data/captions/dense20k_v8.parquet",
+    "category_column": "sample_label",
+    "device": "cuda",
+    "encoder": {
+      "checkpoint": "fixture-data/checkpoints/encoders/RS5M_ViT-L-14.pt",
+      "model_name": "ViT-L-14",
+      "pretrained": "",
+      "type": "open_clip"
+    },
+    "max_queries": 12000,
+    "mode": "text",
+    "output": "fixture-data/results/caches/text_georsclip",
+    "query_id_column": "inst_local_id",
+    "run_id": "cache-text",
+    "run_seed": 0,
+    "sampling_seed": 42,
+    "source_cache": "fixture-data/results/caches/image_georsclip"
+  },
+  "eval/configs/text_cache_openclip.yaml": {
+    "batch_size": 128,
+    "captions": "fixture-data/captions/dense20k_v8.parquet",
+    "category_column": "sample_label",
+    "device": "cuda",
+    "encoder": {
+      "checkpoint": "",
+      "model_name": "ViT-L-14",
+      "pretrained": "laion2b_s32b_b82k",
+      "type": "open_clip"
+    },
+    "max_queries": 12000,
+    "mode": "text",
+    "output": "fixture-data/results/caches/text_openclip",
+    "query_id_column": "inst_local_id",
+    "run_id": "cache-text",
+    "run_seed": 0,
+    "sampling_seed": 42,
+    "source_cache": "fixture-data/results/caches/image_openclip"
+  },
+  "eval/configs/text_cache_remoteclip.yaml": {
+    "batch_size": 128,
+    "captions": "fixture-data/captions/dense20k_v8.parquet",
+    "category_column": "sample_label",
+    "device": "cuda",
+    "encoder": {
+      "checkpoint": "fixture-data/checkpoints/encoders/RemoteCLIP-ViT-L-14.pt",
+      "model_name": "ViT-L-14",
+      "pretrained": "",
+      "type": "open_clip"
+    },
+    "max_queries": 12000,
+    "mode": "text",
+    "output": "fixture-data/results/caches/text_remoteclip",
+    "query_id_column": "inst_local_id",
+    "run_id": "cache-text",
+    "run_seed": 0,
+    "sampling_seed": 42,
+    "source_cache": "fixture-data/results/caches/image_remoteclip"
+  },
+  "eval/configs/text_cache_siglip2.yaml": {
+    "batch_size": 128,
+    "captions": "fixture-data/captions/dense20k_v8.parquet",
+    "category_column": "sample_label",
+    "device": "cuda",
+    "encoder": {
+      "checkpoint": "",
+      "model_name": "ViT-SO400M-14-SigLIP2",
+      "pretrained": "webli",
+      "type": "open_clip"
+    },
+    "max_queries": 12000,
+    "mode": "text",
+    "output": "fixture-data/results/caches/text_siglip2",
+    "query_id_column": "inst_local_id",
+    "run_id": "cache-text",
+    "run_seed": 0,
+    "sampling_seed": 42,
+    "source_cache": "fixture-data/results/caches/image_siglip2"
+  },
+  "eval/configs/text_compare_otm_s74.yaml": {
+    "device": "cuda",
+    "output": "fixture-data/results/compare/otm_text_s74.json",
     "parameters": {
       "baseline_head_bundle": "",
       "batch_pairs": 2048,
@@ -1258,7 +1496,7 @@
         0.4,
         0.5
       ],
-      "cache": "/tmp/geodive-data/results/caches/text_adapted_s74",
+      "cache": "fixture-data/results/caches/text_adapted_s74",
       "epochs": 400,
       "k": 3,
       "k_values": [
@@ -1269,7 +1507,6 @@
       ],
       "learning_rate": 0.001,
       "max_descendants": 24,
-      "n_boot": 1000,
       "onpolicy_epochs": 150,
       "quantile": 0.9,
       "query_batch": 128,
@@ -1282,25 +1519,14 @@
       ],
       "val_frac": 0.2
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "otm.text_s74",
-    "run": {
-      "device": "cuda",
-      "id": "compare-text",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-text",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/compare_text.yaml::rl_pointer.text_s74": {
-    "arm_spec": "rl_pointer",
-    "output": "/tmp/geodive-data/results/compare/rlp_cells",
+  "eval/configs/text_compare_rl_s74.yaml": {
+    "device": "cuda",
+    "output": "fixture-data/results/compare/rlp_cells",
     "parameters": {
       "batch_size": 256,
       "bc_epochs": 30,
@@ -1309,7 +1535,7 @@
         10.0,
         25.0
       ],
-      "cache": "/tmp/geodive-data/results/caches/text_adapted_s74",
+      "cache": "fixture-data/results/caches/text_adapted_s74",
       "cells": [
         "s0f0",
         "s0f1",
@@ -1348,679 +1574,12 @@
       "val_frac": 0.2,
       "weight_decay": 0.0001
     },
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "preset": "rl_pointer.text_s74",
-    "run": {
-      "device": "cuda",
-      "id": "compare-text",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "compare",
+    "run_id": "compare-text",
+    "run_seed": 0,
     "timed": false
   },
-  "configs/data.yaml::default": {
-    "captions": {
-      "context_roots": [
-        "/tmp/geodive-data/git10m/context"
-      ],
-      "example_ids": [
-        10822,
-        9184
-      ],
-      "preset": "caption_v8"
-    },
-    "datasets": {
-      "dense20k_id": "dcher95/global-dense-satellite",
-      "dense20k_revision": "pinned",
-      "git10m_id": "dcher95/git10m",
-      "git10m_revision": "pinned",
-      "instance_metadata": "/tmp/geodive-data/git10m/instances/inst_metadata.npz"
-    },
-    "mode": "validate",
-    "output": "/tmp/geodive-data/results/manifests/data.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cpu",
-      "id": "data-validate",
-      "seed": 0,
-      "workers": 4
-    },
-    "schema_version": 1,
-    "stage": "data"
-  },
-  "configs/data_smoke.yaml::default": {
-    "captions": {
-      "context_roots": [],
-      "example_ids": [],
-      "preset": "caption_v8"
-    },
-    "datasets": {
-      "dense20k_id": "local-smoke",
-      "dense20k_revision": "fixture",
-      "git10m_id": "local-smoke",
-      "git10m_revision": "fixture",
-      "instance_metadata": "/tmp/geodive-data/smoke/instances.npz"
-    },
-    "mode": "validate",
-    "output": "/tmp/geodive-data/results/manifests/data-smoke.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cpu",
-      "id": "data-validate-smoke",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "data"
-  },
-  "configs/data_text.yaml::text.caption_example": {
-    "captions": "/tmp/geodive-data/captions/dense20k_v8.parquet",
-    "dataset": "/tmp/geodive-data/dense20k/imagery",
-    "dpi": 200,
-    "example_ids": [
-      10822,
-      9184
-    ],
-    "instance_metadata": "/tmp/geodive-data/dense20k/instances/inst_metadata.npz",
-    "min_padding_pixels": 16,
-    "mode": "caption_example",
-    "output": "/tmp/geodive-data/results/figures/caption_example.pdf",
-    "padding_fraction": 0.3,
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "text.caption_example",
-    "run": {
-      "device": "cuda",
-      "id": "data-text",
-      "seed": 42,
-      "workers": 44
-    },
-    "schema_version": 1,
-    "stage": "data",
-    "tiles": "/tmp/geodive-data/dense20k/instances/all_tiles.parquet",
-    "wrap": 52
-  },
-  "configs/data_text.yaml::text.caption_merge": {
-    "identity_column": "inst_local_id",
-    "inputs": [
-      "/tmp/geodive-data/results/captions/v8_shards/*.parquet"
-    ],
-    "mode": "caption_merge",
-    "output": "/tmp/geodive-data/results/captions/git10m_v8.parquet",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "text.caption_merge",
-    "run": {
-      "device": "cuda",
-      "id": "data-text",
-      "seed": 42,
-      "workers": 44
-    },
-    "schema_version": 1,
-    "stage": "data"
-  },
-  "configs/data_text.yaml::text.captions": {
-    "context": "/tmp/geodive-data/results/context/context_labels_v8.npz",
-    "dataset": "/tmp/geodive-data/git10m_arrow_cache",
-    "generation": {
-      "max_new_tokens": 130,
-      "min_padding_pixels": 16,
-      "padding_fraction": 0.3,
-      "prompt": "v8_terse_exemplars",
-      "temperature": 1e-06,
-      "top_k": 1,
-      "top_p": 1.0
-    },
-    "instance_metadata": "/tmp/geodive-data/git10m-instances/inst_metadata.npz",
-    "mode": "captions",
-    "model": {
-      "cache_fraction": 0.5,
-      "name": "OpenGVLab/InternVL3-38B-AWQ",
-      "session_length": 8192,
-      "tensor_parallel": 2
-    },
-    "output": "/tmp/geodive-data/results/captions/v8_shards",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "text.captions",
-    "run": {
-      "device": "cuda",
-      "id": "data-text",
-      "seed": 42,
-      "workers": 44
-    },
-    "sample_manifest": "/tmp/geodive-data/git10m-instances/caption_manifest.json",
-    "schema_version": 1,
-    "shard": {
-      "chunk_size": 200,
-      "count": 1,
-      "index": 0
-    },
-    "stage": "data",
-    "tag_vocab": "/tmp/geodive-data/git10m-instances/tag_vocab.pt",
-    "tiles": "/tmp/geodive-data/git10m-instances/all_tiles.parquet"
-  },
-  "configs/data_text.yaml::text.context": {
-    "landcover_root": "/tmp/geodive-data/context_rasters/worldcover",
-    "max_cells": 256,
-    "mode": "context",
-    "output": "/tmp/geodive-data/results/context/context_labels_v8.npz",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "text.context",
-    "run": {
-      "device": "cuda",
-      "id": "data-text",
-      "seed": 42,
-      "workers": 44
-    },
-    "schema_version": 1,
-    "settlement_raster": "/tmp/geodive-data/context_rasters/ghs_smod/GHS_SMOD_E2020_GLOBE_R2023A_54009_1000_V2_0.tif",
-    "skip_landcover": false,
-    "stage": "data",
-    "tile_ids": "/tmp/geodive-data/git10m-instances/all_tiles.parquet"
-  },
-  "configs/descent.yaml::image.adaptive_fine": {
-    "arms": [
-      "cosine",
-      "sizeaware"
-    ],
-    "baseline_arm": "cosine",
-    "budget_pcts": [],
-    "cache": "/tmp/geodive-data/results/caches/image",
-    "cap_frac": 0.6,
-    "fit": {
-      "batch_pairs": 2048,
-      "epochs": 400,
-      "learning_rate": 0.001,
-      "max_descendants": 24,
-      "quantile": 0.99,
-      "seed_mode": "labeled"
-    },
-    "folds": {
-      "k": 3,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "strict_nodes": true,
-      "val_frac": 0.2
-    },
-    "head_bundle": "",
-    "k_values": [
-      1,
-      5,
-      10
-    ],
-    "mode": "adaptive",
-    "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/descent/adaptive_fine.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "image.adaptive_fine",
-    "record_mode": "scalar",
-    "run": {
-      "device": "cuda",
-      "id": "descent-image",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "descent",
-    "stop_k": 1,
-    "target_reach": 95.0,
-    "tau_grid": [
-      0.05,
-      0.075,
-      0.1,
-      0.125,
-      0.15,
-      0.175,
-      0.2,
-      0.225,
-      0.25,
-      0.275,
-      0.3,
-      0.325,
-      0.35,
-      0.375,
-      0.4,
-      0.425,
-      0.45,
-      0.475,
-      0.5,
-      0.525,
-      0.55,
-      0.575,
-      0.6
-    ],
-    "tau_source": ""
-  },
-  "configs/descent.yaml::image.adaptive_maxsim": {
-    "arms": [
-      "sizeaware",
-      "direct_pinball"
-    ],
-    "baseline_arm": "sizeaware",
-    "budget_pcts": [],
-    "cache": "/tmp/geodive-data/results/caches/image",
-    "cap_frac": 0.6,
-    "fit": {
-      "batch_pairs": 2048,
-      "epochs": 400,
-      "learning_rate": 0.001,
-      "max_descendants": 24,
-      "quantile": 0.99,
-      "seed_mode": "labeled"
-    },
-    "folds": {
-      "k": 3,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "strict_nodes": true,
-      "val_frac": 0.2
-    },
-    "head_bundle": "/tmp/geodive-data/results/descent/budget_sweep.heads.pt",
-    "k_values": [
-      1,
-      5,
-      10
-    ],
-    "mode": "adaptive",
-    "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/descent/adaptive_maxsim.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "image.adaptive_maxsim",
-    "record_mode": "visited_csr",
-    "run": {
-      "device": "cuda",
-      "id": "descent-image",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "descent",
-    "stop_k": 1,
-    "target_reach": 95.0,
-    "tau_grid": [],
-    "tau_source": "/tmp/geodive-data/results/descent/adaptive_fine.json"
-  },
-  "configs/descent.yaml::image.budget_sweep": {
-    "arms": [
-      "sizeaware",
-      "direct_pinball",
-      "cosine",
-      "zoomeye_b00",
-      "oracle"
-    ],
-    "baseline_arm": "sizeaware",
-    "budget_pcts": [
-      1.5,
-      1.75,
-      2.0,
-      2.25,
-      2.5,
-      3.0,
-      4.0,
-      5.0,
-      6.0,
-      7.0,
-      8.0,
-      9.0,
-      10.0,
-      12.5,
-      15.0,
-      20.0,
-      25.0,
-      40.0,
-      60.0
-    ],
-    "cache": "/tmp/geodive-data/results/caches/image",
-    "cap_frac": 0.6,
-    "fit": {
-      "batch_pairs": 2048,
-      "epochs": 400,
-      "learning_rate": 0.001,
-      "max_descendants": 24,
-      "quantile": 0.99,
-      "seed_mode": "labeled"
-    },
-    "folds": {
-      "k": 3,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "strict_nodes": true,
-      "val_frac": 0.2
-    },
-    "head_bundle": "",
-    "k_values": [
-      1,
-      5,
-      10
-    ],
-    "mode": "fixed",
-    "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/descent/budget_sweep.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "image.budget_sweep",
-    "record_mode": "visited_csr",
-    "run": {
-      "device": "cuda",
-      "id": "descent-image",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "descent",
-    "stop_k": 1,
-    "target_reach": 95.0,
-    "tau_grid": [],
-    "tau_source": ""
-  },
-  "configs/descent.yaml::image.direct_l2_control": {
-    "arms": [
-      "direct_l2",
-      "direct_pinball",
-      "direct_trapezoid",
-      "sizeaware"
-    ],
-    "baseline_arm": "direct_pinball",
-    "budget_pcts": [
-      5.0,
-      10.0,
-      15.0,
-      25.0
-    ],
-    "cache": "/tmp/geodive-data/results/caches/image",
-    "cap_frac": 0.6,
-    "fit": {
-      "batch_pairs": 2048,
-      "epochs": 400,
-      "learning_rate": 0.001,
-      "max_descendants": 24,
-      "quantile": 0.99,
-      "seed_mode": "labeled"
-    },
-    "folds": {
-      "k": 3,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "strict_nodes": true,
-      "val_frac": 0.2
-    },
-    "head_bundle": "",
-    "k_values": [
-      1,
-      5,
-      10
-    ],
-    "mode": "fixed",
-    "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/descent/direct_l2_control.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "image.direct_l2_control",
-    "record_mode": "scalar",
-    "run": {
-      "device": "cuda",
-      "id": "descent-image",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "descent",
-    "stop_k": 1,
-    "target_reach": 95.0,
-    "tau_grid": [],
-    "tau_source": ""
-  },
-  "configs/descent.yaml::image.mechanism_arms": {
-    "arms": [
-      "variance_fixedk",
-      "variance_blom",
-      "sizezoom",
-      "sizeaware",
-      "direct_pinball",
-      "oracle"
-    ],
-    "baseline_arm": "direct_pinball",
-    "budget_pcts": [
-      5.0,
-      10.0,
-      15.0,
-      25.0
-    ],
-    "cache": "/tmp/geodive-data/results/caches/image",
-    "cap_frac": 0.6,
-    "fit": {
-      "batch_pairs": 2048,
-      "epochs": 400,
-      "learning_rate": 0.001,
-      "max_descendants": 24,
-      "quantile": 0.99,
-      "seed_mode": "labeled"
-    },
-    "folds": {
-      "k": 3,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "strict_nodes": true,
-      "val_frac": 0.2
-    },
-    "head_bundle": "",
-    "k_values": [
-      1,
-      5,
-      10
-    ],
-    "mode": "fixed",
-    "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/descent/mechanism_arms.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "image.mechanism_arms",
-    "record_mode": "scalar",
-    "run": {
-      "device": "cuda",
-      "id": "descent-image",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "descent",
-    "stop_k": 1,
-    "target_reach": 95.0,
-    "tau_grid": [],
-    "tau_source": ""
-  },
-  "configs/descent.yaml::image.router_all_arms": {
-    "arms": [
-      "cosine",
-      "tdm",
-      "variance_fixedk",
-      "zoomaware",
-      "direct_pinball",
-      "zoomeye_b00",
-      "zoomeye_b02",
-      "zoomeye_b04",
-      "zoomeye_b06",
-      "zoomeye_b08",
-      "zoomeye_b10",
-      "sizeaware",
-      "oracle"
-    ],
-    "baseline_arm": "sizeaware",
-    "budget_pcts": [
-      5.0,
-      10.0,
-      15.0,
-      25.0
-    ],
-    "cache": "/tmp/geodive-data/results/caches/image",
-    "cap_frac": 0.6,
-    "fit": {
-      "batch_pairs": 2048,
-      "epochs": 400,
-      "learning_rate": 0.001,
-      "max_descendants": 24,
-      "quantile": 0.99,
-      "seed_mode": "labeled"
-    },
-    "folds": {
-      "k": 3,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "strict_nodes": true,
-      "val_frac": 0.2
-    },
-    "head_bundle": "",
-    "k_values": [
-      1,
-      5,
-      10
-    ],
-    "mode": "fixed",
-    "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/descent/router_all_arms.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "image.router_all_arms",
-    "record_mode": "scalar",
-    "run": {
-      "device": "cuda",
-      "id": "descent-image",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "descent",
-    "stop_k": 1,
-    "target_reach": 95.0,
-    "tau_grid": [],
-    "tau_source": ""
-  },
-  "configs/descent.yaml::image.tdm_paper": {
-    "arms": [
-      "tdm"
-    ],
-    "baseline_arm": "tdm",
-    "budget_pcts": [
-      5.0,
-      10.0,
-      25.0
-    ],
-    "cache": "/tmp/geodive-data/results/caches/image",
-    "cap_frac": 0.6,
-    "fit": {
-      "batch_pairs": 2048,
-      "epochs": 400,
-      "learning_rate": 0.001,
-      "max_descendants": 24,
-      "quantile": 0.99,
-      "seed_mode": "base"
-    },
-    "folds": {
-      "k": 3,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "strict_nodes": true,
-      "val_frac": 0.2
-    },
-    "head_bundle": "",
-    "k_values": [
-      1,
-      5,
-      10
-    ],
-    "mode": "fixed",
-    "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/descent/tdm_paper.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "image.tdm_paper",
-    "record_mode": "scalar",
-    "run": {
-      "device": "cuda",
-      "id": "descent-image",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "descent",
-    "stop_k": 1,
-    "target_reach": 95.0,
-    "tau_grid": [],
-    "tau_source": ""
-  },
-  "configs/descent_text.yaml::text.ablation_s74": {
+  "eval/configs/text_descent_ablation_s74.yaml": {
     "arms": [
       "cosine",
       "variance_fixedk",
@@ -2037,8 +1596,9 @@
       10.0,
       25.0
     ],
-    "cache": "/tmp/geodive-data/results/caches/text_adapted_s74",
+    "cache": "fixture-data/results/caches/text_adapted_s74",
     "cap_frac": 0.6,
+    "device": "cuda",
     "fit": {
       "batch_pairs": 2048,
       "epochs": 400,
@@ -2066,28 +1626,17 @@
     ],
     "mode": "fixed",
     "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/descent/ablation_s74.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
+    "output": "fixture-data/results/descent/ablation_s74.json",
     "preset": "text.ablation_s74",
     "record_mode": "scalar",
-    "run": {
-      "device": "cuda",
-      "id": "descent-text",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "descent",
+    "run_id": "descent-text",
+    "run_seed": 0,
     "stop_k": 1,
     "target_reach": 95.0,
     "tau_grid": [],
     "tau_source": ""
   },
-  "configs/descent_text.yaml::text.adaptive_s74": {
+  "eval/configs/text_descent_adaptive_s74.yaml": {
     "arms": [
       "cosine",
       "cv_adaptive.bound",
@@ -2095,8 +1644,9 @@
     ],
     "baseline_arm": "cosine",
     "budget_pcts": [],
-    "cache": "/tmp/geodive-data/results/caches/text_adapted_s74",
+    "cache": "fixture-data/results/caches/text_adapted_s74",
     "cap_frac": 0.6,
+    "device": "cuda",
     "fit": {
       "batch_pairs": 2048,
       "epochs": 400,
@@ -2125,22 +1675,11 @@
     ],
     "mode": "adaptive",
     "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/descent/adaptive_s74.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
+    "output": "fixture-data/results/descent/adaptive_s74.json",
     "preset": "text.adaptive_s74",
     "record_mode": "scalar",
-    "run": {
-      "device": "cuda",
-      "id": "descent-text",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "descent",
+    "run_id": "descent-text",
+    "run_seed": 0,
     "stop_k": 1,
     "target_reach": 95.0,
     "tau_grid": [
@@ -2155,7 +1694,7 @@
     ],
     "tau_source": ""
   },
-  "configs/descent_text.yaml::text.gallery_s74_ext": {
+  "eval/configs/text_descent_gallery_s74.yaml": {
     "arms": [
       "cosine",
       "direct_pinball",
@@ -2172,8 +1711,9 @@
       40.0,
       50.0
     ],
-    "cache": "/tmp/geodive-data/results/caches/text_adapted_s74",
+    "cache": "fixture-data/results/caches/text_adapted_s74",
     "cap_frac": 0.6,
+    "device": "cuda",
     "fit": {
       "batch_pairs": 2048,
       "epochs": 400,
@@ -2201,28 +1741,17 @@
     ],
     "mode": "fixed",
     "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/descent/gallery_s74_ext.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
+    "output": "fixture-data/results/descent/gallery_s74_ext.json",
     "preset": "text.gallery_s74_ext",
     "record_mode": "visited_csr",
-    "run": {
-      "device": "cuda",
-      "id": "descent-text",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "descent",
+    "run_id": "descent-text",
+    "run_seed": 0,
     "stop_k": 1,
     "target_reach": 95.0,
     "tau_grid": [],
     "tau_source": ""
   },
-  "configs/descent_text.yaml::text.tower_s74": {
+  "eval/configs/text_descent_tower_s74.yaml": {
     "arms": [
       "cosine",
       "direct_pinball",
@@ -2235,8 +1764,9 @@
       10.0,
       25.0
     ],
-    "cache": "/tmp/geodive-data/results/caches/text_adapted_s74",
+    "cache": "fixture-data/results/caches/text_adapted_s74",
     "cap_frac": 0.6,
+    "device": "cuda",
     "fit": {
       "batch_pairs": 2048,
       "epochs": 400,
@@ -2265,52 +1795,70 @@
     ],
     "mode": "fixed",
     "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/descent/tower_s74.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
+    "output": "fixture-data/results/descent/tower_s74.json",
     "preset": "text.tower_s74",
     "record_mode": "scalar",
-    "run": {
-      "device": "cuda",
-      "id": "descent-text",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "descent",
+    "run_id": "descent-text",
+    "run_seed": 0,
     "stop_k": 1,
     "target_reach": 95.0,
     "tau_grid": [],
     "tau_source": ""
   },
-  "configs/export_checkpoint.yaml::default": {
-    "adapter_names": [
-      "gallery"
+  "eval/configs/text_rerank_gallery_s74.yaml": {
+    "adaptive_records": "",
+    "allow_tf32": false,
+    "arms": [
+      "cosine",
+      "direct_pinball",
+      "sizeaware",
+      "oracle"
     ],
-    "input": "/tmp/geodive-data/checkpoints/training.ckpt",
-    "output": "/tmp/geodive-data/results/checkpoints/released.ckpt",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cpu",
-      "id": "export-checkpoint",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "source_key_mapping": {
-      "model.vision_encoder.projection.": "projection.",
-      "model.vision_encoder.vision_encoder.": "backbone."
-    },
-    "stage": "export-checkpoint"
+    "budget_pcts": [
+      2.0,
+      5.0,
+      10.0,
+      15.0,
+      25.0,
+      40.0,
+      50.0
+    ],
+    "cache": "fixture-data/results/caches/text_adapted_s74",
+    "candidate_batch": 64,
+    "candidate_universes": [
+      "visited"
+    ],
+    "device": "cuda",
+    "gallery_batch": 256,
+    "k_values": [
+      1,
+      5,
+      10,
+      50
+    ],
+    "n_boot": 1000,
+    "output": "fixture-data/results/rerank/gallery_s74_ext.json",
+    "patch_cache": "",
+    "preset": "text.gallery_s74_ext",
+    "query_batch": 4,
+    "records": "fixture-data/results/descent/gallery_s74_ext.records.npz",
+    "reference_root": "",
+    "run_id": "rerank-text",
+    "run_seed": 0,
+    "shortlist": 200,
+    "visited_batch": 32
   },
-  "configs/figures.yaml::default": {
+  "eval/configs/text_subset_s74.yaml": {
+    "device": "cuda",
+    "mode": "subset",
+    "n_sites": 74,
+    "output": "fixture-data/results/caches/text_adapted_s74",
+    "run_id": "cache-text",
+    "run_seed": 0,
+    "source_cache": "fixture-data/results/caches/text_adapted",
+    "subset_seed": 0
+  },
+  "paper/configs/figures.yaml": {
     "asset_ids": [
       "m_f1",
       "m_f2",
@@ -2322,13 +1870,14 @@
       "s_f3",
       "s_f4"
     ],
-    "input_manifest": "/tmp/geodive-data/results/report/paper_artifacts/manifest.json",
+    "device": "cpu",
+    "input_manifest": "fixture-data/results/paper/artifacts/manifest.json",
     "inputs": {
-      "corpus_dense": "figures/data/costcurve__dense20k_forest_nodes.csv",
-      "corpus_git": "figures/data/git10m_lazy__w0_nodes.csv",
+      "corpus_dense": "paper/assets/data/costcurve__dense20k_forest_nodes.csv",
+      "corpus_git": "paper/assets/data/git10m_lazy__w0_nodes.csv",
       "crop": "crop_v3",
       "money_cases": "qual_cases",
-      "money_manifest": "/tmp/geodive-data/results/report/paper_artifacts/inputs/s_f4_money_traversal.json",
+      "money_manifest": "fixture-data/results/paper/artifacts/inputs/s_f4_money_traversal.json",
       "money_tiles": [
         "qual_wins_bulk/tiles",
         "qual_cases/tiles"
@@ -2336,249 +1885,84 @@
       "money_winners": "qual_wins_bulk",
       "policy": "policy_fullgrid",
       "qualitative": "qualitative/cases",
-      "reference_root": "/tmp/geodive-data/results/report/paper_artifacts/reference_figures",
+      "reference_root": "fixture-data/results/paper/artifacts/reference_figures",
       "text": "text_probe_dan",
       "unified": "unified"
     },
-    "output": "/tmp/geodive-data/results/figures/rendered",
+    "output": "fixture-data/results/figures/rendered",
     "pareto_basis": "submitted",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
     "render_tolerances": {
       "raster_dpi": 120,
-      "structural_minimum": 0.3,
-      "value_absolute": 1e-06
+      "structural_minimum": 0.3
     },
-    "run": {
-      "device": "cpu",
-      "id": "figures-all",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "figures",
-    "static_manifest": "/tmp/geodive-data/results/report/paper_artifacts/static_manifest.json",
-    "static_root": "figures/static"
+    "run_id": "figures-all",
+    "run_seed": 0,
+    "static_manifest": "fixture-data/results/paper/artifacts/static_manifest.json",
+    "static_root": "paper/assets/static"
   },
-  "configs/fit.yaml::default": {
-    "cache": "/tmp/geodive-data/results/caches/image",
-    "epochs": 400,
-    "folds": {
-      "k": 3,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "strict_nodes": true,
-      "val_frac": 0.2
-    },
-    "head_spec": "image.all",
-    "loss": {
-      "kind": "default",
-      "quantile": 0.99
-    },
-    "optimizer": {
-      "learning_rate": 0.001,
-      "name": "adam",
-      "warmup_steps": 0,
-      "weight_decay": 0.0
-    },
-    "output": "/tmp/geodive-data/results/heads/image-all.pt",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cuda",
-      "id": "fit-sizeaware",
-      "seed": 0,
-      "workers": 0
-    },
-    "sample_sizes": {
-      "descendants": 24,
-      "positives": 2048
-    },
-    "schema_version": 1,
-    "stage": "fit"
-  },
-  "configs/fit_all_smoke.yaml::default": {
-    "cache": "/tmp/geodive-data/results/caches/smoke",
-    "epochs": 0,
-    "folds": {
-      "k": 3,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "strict_nodes": true,
-      "val_frac": 0.2
-    },
-    "head_spec": "image.all",
-    "loss": {
-      "kind": "default",
-      "quantile": 0.99
-    },
-    "optimizer": {
-      "learning_rate": 0.001,
-      "name": "adam",
-      "warmup_steps": 0,
-      "weight_decay": 0.0
-    },
-    "output": "/tmp/geodive-data/results/heads/image-all-smoke.pt",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cpu",
-      "id": "fit-all-smoke",
-      "seed": 0,
-      "workers": 0
-    },
-    "sample_sizes": {
-      "descendants": 5,
-      "positives": 8
-    },
-    "schema_version": 1,
-    "stage": "fit"
-  },
-  "configs/fit_smoke.yaml::default": {
-    "cache": "/tmp/geodive-data/results/caches/smoke",
-    "epochs": 2,
-    "folds": {
-      "k": 3,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "strict_nodes": true,
-      "val_frac": 0.2
-    },
-    "head_spec": "sizeaware",
-    "loss": {
-      "kind": "pinball",
-      "quantile": 0.99
-    },
-    "optimizer": {
-      "learning_rate": 0.001,
-      "name": "adam",
-      "warmup_steps": 0,
-      "weight_decay": 0.0
-    },
-    "output": "/tmp/geodive-data/results/heads/sizeaware-smoke.pt",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cpu",
-      "id": "fit-sizeaware-smoke",
-      "seed": 0,
-      "workers": 0
-    },
-    "sample_sizes": {
-      "descendants": 5,
-      "positives": 8
-    },
-    "schema_version": 1,
-    "stage": "fit"
-  },
-  "configs/qualitative.yaml::default": {
-    "arm": "sizeaware",
-    "caps": [
-      1030,
-      2060,
-      5152
-    ],
+  "paper/configs/qualitative.yaml": {
     "case_ids": [],
+    "device": "cpu",
     "inputs": {
-      "cache_metadata": "/tmp/geodive-data/results/caches/image.json",
-      "cases": "/tmp/geodive-data/results/report/paper_artifacts/inputs/m_f4_qualitative.json",
-      "elite": "/tmp/geodive-data/references/qualitative/elite_transitions.json",
-      "records": "/tmp/geodive-data/results/descent/router_all_arms.records.npz",
+      "cases": "paper/artifacts/inputs/m_f4_qualitative.json",
+      "elite": "fixture-data/references/qualitative/elite_transitions.json",
       "tiles": [
-        "/tmp/geodive-data/references/qualitative/winner_tiles",
-        "/tmp/geodive-data/references/qualitative/case_tiles",
-        "/tmp/geodive-data/references/qualitative/elite_tiles"
+        "fixture-data/references/qualitative/winner_tiles",
+        "fixture-data/references/qualitative/case_tiles",
+        "fixture-data/references/qualitative/elite_tiles"
       ],
-      "traversals": "/tmp/geodive-data/references/qualitative/traversals.json",
-      "winners": "/tmp/geodive-data/references/qualitative/wins_summary.json"
+      "winners": "fixture-data/references/qualitative/wins_summary.json"
     },
-    "limit": 120,
-    "min_pruned_size": 6,
-    "min_tiles": 4,
-    "mode": "export",
-    "output": "/tmp/geodive-data/results/qualitative/cases",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cpu",
-      "id": "qualitative-export",
-      "seed": 0,
-      "workers": 4
-    },
-    "schema_version": 1,
-    "seed": 0,
-    "stage": "qualitative"
+    "output": "fixture-data/results/qualitative/cases",
+    "run_id": "qualitative-export",
+    "run_seed": 0
   },
-  "configs/report.yaml::default": {
+  "paper/configs/tables.yaml": {
     "bundle_inputs": {
       "ablation_text": "results_pull/text_probe_dan/ablation_text_s74.json",
       "adapter_pool": "results_pull/adapter_pool/git10m_dense20k_answer_footprint_heldout.json",
-      "adaptive_maxsim": "results_pull/unified/adaptive_maxsim.json",
-      "adaptive_oracle": "results_pull/unified/adaptive_oracle.json",
-      "adaptive_oracle_records": "results_pull/unified/adaptive_oracle.records.npz",
-      "adaptive_records": "results_pull/unified/adaptive_fine.records.npz",
+      "adaptive_maxsim": "results_pull/unified_2026-08-28/adaptive_maxsim.json",
+      "adaptive_oracle": "results_pull/unified_2026-08-28/adaptive_oracle.json",
+      "adaptive_oracle_records": "results_pull/unified_2026-08-28/adaptive_oracle.records.npz",
+      "adaptive_records": "results_pull/unified_2026-08-28/adaptive_fine.records.npz",
       "adaptive_stopk": "results_pull/crop_v3/adaptive_stopk_sweep.json",
-      "adaptive_summary": "results_pull/unified/adaptive_fine.json",
+      "adaptive_summary": "results_pull/unified_2026-08-28/adaptive_fine.json",
       "ann": "results_pull/crop_v3/ann_query_seconds.json",
       "blom": "results_pull/crop_v3/true_blom_calibration.json",
       "blom_gaps": "results_pull/crop_v3/lift_q99_reference.json",
       "bound_admissibility": "results_pull/crop_v3/bound_admissibility_v3.json",
       "bound_cache": "results/bound_cache/cropmid_final_dense20k.npz",
-      "budget_records": "results_pull/unified/budget_sweep.records.npz",
-      "budget_summary": "results_pull/unified/budget_sweep.json",
+      "budget_records": "results_pull/unified_2026-08-28/budget_sweep.records.npz",
+      "budget_summary": "results_pull/unified_2026-08-28/budget_sweep.json",
       "closure": "results_pull/closure_check/full_budget_closure.json",
-      "direct_l2_control": "results_pull/unified/direct_l2_control.json",
+      "direct_l2_control": "results_pull/unified_2026-08-28/direct_l2_control.json",
       "embargo_comparison": "results_pull/embargo_control/family_f_matched_comparison.json",
       "encoders": "results_pull/crop_v3",
       "exhaustive_maxsim": "results_pull/crop_v3/exhaustive_maxsim.json",
-      "head_decomposition": "results_pull/unified/head_decomposition.json",
+      "head_decomposition": "results_pull/unified_2026-08-28/head_decomposition.json",
       "latency": "results_pull/crop_v3/latency_measured.json",
       "main_controls": "results_pull/crop_v3",
       "mechanism_beam": "results_pull/tdm_adopt_v2/r2/beam/ambient111.json",
       "mechanism_exact_cap": "results_pull/camera_ready/s_t9_exact_cap.json",
-      "mechanism_records": "results_pull/unified/mechanism_arms.records.npz",
-      "mechanism_summary": "results_pull/unified/mechanism_arms.json",
-      "mechanisms": "results_pull/mechanisms_v3",
+      "mechanism_records": "results_pull/unified_2026-08-28/mechanism_arms.records.npz",
+      "mechanism_summary": "results_pull/unified_2026-08-28/mechanism_arms.json",
+      "mechanisms_levelsync": "results_pull/mechanisms_v3",
       "mechanisms_submitted": "results_pull/mechanisms",
-      "n_counterfactual": "results_pull/unified/n_counterfactual.json",
+      "n_counterfactual": "results_pull/unified_2026-08-28/n_counterfactual.json",
       "overlap": "results_pull/crop_v3/leave64_ancestor_overlap_sensitivity.json",
       "policy_otm": "results_pull/policy_fullgrid/otm_fullgrid.records.npz",
       "policy_otm_timing": "results_pull/policy_timing_native/otm_timed.json",
-      "policy_pairs": "results_pull/unified/policies_paired_vs_unified_ref.json",
+      "policy_pairs": "results_pull/unified_2026-08-28/policies_paired_vs_unified_ref.json",
       "policy_vas": "results_pull/policy_fullgrid/vas_fullgrid.records.npz",
       "policy_vas_timing": "results_pull/policy_timing_native/vas_timed.json",
-      "rerank_canonical": "results_pull/unified/rerank_canonical.json",
-      "rerank_maxsim": "results_pull/unified/rerank_maxsim.json",
-      "rerank_maxsim_records": "results_pull/unified/rerank_maxsim.records.npz",
-      "rerank_plain": "results_pull/unified/rerank_plain.json",
+      "rerank_canonical": "results_pull/unified_2026-08-28/rerank_canonical.json",
+      "rerank_maxsim": "results_pull/unified_2026-08-28/rerank_maxsim.json",
+      "rerank_maxsim_records": "results_pull/unified_2026-08-28/rerank_maxsim.records.npz",
+      "rerank_plain": "results_pull/unified_2026-08-28/rerank_plain.json",
       "rl_pointer": "results_pull/rl_pointer_v4",
-      "router_records": "results_pull/unified/router_all_arms.records.npz",
-      "router_summary": "results_pull/unified/router_all_arms.json",
-      "router_visited": "results_pull/unified/router_all_arms_visited.records.npz",
+      "router_records": "results_pull/unified_2026-08-28/router_all_arms.records.npz",
+      "router_summary": "results_pull/unified_2026-08-28/router_all_arms.json",
+      "router_visited": "results_pull/unified_2026-08-28/router_all_arms_visited.records.npz",
       "sampled_target": "results_pull/value_targets/sampled_target_bias.json",
       "seed_variance": "results_pull/seed_variance/three_way_comparison.json",
       "strata_camera_depth": "results_pull/crop_v3/gain_by_depth_full.json",
@@ -2599,6 +1983,7 @@
       "forward_ms_per_tile": 2.179,
       "gflops_per_tile": 125.68
     },
+    "device": "cpu",
     "emitters": [
       "tab_ablation_joint",
       "tab_rerank",
@@ -2617,301 +2002,64 @@
       "s_t10"
     ],
     "manifest": "manifest.json",
-    "output": "/tmp/geodive-data/results/report/paper_artifacts",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
+    "output": "fixture-data/results/paper/artifacts",
     "profile": "submitted",
     "provenance": "PROVENANCE.json",
     "publish_policy": "replace",
     "reference_tables": "reference_tables",
-    "run": {
-      "device": "cpu",
-      "id": "report-bundle",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "report"
+    "run_id": "report-bundle",
+    "run_seed": 0
   },
-  "configs/report_text.yaml::default": {
+  "paper/configs/tables_text.yaml": {
     "budget_pcts": [
       5.0,
       10.0,
       25.0
     ],
+    "device": "cpu",
     "expected_queries": 4522,
     "folds": [
       0,
       1,
       2
     ],
-    "input_root": "/tmp/geodive-data/results/compare",
+    "input_root": "fixture-data/results/compare",
     "mode": "rlp_text",
-    "output": "/tmp/geodive-data/results/report/rlp_text_s74.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cpu",
-      "id": "report-text",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
+    "output": "fixture-data/results/report/rlp_text_s74.json",
+    "run_id": "report-text",
+    "run_seed": 0,
     "seeds": [
       0,
       1,
       2
-    ],
-    "stage": "report"
+    ]
   },
-  "configs/rerank.yaml::paper.adaptive": {
-    "adaptive_records": "/tmp/geodive-data/results/descent/adaptive_maxsim.records.npz",
-    "allow_tf32": false,
-    "arms": [
-      "sizeaware",
-      "direct_pinball"
-    ],
-    "budget_pcts": [],
-    "cache": "/tmp/geodive-data/results/caches/image",
-    "candidate_batch": 64,
-    "candidate_universes": [
-      "visited"
-    ],
-    "gallery_batch": 256,
-    "k_values": [
-      1,
-      5,
-      10
-    ],
-    "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/rerank/adaptive.json",
-    "patch_cache": "/tmp/geodive-data/results/caches/image.patches",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
+  "paper/configs/verify.yaml": {
+    "device": "cpu",
+    "output": "fixture-data/results/verify/gate.json",
+    "profile": "submitted",
+    "references": {
+      "lock": "uv.lock",
+      "source_root": "geodive"
     },
-    "preset": "paper.adaptive",
-    "query_batch": 4,
-    "records": "",
-    "reference_root": "",
-    "run": {
-      "device": "cuda",
-      "id": "rerank-paper",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "shortlist": 200,
-    "stage": "rerank"
+    "report_config": "paper/configs/tables.yaml",
+    "required_checks": [
+      "identities",
+      "cells",
+      "tables",
+      "figures",
+      "camera_ready_flags",
+      "repository"
+    ],
+    "run_id": "verify-bundle",
+    "run_seed": 0
   },
-  "configs/rerank.yaml::paper.canonical": {
-    "adaptive_records": "/tmp/geodive-data/results/descent/adaptive_maxsim.records.npz",
-    "allow_tf32": false,
-    "arms": [
-      "sizeaware",
-      "cosine",
-      "direct_pinball",
-      "oracle"
-    ],
-    "budget_pcts": [
-      1.5,
-      2.0,
-      3.0,
-      5.0,
-      6.0,
-      7.0,
-      8.0,
-      9.0,
-      10.0,
-      15.0,
-      25.0,
-      40.0,
-      60.0
-    ],
-    "cache": "/tmp/geodive-data/results/caches/image",
-    "candidate_batch": 64,
-    "candidate_universes": [
-      "visited",
-      "cosine_top_200",
-      "full_gallery"
-    ],
-    "gallery_batch": 256,
-    "k_values": [
-      1,
-      5,
-      10
-    ],
-    "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/rerank/paper.json",
-    "patch_cache": "/tmp/geodive-data/results/caches/image.patches",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "paper.canonical",
-    "query_batch": 4,
-    "records": "/tmp/geodive-data/results/descent/budget_sweep.records.npz",
-    "reference_root": "/tmp/geodive-data/references/rerank",
-    "run": {
-      "device": "cuda",
-      "id": "rerank-paper",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "shortlist": 200,
-    "stage": "rerank"
-  },
-  "configs/rerank.yaml::paper.exhaustive": {
-    "adaptive_records": "",
-    "allow_tf32": false,
-    "arms": [],
-    "budget_pcts": [],
-    "cache": "/tmp/geodive-data/results/caches/image",
-    "candidate_batch": 64,
-    "candidate_universes": [
-      "cosine_top_200",
-      "full_gallery"
-    ],
-    "gallery_batch": 256,
-    "k_values": [
-      1,
-      5,
-      10
-    ],
-    "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/rerank/exhaustive.json",
-    "patch_cache": "/tmp/geodive-data/results/caches/image.patches",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "paper.exhaustive",
-    "query_batch": 4,
-    "records": "",
-    "reference_root": "",
-    "run": {
-      "device": "cuda",
-      "id": "rerank-paper",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "shortlist": 200,
-    "stage": "rerank"
-  },
-  "configs/rerank.yaml::paper.visited": {
-    "adaptive_records": "",
-    "allow_tf32": false,
-    "arms": [
-      "sizeaware"
-    ],
-    "budget_pcts": [
-      5.0,
-      10.0,
-      15.0,
-      25.0
-    ],
-    "cache": "/tmp/geodive-data/results/caches/image",
-    "candidate_batch": 64,
-    "candidate_universes": [
-      "visited"
-    ],
-    "gallery_batch": 256,
-    "k_values": [
-      1,
-      5,
-      10
-    ],
-    "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/rerank/visited.json",
-    "patch_cache": "/tmp/geodive-data/results/caches/image.patches",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "paper.visited",
-    "query_batch": 4,
-    "records": "/tmp/geodive-data/results/descent/router_all_arms.records.npz",
-    "reference_root": "",
-    "run": {
-      "device": "cuda",
-      "id": "rerank-paper",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "shortlist": 200,
-    "stage": "rerank"
-  },
-  "configs/rerank_text.yaml::text.gallery_s74_ext": {
-    "adaptive_records": "",
-    "allow_tf32": false,
-    "arms": [
-      "cosine",
-      "direct_pinball",
-      "sizeaware",
-      "oracle"
-    ],
-    "budget_pcts": [
-      2.0,
-      5.0,
-      10.0,
-      15.0,
-      25.0,
-      40.0,
-      50.0
-    ],
-    "cache": "/tmp/geodive-data/results/caches/text_adapted_s74",
-    "candidate_batch": 64,
-    "candidate_universes": [
-      "visited"
-    ],
-    "gallery_batch": 256,
-    "k_values": [
-      1,
-      5,
-      10,
-      50
-    ],
-    "n_boot": 1000,
-    "output": "/tmp/geodive-data/results/rerank/gallery_s74_ext.json",
-    "patch_cache": "",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "preset": "text.gallery_s74_ext",
-    "query_batch": 4,
-    "records": "/tmp/geodive-data/results/descent/gallery_s74_ext.records.npz",
-    "reference_root": "",
-    "run": {
-      "device": "cuda",
-      "id": "rerank-text",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "shortlist": 200,
-    "stage": "rerank"
-  },
-  "configs/train.yaml::default": {
+  "train/config.yaml": {
     "data": {
-      "fill": "normalization_mean",
       "min_pixels": 4,
       "padding": 0.15
     },
+    "device": "cuda",
     "instances": {
       "imagery": "git10m/imagery",
       "location_index": "git10m/location_to_indices.pkl",
@@ -2932,7 +2080,6 @@
         "enabled": false,
         "hidden": 256,
         "kind": "pinball",
-        "max_descendants": 24,
         "quantile": 0.99,
         "weight": 1.0
       },
@@ -2959,38 +2106,27 @@
     },
     "optimizer": {
       "learning_rate": 0.0001,
-      "name": "adamw",
       "warmup_steps": 200,
       "weight_decay": 0.01
     },
-    "output": "/tmp/geodive-data/results/train/image-paper",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
+    "output": "fixture-data/results/train/image-paper",
     "profile": "paper",
-    "run": {
-      "device": "cuda",
-      "id": "train-image-paper",
-      "seed": 0,
-      "workers": 8
-    },
-    "schema_version": 1,
-    "stage": "train",
+    "run_id": "train-image-paper",
+    "run_seed": 0,
     "task": "image",
     "trainer": {
       "accumulate_grad_batches": 2,
       "batch_size": 96,
       "epochs": 20
-    }
+    },
+    "workers": 8
   },
-  "configs/train_bound_smoke.yaml::default": {
+  "train/config_bound_smoke.yaml": {
     "data": {
-      "fill": "normalization_mean",
       "min_pixels": 4,
       "padding": 0.15
     },
+    "device": "cpu",
     "instances": {
       "imagery": "smoke",
       "location_index": "smoke",
@@ -3011,7 +2147,6 @@
         "enabled": true,
         "hidden": 8,
         "kind": "trapezoid",
-        "max_descendants": 4,
         "quantile": 0.99,
         "weight": 1.0
       },
@@ -3038,38 +2173,27 @@
     },
     "optimizer": {
       "learning_rate": 0.0001,
-      "name": "adamw",
       "warmup_steps": 2,
       "weight_decay": 0.01
     },
-    "output": "/tmp/geodive-data/results/train/image-bound-smoke",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
+    "output": "fixture-data/results/train/image-bound-smoke",
     "profile": "smoke",
-    "run": {
-      "device": "cpu",
-      "id": "train-image-bound-smoke",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "train",
+    "run_id": "train-image-bound-smoke",
+    "run_seed": 0,
     "task": "image",
     "trainer": {
       "accumulate_grad_batches": 1,
       "batch_size": 2,
       "epochs": 1
-    }
+    },
+    "workers": 0
   },
-  "configs/train_heldout_overlap.yaml::default": {
+  "train/config_heldout_overlap.yaml": {
     "data": {
-      "fill": "normalization_mean",
       "min_pixels": 4,
       "padding": 0.15
     },
+    "device": "cuda",
     "instances": {
       "imagery": "git10m/imagery",
       "location_index": "git10m/location_to_indices.pkl",
@@ -3090,7 +2214,6 @@
         "enabled": false,
         "hidden": 256,
         "kind": "pinball",
-        "max_descendants": 24,
         "quantile": 0.99,
         "weight": 1.0
       },
@@ -3117,38 +2240,27 @@
     },
     "optimizer": {
       "learning_rate": 0.0001,
-      "name": "adamw",
       "warmup_steps": 200,
       "weight_decay": 0.01
     },
-    "output": "/tmp/geodive-data/results/train/image-heldout-overlap",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
+    "output": "fixture-data/results/train/image-heldout-overlap",
     "profile": "heldout_overlap",
-    "run": {
-      "device": "cuda",
-      "id": "train-image-heldout-overlap",
-      "seed": 0,
-      "workers": 8
-    },
-    "schema_version": 1,
-    "stage": "train",
+    "run_id": "train-image-heldout-overlap",
+    "run_seed": 0,
     "task": "image",
     "trainer": {
       "accumulate_grad_batches": 2,
       "batch_size": 96,
       "epochs": 20
-    }
+    },
+    "workers": 8
   },
-  "configs/train_smoke.yaml::default": {
+  "train/config_smoke.yaml": {
     "data": {
-      "fill": "normalization_mean",
       "min_pixels": 4,
       "padding": 0.15
     },
+    "device": "cpu",
     "instances": {
       "imagery": "smoke",
       "location_index": "smoke",
@@ -3169,7 +2281,6 @@
         "enabled": false,
         "hidden": 256,
         "kind": "pinball",
-        "max_descendants": 24,
         "quantile": 0.99,
         "weight": 1.0
       },
@@ -3196,45 +2307,35 @@
     },
     "optimizer": {
       "learning_rate": 0.0001,
-      "name": "adamw",
       "warmup_steps": 2,
       "weight_decay": 0.01
     },
-    "output": "/tmp/geodive-data/results/train/image-smoke",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
+    "output": "fixture-data/results/train/image-smoke",
     "profile": "smoke",
-    "run": {
-      "device": "cpu",
-      "id": "train-image-smoke",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "train",
+    "run_id": "train-image-smoke",
+    "run_seed": 0,
     "task": "image",
     "trainer": {
       "accumulate_grad_batches": 1,
       "batch_size": 2,
       "epochs": 1
-    }
+    },
+    "workers": 0
   },
-  "configs/train_text.yaml::default": {
+  "train/config_text.yaml": {
     "data": {
-      "captions": "/tmp/geodive-data/results/captions/git10m_v8.parquet",
-      "dataset": "/tmp/geodive-data/git10m_arrow_cache",
+      "captions": "fixture-data/results/captions/git10m_v8.parquet",
+      "dataset": "fixture-data/git10m_arrow_cache",
       "image_size": 224,
       "max_captions": 180000,
       "min_words": 4,
-      "tiles": "/tmp/geodive-data/git10m-instances/all_tiles.parquet",
+      "tiles": "fixture-data/git10m-instances/all_tiles.parquet",
       "validation_queries": 4000,
       "validation_regions": 8
     },
+    "device": "cuda",
     "encoder": {
-      "checkpoint": "/tmp/geodive-data/checkpoints/encoders/RS5M_ViT-L-14.pt",
+      "checkpoint": "fixture-data/checkpoints/encoders/RS5M_ViT-L-14.pt",
       "model_name": "ViT-L-14",
       "pretrained": "",
       "type": "open_clip"
@@ -3253,74 +2354,29 @@
     },
     "optimizer": {
       "learning_rate": 0.0002,
-      "name": "adamw",
-      "warmup_steps": 0,
       "weight_decay": 0.01
     },
-    "output": "/tmp/geodive-data/results/train/text/georsclip_git10m.pt",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "run": {
-      "device": "cuda",
-      "id": "train-text",
-      "seed": 42,
-      "workers": 8
-    },
-    "schema_version": 1,
-    "stage": "train",
+    "output": "fixture-data/results/train/text/georsclip_git10m.pt",
+    "run_id": "train-text",
+    "run_seed": 42,
     "task": "text",
     "trainer": {
-      "accumulate_grad_batches": 1,
       "batch_size": 48,
       "epochs": 8
     }
   },
-  "configs/verify.yaml::default": {
-    "output": "/tmp/geodive-data/results/verify/gate.json",
-    "paths": {
-      "checkpoint_root": "/tmp/geodive-data/checkpoints",
-      "data_root": "/tmp/geodive-data",
-      "results_root": "/tmp/geodive-data/results"
-    },
-    "profile": "submitted",
-    "references": {
-      "artifact_root": "/tmp/geodive-data/results/report/paper_artifacts",
-      "lock": "uv.lock",
-      "source_root": "src/geodive",
-      "static_manifest": "/tmp/geodive-data/results/report/paper_artifacts/static_manifest.json",
-      "tests_root": "tests"
-    },
-    "report_config": "configs/report.yaml",
-    "required_checks": [
-      "identities",
-      "checkpoint",
-      "cache",
-      "determinism",
-      "traversal",
-      "records",
-      "full_budget_closure",
-      "endpoints",
-      "rerank",
-      "cells",
-      "tables",
-      "figures",
-      "camera_ready_flags",
-      "repository"
+  "train/export.yaml": {
+    "adapter_names": [
+      "gallery"
     ],
-    "run": {
-      "device": "cpu",
-      "id": "verify-bundle",
-      "seed": 0,
-      "workers": 0
-    },
-    "schema_version": 1,
-    "stage": "verify",
-    "tolerances": {
-      "floating_absolute": 1e-06,
-      "layout_fraction": 0.01
+    "device": "cpu",
+    "input": "fixture-data/checkpoints/training.ckpt",
+    "output": "fixture-data/results/checkpoints/released.ckpt",
+    "run_id": "export-checkpoint",
+    "run_seed": 0,
+    "source_key_mapping": {
+      "model.vision_encoder.projection.": "projection.",
+      "model.vision_encoder.vision_encoder.": "backbone."
     }
   }
 }

@@ -2,6 +2,8 @@ run_id: cache-image
 output: caches/image
 mode: image
 device: cuda
-workers: 8
+batch:
+  size: 128
+  workers: 8
 dataset: dense20k
 encoder: released/cropmid_final.sanitized.ckpt

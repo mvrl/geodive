@@ -1,7 +1,6 @@
 run_id: compare-mechanisms
-output: compare/mechanisms.paper.json
+output: compare/cascade.paper.json
 preset: cascade.paper
-arm_spec: cascade
 parameters:
   backbone_flops: 125.68
   cache: results:caches/image

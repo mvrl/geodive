@@ -2,7 +2,9 @@ run_id: cache-patches
 output: caches/image.patches
 mode: patch
 device: cuda
-workers: 8
+batch:
+  size: 128
+  workers: 8
 dataset: dense20k
 encoder: released/cropmid_final.sanitized.ckpt
 source_cache: results:caches/image

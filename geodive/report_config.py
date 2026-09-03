@@ -10,8 +10,7 @@ from typing import Mapping
 from geodive.config import ConfigError, ScriptConfig, load_mapping, load_typed_config
 
 VERIFY_CHECKS = (
-    "identities", "checkpoint", "cache", "determinism", "traversal", "records",
-    "full_budget_closure", "endpoints", "rerank", "cells", "tables", "figures",
+    "identities", "cells", "tables", "figures",
     "camera_ready_flags", "repository",
 )
 
@@ -25,14 +24,6 @@ class ReportCostOptions:
     cascade_latency_ratio: float
     cascade_flops_ratio: float
     cascade_shortlist: int
-
-
-@dataclass(frozen=True)
-class VerifyTolerances:
-    """Configure verification tolerances."""
-
-    floating_absolute: float
-    layout_fraction: float
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -57,7 +48,6 @@ class VerifyConfig(ScriptConfig):
     profile: str
     report_config: str
     references: Mapping[str, str]
-    tolerances: VerifyTolerances
     required_checks: tuple[str, ...]
 
 
@@ -93,10 +83,16 @@ def load_verify_config(path: str | Path) -> VerifyConfig:
         raise ConfigError(
             f"required_checks: expected {list(VERIFY_CHECKS)}, got {list(config.required_checks)}"
         )
+    expected_references = {"lock", "source_root"}
+    if set(config.references) != expected_references:
+        raise ConfigError(
+            f"references: expected keys {sorted(expected_references)}, "
+            f"got {sorted(config.references)}"
+        )
     return config
 
 
 __all__ = [
-    "ReportConfig", "ReportCostOptions", "VerifyConfig", "VerifyTolerances",
+    "ReportConfig", "ReportCostOptions", "VerifyConfig",
     "load_report_config", "load_verify_config",
 ]

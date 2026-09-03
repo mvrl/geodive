@@ -1,14 +1,6 @@
 run_id: data-validate
 output: manifests/data.json
 mode: validate
-workers: 4
-captions:
-  context_roots:
-  - data:git10m/context
-  example_ids:
-  - 10822
-  - 9184
-  preset: caption_v8
 datasets:
   dense20k_id: dcher95/global-dense-satellite
   dense20k_revision: pinned

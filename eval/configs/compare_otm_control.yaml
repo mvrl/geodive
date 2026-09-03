@@ -1,31 +1,9 @@
 run_id: compare-mechanisms
-output: compare/mechanisms.paper.json
+output: compare/otm.image_sizeaware_control.json
 preset: otm.image_sizeaware_control
-arm_spec: otm
 parameters:
-  baseline_head_bundle: ''
-  batch_pairs: 2048
   budget_fracs:
   - 0.05
   - 0.1
   - 0.25
-  cache: results:caches/image
-  epochs: 400
-  k: 3
-  k_values:
-  - 1
-  - 10
-  learning_rate: 0.001
-  max_descendants: 24
-  n_boot: 1000
-  onpolicy_epochs: 150
-  quantile: 0.99
-  query_batch: 128
-  query_limit: null
-  rounds: 3
-  seeds:
-  - 0
-  - 1
-  - 2
-  val_frac: 0.2
 timed: true

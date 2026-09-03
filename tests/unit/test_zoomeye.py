@@ -6,12 +6,14 @@ import asyncio
 import json
 from collections import OrderedDict
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
 
 from geodive.compare_config import LLAVA_MODEL, QWEN3_MODEL, ZoomEyeParameters
 from geodive.comparisons import get_arm_spec
+from geodive.comparisons import runner as comparison_runner
 from geodive.comparisons.zoomeye.analyze import COSINE_RANKING, NATIVE_RANKING, analyze
 from geodive.comparisons.zoomeye.client import (
     NO_TOKEN_ID,
@@ -81,6 +83,22 @@ def test_only_two_pinned_engine_policies() -> None:
     assert EnginePolicy.for_engine(QWEN3_MODEL).upper == 0.95
     with pytest.raises(ValueError, match="registered ZoomEye engine"):
         EnginePolicy.for_engine("other")
+
+
+def test_partial_comparison_writes_diagnostics_then_fails(monkeypatch) -> None:
+    config = load_compare_config(ROOT / "eval/configs/compare_zoomeye_llava.yaml")
+    result = SimpleNamespace(records=object(), artifacts={}, summary={"status": "partial"})
+    spec = SimpleNamespace(
+        name=config.preset, seed_label="manifest", cost_policy="tile_forwards",
+        prepare=lambda value: value, evaluate=lambda request: result,
+    )
+    writes = []
+    monkeypatch.setattr(comparison_runner, "get_arm_spec", lambda preset: spec)
+    monkeypatch.setattr(comparison_runner, "write_canonical_records", lambda *args, **kwargs: None)
+    monkeypatch.setattr(comparison_runner, "atomic_write", lambda *args, **kwargs: writes.append(args))
+    with pytest.raises(ValueError, match="status: expected ok, got partial"):
+        comparison_runner.execute(config, "error")
+    assert len(writes) == 1
 
 
 def test_exact_token_transport_and_response_guard() -> None:

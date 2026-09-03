@@ -28,8 +28,7 @@ class TinyTextEncoder:
 
 def _header(output: Path) -> dict:
     return {
-        "run_id": "tiny", "run_seed": 0, "device": "cpu", "workers": 0,
-        "output": str(output),
+        "run_id": "tiny", "run_seed": 0, "device": "cpu", "output": str(output),
     }
 
 
@@ -58,7 +57,7 @@ def _source_cache(stem: Path) -> tuple[list[str], np.ndarray]:
 def _text_config(output: Path, source: Path, captions: Path) -> TextCacheConfig:
     encoder = TextEncoderOptions("open_clip", "tiny", "fixture", "")
     return TextCacheConfig(
-        **_header(output), preset="text.tiny", mode="text", source_cache=str(source),
+        **_header(output), mode="text", source_cache=str(source),
         captions=str(captions), encoder=encoder, batch_size=2, max_queries=3,
         sampling_seed=42,
         category_column="sample_label", query_id_column="inst_local_id",
@@ -90,7 +89,7 @@ def test_subset_is_deterministic_and_never_splits_a_site(tmp_path: Path) -> None
         "caption": ["red", "green", "blue"], "sample_label": ["x", "y", "z"],
     }).to_parquet(captions)
     build_text_cache(_text_config(text, source, captions), "error", encoder=TinyTextEncoder())
-    configs = [TextSubsetConfig(**_header(tmp_path / name), preset="text.s2", mode="subset", source_cache=str(text), n_sites=2, subset_seed=0)
+    configs = [TextSubsetConfig(**_header(tmp_path / name), mode="subset", source_cache=str(text), n_sites=2, subset_seed=0)
                for name in ("subset_a", "subset_b")]
     first, second = (build_cache_subset(config, "error") for config in configs)
     assert first.identity == second.identity and first.metadata["query_ids"] == second.metadata["query_ids"]
