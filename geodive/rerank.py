@@ -14,7 +14,7 @@ from geodive.maxsim import (
     PatchCache,
     cosine_shortlist_maxsim_ranks,
     full_gallery_maxsim_ranks,
-    visited_set_maxsim_rank,
+    visited_set_maxsim_ranks,
 )
 from geodive.metrics import retrieval_metrics, strict_ranks
 from geodive.protocol import paired_site_bootstrap
@@ -194,17 +194,17 @@ def rescore_visited(
     *,
     shortlist: int = 200,
     device: str = "cpu",
+    visited_batch: int = 32,
     candidate_batch: int = 64,
 ) -> RerankScores:
     """Score plain and visited-set MaxSim ranks on one identical cohort."""
     plain = rescore_plain(batch, cosine, targets)
     gt, queries = np.asarray(targets, np.int64), np.asarray(batch.columns["query"], np.int64)
-    maxsim = np.empty(len(batch), dtype=np.int32)
-    for row, query in enumerate(queries):
-        maxsim[row] = visited_set_maxsim_rank(
-            patches.query[query], patches.gallery, cosine[query], int(gt[query]), batch.visit(row),
-            shortlist=shortlist, device=device, candidate_batch=candidate_batch,
-        )
+    maxsim = visited_set_maxsim_ranks(
+        patches.query, patches.gallery, cosine, gt, queries, batch.visit, batch.caps,
+        shortlist=shortlist, device=device, visited_batch=visited_batch,
+        candidate_batch=candidate_batch,
+    ).astype(np.int32, copy=False)
     return RerankScores(plain.reached, plain.plain_rank, maxsim)
 
 
@@ -314,6 +314,7 @@ def evaluate_visited(
     k_values: Sequence[int] = (1, 5, 10),
     n_boot: int = 1000,
     device: str = "cpu",
+    visited_batch: int = 32,
     candidate_batch: int = 64,
 ) -> VisitedEvaluation:
     """Evaluate one fixed-prefix or adaptive visited-record source."""
@@ -321,7 +322,8 @@ def evaluate_visited(
              if budget_pcts else select_visited(records, arms))
     scores = (rescore_plain(batch, cosine, targets) if patches is None else
               rescore_visited(batch, cosine, targets, patches, shortlist=shortlist,
-                              device=device, candidate_batch=candidate_batch))
+                              device=device, visited_batch=visited_batch,
+                              candidate_batch=candidate_batch))
     table = summarize_visited(batch, scores, n_nodes=n_nodes, k_values=k_values, n_boot=n_boot)
     return VisitedEvaluation(batch, scores, reranked_records(batch, scores), table)
 

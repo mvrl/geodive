@@ -25,3 +25,5 @@ uv run --locked python eval/compare.py --config eval/configs/compare_otm.yaml --
 ```
 
 Two TDM seed mappings are intentional: `descent_router.yaml` uses labeled per-fold seeds, while `descent_tdm_paper.yaml` ships `image.tdm_paper` with the outer-seed mapping required by the published TDM cells.
+
+Visited-set MaxSim is the most expensive reranking surface. The image paper recipe scores 780,000 fixed rows before its adaptive and exhaustive surfaces; row-wise scoring took about eight hours on one H100. Batched scoring is the default. `visited_batch` controls how many visited cohorts are padded and scored together, while `candidate_batch` limits candidates per kernel call. The shipped `visited_batch: 32` is intended for a high-memory accelerator; reduce it if memory is tight or increase it after measuring available headroom.

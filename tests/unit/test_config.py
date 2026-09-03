@@ -181,6 +181,7 @@ def test_every_rerank_file_resolves(name: str) -> None:
     assert isinstance(config, RerankConfig)
     assert config.preset == f"paper.{name}"
     assert config.shortlist == 200
+    assert config.visited_batch == 32
     assert config.allow_tf32 is False
 
 

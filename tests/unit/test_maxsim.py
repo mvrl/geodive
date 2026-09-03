@@ -16,6 +16,7 @@ from geodive.maxsim import (
     full_gallery_maxsim_ranks,
     load_patch_cache,
     visited_set_maxsim_rank,
+    visited_set_maxsim_ranks,
 )
 
 
@@ -154,6 +155,82 @@ def test_target_index_is_not_counted_as_a_competitor(
         query_patches[0], gallery_patches, gallery_global[:, 0], 0, np.arange(4),
         shortlist=4, candidate_batch=4,
     ) == 1
+    visits = (np.arange(4), np.arange(3, -1, -1))
+    assert visited_set_maxsim_ranks(
+        query_patches, gallery_patches, gallery_global[:, 0][None, :], [0], [0, 0],
+        visits.__getitem__, [4, 4], shortlist=4, visited_batch=2, candidate_batch=4,
+    ).tolist() == [1, 1]
+
+
+def test_batched_visited_sets_match_row_scoring_bit_for_bit() -> None:
+    rng = np.random.default_rng(19)
+    query_patches = rng.normal(size=(6, 3, 4)).astype(np.float32)
+    gallery_patches = rng.normal(size=(8, 3, 4)).astype(np.float32)
+    gallery_patches[1] = gallery_patches[0]
+    cosine = rng.normal(size=(6, 8)).astype(np.float32)
+    cosine[0, :3] = [3.0, 2.0, 1.0]
+    targets = np.asarray([0, 3, 6, 4, 5, 7], dtype=np.int64)
+    queries = np.arange(6, dtype=np.int64)
+    visits = (
+        np.asarray([0, 1, 2, 3, 4, 5]), np.asarray([3, 2, 1]),
+        np.asarray([0, 1, 2, 3, 4]), np.asarray([4, 2]),
+        np.asarray([5, 4, 3, 2]), np.asarray([7, 6, 5, 4, 3, 2]),
+    )
+    widths = np.asarray([len(row) for row in visits], dtype=np.int64)
+    row_results = [
+        maxsim._single_visited_result(
+            query_patches[query], gallery_patches, cosine[query], int(targets[query]),
+            visits[query], shortlist=3, device="cpu", candidate_batch=2,
+        )
+        for query in queries
+    ]
+    expected_ranks = np.asarray([result.ranks[0] for result in row_results])
+    expected_scores = np.asarray([result.target_scores[0] for result in row_results])
+    batched = maxsim._batched_visited_result(
+        query_patches, gallery_patches, cosine, targets, queries,
+        visits.__getitem__, widths, shortlist=3, device="cpu",
+        visited_batch=4, candidate_batch=2,
+    )
+    np.testing.assert_array_equal(batched.ranks, expected_ranks)
+    np.testing.assert_array_equal(
+        batched.target_scores.view(np.uint32), expected_scores.view(np.uint32),
+    )
+    np.testing.assert_array_equal(
+        visited_set_maxsim_ranks(
+            query_patches, gallery_patches, cosine, targets, queries,
+            visits.__getitem__, widths, shortlist=3, visited_batch=4,
+            candidate_batch=2,
+        ),
+        expected_ranks,
+    )
+    assert batched.ranks[0] == 1
+    assert batched.ranks[2] == len(visits[2]) + 1
+    assert np.isnan(batched.target_scores[2])
+
+
+def test_padded_visits_never_compete_with_the_target() -> None:
+    query_patches = np.zeros((1, 1, 2), dtype=np.float32)
+    query_patches[0, 0] = [1.0, 0.0]
+    gallery_patches = np.zeros((4, 1, 2), dtype=np.float32)
+    gallery_patches[0, 0] = [4.0, 0.0]
+    gallery_patches[2, 0] = [1.0, 0.0]
+    gallery_patches[3, 0] = [0.5, 0.0]
+    cosine = np.asarray([[0.1, 0.2, 0.9, 0.8]], dtype=np.float32)
+    visits = (np.asarray([2, 3, 1]), np.asarray([2]))
+    widths = np.asarray([3, 1], dtype=np.int64)
+    ranks = visited_set_maxsim_ranks(
+        query_patches, gallery_patches, cosine, [2], [0, 0],
+        visits.__getitem__, widths, shortlist=3, visited_batch=2, candidate_batch=3,
+    )
+    single = [
+        maxsim._single_visited_result(
+            query_patches[0], gallery_patches, cosine[0], 2, visit,
+            shortlist=3, device="cpu", candidate_batch=3,
+        ).ranks[0]
+        for visit in visits
+    ]
+    assert single == [1, 1]
+    np.testing.assert_array_equal(ranks, np.asarray(single))
 
 
 def _bound_info(stem: Path) -> BoundCacheInfo:

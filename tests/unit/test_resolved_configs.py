@@ -89,6 +89,8 @@ def _new_shape(value: dict, old_name: str) -> dict:
         )
     if old_name == "configs/compare.yaml::mechanisms.paper":
         expected["parameters"]["levelsync_topk"] = 512
+    if old_name.startswith(("configs/rerank.yaml::", "configs/rerank_text.yaml::")):
+        expected["visited_batch"] = 32
     return expected
 
 

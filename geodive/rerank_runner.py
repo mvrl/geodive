@@ -47,6 +47,7 @@ def _visited_result(config: RerankConfig, arrays, tree, patches, cosine, path: s
         budget_pcts=config.budget_pcts if fixed else (), n_nodes=len(arrays["node_emb"]),
         n_roots=len(tree.index_view().roots), arms=arms, shortlist=config.shortlist,
         k_values=config.k_values, n_boot=config.n_boot, device=config.device,
+        visited_batch=config.visited_batch,
         candidate_batch=config.candidate_batch,
     )
 
@@ -82,6 +83,7 @@ def _summary(config: RerankConfig, info, patches, fixed, adaptive, universes, ar
         "config": {
             "preset": config.preset, "candidate_universes": list(config.candidate_universes),
             "shortlist": config.shortlist, "arms": list(config.arms),
+            "visited_batch": config.visited_batch,
             "allow_tf32": config.allow_tf32,
         },
         "metrics": metrics,
