@@ -17,7 +17,9 @@ from geodive.bounds.targets import subtree_member_rows
 from geodive.comparisons.common import (
     ArmSpec, append_visit, canonical_records, comparison_output, empty_rows,
 )
-from geodive.comparisons.rl_pointer.features import FeatureBuilder, SearchEnvironment, TreeSpec
+from geodive.comparisons.rl_pointer.features import (
+    BUDGET_PCTS, FeatureBuilder, SearchEnvironment, TreeSpec,
+)
 from geodive.comparisons.rl_pointer.model import PointwiseControl, PointerPolicy
 from geodive.comparisons.rl_pointer.train import (
     FeatureBank, build_demonstrations, fit_training_scaler, train_pointer_and_control,
@@ -50,6 +52,11 @@ def prepare(config: Any) -> PointerRequest:
     bundle = None if not source else read_head_bundle(
         source, expected_nodes=len(data.tree.nodes), expected_queries=len(data.arrays["query_emb"]),
     )
+    if bundle is not None and bundle.cache_identity.get("identity") != data.identity:
+        raise ValueError(
+            f"head_bundle.cache_identity: expected {data.identity}, "
+            f"got {bundle.cache_identity.get('identity')}"
+        )
     return PointerRequest(data, bundle, parameters, config.device, config.preset)
 
 
@@ -90,6 +97,13 @@ def _limit(query_ids: np.ndarray, limit: int | None, seed: int) -> np.ndarray:
 def _rung_head(request: PointerRequest, fold: Fold, train_q: np.ndarray, members):
     if request.bundle is not None and "variance_fixedk" in request.bundle.head_specs:
         record = request.bundle.select("variance_fixedk", fold.seed, fold.index)
+        for name in ("train_q", "val_q", "test_q"):
+            actual = np.asarray(getattr(record, name), dtype=np.int64)
+            expected = np.asarray(getattr(fold.split, name), dtype=np.int64)
+            if not np.array_equal(actual, expected):
+                raise ValueError(
+                    f"head.{name}: expected fold {fold.index} partition, got mismatch"
+                )
         return restore_head(record, device=request.device), {"loaded": True}
     head_seed = derived_seed(fold.seed, fold.index, "head")
     torch.manual_seed(head_seed)
@@ -148,7 +162,7 @@ def _append_test_rows(rows, visits, request, fold, tree, bank, queries, policy, 
     for local, query in enumerate(queries):
         local_target = int(tree.local_indices([targets[query]])[0])
         priority = _control_priority(control, bank, local, builder, scaler, request.device)
-        for pct in parameters["budget_pcts"]:
+        for pct in BUDGET_PCTS:
             pointer_visit = _rollout_pointer(policy, tree, bank, local, builder, scaler, pct, request.device)
             control_visit = _rollout_static(tree, bank.cosine[local], priority, pct)
             site = int(fold.split.node_root[targets[query]]); cap = int(float(pct) * tree.n_nodes / 100.0)
@@ -190,9 +204,9 @@ def _run_cell(request, fold, full_tree, members, rows, visits, fits, checkpoints
     train_tree = full_tree.induced_subforest(fold.split.train_node_mask); train_builder = FeatureBuilder(train_tree)
     module, head_fit = _rung_head(request, fold, train_q, members)
     train_bank, val_bank = _feature_bank(request, module, train_tree, train_q), _feature_bank(request, module, train_tree, val_q)
-    _, train_examples = build_demonstrations(train_tree, train_bank, seed=streams["state_sampler"])
+    train_examples = build_demonstrations(train_tree, train_bank, seed=streams["state_sampler"])
     val_seed = derived_seed(streams["state_sampler"], fold.index, "val")
-    _, val_examples = build_demonstrations(train_tree, val_bank, seed=val_seed)
+    val_examples = build_demonstrations(train_tree, val_bank, seed=val_seed)
     scaler = fit_training_scaler(train_examples, train_bank, train_builder)
     policy, control, policy_fit = train_pointer_and_control(
         train_examples, val_examples, train_bank, val_bank, train_builder, scaler,

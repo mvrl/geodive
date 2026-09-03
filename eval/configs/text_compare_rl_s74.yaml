@@ -1,14 +1,11 @@
 run_id: compare-text
 output: compare/rlp_cells
 preset: rl_pointer.text_s74
+arm_spec: rl_pointer
 device: cuda
 parameters:
   batch_size: 256
   bc_epochs: 30
-  budget_pcts:
-  - 5.0
-  - 10.0
-  - 25.0
   cache: results:caches/text_adapted_s74
   cells:
   - s0f0

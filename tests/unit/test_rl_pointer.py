@@ -5,12 +5,13 @@ from __future__ import annotations
 import numpy as np
 import torch
 
+import geodive.comparisons.rl_pointer.train as pointer_train
 from geodive.bounds.fit import FitOptions, fit_head
 from geodive.bounds.targets import subtree_member_rows
 from geodive.comparisons.rl_pointer.evaluate import derived_seed, policy_query_split
 from geodive.comparisons.rl_pointer.features import FeatureBuilder, SearchEnvironment, TreeSpec
 from geodive.comparisons.rl_pointer.model import PointwiseControl, PointerPolicy
-from geodive.comparisons.rl_pointer.train import oracle_subtree_values, oracle_trace
+from geodive.comparisons.rl_pointer.train import FeatureBank, oracle_subtree_values, oracle_trace
 from geodive.tree import PyramidTree
 
 
@@ -41,6 +42,22 @@ def test_policy_split_is_target_grouped_and_seeded() -> None:
     np.testing.assert_array_equal(first[0], second[0]); np.testing.assert_array_equal(first[1], second[1])
     assert not np.intersect1d(groups[first[0]], groups[first[1]]).size
     assert derived_seed(2, 1, "policy-query-split") == derived_seed(2, 1, "policy-query-split")
+
+
+def test_demonstrations_compute_each_oracle_row_once(monkeypatch) -> None:
+    tree = _tree()
+    cosine = np.arange(18, dtype=np.float32).reshape(2, 9) / 20.0
+    bank = FeatureBank(cosine, cosine + 0.1, np.full_like(cosine, 0.2))
+    original, calls = pointer_train.oracle_subtree_values, []
+
+    def counted(values, selected_tree):
+        calls.append(1)
+        return original(values, selected_tree)
+
+    monkeypatch.setattr(pointer_train, "oracle_subtree_values", counted)
+    examples = pointer_train.build_demonstrations(tree, bank, seed=3)
+    assert isinstance(examples, list)
+    assert len(calls) == len(cosine)
 
 
 def test_models_are_seed_deterministic_and_control_is_pointwise() -> None:

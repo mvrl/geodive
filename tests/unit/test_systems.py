@@ -1,50 +1,51 @@
-"""Test dynamic traversal and timing input accounting."""
+"""Test production comparison timing and cascade accounting."""
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 
-from geodive.comparisons.systems import (
-    BatchedDynamicBeamSearch, ann_amortization, cached_exhaustive_query_seconds,
-    serial_bestfirst_checkpoints,
-)
-from geodive.comparisons.adapter_overlap import build_eval_ancestor_index, build_eval_index, footprint_relation
+from geodive.comparisons import systems
 from geodive.comparisons.cascade import cascade_visits
-
-
-def test_serial_checkpoints_resume_pending_siblings_exactly() -> None:
-    children = [[1, 2, 3, 4], [5, 6], [], [], [], [], []]
-    priority = np.asarray([0, 10, 4, 3, 2, 1, 0.5], np.float32); calls = []
-
-    def score(nodes):
-        calls.append(list(nodes)); return priority[np.asarray(nodes, np.int64)]
-
-    trace = serial_bestfirst_checkpoints([0], children, score, [3, 7], clock=lambda: 0.0)
-    assert trace.n_scored == {3: 3, 7: 7}
-    assert trace.visit_order == (0, 1, 2, 3, 4, 5, 6)
-    assert [len(batch) for batch in calls] == [1, 2, 2, 2]
-
-
-def test_dynamic_beam_reports_early_frontier_exhaustion() -> None:
-    children = [[1, 2], [], [], []]; priority = np.asarray([0, 2, 1, -1], np.float32)
-    score = lambda nodes: priority[np.asarray(nodes, np.int64)]
-    trace = BatchedDynamicBeamSearch(64).checkpoints([0], children, score, [2, 4], clock=lambda: 0.0)
-    assert trace.terminated_early
-    assert trace.n_scored == {2: 2, 4: 3}
+from geodive.comparisons.common import canonical_records, empty_rows
 
 
 def test_cached_exhaustive_timing() -> None:
     gallery, queries = np.eye(4, dtype=np.float32), np.eye(4, dtype=np.float32)[:2]
-    values = cached_exhaustive_query_seconds(gallery, queries, warmup=1, repeats=2)
+    values = systems.cached_exhaustive_query_seconds(
+        gallery, queries, warmup=1, repeats=2,
+    )
     assert len(values) == 2 and all(value >= 0 for value in values)
 
 
-def test_ann_amortization_cascade_and_footprint_cost_bases() -> None:
-    amortized = ann_amortization(0.01)
-    assert np.isclose(amortized["seconds_per_query"]["10"], 4.5)
+def test_cascade_orders_expensive_scores_inside_shortlist() -> None:
     cheap = np.asarray([[0.9, 0.8, 0.1]], np.float32)
     expensive = np.asarray([[0.1, 0.9, 1.0]], np.float32)
     np.testing.assert_array_equal(cascade_visits(cheap, expensive, 2), [[1, 0]])
-    index = build_eval_index(["16_100_200"]); ancestors = build_eval_ancestor_index(index)
-    assert footprint_relation((15, 50, 100), index, ancestors) == "training_tile_is_ancestor"
-    assert footprint_relation((18, 400, 800), index, ancestors) == "training_tile_is_descendant"
+
+
+def test_systems_summary_uses_measured_traversal(
+    monkeypatch, comparison_data,
+) -> None:
+    rows = empty_rows()
+    for key, value in {
+        "seed": 0, "fold": 0, "query": 0, "site": 0, "arm": 0,
+        "budget_pct": 5.0, "requested_cap": 2, "realized_cap": 2,
+        "reached": 1, "rank": 1,
+    }.items():
+        rows[key].append(value)
+    records = canonical_records(("sizeaware",), rows)
+    traversal = {
+        "definition": "measured",
+        "budgets": {"5.0%": {"budget_nodes": 2, "wall_clock_ms": {"median": 4.0}}},
+    }
+    latency = {"serial_best_first_sizeaware": traversal}
+    config = SimpleNamespace(parameters={"query_limit": 1, "warmup": 0, "repeats": 1})
+    monkeypatch.setattr(
+        systems, "cached_exhaustive_query_seconds", lambda *args, **kwargs: [0.25],
+    )
+    result = systems.evaluate((config, records, comparison_data, latency, {"meta": {}}))
+    assert result.records is records
+    assert result.summary["details"]["traversal"] == traversal
+    assert "decision_seconds" not in result.records.columns

@@ -8,7 +8,9 @@ import re
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
-from geodive.comparisons.zoomeye.images import EncodedImage, ImageRepository, prompt_messages
+from geodive.comparisons.zoomeye.images import (
+    EncodedImage, ImageRepository, prompt_messages, root_of,
+)
 from geodive.tree import PyramidTree
 
 YES_TOKEN_ID = 9454
@@ -190,7 +192,7 @@ class QueryScorer:
         """Score one existence, latent, or answering probe."""
         if self.caption is None:
             raise RuntimeError("caption: expected generated caption, got missing")
-        root = self.images.root_of(self.tree, node)
+        root = root_of(self.tree, node)
         family = "global" if node == root else "zoom"
         argument = f"What is the appearance of the {self.caption}?" if probe_type == "answering" else self.caption
         text = PROBE_PROMPTS[family][probe_type].format(argument)

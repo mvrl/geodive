@@ -179,6 +179,7 @@ def _manifest(
         "preset": request.preset, "arm": arm_name(request.parameters.engine),
         "engine": request.parameters.engine,
         "model_revision": request.parameters.model_revision,
+        "model_revision_source": "configured_request_not_endpoint_observation",
         "variant": "caption_first", "tree_mode": "tiles4",
         "n_nodes": len(request.tree.nodes), "n_roots": len(request.tree.natural_roots()),
         "n_queries_requested": len(summaries), "n_queries_complete": complete,

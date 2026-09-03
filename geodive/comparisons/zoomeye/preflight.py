@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from geodive.comparisons.zoomeye.client import OpenAIClient, QueryScorer
-from geodive.comparisons.zoomeye.images import ImageRepository
+from geodive.comparisons.zoomeye.images import ImageRepository, root_of
 from geodive.tree import PyramidTree
 
 
@@ -21,7 +21,7 @@ async def run_preflight(
     query_image = images.query_crop(query_row)
     scorer = QueryScorer(tree, images, query_image, client)
     caption = await scorer.generate_caption()
-    root = images.root_of(tree, str(query_row["target_tile"]))
+    root = root_of(tree, str(query_row["target_tile"]))
     confidence = await scorer.score(root, "existence")
     return {
         "server": server,

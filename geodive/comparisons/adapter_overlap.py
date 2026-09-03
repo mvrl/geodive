@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -14,61 +13,6 @@ import numpy as np
 from geodive.comparisons.common import ArmSpec, canonical_records, comparison_output, empty_rows
 from geodive.protocol import paired_site_bootstrap
 from geodive.records import CanonicalRecord, read_canonical_records, read_external_npz
-
-
-def parse_tile(tile: str) -> tuple[int, int, int]:
-    """Parse one z_x_y tile identifier."""
-    parts = str(tile).split("_")
-    if len(parts) != 3:
-        raise ValueError(f"tile: expected z_x_y, got {tile!r}")
-    return tuple(map(int, parts))
-
-
-def build_eval_index(tiles: Iterable[str]) -> dict[int, set[tuple[int, int]]]:
-    """Index evaluation tiles by zoom."""
-    output: dict[int, set[tuple[int, int]]] = defaultdict(set)
-    for tile in tiles:
-        zoom, x, y = parse_tile(tile); output[zoom].add((x, y))
-    return dict(output)
-
-
-def build_eval_ancestor_index(index: Mapping[int, set[tuple[int, int]]]) -> dict[int, set[tuple[int, int]]]:
-    """Index every strict ancestor of evaluation tiles."""
-    output: dict[int, set[tuple[int, int]]] = defaultdict(set)
-    for eval_zoom, cells in index.items():
-        for zoom in range(eval_zoom):
-            shift = eval_zoom - zoom; output[zoom].update((x >> shift, y >> shift) for x, y in cells)
-    return dict(output)
-
-
-def footprint_relation(
-    tile: tuple[int, int, int], index: Mapping[int, set[tuple[int, int]]],
-    ancestors: Mapping[int, set[tuple[int, int]]] | None = None,
-) -> str | None:
-    """Classify exact, ancestor, or descendant overlap with evaluation answers."""
-    zoom, x, y = tile; ancestor_index = build_eval_ancestor_index(index) if ancestors is None else ancestors
-    if (x, y) in index.get(zoom, set()): return "exact"
-    if (x, y) in ancestor_index.get(zoom, set()): return "training_tile_is_ancestor"
-    for eval_zoom, cells in index.items():
-        if zoom > eval_zoom and (x >> (zoom - eval_zoom), y >> (zoom - eval_zoom)) in cells:
-            return "training_tile_is_descendant"
-    return None
-
-
-def build_heldout_pool(
-    source_ids: Sequence[int], zoom: np.ndarray, x: np.ndarray, y: np.ndarray,
-    eval_tiles: Sequence[str],
-) -> tuple[np.ndarray, dict[str, int]]:
-    """Drop training instances whose answer footprint intersects evaluation answers."""
-    identifiers = np.asarray(source_ids, dtype=np.int64)
-    if len(np.unique(identifiers)) != len(identifiers):
-        raise ValueError("source_ids: expected unique values, got duplicates")
-    index = build_eval_index(eval_tiles); ancestors = build_eval_ancestor_index(index)
-    keep = np.ones(len(identifiers), dtype=np.bool_); counts: dict[str, int] = defaultdict(int)
-    for row, identifier in enumerate(identifiers):
-        relation = footprint_relation((int(zoom[identifier]), int(x[identifier]), int(y[identifier])), index, ancestors)
-        if relation is not None: keep[row] = False; counts[relation] += 1
-    return identifiers[keep], dict(sorted(counts.items()))
 
 
 def _records(path: str) -> tuple[CanonicalRecord, ...]:
@@ -123,12 +67,36 @@ def _index(records: Sequence[CanonicalRecord]) -> dict[tuple[int, int, str, floa
 def evaluate(request: OverlapRequest):
     """Compute paired deltas and emit both matched populations."""
     left, right = _index(request.canonical), _index(request.heldout)
-    keys = sorted(set(left).intersection(right)); parameters = request.parameters
+    parameters = request.parameters
+    selected_left = {
+        key for key in left
+        if key[2] in parameters["arms"]
+        and any(np.isclose(key[3], pct) for pct in parameters["budget_pcts"])
+    }
+    selected_right = {
+        key for key in right
+        if key[2] in parameters["arms"]
+        and any(np.isclose(key[3], pct) for pct in parameters["budget_pcts"])
+    }
+    if selected_left != selected_right:
+        missing = (len(selected_left - selected_right), len(selected_right - selected_left))
+        raise ValueError(
+            "records: expected equal configured cohorts, "
+            f"got canonical_only={missing[0]} and heldout_only={missing[1]}"
+        )
+    keys = sorted(selected_left)
+    if not keys:
+        raise ValueError("records: expected configured cohort, got empty")
+    for key in keys:
+        if left[key].site_id != right[key].site_id:
+            raise ValueError(
+                f"records.site: expected {left[key].site_id} for matched key, "
+                f"got {right[key].site_id}"
+            )
     rows = empty_rows(); arms = tuple(f"{source}:{arm}" for source in ("canonical", "heldout") for arm in parameters["arms"])
     arm_id = {arm: index for index, arm in enumerate(arms)}; deltas = {}
     for key in keys:
         seed, query, arm, pct = key
-        if arm not in parameters["arms"] or pct not in parameters["budget_pcts"]: continue
         for source, record in (("canonical", left[key]), ("heldout", right[key])):
             rows["seed"].append(seed); rows["fold"].append(-1 if record.fold is None else record.fold)
             rows["query"].append(query); rows["site"].append(record.site_id); rows["arm"].append(arm_id[f"{source}:{arm}"])
@@ -154,7 +122,4 @@ def evaluate(request: OverlapRequest):
 PRESETS = (ArmSpec("adapter_overlap.paper", "bootstrap_seed", "matched_records", prepare, evaluate),)
 
 
-__all__ = [
-    "PRESETS", "build_eval_ancestor_index", "build_eval_index", "build_heldout_pool",
-    "footprint_relation", "parse_tile",
-]
+__all__ = ["PRESETS"]

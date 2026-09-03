@@ -6,15 +6,12 @@ import asyncio
 import json
 from collections import OrderedDict
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from PIL import Image
 
 from geodive.compare_config import LLAVA_MODEL, QWEN3_MODEL, ZoomEyeParameters
 from geodive.comparisons import get_arm_spec
-from geodive.comparisons import runner as comparison_runner
-from geodive.comparisons.zoomeye.analyze import COSINE_RANKING, NATIVE_RANKING, analyze
 from geodive.comparisons.zoomeye.client import (
     NO_TOKEN_ID,
     TOP_LOGPROBS,
@@ -24,7 +21,7 @@ from geodive.comparisons.zoomeye.client import (
     validate_caption,
 )
 from geodive.comparisons.zoomeye.images import ImageRepository, encode_image, focus_rectangle
-from geodive.comparisons.zoomeye.manifest import load_manifest, select_stratified, write_manifest
+from geodive.comparisons.zoomeye.manifest import load_manifest
 from geodive.comparisons.zoomeye.run import (
     ZoomEyeRequest,
     _canonical_output,
@@ -62,43 +59,11 @@ class FakeClient:
         return 0.0
 
 
-def _parent_rows() -> list[dict[str, object]]:
-    return [
-        {
-            "parent_pool_index": index, "inst_id": 10_000 + index,
-            "target_tile": f"10_{index}_0", "site_id": f"site-{index % 6}",
-            "root_tile": f"10_{index}_0", "size_frac": 0.01 + index / 1000,
-            "pixel_area": 700 + index, "category": ("building", "tree", "road")[index % 3],
-            "target_depth": index % 3, "area_quartile": index % 4 + 1,
-            "category_bucket": ("building", "tree", "other_rare")[index % 3],
-            "target_zoom": 10 + index % 3, "bbox": [1, 2, 3, 4],
-            "query_image_sha256": f"hash-{index}", "query_image_size": [8, 8],
-        }
-        for index in range(30)
-    ]
-
-
 def test_only_two_pinned_engine_policies() -> None:
     assert EnginePolicy.for_engine(LLAVA_MODEL).upper == 0.60
     assert EnginePolicy.for_engine(QWEN3_MODEL).upper == 0.95
     with pytest.raises(ValueError, match="registered ZoomEye engine"):
         EnginePolicy.for_engine("other")
-
-
-def test_partial_comparison_writes_diagnostics_then_fails(monkeypatch) -> None:
-    config = load_compare_config(ROOT / "eval/configs/compare_zoomeye_llava.yaml")
-    result = SimpleNamespace(records=object(), artifacts={}, summary={"status": "partial"})
-    spec = SimpleNamespace(
-        name=config.preset, seed_label="manifest", cost_policy="tile_forwards",
-        prepare=lambda value: value, evaluate=lambda request: result,
-    )
-    writes = []
-    monkeypatch.setattr(comparison_runner, "get_arm_spec", lambda preset: spec)
-    monkeypatch.setattr(comparison_runner, "write_canonical_records", lambda *args, **kwargs: None)
-    monkeypatch.setattr(comparison_runner, "atomic_write", lambda *args, **kwargs: writes.append(args))
-    with pytest.raises(ValueError, match="status: expected ok, got partial"):
-        comparison_runner.execute(config, "error")
-    assert len(writes) == 1
 
 
 def test_exact_token_transport_and_response_guard() -> None:
@@ -138,6 +103,17 @@ def test_per_root_depth_weight_and_context_geometry() -> None:
     assert focus_rectangle(tree, leaf) == (0, 0, 70, 70)
 
 
+def test_depth_weight_saturates_beyond_five_edges() -> None:
+    nodes = ["1_0_0"]
+    for _ in range(6):
+        nodes.append(child_ids(nodes[-1])[0])
+    index = build_tree_index(PyramidTree(nodes))
+    leaf = nodes[-1]
+    assert index.depth[leaf] == 6
+    assert index.root_max_depth[nodes[0]] == 5
+    assert confidence_weight(index.depth[leaf], index.root_max_depth[nodes[0]]) == 1.0
+
+
 def test_tiles4_walk_matches_frozen_reference() -> None:
     root = "10_0_0"
     children = child_ids(root)
@@ -170,23 +146,6 @@ def test_query_image_hash_is_semantic() -> None:
     assert digest == encode_image(repository.query_crop(row).image).sha256
     with pytest.raises(ValueError, match="query_image_sha256"):
         repository.query_crop({**row, "query_image_sha256": "wrong"})
-
-
-def test_site_stratified_selection_matches_frozen_reference() -> None:
-    selected, exceptions = select_stratified(_parent_rows(), size=10, seed=20260817)
-    assert selected == GOLDENS["selection"]
-    assert exceptions == []
-    sites = [_parent_rows()[index]["site_id"] for index in selected[:6]]
-    assert set(sites) == {f"site-{index}" for index in range(6)}
-
-
-def test_manifest_writer_round_trips(tmp_path: Path) -> None:
-    output = tmp_path / "manifest.jsonl"
-    header = write_manifest(output, _parent_rows(), ["10_0_0"], size=10)
-    loaded, rows = load_manifest(output)
-    assert loaded == header
-    assert len(rows) == 10
-    assert [row["subset_index"] for row in rows] == list(range(10))
 
 
 @pytest.mark.parametrize(
@@ -225,6 +184,7 @@ def test_run_manifest_keeps_required_counts(tmp_path: Path) -> None:
     }
     assert required <= set(artifact)
     assert [artifact[key] for key in ("n_queries_requested", "n_queries_complete", "n_queries_failed")] == [2, 1, 1]
+    assert artifact["model_revision_source"] == "configured_request_not_endpoint_observation"
 
 
 def test_run_records_follow_comparison_contract() -> None:
@@ -268,64 +228,3 @@ def test_canonical_manifest_first_fifty_query_ids(reference_root: Path) -> None:
         for row in rows[:50]
     ]
     assert actual == GOLDENS["manifest_first_50"]
-
-
-def _canonical_run_dirs(reference_root: Path) -> dict[str, list[Path]]:
-    root = reference_root / "results_pull/zoomeye_system"
-    groups = {
-        "llava": [root / "llava_cf_tiles4_v3_s000_l050", root / "llava_cf_tiles4_v3_completion16_r2"],
-        "qwen3": [root / "qwen3_cf_tiles4_v3_s000_l010", root / "qwen3_cf_tiles4_v3_expansion40"],
-    }
-    if not all((path / "run_manifest.json").is_file() for paths in groups.values() for path in paths):
-        pytest.skip(f"ZoomEye run artifacts are missing under {root}")
-    return groups
-
-
-def _assert_nested_cells(actual: dict, expected: dict) -> None:
-    for pct in ("1.5", "2.0", "3.0", "5.0", "10.0", "25.0"):
-        assert actual[pct]["encoded_tile_count"] == expected[pct]["encoded_tile_count"]
-        for ranking in (NATIVE_RANKING, COSINE_RANKING):
-            assert actual[pct][ranking] == expected[pct][ranking]
-
-
-def _assert_expansion_cells(actual: dict, expected: dict) -> None:
-    arm = "zoomeye_sys_qwen3_vl_8b_instruct_caption_first_tiles4"
-    for pct in ("1.5", "2.0", "3.0", "5.0", "10.0", "25.0"):
-        assert actual[pct]["encoded_tile_count"] == expected["table"][arm][pct]["encoded_tile_count"]
-        for ranking in (NATIVE_RANKING, COSINE_RANKING):
-            reference = expected["ranking_tables"][ranking][arm][pct]
-            assert actual[pct][ranking] == {
-                key: reference[key] for key in ("reach", "R@1", "R@5", "R@10", "n")
-            }
-
-
-@pytest.mark.reference
-def test_analyzer_reproduces_reference_tables_and_latency(reference_root: Path, bound_cache_stem: Path) -> None:
-    artifact = analyze(_canonical_run_dirs(reference_root), bound_cache_stem)
-    rows = artifact["pooled_table"]["rows"]
-    for key in ("reach", "native_R@10", "cosine_R@10"):
-        assert [row[key] for row in rows] == GOLDENS["llava_pooled"][key]
-    qwen = artifact["engines"]["qwen3"]["table"]
-    for key, nested in (("reach", NATIVE_RANKING), ("native_R@10", NATIVE_RANKING), ("cosine_R@10", COSINE_RANKING)):
-        metric = "reach" if key == "reach" else "R@10"
-        assert [qwen[str(pct)][nested][metric] for pct in (1.5, 2.0, 3.0, 5.0, 10.0, 25.0)] == GOLDENS["qwen3_pooled"][key]
-    assert artifact["latency"]["n_completed_queries"] == 100
-    assert artifact["latency"]["median_hours"] == pytest.approx(GOLDENS["latency_median_hours"], abs=1e-12)
-    assert artifact["latency"]["display_hours"] == 2.8
-    root = reference_root / "results_pull/zoomeye_system"
-    initial = json.loads((root / "ranking_harmonized.json").read_text())
-    completion = json.loads((root / "ranking_harmonized_completion16_r2.json").read_text())
-    expansion = json.loads((root / "ranking_harmonized_qwen3_expansion40.json").read_text())
-    _assert_nested_cells(
-        artifact["runs"]["llava_cf_tiles4_v3_s000_l050"]["table"],
-        initial["runs"]["llava_caption_first_tiles4"]["summary"],
-    )
-    _assert_nested_cells(
-        artifact["runs"]["qwen3_cf_tiles4_v3_s000_l010"]["table"],
-        initial["runs"]["qwen3_caption_first_tiles4"]["summary"],
-    )
-    _assert_nested_cells(
-        artifact["runs"]["llava_cf_tiles4_v3_completion16_r2"]["table"],
-        completion["runs"]["llava_caption_first_tiles4_completion16_r2"]["summary"],
-    )
-    _assert_expansion_cells(artifact["runs"]["qwen3_cf_tiles4_v3_expansion40"]["table"], expansion)

@@ -44,6 +44,11 @@ def prepare(config: Any) -> MechanismRequest:
     bundle = None if not source else read_head_bundle(
         source, expected_nodes=len(data.tree.nodes), expected_queries=len(data.arrays["query_emb"]),
     )
+    if bundle is not None and bundle.cache_identity.get("identity") != data.identity:
+        raise ValueError(
+            f"head_bundle.cache_identity: expected {data.identity}, "
+            f"got {bundle.cache_identity.get('identity')}"
+        )
     return MechanismRequest(data, bundle, parameters, config.device, config.preset)
 
 
@@ -61,6 +66,13 @@ def _head(
     data, parameters = request.data, request.parameters
     if request.bundle is not None and arm in request.bundle.head_specs:
         record = request.bundle.select(arm, fold.seed, fold.index)
+        for name in ("train_q", "val_q", "test_q"):
+            actual = np.asarray(getattr(record, name), dtype=np.int64)
+            expected = np.asarray(getattr(fold.split, name), dtype=np.int64)
+            if not np.array_equal(actual, expected):
+                raise ValueError(
+                    f"head.{name}: expected fold {fold.index} partition, got mismatch"
+                )
         return restore_head(record, device=request.device), record
     options = FitOptions(epochs=int(parameters["epochs"]))
     module, metrics = fit_head(
@@ -86,11 +98,6 @@ def _matrix(module: Any, request: MechanismRequest, queries: np.ndarray) -> np.n
     return np.asarray(priority, dtype=np.float32)
 
 
-def _queries(fold: Fold, limit: int | None) -> np.ndarray:
-    values = np.asarray(fold.split.test_q, dtype=np.int64)
-    return values if limit is None else values[: int(limit)]
-
-
 def _search_visit(
     name: str, priority: np.ndarray, cosine: np.ndarray, request: MechanismRequest,
     cap: int, query_id: int, seed: int, parameters: Mapping[str, Any],
@@ -105,14 +112,14 @@ def _search_visit(
     elif name == "greedy_path":
         strategy = GreedyPathSearch()
     elif name == "levelsync_topk":
-        if selected is None:
-            raise ValueError("levelsync parameters: expected validation selection, got missing")
-        strategy = LevelSyncTopKSearch(int(selected["topk"]))
-    else:
+        strategy = LevelSyncTopKSearch(int(parameters["levelsync_topk"]))
+    elif name == "zoomsearch":
         if selected is None:
             raise ValueError("zoomsearch parameters: expected validation selection, got missing")
         threshold, bias = selected["threshold"], selected["depth_bias"]
         strategy = ZoomSearchTransplantSearch(threshold, bias, parameters["zoom_max_branches"])
+    else:
+        raise ValueError(f"mechanism: expected registered name, got {name}")
     stable_ids = [0] if name == "attention_sampling" else [query_id]
     result = strategy.search(priority[None], cosine[None], tree, roots, k=10,
                              budget=cap, query_ids=stable_ids)
@@ -189,13 +196,6 @@ def _zoom_candidates(parameters: Mapping[str, Any]):
     )
 
 
-def _levelsync_candidates(parameters: Mapping[str, Any]):
-    configured = parameters["levelsync_topk"]
-    if not isinstance(configured, int) or isinstance(configured, bool) or configured <= 0:
-        raise ValueError(f"levelsync_topk: expected positive integer, got {configured}")
-    return ({"topk": configured},)
-
-
 def _selection_candidates(name: str, parameters: Mapping[str, Any]):
     if name != "zoomsearch":
         raise ValueError(f"selection: expected zoomsearch, got {name}")
@@ -245,12 +245,9 @@ def _fold_selections(request, fold, module, selections):
     for pct in request.parameters["budget_pcts"]:
         cap = max(len(request.data.tree.index_view().roots) + 1, int(float(pct) * n_nodes / 100.0))
         key = f"s{fold.seed}f{fold.index}@{pct:g}"
-        for name in selections:
-            selections[name][key] = (
-                _levelsync_candidates(request.parameters)[0]
-                if name == "levelsync_topk"
-                else _select_parameters(name, request, fold, cap, matrices)
-            )
+        selections[key] = _select_parameters(
+            "zoomsearch", request, fold, cap, matrices,
+        )
 
 
 def _fold_rows(request, fold, matrices, arm_ids, rows, visits, selections) -> None:
@@ -268,7 +265,7 @@ def _fold_rows(request, fold, matrices, arm_ids, rows, visits, selections) -> No
             _append_sizeaware(rows, visits, request, fold, int(query), float(pct), cap,
                               size[local], cosine[local], arm_ids)
             for mechanism in ("attention_sampling", "greedy_path", "levelsync_topk", "zoomsearch"):
-                selected = selections.get(mechanism, {}).get(key)
+                selected = selections.get(key) if mechanism == "zoomsearch" else None
                 _append_pair(
                     rows, visits, request=request, fold=fold, query=int(query), pct=float(pct),
                     cap=cap, mechanism=mechanism, priority=size[local], cosine=cosine[local],
@@ -281,7 +278,7 @@ def _evaluate_mechanisms(request: MechanismRequest):
     arms = _arm_names(parameters)
     arm_ids = {name: index for index, name in enumerate(arms)}
     rows, visits, head_records, sidecar = empty_rows(), [], [], {}
-    selections = {"levelsync_topk": {}, "zoomsearch": {}}
+    selections = {}
     members = subtree_member_rows(data.tree)
     for seed in parameters["seeds"]:
         folds = site_kfold(data.tree, data.arrays["gt"], k=parameters["k"], seed=seed,
@@ -311,9 +308,8 @@ def _evaluate_mechanisms(request: MechanismRequest):
     }}
     artifacts = {"bound_mats": ("npz", sidecar), "heads": ("head_records", head_payload)}
     details = {"beam_widths": list(parameters["beam_widths"]),
-               "levelsync_topk": [candidate["topk"] for candidate in _levelsync_candidates(parameters)],
-               "levelsync_selection": selections["levelsync_topk"],
-               "zoomsearch_selection": selections["zoomsearch"],
+               "levelsync_topk": int(parameters["levelsync_topk"]),
+               "zoomsearch_selection": selections,
                "reference": "exact_cap_bestfirst", "sidecar_dtype": "float16"}
     return comparison_output(records, preset=request.preset, dataset=str(data.metadata.get("dataset", "")),
                              k_values=parameters["k_values"], details=details, artifacts=artifacts)
@@ -341,7 +337,9 @@ def _evaluate_admissibility(request: MechanismRequest):
         for fold in folds:
             module, record = _head("sizeaware", request, fold, members)
             heads.append(record)
-            queries = _queries(fold, parameters["query_limit"])
+            queries = np.asarray(fold.split.test_q, dtype=np.int64)
+            if parameters["query_limit"] is not None:
+                queries = queries[: int(parameters["query_limit"])]
             fitted = _matrix(module, request, queries)
             cosine = cosine_matrices(data.arrays["query_emb"][queries], data.arrays["node_emb"], device=request.device)
             exact = np.stack([oracle_priority(row, data.tree) for row in cosine])
@@ -366,7 +364,11 @@ def _evaluate_admissibility(request: MechanismRequest):
 
 def evaluate(request: MechanismRequest):
     """Dispatch the traversal or admissibility preset."""
-    return _evaluate_admissibility(request) if request.preset.endswith("admissibility") else _evaluate_mechanisms(request)
+    if request.preset == "mechanisms.paper":
+        return _evaluate_mechanisms(request)
+    if request.preset == "mechanisms.admissibility":
+        return _evaluate_admissibility(request)
+    raise ValueError(f"preset: expected mechanisms preset, got {request.preset}")
 
 
 PRESETS = (

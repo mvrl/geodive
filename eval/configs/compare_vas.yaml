@@ -1,6 +1,7 @@
 run_id: compare-mechanisms
 output: compare/vas.paper_fullgrid.json
 preset: vas.paper_fullgrid
+arm_spec: vas
 parameters:
   baseline_epochs: 400
   batch_queries: 16

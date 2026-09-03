@@ -105,17 +105,20 @@ def sample_progress_steps(
 
 def demonstrations_from_trace(
     tree: TreeSpec, cosine: np.ndarray, trace: OracleTrace, *, query_row: int,
-    rng: np.random.Generator, per_bin: int = 32,
+    rng: np.random.Generator, values: np.ndarray | None = None, per_bin: int = 32,
 ) -> list[PointerExample]:
     """Replay retained oracle states once for every still-live budget."""
     wanted = set(sample_progress_steps(trace, n_nodes=tree.n_nodes, n_roots=len(tree.roots),
                                        rng=rng, per_bin=per_bin).tolist())
     caps = {pct: int(pct * tree.n_nodes / 100.0) for pct in BUDGET_PCTS}
-    values, environment = oracle_subtree_values(cosine, tree), SearchEnvironment(tree, cosine, trace.budget)
+    priority = oracle_subtree_values(cosine, tree) if values is None else np.asarray(values, np.float32)
+    if priority.shape != (tree.n_nodes,):
+        raise ValueError(f"values: expected shape ({tree.n_nodes},), got {priority.shape}")
+    environment = SearchEnvironment(tree, cosine, trace.budget)
     examples = []
     for step, action in enumerate(trace.actions):
         if step in wanted:
-            snapshot = environment.snapshot(); frontier_values = values[snapshot.frontier]
+            snapshot = environment.snapshot(); frontier_values = priority[snapshot.frontier]
             best = float(frontier_values.max())
             actions = tuple(int(node) for node, value in zip(snapshot.frontier, frontier_values) if float(value) == best)
             if int(action) != min(actions): raise AssertionError("action: expected canonical exact argmax, got mismatch")
@@ -130,17 +133,18 @@ def demonstrations_from_trace(
 
 def build_demonstrations(
     tree: TreeSpec, bank: FeatureBank, *, seed: int, per_bin: int = 32,
-) -> tuple[np.ndarray, list[PointerExample]]:
+) -> list[PointerExample]:
     """Build maximal oracle traces and sampled demonstrations for one split."""
-    oracle, examples = np.empty_like(bank.cosine), []
+    examples = []
     maximum = int(0.25 * tree.n_nodes)
     for query in range(len(bank.cosine)):
-        oracle[query] = oracle_subtree_values(bank.cosine[query], tree)
-        trace = oracle_trace(tree, bank.cosine[query], maximum, oracle[query])
+        values = oracle_subtree_values(bank.cosine[query], tree)
+        trace = oracle_trace(tree, bank.cosine[query], maximum, values)
         rng = np.random.default_rng(np.random.SeedSequence([int(seed), query]))
         examples.extend(demonstrations_from_trace(tree, bank.cosine[query], trace,
-                                                  query_row=query, rng=rng, per_bin=per_bin))
-    return oracle, examples
+                                                  query_row=query, rng=rng, values=values,
+                                                  per_bin=per_bin))
+    return examples
 
 
 def raw_features(examples, bank: FeatureBank, builder: FeatureBuilder) -> Iterable[RawFeatures]:

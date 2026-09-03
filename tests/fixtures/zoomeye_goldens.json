@@ -4,7 +4,6 @@
     "pop_prefix": ["10_0_0", "11_0_0"],
     "visit_order": ["10_0_0", "11_0_0", "11_0_1", "11_1_0", "11_1_1", "12_0_0"]
   },
-  "selection": [1, 8, 3, 10, 12, 17, 2, 15, 13, 4],
   "manifest_first_50": [
     {"parent_pool_index": 1141, "inst_id": 50876},
     {"parent_pool_index": 4136, "inst_id": 654745},
@@ -56,16 +55,5 @@
     {"parent_pool_index": 3683, "inst_id": 537490},
     {"parent_pool_index": 2648, "inst_id": 188358},
     {"parent_pool_index": 3963, "inst_id": 594090}
-  ],
-  "llava_pooled": {
-    "reach": [2, 4, 10, 12, 32, 56],
-    "native_R@10": [0, 0, 2, 2, 2, 2],
-    "cosine_R@10": [2, 4, 10, 12, 32, 54]
-  },
-  "qwen3_pooled": {
-    "reach": [2, 2, 4, 16, 34, 64],
-    "native_R@10": [0, 0, 0, 2, 4, 2],
-    "cosine_R@10": [2, 2, 4, 16, 34, 64]
-  },
-  "latency_median_hours": 2.823095887924234
+  ]
 }

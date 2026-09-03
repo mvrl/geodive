@@ -76,6 +76,7 @@
   "source_cache": ""
  },
  "eval/configs/compare_adapter_overlap.yaml": {
+  "arm_spec": "adapter_overlap",
   "device": "cpu",
   "output": "fixture-data/results/compare/adapter_overlap.paper.json",
   "parameters": {
@@ -103,6 +104,7 @@
   "timed": false
  },
  "eval/configs/compare_baselines.yaml": {
+  "arm_spec": "baselines",
   "device": "cpu",
   "output": "fixture-data/results/compare/baselines.paper.json",
   "parameters": {
@@ -133,6 +135,7 @@
   "timed": false
  },
  "eval/configs/compare_cascade.yaml": {
+  "arm_spec": "cascade",
   "device": "cpu",
   "output": "fixture-data/results/compare/cascade.paper.json",
   "parameters": {
@@ -164,6 +167,7 @@
   "timed": false
  },
  "eval/configs/compare_mechanism_admissibility.yaml": {
+  "arm_spec": "mechanisms",
   "device": "cpu",
   "output": "fixture-data/results/compare/mechanisms.admissibility.json",
   "parameters": {
@@ -184,6 +188,7 @@
   "timed": false
  },
  "eval/configs/compare_mechanisms.yaml": {
+  "arm_spec": "mechanisms",
   "device": "cpu",
   "output": "fixture-data/results/compare/mechanisms.paper.json",
   "parameters": {
@@ -237,6 +242,7 @@
   "timed": false
  },
  "eval/configs/compare_otm.yaml": {
+  "arm_spec": "otm",
   "device": "cpu",
   "output": "fixture-data/results/compare/otm.image_fullgrid.json",
   "parameters": {
@@ -279,6 +285,7 @@
   "timed": true
  },
  "eval/configs/compare_otm_control.yaml": {
+  "arm_spec": "otm",
   "device": "cpu",
   "output": "fixture-data/results/compare/otm.image_sizeaware_control.json",
   "parameters": {
@@ -316,16 +323,12 @@
   "timed": true
  },
  "eval/configs/compare_rl.yaml": {
+  "arm_spec": "rl_pointer",
   "device": "cpu",
   "output": "fixture-data/results/compare/rl_pointer.image_ninecell.json",
   "parameters": {
    "batch_size": 256,
    "bc_epochs": 30,
-   "budget_pcts": [
-    5,
-    10,
-    25
-   ],
    "cache": "fixture-data/results/caches/image",
    "cells": [
     "s0f0",
@@ -368,6 +371,7 @@
   "timed": false
  },
  "eval/configs/compare_sampled_targets.yaml": {
+  "arm_spec": "sampled_target_bias",
   "device": "cpu",
   "output": "fixture-data/results/compare/sampled_target_bias.paper.json",
   "parameters": {
@@ -388,6 +392,7 @@
   "timed": false
  },
  "eval/configs/compare_synthetic_depth.yaml": {
+  "arm_spec": "synthetic_depth",
   "device": "cpu",
   "output": "fixture-data/results/compare/synthetic_depth.paper.json",
   "parameters": {
@@ -422,6 +427,7 @@
   "timed": false
  },
  "eval/configs/compare_systems.yaml": {
+  "arm_spec": "systems",
   "device": "cpu",
   "output": "fixture-data/results/compare/systems.paper.json",
   "parameters": {
@@ -444,6 +450,7 @@
   "timed": false
  },
  "eval/configs/compare_tdm.yaml": {
+  "arm_spec": "tdm",
   "device": "cpu",
   "output": "fixture-data/results/compare/tdm.paper.json",
   "parameters": {
@@ -480,6 +487,7 @@
   "timed": false
  },
  "eval/configs/compare_vas.yaml": {
+  "arm_spec": "vas",
   "device": "cpu",
   "output": "fixture-data/results/compare/vas.paper_fullgrid.json",
   "parameters": {
@@ -524,6 +532,7 @@
   "timed": true
  },
  "eval/configs/compare_zoomeye_llava.yaml": {
+  "arm_spec": "zoomeye",
   "device": "cpu",
   "output": "fixture-data/results/compare/zoomeye.llava_caption_first_tiles4.json",
   "parameters": {
@@ -608,6 +617,7 @@
   "timed": false
  },
  "eval/configs/compare_zoomeye_qwen3.yaml": {
+  "arm_spec": "zoomeye",
   "device": "cpu",
   "output": "fixture-data/results/compare/zoomeye.qwen3_caption_first_tiles4.json",
   "parameters": {
@@ -1482,6 +1492,7 @@
   "source_cache": "fixture-data/results/caches/image_siglip2"
  },
  "eval/configs/text_compare_otm_s74.yaml": {
+  "arm_spec": "otm",
   "device": "cuda",
   "output": "fixture-data/results/compare/otm_text_s74.json",
   "parameters": {
@@ -1525,16 +1536,12 @@
   "timed": false
  },
  "eval/configs/text_compare_rl_s74.yaml": {
+  "arm_spec": "rl_pointer",
   "device": "cuda",
   "output": "fixture-data/results/compare/rlp_cells",
   "parameters": {
    "batch_size": 256,
    "bc_epochs": 30,
-   "budget_pcts": [
-    5.0,
-    10.0,
-    25.0
-   ],
    "cache": "fixture-data/results/caches/text_adapted_s74",
    "cells": [
     "s0f0",

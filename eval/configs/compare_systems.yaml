@@ -1,6 +1,7 @@
 run_id: compare-mechanisms
 output: compare/systems.paper.json
 preset: systems.paper
+arm_spec: systems
 parameters:
   ann_query_seconds: data:references/systems/ann_query_seconds.json
   budgets:

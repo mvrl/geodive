@@ -1,6 +1,7 @@
 run_id: compare-text
 output: compare/otm_text_s74.json
 preset: otm.text_s74
+arm_spec: otm
 device: cuda
 parameters:
   baseline_head_bundle: ''

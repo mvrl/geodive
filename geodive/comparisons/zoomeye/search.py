@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import heapq
 from dataclasses import dataclass
-from typing import Mapping, Protocol
+from typing import Any, Mapping
 
 from geodive.compare_config import LLAVA_MODEL, QWEN3_MODEL
 from geodive.tree import PyramidTree, child_ids
@@ -14,13 +14,6 @@ ZOOMEYE_ARMS = {
     LLAVA_MODEL: "zoomeye_sys_llava_onevision_qwen2_7b_ov_caption_first_tiles4",
     QWEN3_MODEL: "zoomeye_sys_qwen3_vl_8b_instruct_caption_first_tiles4",
 }
-
-
-class ConfidenceScorer(Protocol):
-    """Describe the injected asynchronous scoring boundary."""
-
-    async def score(self, node: str, probe_type: str) -> float:
-        """Return one signed confidence score."""
 
 
 @dataclass(frozen=True)
@@ -97,11 +90,16 @@ def build_tree_index(tree: PyramidTree) -> TreeIndex:
 
 def confidence_weight(depth: int, root_max_depth: int, bias: float = 0.6) -> float:
     """Return the root-relative quadratic existence weight."""
-    if depth < 0 or root_max_depth < 0 or depth > root_max_depth:
-        raise ValueError(f"depth: expected 0 <= depth <= {root_max_depth}, got {depth}")
+    if depth < 0 or root_max_depth < 0:
+        raise ValueError(
+            f"depth: expected non-negative depth and root maximum, "
+            f"got {depth} and {root_max_depth}"
+        )
     if root_max_depth == 0:
         return 1.0
-    return bias + (1.0 - bias) * (depth / min(root_max_depth, 5)) ** 2
+    return bias + (1.0 - bias) * (
+        min(depth, root_max_depth, 5) / min(root_max_depth, 5)
+    ) ** 2
 
 
 def canonical_children(tree: PyramidTree, tile: str) -> tuple[str, ...]:
@@ -125,7 +123,7 @@ def _target_rank(scores: Mapping[str, NodeScore], target: str | None) -> int | N
 class _Traversal:
     """Maintain one query's heap and immutable first-score cache."""
 
-    def __init__(self, tree: PyramidTree, scorer: ConfidenceScorer, query: int, policy: EnginePolicy):
+    def __init__(self, tree: PyramidTree, scorer: Any, query: int, policy: EnginePolicy):
         self.tree, self.scorer, self.query, self.policy = tree, scorer, query, policy
         self.index = build_tree_index(tree)
         self.scores: dict[str, NodeScore] = {}
@@ -216,14 +214,14 @@ class _Traversal:
 
 async def run_tiles4_search(
     tree: PyramidTree,
-    scorer: ConfidenceScorer,
+    scorer: Any,
     *,
     query: int,
     policy: EnginePolicy,
     caps: Mapping[float, int],
     target_tile: str | None = None,
 ) -> SearchResult:
-    """Explore all roots first, then expand the best present children."""
+    """Replay fixed-budget checkpoints while retaining natural stopping as a diagnostic."""
     if not tree.nodes or not tree.natural_roots():
         raise ValueError("tree: expected non-empty forest, got empty")
     if not caps:

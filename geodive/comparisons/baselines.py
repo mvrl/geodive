@@ -35,18 +35,6 @@ def prepare(config: Any) -> BaselineRequest:
     return BaselineRequest(load_descent_data(parameters["cache"]), parameters, config.device)
 
 
-def stratified_indices(levels: np.ndarray, count: int, rng: np.random.Generator) -> np.ndarray:
-    """Allocate a fixed sample proportionally by level using largest remainders."""
-    values, sizes = np.unique(levels, return_counts=True)
-    exact = sizes * (int(count) / sizes.sum())
-    take = np.floor(exact).astype(np.int64)
-    for index in np.argsort(-(exact - take))[: int(count) - int(take.sum())]:
-        take[index] += 1
-    parts = [rng.choice(np.flatnonzero(levels == value), size=int(n), replace=False)
-             for value, n in zip(values, take) if n]
-    return np.sort(np.concatenate(parts)) if parts else np.empty(0, np.int64)
-
-
 def ancestor_chains(data: DescentData) -> tuple[np.ndarray, ...]:
     """Return every target's ancestor indices including itself."""
     parent = data.tree.index_view().parent
@@ -60,23 +48,19 @@ def ancestor_chains(data: DescentData) -> tuple[np.ndarray, ...]:
     return tuple(chains)
 
 
-def subset_ranks(
+def _subset_ancestor_ranks(
     cosine: np.ndarray, targets: np.ndarray, selected: np.ndarray,
     chains: Sequence[np.ndarray], miss_rank: int,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Rank exact targets and their best selected ancestors within a subset."""
+) -> np.ndarray:
+    """Rank each target's best selected ancestor within a subset."""
     positions = {int(node): index for index, node in enumerate(selected)}
     scores = np.asarray(cosine)[:, selected]
-    strict = np.full(len(targets), int(miss_rank), dtype=np.int64)
-    ancestor = strict.copy()
+    ancestor = np.full(len(targets), int(miss_rank), dtype=np.int64)
     for row, target in enumerate(targets):
-        position = positions.get(int(target))
-        if position is not None:
-            strict[row] = 1 + int((scores[row] > scores[row, position]).sum())
         available = [positions[int(node)] for node in chains[int(target)] if int(node) in positions]
         if available:
             ancestor[row] = 1 + int((scores[row] > scores[row, available].max()).sum())
-    return strict, ancestor
+    return ancestor
 
 
 def _folds(data: DescentData, parameters: Mapping[str, Any]) -> list[Fold]:
@@ -126,14 +110,18 @@ def evaluate(request: BaselineRequest):
             count = max(1, min(n_nodes, int(round(float(pct) * n_nodes / 100.0))))
             rng = np.random.default_rng(1000 * fold.seed + int(parameters["draw_seed"]))
             selected = np.sort(rng.choice(n_nodes, size=count, replace=False))
-            _, anc = subset_ranks(cosine, data.arrays["gt"][queries], selected, chains, n_nodes + 1)
+            anc = _subset_ancestor_ranks(
+                cosine, data.arrays["gt"][queries], selected, chains, n_nodes + 1,
+            )
             ancestor.setdefault(f"uniform@{pct:g}", []).append(anc)
             _append_subset_rows(rows, data=data, fold=fold, queries=queries,
                                 selected=selected, cosine=cosine, arm=0, pct=float(pct))
         for level in parameters["depth_levels"]:
             selected = np.flatnonzero(view.depth == level)
             pct = round(100.0 * len(selected) / n_nodes, 2)
-            _, anc = subset_ranks(cosine, data.arrays["gt"][queries], selected, chains, n_nodes + 1)
+            anc = _subset_ancestor_ranks(
+                cosine, data.arrays["gt"][queries], selected, chains, n_nodes + 1,
+            )
             ancestor.setdefault(f"coarse_depth:{level}", []).append(anc)
             _append_subset_rows(rows, data=data, fold=fold, queries=queries,
                                 selected=selected, cosine=cosine, arm=1, pct=pct)
@@ -145,4 +133,4 @@ def evaluate(request: BaselineRequest):
 PRESETS = (ArmSpec("baselines.paper", "subsample_draw", "exact_selected_nodes", prepare, evaluate),)
 
 
-__all__ = ["PRESETS", "ancestor_chains", "stratified_indices", "subset_ranks"]
+__all__ = ["PRESETS", "ancestor_chains"]

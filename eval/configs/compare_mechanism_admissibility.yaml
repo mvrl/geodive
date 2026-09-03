@@ -1,6 +1,7 @@
 run_id: compare-mechanisms
 output: compare/mechanisms.admissibility.json
 preset: mechanisms.admissibility
+arm_spec: mechanisms
 parameters:
   cache: results:caches/image
   head_bundle: ''

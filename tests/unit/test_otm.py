@@ -213,7 +213,7 @@ def test_full_fold_records_match_frozen_cpu_golden(bound_cache_stem) -> None:
         "baseline_head_bundle": "", "seeds": [0], "k": 3, "val_frac": .2, "rounds": 3,
         "budget_fracs": [.015, .02, .03, .05, .1, .25, .4, .6], "k_values": [1, 5, 10],
         "epochs": 400, "onpolicy_epochs": 150, "quantile": .99, "learning_rate": .001,
-        "batch_pairs": 2048, "max_descendants": 24, "query_batch": 128, "n_boot": 1000,
+        "batch_pairs": 2048, "max_descendants": 24, "query_batch": 128,
         "query_limit": None,
     }
     request = OTMRequest(data, None, parameters, "cpu", "otm.image_fullgrid", False)
@@ -237,7 +237,7 @@ def test_timed_preset_preserves_record_identity(comparison_data) -> None:
                   "rounds": 1, "budget_fracs": [0.4], "k_values": [1], "epochs": 1,
                   "onpolicy_epochs": 1, "quantile": 0.99, "learning_rate": 0.001,
                   "batch_pairs": 8, "max_descendants": 4, "query_batch": 4,
-                  "n_boot": 10, "query_limit": 2}
+                  "query_limit": 2}
     timed = evaluate(OTMRequest(
         comparison_data, None, parameters, "cpu", "otm.image_fullgrid", True,
     ))

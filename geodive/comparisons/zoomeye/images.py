@@ -118,11 +118,6 @@ class ImageRepository:
         self._cache: OrderedDict[str, EncodedImage] = OrderedDict()
         self._context: OrderedDict[str, EncodedImage] = OrderedDict()
 
-    @staticmethod
-    def root_of(tree: PyramidTree, tile: str) -> str:
-        """Return the natural root containing a tile."""
-        return root_of(tree, tile)
-
     def tile(self, tile_id: str) -> EncodedImage:
         """Load and encode one native gallery tile."""
         cached = self._cache.pop(tile_id, None)
