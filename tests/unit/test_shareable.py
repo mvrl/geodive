@@ -91,13 +91,16 @@ def test_the_strip_never_removes_an_artifact_the_gate_verifies() -> None:
 
     The shareable branches ship the publication gate as their reproduction check,
     so a strip entry that removes an artifact the manifest names would leave a
-    published tree failing its own documented verification.
+    published tree failing its own documented verification. The gate checks two
+    ledgers, so both are walked: the artifact manifest and the static-source
+    manifest, whose repo-located rows the figure check reads from disk.
     """
     import json
 
     lines = (ROOT / "tools/shareable_strip.txt").read_text(encoding="utf-8").splitlines()
     stripped = [line.strip() for line in lines if line.strip() and not line.startswith("#")]
     manifest = json.loads((ROOT / "paper/artifacts/manifest.json").read_text(encoding="utf-8"))
+    static = json.loads((ROOT / "paper/artifacts/static_manifest.json").read_text(encoding="utf-8"))
 
     verified: set[str] = set()
 
@@ -114,6 +117,9 @@ def test_the_strip_never_removes_an_artifact_the_gate_verifies() -> None:
 
     walk(manifest)
     assert verified, "manifest names no verified artifacts"
+    static_root = static["static_root"]
+    verified.update(f"{static_root}/{entry['path']}" for entry in static["sources"]
+                    if entry["location"] == "repo")
 
     removed = sorted(
         artifact for artifact in verified

@@ -73,10 +73,11 @@ def test_static_source_ledger_covers_every_copied_file() -> None:
     sources = [path for path in static_root.rglob("*") if path.is_file() and path.name != "README.md"]
     manifest = json.loads((ROOT / "paper/artifacts/static_manifest.json").read_text(encoding="utf-8"))
     tracked = {entry["path"]: entry for entry in manifest["sources"] if entry["location"] == "repo"}
-    assert len(manifest["sources"]) == 58 and len(tracked) == 50
+    archived = [entry for entry in manifest["sources"] if entry["location"] == "archive"]
+    assert archived and len(tracked) + len(archived) == len(manifest["sources"])
     assert {path.relative_to(static_root).as_posix() for path in sources} == set(tracked)
     assert all(entry["bytes"] <= manifest["size_limit_bytes"] for entry in tracked.values())
-    assert all("archive" in entry for entry in manifest["sources"] if entry["location"] == "archive")
+    assert all("archive" in entry for entry in archived)
     for path in sources:
         relative = path.relative_to(static_root).as_posix()
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
