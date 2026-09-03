@@ -14,6 +14,7 @@ RERANK_DEFAULTS = {
     "n_boot": 1000,
     "query_batch": 4,
     "gallery_batch": 256,
+    "visited_batch": 32,
     "candidate_batch": 64,
     "allow_tf32": False,
     "reference_root": "data:references/rerank",
@@ -37,6 +38,7 @@ class RerankConfig(ScriptConfig):
     n_boot: int
     query_batch: int
     gallery_batch: int
+    visited_batch: int
     candidate_batch: int
     allow_tf32: bool
     reference_root: str
@@ -63,7 +65,8 @@ def validate_rerank_config(config: Any) -> None:
     if config.records and (not config.arms or not config.budget_pcts):
         raise _error("fixed replay: expected arms and budgets, got empty values")
     widths = (config.shortlist, config.n_boot, config.query_batch,
-              config.gallery_batch, config.candidate_batch, *config.k_values)
+              config.gallery_batch, config.visited_batch, config.candidate_batch,
+              *config.k_values)
     if any(value <= 0 for value in widths):
         raise _error(f"compute widths: expected positive values, got {widths}")
 

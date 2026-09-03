@@ -27,3 +27,4 @@ k_values:
 patch_cache: ''
 records: results:descent/gallery_s74_ext.records.npz
 reference_root: ''
+visited_batch: 32
