@@ -1,4 +1,4 @@
-"""Provide site-blocked folds and shared-draw site bootstrap intervals."""
+"""Build site-blocked folds and bootstrap confidence intervals."""
 
 from __future__ import annotations
 

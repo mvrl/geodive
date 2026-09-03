@@ -1,4 +1,4 @@
-"""Define the figure-stage configuration without expanding the central schema module."""
+"""Typed recipe for publication figures."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Define and load typed bound-head fitting configurations."""
+"""Typed recipes for bound-head fitting."""
 
 from __future__ import annotations
 

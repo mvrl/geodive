@@ -1,4 +1,4 @@
-"""Define and load typed descent configurations."""
+"""Typed recipes for hierarchical descent."""
 
 from __future__ import annotations
 

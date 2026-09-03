@@ -260,13 +260,6 @@ def test_rerank_record_sources_replace_the_visited_universe_token(tmp_path: Path
         load_rerank_config(path)
 
 
-def test_removed_text_data_modes_fail_at_config_boundary(tmp_path: Path) -> None:
-    path = tmp_path / "captions.yaml"
-    path.write_text("run_id: captions\noutput: captions/out\nmode: captions\n", encoding="utf-8")
-    with pytest.raises(ConfigError, match="expected executable cache or validation mode"):
-        load_cache_config(path)
-
-
 @pytest.mark.parametrize("value", ["../secrets", "/etc", "a/b", "..", ".", ""])
 def test_a_dataset_may_not_escape_the_data_root(tmp_path: Path, value: str) -> None:
     """The dataset names one directory below the data root and nothing else."""

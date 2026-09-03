@@ -1,4 +1,4 @@
-"""Define the qualitative-stage configuration outside the central schema module."""
+"""Typed recipe for qualitative case export."""
 
 from __future__ import annotations
 

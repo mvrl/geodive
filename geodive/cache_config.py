@@ -60,10 +60,6 @@ def load_cache_config(path: str | Path) -> ScriptConfig:
     """Load one data, image-cache, or text-cache recipe."""
     raw = load_mapping(path)
     mode = raw.get("mode")
-    if mode in {"captions", "caption_merge", "context", "caption_example"}:
-        raise ConfigError(
-            f"mode: expected executable cache or validation mode, got {mode}"
-        )
     if mode == "text":
         from geodive.text_config import TextCacheConfig, validate_text_config
 

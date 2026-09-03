@@ -1,4 +1,4 @@
-"""Expose cache construction and schema validation."""
+"""Cache builders and schema validation."""
 
 from geodive.cache.image import build_image_cache, load_bound_cache
 from geodive.cache.patches import build_patch_cache

@@ -3,8 +3,8 @@
 Run these commands from the repository root after setting the three deployment roots in the root guide:
 
 ```bash
-uv run --locked python train/train.py --config train/config_smoke.yaml --device cpu --dry-run
-uv run --locked python train/export.py --config train/export.yaml --dry-run
+uv run --locked --no-sync python train/train.py --config train/config_smoke.yaml --device cpu --dry-run
+uv run --locked --no-sync python train/export.py --config train/export.yaml --dry-run
 ```
 
 Both commands are safe configuration checks. Remove `--dry-run` only after supplying the inputs below.

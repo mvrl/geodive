@@ -1,4 +1,4 @@
-"""Provide the small shared contract used by executable scripts."""
+"""Parse the shared command-line arguments for pipeline entry points."""
 
 from __future__ import annotations
 

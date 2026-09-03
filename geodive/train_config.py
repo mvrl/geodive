@@ -1,4 +1,4 @@
-"""Define and load typed training and checkpoint-export configurations."""
+"""Typed recipes for adapter training and checkpoint export."""
 
 from __future__ import annotations
 

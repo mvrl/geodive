@@ -1,4 +1,4 @@
-"""Expose canonical data preparation contracts."""
+"""Data loading and query-crop helpers."""
 
 from geodive.data.crops import IMAGE_QUERY_CROP, crop_query
 from geodive.data.evalset import Dense20KEvalSet, ImageQuery

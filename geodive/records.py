@@ -1,4 +1,4 @@
-"""Provide canonical record views, CSR visits, and format readers."""
+"""Read fixed and CSR visited-record artifacts."""
 
 from __future__ import annotations
 

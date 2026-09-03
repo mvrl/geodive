@@ -8,4 +8,5 @@
 
 set -euo pipefail
 cd "${GEODIVE_REPO:-$SLURM_SUBMIT_DIR}"
-uv run --locked --all-extras python -c "import geodive"
+uv sync --locked
+uv run --locked --no-sync python -c "import geodive"

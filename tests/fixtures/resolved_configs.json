@@ -682,20 +682,6 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/data_smoke.yaml": {
-  "datasets": {
-   "dense20k_id": "local-smoke",
-   "dense20k_revision": "fixture",
-   "git10m_id": "local-smoke",
-   "git10m_revision": "fixture",
-   "instance_metadata": "fixture-data/smoke/instances.npz"
-  },
-  "device": "cpu",
-  "mode": "validate",
-  "output": "fixture-data/results/manifests/data-smoke.json",
-  "run_id": "data-validate-smoke",
-  "run_seed": 0
- },
  "eval/configs/data_validate.yaml": {
   "datasets": {
    "dense20k_id": "dcher95/global-dense-satellite",
