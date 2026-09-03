@@ -345,6 +345,28 @@ def _gate_identities(config: VerifyConfig, report: ReportConfig) -> dict[str, An
     }
 
 
+SUMMARY_COUNTS = {
+    "identities": lambda row: f"{row['artifacts']} artifacts",
+    "cells": lambda row: f"{row['compared']} cells",
+    "tables": lambda row: f"{row['compared']} tables",
+    "figures": lambda row: f"{row['references']} figures",
+    "camera_ready_flags": lambda row: f"{len(row['flags'])} camera-ready flags",
+    "repository": lambda row: f"{row['modules']} modules",
+}
+
+
+def _summary_line(profile: str, rows: list[dict[str, Any]]) -> str:
+    """Describe a passing gate in one line, giving each check its own count.
+
+    A failing gate raises and names what failed, so without this a reader who
+    reproduced the paper correctly gets no output at all and cannot tell a gate
+    that verified every cell from one that ran nothing. A check with no entry
+    above still names itself rather than dropping out of the line.
+    """
+    parts = [SUMMARY_COUNTS.get(row["name"], lambda row: row["name"])(row) for row in rows]
+    return f"{profile} profile verified: " + ", ".join(parts)
+
+
 def run_verification(config: VerifyConfig, report: ReportConfig, mode: str) -> ArtifactInfo:
     """Run all mandatory local checks and write their combined status."""
     checks = {
@@ -361,6 +383,7 @@ def run_verification(config: VerifyConfig, report: ReportConfig, mode: str) -> A
     artifact = atomic_write(config.output, payload, kind="json", mode=mode)
     if failures:
         raise ValueError(f"numbers gate: expected pass, got failures {failures}")
+    print(_summary_line(config.profile, rows))
     return artifact
 
 
