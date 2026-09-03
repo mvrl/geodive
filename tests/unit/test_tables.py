@@ -13,25 +13,53 @@ from geodive.reports.tables import TABLE_INPUTS, non_comment_text, render_table
 
 ROOT = Path(__file__).parents[2]
 ARTIFACTS = ROOT / "paper/artifacts"
+N_NODES = 20_608
+
+
+def _source(name: str) -> dict:
+    source = json.loads((ARTIFACTS / "inputs" / f"{TABLE_INPUTS[name]}.json").read_text())
+    if name == "supp_tab_main_full":
+        _set_cascade_shortlist(source, 100)
+    return source
+
+
+def _set_cascade_shortlist(source: dict, shortlist: int) -> None:
+    costs = source["costs"]
+    base_latency = costs["cascade_latency_forwards"] - 100
+    latency_forwards = base_latency + shortlist
+    costs.update({
+        "cascade_shortlist": shortlist,
+        "cascade_encode_pct": 100.0 * latency_forwards / N_NODES,
+        "cascade_seconds": costs["forward_ms_per_tile"] * latency_forwards / 1000.0,
+        "cascade_tflops": costs["gflops_per_tile"] * latency_forwards / 1000.0,
+    })
 
 
 @pytest.mark.parametrize("name", tuple(TABLE_INPUTS))
 def test_submitted_emitter_matches_non_comment_lines(name: str) -> None:
-    source = json.loads((ARTIFACTS / "inputs" / f"{TABLE_INPUTS[name]}.json").read_text())
+    source = _source(name)
     actual = render_table(name, source, "submitted")
     expected = (ARTIFACTS / "reference_tables" / f"{name}.tex").read_text()
     assert non_comment_text(actual) == non_comment_text(expected)
 
 
 def test_cascade_cost_cell_supports_both_profiles() -> None:
-    path = ARTIFACTS / "inputs/s_t5_main_full.json"
-    source = json.loads(path.read_text())
+    source = _source("supp_tab_main_full")
     submitted = render_table("supp_tab_main_full", source, "submitted")
     corrected = copy.deepcopy(source)
     corrected["costs"]["cascade_tflops"] = 367.0
     camera = render_table("supp_tab_main_full", corrected, "camera_ready")
-    assert "Cascade ($K{=}100$) & 21.3\\% & 9.6 & 551 &" in submitted
+    row = next(line for line in submitted.splitlines() if line.startswith("Cascade"))
+    assert row == "Cascade ($K{=}100$) & 21.3\\% & 9.6 & 551 & 53.2 & 72.5 & 77.0 & .617 \\\\"
     assert "Cascade ($K{=}100$) & 21.3\\% & 9.6 & 367 &" in camera
+
+
+def test_cascade_shortlist_changes_label_costs_and_quality_row() -> None:
+    source = _source("supp_tab_main_full")
+    _set_cascade_shortlist(source, 250)
+    rendered = render_table("supp_tab_main_full", source, "submitted")
+    row = next(line for line in rendered.splitlines() if line.startswith("Cascade"))
+    assert row == "Cascade ($K{=}250$) & 22.0\\% & 9.9 & 570 & 58.4 & 80.6 & 86.5 & .683 \\\\"
 
 
 def test_camera_ready_labels_top_two_hundred_maxsim() -> None:
@@ -63,7 +91,7 @@ def _replace(source: dict, path: tuple[str | int, ...], value: float) -> dict:
 def test_source_mutation_changes_only_intended_cell(
     name: str, path: tuple[str | int, ...], value: float, prefix: str, cell_index: int,
 ) -> None:
-    source = json.loads((ARTIFACTS / "inputs" / f"{TABLE_INPUTS[name]}.json").read_text())
+    source = _source(name)
     before = render_table(name, source, "submitted").splitlines()
     after = render_table(name, _replace(source, path, value), "submitted").splitlines()
     changed_lines = [index for index, pair in enumerate(zip(before, after)) if pair[0] != pair[1]]

@@ -487,6 +487,9 @@ def _main_full(paths: Mapping[str, Path], config: ReportConfig) -> dict[str, Any
                       ("cascade", "cascade_cv.json"))},
         "costs": {"forward_ms_per_tile": basis.forward_ms_per_tile,
                   "gflops_per_tile": basis.gflops_per_tile,
+                  "cascade_shortlist": basis.cascade_shortlist,
+                  "cascade_encode_pct": 100.0 * latency_forwards / n_nodes,
+                  "cascade_seconds": basis.forward_ms_per_tile * latency_forwards / 1000.0,
                   "cascade_latency_forwards": latency_forwards,
                   "cascade_flop_forwards": flop_forwards,
                   "cascade_tflops": basis.gflops_per_tile *

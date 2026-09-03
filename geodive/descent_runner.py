@@ -33,13 +33,15 @@ def _runner_options(config: DescentConfig) -> RunnerOptions:
     )
 
 
-def _summary(config: DescentConfig, result, records_path: Path, heads_path: Path | None) -> dict:
+def _summary(
+    config: DescentConfig, result, records_path: Path, heads_path: Path | None, dataset: str,
+) -> dict:
     artifacts = {} if heads_path is None else {"heads": str(heads_path)}
     return {
         "schema_version": 1,
         "run_id": config.run_id,
         "method": "descent",
-        "dataset": config.preset.split(".", 1)[0],
+        "dataset": dataset,
         "split": "site_kfold",
         "config": {
             "preset": config.preset, "mode": config.mode, "arms": list(config.arms),
@@ -62,6 +64,9 @@ def _summary(config: DescentConfig, result, records_path: Path, heads_path: Path
 def execute(config: DescentConfig, mode: str) -> None:
     """Run descent and atomically write its records, heads, and summary."""
     data = load_descent_data(config.cache)
+    dataset = data.metadata.get("dataset")
+    if not isinstance(dataset, str) or not dataset:
+        raise ValueError(f"cache.dataset: expected non-empty string, got {dataset!r}")
     bundle = None
     if config.head_bundle:
         bundle = read_head_bundle(
@@ -88,4 +93,7 @@ def execute(config: DescentConfig, mode: str) -> None:
             },
             mode=mode,
         )
-    atomic_write(output, _summary(config, result, records_path, heads_path), kind="json", mode=mode)
+    atomic_write(
+        output, _summary(config, result, records_path, heads_path, dataset),
+        kind="json", mode=mode,
+    )
