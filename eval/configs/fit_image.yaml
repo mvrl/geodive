@@ -1,5 +1,6 @@
 run_id: fit-sizeaware
 output: heads/image-all.pt
+cache: results:caches/image
 device: cuda
 head_spec: image.all
 folds:

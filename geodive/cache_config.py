@@ -38,6 +38,12 @@ class CacheConfig(ScriptConfig):
     mode: str
     encoder: str
     dataset: str
+    num_queries: int | None
+    seed: int
+    min_pixel_area: int
+    gallery_size: int | None
+    tile_px: int
+    tag_vocab: str | None
     crop: CropOptions
     batch: BatchOptions
     source_cache: str

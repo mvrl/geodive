@@ -1,5 +1,6 @@
 run_id: descent-image
 output: descent/mechanism_arms.json
+cache: results:caches/image
 mode: fixed
 preset: image.mechanism_arms
 device: cuda

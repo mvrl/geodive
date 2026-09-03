@@ -12,6 +12,7 @@ from typing import Any
 import numpy as np
 
 from geodive.io import artifact_sibling, sha256_file
+from geodive.tree import parent_id
 
 BOUND_ARRAYS = (
     "node_emb",
@@ -139,6 +140,14 @@ def _validate_shapes(metadata: Mapping[str, Any], shapes: Mapping[str, tuple[int
             f"metadata counts: expected {(n_queries, gap_shape[0])}, "
             f"got {(metadata.get('n_queries'), metadata.get('n_gap_rows'))}"
         )
+    if gap_shape[0] == 0:
+        nodes = [str(value) for value in metadata.get("node_ids", ())]
+        present = set(nodes)
+        parentless = sum(parent_id(tile) not in present for tile in nodes)
+        raise ValueError(
+            "n_gap_rows: expected at least one ancestor row, got 0; no parent tiles "
+            f"present for queries ({parentless} tiles without parents)"
+        )
     if len(metadata.get("node_ids", ())) != n_nodes or len(metadata.get("categories", ())) != n_queries:
         raise ValueError(f"metadata identity: expected {n_nodes} nodes and {n_queries} categories, got mismatch")
     if "query_ids" in metadata and len(metadata["query_ids"]) != n_queries:
@@ -170,6 +179,9 @@ def _identity(metadata: Mapping[str, Any], modality: str) -> str:
     }
     if "query_ids" in metadata:
         identity["query_ids"] = metadata["query_ids"]
+    for key in ("evalset_sampling", "tile_px", "categories_source"):
+        if key in metadata:
+            identity[key] = metadata[key]
     payload = json.dumps(identity, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 

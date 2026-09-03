@@ -1,5 +1,6 @@
 run_id: descent-image
 output: descent/adaptive_fine.json
+cache: results:caches/image
 mode: adaptive
 preset: image.adaptive_fine
 device: cuda

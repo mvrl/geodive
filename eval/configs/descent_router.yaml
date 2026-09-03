@@ -1,5 +1,6 @@
 run_id: descent-image
 output: descent/router_all_arms.json
+cache: results:caches/image
 mode: fixed
 preset: image.router_all_arms
 device: cuda

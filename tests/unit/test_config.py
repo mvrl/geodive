@@ -12,6 +12,7 @@ from geodive.cache_config import CacheConfig, load_cache_config
 from geodive.compare_config import load_compare_config
 from geodive.config import ConfigError, config_to_dict, override_config
 from geodive.descent_config import DescentConfig, load_descent_config
+from geodive.fit_config import load_fit_config
 from geodive.io import resolve_portable_path, roots
 from geodive.rerank_config import RerankConfig, load_rerank_config
 
@@ -23,6 +24,10 @@ def test_image_cache_uses_released_batch_shape() -> None:
     config = load_cache_config(CONFIGS / "cache_image.yaml")
     assert isinstance(config, CacheConfig)
     assert config.batch.size == 128
+    assert (config.num_queries, config.seed, config.min_pixel_area) == (5000, 42, 300)
+    assert (config.gallery_size, config.tile_px, config.tag_vocab) == (
+        None, 256, "instances/tag_vocab.pt",
+    )
 
 
 def test_typed_config_derives_roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -130,6 +135,13 @@ def test_common_overrides_only_change_direct_header() -> None:
     assert updated.arms == config.arms
 
 
+def test_cache_seed_override_reseeds_evalset_sampling() -> None:
+    config = load_cache_config(CONFIGS / "cache_image.yaml")
+    updated = override_config(config, {"run_seed": 7})
+    assert updated.run_seed == 7
+    assert updated.seed == 7
+
+
 def test_int_field_rejects_a_yaml_boolean(tmp_path: Path) -> None:
     path = _write_variant(
         tmp_path, CONFIGS / "descent_router.yaml",
@@ -177,6 +189,18 @@ def test_stage_chain_uses_one_results_root() -> None:
     assert cache.output == str(roots().results / "caches/image")
     assert descent.cache == cache.output
     assert rerank.cache == cache.output
+
+
+@pytest.mark.parametrize(
+    ("name", "loader"),
+    [("fit_image.yaml", load_fit_config), ("descent_router.yaml", load_descent_config)],
+)
+def test_cache_path_is_required_in_fit_and_descent_recipes(
+    tmp_path: Path, name: str, loader,
+) -> None:
+    path = _write_variant(tmp_path, CONFIGS / name, lambda raw: raw.pop("cache"))
+    with pytest.raises(ConfigError, match=r"config: expected keys \['cache'\], got missing"):
+        loader(path)
 
 
 def test_each_comparison_file_resolves_one_complete_experiment() -> None:
@@ -276,6 +300,8 @@ def test_a_dataset_may_not_escape_the_data_root(tmp_path: Path, value: str) -> N
     recipe.write_text(
         "run_id: cache-image\noutput: caches/image\nmode: image\ndevice: cpu\n"
         "batch:\n  size: 8\n  workers: 0\n"
+        "num_queries: 5000\nseed: 42\nmin_pixel_area: 300\n"
+        "gallery_size: null\ntile_px: 256\ntag_vocab: null\n"
         f"dataset: {value!r}\nencoder: released/example.ckpt\n",
         encoding="ascii",
     )
@@ -291,7 +317,23 @@ def test_a_dataset_directory_other_than_dense20k_is_accepted(tmp_path: Path) -> 
     recipe.write_text(
         "run_id: cache-image\noutput: caches/image\nmode: image\ndevice: cpu\n"
         "batch:\n  size: 8\n  workers: 0\n"
+        "num_queries: 5000\nseed: 42\nmin_pixel_area: 300\n"
+        "gallery_size: null\ntile_px: 256\ntag_vocab: null\n"
         "dataset: my_tiles\nencoder: released/example.ckpt\n",
         encoding="ascii",
     )
     assert load_cache_config(recipe).dataset == "my_tiles"
+
+
+@pytest.mark.parametrize(
+    "field",
+    ("num_queries", "seed", "min_pixel_area", "gallery_size", "tile_px", "tag_vocab"),
+)
+def test_evalset_fields_must_be_declared_in_cache_yaml(
+    tmp_path: Path, field: str,
+) -> None:
+    path = _write_variant(
+        tmp_path, CONFIGS / "cache_image.yaml", lambda raw: raw.pop(field),
+    )
+    with pytest.raises(ConfigError, match=rf"config: expected keys .*'{field}'.*got missing"):
+        load_cache_config(path)

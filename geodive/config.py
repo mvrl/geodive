@@ -189,6 +189,8 @@ def override_config(config: ConfigT, values: Mapping[str, Any]) -> ConfigT:
         for key in ("run_seed", "device", "output")
         if values.get(key) is not None
     }
+    if values.get("run_seed") is not None and hasattr(config, "seed"):
+        updates["seed"] = values["run_seed"]
     output = updates.get("output")
     if output == "":
         raise ConfigError("output: expected non-empty path, got ''")
