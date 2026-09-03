@@ -119,7 +119,11 @@ def _cache_payload(
         "query_ids": list(evalset.query_ids), "dataset": evalset.name, "encoder": encoder_name,
         "categories": list(evalset.categories), "n_queries": len(evalset.queries),
         "n_gap_rows": len(gaps["gap"]), "link_mode": "exact",
-        "query_crop": {"crop_padding": evalset.crop_padding},
+        "query_crop": {
+            "crop_padding": evalset.crop_padding,
+            "min_pad_px": evalset.min_pad_px,
+            "crop_fill_value": [float(value) for value in evalset.crop_fill_value],
+        },
         "tree": _tree_metadata(tree),
     }
     return arrays, metadata
@@ -175,7 +179,12 @@ def _validate_resumed_cache(
     expected = {
         "node_ids": list(evalset.gallery_ids), "categories": list(evalset.categories),
         "dataset": evalset.name,
-        "encoder": encoder_name, "query_crop": {"crop_padding": evalset.crop_padding},
+        "encoder": encoder_name,
+        "query_crop": {
+            "crop_padding": evalset.crop_padding,
+            "min_pad_px": evalset.min_pad_px,
+            "crop_fill_value": [float(value) for value in evalset.crop_fill_value],
+        },
     }
     mismatches = [key for key, value in expected.items() if metadata.get(key) != value]
     if "query_ids" in metadata and metadata["query_ids"] != list(evalset.query_ids):

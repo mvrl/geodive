@@ -1,4 +1,4 @@
-"""Test released-checkpoint compatibility and dense adapter export."""
+"""Test checkpoint-schema fixtures and dense adapter export."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 
 class FixtureBackbone(nn.Module):
-    """Provide the released hidden width without loading model weights."""
+    """Provide the fixture hidden width without loading model weights."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -51,7 +51,7 @@ class TinyModule(nn.Module):
         return self.q_proj(inputs)
 
 
-def test_released_hparams_pass_the_slim_constructor() -> None:
+def test_fixture_hparams_pass_the_slim_constructor() -> None:
     hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
     spec = CheckpointSpec.from_hparams(hparams)
     model = CheckpointModel(hparams, backbone=FixtureBackbone())
@@ -61,7 +61,7 @@ def test_released_hparams_pass_the_slim_constructor() -> None:
     assert model.projection is None
 
 
-def test_released_state_keys_have_an_explicit_slim_mapping() -> None:
+def test_fixture_state_key_prefixes_have_an_explicit_slim_mapping() -> None:
     fixture = json.loads((FIXTURES / "cropmid_final_state_keys.json").read_text())
     mapped = [map_state_key(key) for key in fixture["first_20"]]
     assert fixture["count"] == 415

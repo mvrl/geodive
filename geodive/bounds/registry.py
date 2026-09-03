@@ -93,9 +93,7 @@ def _head(
 _PINBALL = _loss("pinball", quantile=0.99)
 _TRAPEZOID = _loss("trapezoid", margin=0.05, lambda_tight=0.5)
 _TWO_NEGATIVES = MappingProxyType({"n_neg": 2})
-_TDM_FIT = MappingProxyType({
-    "neg_mode": "level", "n_neg": 4, "lambda_heap": 0.0, "n_heap": 512,
-})
+_TDM_FIT = MappingProxyType({"neg_mode": "level", "n_neg": 4})
 
 _SPECS = (
     _head(
@@ -137,17 +135,13 @@ _SPECS = (
     _head(
         "sizezoom", "sizezoom", SizeZoomBound,
         ("query", "node", "logn", "zoom"), _PINBALL,
-        hidden=256, feature="both", fit_kwargs=_TWO_NEGATIVES,
+        hidden=256, fit_kwargs=_TWO_NEGATIVES,
         seed_owned_reset=True,
     ),
+    # The text-adaptive protocol requires this distinct arm and seed identity.
     _head(
         "cv_adaptive.bound", "bound", M1cModule,
         ("query", "node"), _PINBALL, hidden=256,
-        fit_kwargs=_TWO_NEGATIVES,
-    ),
-    _head(
-        "cv_descent.bound", "bound", M1cModule,
-        ("query", "node"), _TRAPEZOID, hidden=256,
         fit_kwargs=_TWO_NEGATIVES,
     ),
 )
@@ -158,9 +152,7 @@ HEAD_SPECS = MappingProxyType({spec.name: spec for spec in _SPECS})
 def get_head_spec(name: str) -> HeadSpec:
     """Return one registered head while rejecting the ambiguous alias."""
     if name == "bound":
-        raise ValueError(
-            "name: expected cv_adaptive.bound or cv_descent.bound, got 'bound'"
-        )
+        raise ValueError("name: expected cv_adaptive.bound, got 'bound'")
     try:
         return HEAD_SPECS[name]
     except KeyError as exc:

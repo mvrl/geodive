@@ -7,9 +7,10 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from geodive.adapter.encoders import SATELLITE_MEAN, SATELLITE_STD
-from geodive.data.crops import CAPTION_CROP, IMAGE_QUERY_CROP, crop_query, crop_with_padding
+from geodive.data.crops import IMAGE_QUERY_CROP, crop_query, crop_with_padding
 
 FIXTURE = Path(__file__).parents[1] / "fixtures/crop_goldens.json"
 
@@ -40,15 +41,15 @@ def test_square_expand_adds_real_context_to_make_square() -> None:
     np.testing.assert_array_equal(crop, image[0:6, 2:8])
 
 
-def test_both_presets_match_frozen_reference() -> None:
+def test_image_preset_matches_frozen_reference() -> None:
     expected = json.loads(FIXTURE.read_text())
-    for preset in ("image", "caption"):
-        crop = crop_query(_image(), [2, 2, 8, 4], preset=preset, tile_size=10)
-        assert crop is not None
-        assert list(crop.shape) == expected[preset]["shape"]
-        assert _digest(crop) == expected[preset]["sha256"]
+    crop = crop_query(_image(), [2, 2, 8, 4], preset="image", tile_size=10)
+    assert crop is not None
+    assert list(crop.shape) == expected["image"]["shape"]
+    assert _digest(crop) == expected["image"]["sha256"]
     assert IMAGE_QUERY_CROP.padding == 0.15 and IMAGE_QUERY_CROP.min_pixels == 4
-    assert CAPTION_CROP.padding == 0.30 and CAPTION_CROP.min_pixels == 16
+    with pytest.raises(ValueError, match="preset: expected image"):
+        crop_query(_image(), [2, 2, 8, 4], preset="caption", tile_size=10)
 
 
 def test_boundary_case_matches_frozen_geometry() -> None:
@@ -60,11 +61,15 @@ def test_boundary_case_matches_frozen_geometry() -> None:
 
 
 def test_off_tile_fill_is_the_normalization_mean() -> None:
-    crop = crop_query(_image(), [2, 2, 8, 4], preset="caption", tile_size=10)
+    crop = crop_with_padding(
+        _image(), [2, 2, 8, 4], padding_frac=3.0, min_pad_px=0, tile_size=10,
+    )
     assert crop is not None
     np.testing.assert_array_equal(crop[0, 0], np.array([110, 105, 75], dtype=np.uint8))
     floating = np.zeros((10, 10, 3), dtype=np.float32)
-    filled = crop_query(floating, [2, 2, 8, 4], preset="caption", tile_size=10)
+    filled = crop_with_padding(
+        floating, [2, 2, 8, 4], padding_frac=3.0, min_pad_px=0, tile_size=10,
+    )
     assert filled is not None
     mean = np.asarray(SATELLITE_MEAN, dtype=np.float32)
     std = np.asarray(SATELLITE_STD, dtype=np.float32)

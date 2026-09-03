@@ -11,13 +11,26 @@ from geodive.cache.schema import validate_bound_cache
 from geodive.cache.subset import build_cache_subset
 from geodive.cache.text import build_text_cache
 from geodive.cache_config import CacheConfig
+from geodive.data.captions import (
+    generate_caption_corpus,
+    merge_caption_shards,
+    render_caption_examples,
+)
 from geodive.data.evalset import (
     build_dense20k_evalset,
     build_smoke_evalset,
     load_dense20k_imagery,
 )
-from geodive.text_config import TextCacheConfig, TextSubsetConfig
+from geodive.data.text_context import build_text_context
 from geodive.io import roots
+from geodive.text_config import (
+    CaptionDataConfig,
+    CaptionExampleConfig,
+    CaptionMergeConfig,
+    TextCacheConfig,
+    TextContextConfig,
+    TextSubsetConfig,
+)
 
 
 def _checkpoint_path(config: CacheConfig) -> Path:
@@ -45,7 +58,23 @@ def _evalset(config: CacheConfig):
     )
 
 
-def execute(config: CacheConfig | TextCacheConfig | TextSubsetConfig, mode: str) -> None:
+def execute(
+    config: CacheConfig | TextCacheConfig | TextSubsetConfig | CaptionDataConfig
+    | CaptionMergeConfig | TextContextConfig | CaptionExampleConfig,
+    mode: str,
+) -> None:
+    if isinstance(config, CaptionDataConfig):
+        generate_caption_corpus(config, mode)
+        return
+    if isinstance(config, CaptionMergeConfig):
+        merge_caption_shards(config, mode)
+        return
+    if isinstance(config, TextContextConfig):
+        build_text_context(config, mode)
+        return
+    if isinstance(config, CaptionExampleConfig):
+        render_caption_examples(config, mode)
+        return
     if isinstance(config, TextCacheConfig):
         build_text_cache(config, mode)
         return

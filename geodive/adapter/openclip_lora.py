@@ -73,7 +73,7 @@ class SplitAttention(nn.Module):
 
 
 class LoRALinear(nn.Module):
-    """Add a low-rank trainable update to one frozen linear layer."""
+    """Preserve the OpenCLIP training state layout while adding one low-rank update."""
 
     def __init__(self, base: nn.Linear, rank: int, alpha: float) -> None:
         super().__init__()

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from geodive.bounds.bundle import read_head_bundle
 from geodive.cache.image import load_bound_cache
@@ -23,10 +24,18 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     data_root = Path(os.environ["GEODIVE_DATA_ROOT"])
     metadata = data_root / "smoke/instances.npz"
     metadata.parent.mkdir(parents=True)
-    np.savez(metadata, anchor_zoom=np.asarray([10]))
+    np.savez(
+        metadata,
+        pixel_area_at_anchor=np.asarray([400]),
+        anchor_zoom=np.asarray([10]),
+        anchor_x=np.asarray([1]),
+        anchor_y=np.asarray([1]),
+        bbox_px=np.asarray([[32, 48, 160, 192]], dtype=np.float32),
+    )
     assert cache_main(["--config", str(ROOT / "eval/configs/data_smoke.yaml")]) == 0
     assert train_main(["--config", str(ROOT / "train/config_smoke.yaml")]) == 0
-    assert train_main(["--config", str(ROOT / "train/config_bound_smoke.yaml")]) == 0
+    with pytest.raises(ValueError, match="loss.bound.enabled: expected false"):
+        train_main(["--config", str(ROOT / "train/config_bound_smoke.yaml")])
     assert cache_main(["--config", str(ROOT / "eval/configs/cache_smoke.yaml")]) == 0
     assert cache_main(["--config", str(ROOT / "eval/configs/cache_patches_smoke.yaml")]) == 0
     assert fit_main(["--config", str(ROOT / "eval/configs/fit_smoke.yaml")]) == 0
@@ -48,7 +57,6 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     all_heads = read_head_bundle(result_root / "heads/image-all-smoke.pt")
     assert len(all_heads.heads) == 72
     assert len({record.arm for record in all_heads.heads}) == 8
-    assert (result_root / "train/image-bound-smoke/released.ckpt").is_file()
     subset = data_root / "caches/subset"
     subset_config = TextSubsetConfig(
         run_id="smoke", run_seed=0, device="cpu", output=str(subset),

@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from geodive.io import artifact_sibling
+from geodive.io import artifact_sibling, sha256_file
 
 BOUND_ARRAYS = (
     "node_emb",
@@ -47,6 +47,7 @@ class BoundCacheInfo:
     shapes: Mapping[str, tuple[int, ...]]
     dtypes: Mapping[str, str]
     metadata: Mapping[str, Any]
+    content_identity: str = ""
 
     @property
     def n_nodes(self) -> int:
@@ -158,6 +159,15 @@ def _identity(metadata: Mapping[str, Any], modality: str) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def _content_identity(metadata: Mapping[str, Any], arrays_path: Path) -> str:
+    payload = {
+        "arrays_sha256": sha256_file(arrays_path),
+        "metadata": metadata,
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
 def _check_expectation(metadata: Mapping[str, Any], modality: str, expected: CacheExpectation) -> None:
     fields = {"modality": modality, "dataset": metadata.get("dataset"), "encoder": metadata.get("encoder")}
     for field, actual in fields.items():
@@ -197,7 +207,13 @@ def validate_bound_cache(
                 raise ValueError("size_fracs: expected all ones for text placeholder, got other values")
     if expected is not None:
         _check_expectation(metadata, modality, expected)
-    return BoundCacheInfo(stem_path, _identity(metadata, modality), modality, shapes, dtypes, metadata)
+    content_identity = _content_identity(
+        metadata, artifact_sibling(stem_path, ".npz"),
+    )
+    return BoundCacheInfo(
+        stem_path, _identity(metadata, modality), modality, shapes, dtypes,
+        metadata, content_identity,
+    )
 
 
 def _patch_metadata(stem: Path) -> dict[str, Any]:

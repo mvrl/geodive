@@ -60,7 +60,7 @@ def _subset_metadata(
     metadata.update({
         "node_ids": node_ids, "n_queries": len(queries), "n_gap_rows": len(arrays["gap"]),
         "parent_query_indices": [int(index) for index in queries],
-        "subset": {"source_identity": source.identity, "seed": config.subset_seed,
+        "subset": {"source_identity": source.content_identity, "seed": config.subset_seed,
                    "n_sites": config.n_sites, "site_fraction": config.n_sites / total_sites},
         "tree": PyramidTree(node_ids).stats(),
     })
@@ -70,9 +70,22 @@ def _subset_metadata(
 def build_cache_subset(config: TextSubsetConfig, mode: str) -> BoundCacheInfo:
     """Keep a seeded prefix of whole gallery sites and their answerable queries."""
     output = Path(config.output)
-    if mode == "resume" and artifact_sibling(output, ".npz").is_file() and artifact_sibling(output, ".json").is_file():
-        return validate_bound_cache(output)
     source = validate_bound_cache(config.source_cache)
+    paths = artifact_sibling(output, ".npz"), artifact_sibling(output, ".json")
+    present = tuple(path.is_file() for path in paths)
+    if mode == "resume" and all(present):
+        resumed = validate_bound_cache(output)
+        expected = {
+            "source_identity": source.content_identity,
+            "seed": config.subset_seed,
+            "n_sites": config.n_sites,
+        }
+        actual = resumed.metadata.get("subset")
+        if not isinstance(actual, dict) or any(actual.get(key) != value for key, value in expected.items()):
+            raise ValueError(f"subset: expected current source and selection, got {actual!r}")
+        return resumed
+    if mode == "resume" and any(present):
+        raise ValueError(f"cache: expected complete pair for resume, got {present}")
     with np.load(artifact_sibling(source.stem, ".npz"), allow_pickle=False) as archive:
         source_arrays = {key: np.asarray(archive[key]) for key in BOUND_ARRAYS}
     tree = tree_from_metadata(source.metadata)

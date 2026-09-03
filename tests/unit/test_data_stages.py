@@ -11,8 +11,12 @@ import pytest
 import torch
 from PIL import Image
 
-from geodive.data.evalset import build_dense20k_evalset, cached_evalset_identity
+from geodive.cache_config import DataConfig, load_cache_config
+from geodive.data.evalset import build_dense20k_evalset
 from geodive.data.instances import Git10MInstanceDataset, InstanceOptions, instance_collate
+from geodive.data.runner import execute as validate_data
+
+ROOT = Path(__file__).parents[2]
 
 
 class TinyImagery:
@@ -123,16 +127,11 @@ def test_parent_target_uses_anchor_only_as_crop_source(tmp_path: Path) -> None:
     assert not torch.equal(row["image"], row["query_image"])
 
 
-@pytest.mark.reference
-def test_real_cache_identity_fields_are_recovered_exactly(bound_cache_stem: Path) -> None:
-    stem = bound_cache_stem
-    identity = cached_evalset_identity(stem)
-    metadata = json.loads(stem.with_suffix(".json").read_text())
-    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
-        targets = tuple(metadata["node_ids"][int(row)] for row in archive["gt"])
-        gap_rows = len(archive["gap"])
-    assert identity.node_ids == tuple(metadata["node_ids"])
-    assert identity.query_ids is None
-    assert identity.query_target_ids == targets
-    assert identity.categories == tuple(metadata["categories"])
-    assert identity.gap_rows == gap_rows == metadata["n_gap_rows"]
+def test_data_validation_opens_the_instance_metadata_schema() -> None:
+    config = load_cache_config(ROOT / "eval/configs/data_smoke.yaml")
+    assert isinstance(config, DataConfig)
+    metadata = Path(config.datasets.instance_metadata)
+    metadata.parent.mkdir(parents=True)
+    np.savez(metadata, anchor_zoom=np.asarray([10]))
+    with pytest.raises(ValueError, match="instances.metadata: expected keys"):
+        validate_data(config, "error")

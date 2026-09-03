@@ -43,6 +43,10 @@ def validate_train_config(config: TrainConfig) -> None:
         if not valid:
             raise ValueError(f"{field}: expected {expected}, got {actual!r}")
     bound = config.loss.bound
+    if bound.enabled:
+        raise ValueError(
+            "loss.bound.enabled: expected false until descendant tiles are available, got true"
+        )
     if bound.kind not in {"pinball", "trapezoid"}:
         raise ValueError(f"loss.bound.kind: expected pinball or trapezoid, got {bound.kind!r}")
     if not 0.0 < bound.quantile < 1.0:

@@ -16,6 +16,7 @@ from PIL import Image
 from geodive.adapter.checkpoint import CheckpointSpec, load_checkpoint_payload, map_state_dict
 from geodive.adapter.lora import activate_adapter, inject
 from geodive.bounds.heads import SizeAwareBound
+from geodive.io import sha256_file
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
@@ -248,7 +249,11 @@ class CheckpointEncoder:
         self.model.load_state_dict(map_state_dict(payload["state_dict"]), strict=True)
         self.model.eval().to(self.device)
         self.backbone_name = self.model.spec.model_name
-        self.name = f"checkpoint:{Path(checkpoint).stem}:{self.backbone_name}"
+        digest = sha256_file(checkpoint)
+        self.name = (
+            f"checkpoint:{Path(checkpoint).stem}:{self.backbone_name}:"
+            f"sha256={digest}:size={image_size}"
+        )
         self.embed_dim = self.model.spec.embed_dim
         self._preprocess = _build_transform(image_size, self.backbone_name)
 
@@ -268,7 +273,7 @@ class CheckpointEncoder:
         configure_gpu_math(instance.device)
         instance.model = model.eval().to(instance.device)
         instance.backbone_name = backbone_name
-        instance.name = f"checkpoint:model:{backbone_name}"
+        instance.name = f"checkpoint:model:{backbone_name}:size={image_size}"
         instance.embed_dim = int(embed_dim)
         instance._preprocess = _build_transform(image_size, backbone_name)
         return instance
@@ -281,81 +286,6 @@ class CheckpointEncoder:
         role = _validate_role(role)
         features = self.model.encode_image(images.to(self.device, non_blocking=True), role=role).float()
         return F.normalize(features, dim=-1)
-
-    def encode_text(self, texts: Sequence[str]) -> None:
-        return None
-
-
-class Dinov3Encoder:
-    """Wrap a frozen Hugging Face DINOv3 image backbone."""
-
-    def __init__(
-        self,
-        model_name: str = "facebook/dinov3-vitl16-pretrain-sat493m",
-        image_size: int = 224,
-        device: str | torch.device | None = None,
-    ) -> None:
-        from transformers import AutoModel
-
-        self.device = _resolve_device(device)
-        self.model = AutoModel.from_pretrained(model_name, trust_remote_code=True).eval().to(self.device)
-        self.name = f"dinov3:{model_name}:frozen"
-        self.embed_dim = int(self.model.config.hidden_size)
-        self._preprocess = _build_transform(image_size, model_name)
-
-    def preprocess(self, image: Image.Image) -> torch.Tensor:
-        return self._preprocess(image)
-
-    @torch.inference_mode()
-    def encode(self, images: torch.Tensor, role: str = "query") -> torch.Tensor:
-        _validate_role(role)
-        features = _global_features(self.model, images.to(self.device, non_blocking=True))
-        return F.normalize(features.float(), dim=-1)
-
-    def encode_text(self, texts: Sequence[str]) -> None:
-        return None
-
-
-class Dinov2Encoder:
-    """Wrap a frozen DINOv2 model from Torch Hub or Hugging Face."""
-
-    def __init__(
-        self,
-        model_name: str = "dinov2_vitl14",
-        image_size: int = 224,
-        source: str = "torch_hub",
-        device: str | torch.device | None = None,
-    ) -> None:
-        self.device = _resolve_device(device)
-        self.source = source
-        self.model = self._load(model_name, source).eval().to(self.device)
-        self.name = f"dinov2:{model_name}:frozen"
-        config_dim = getattr(getattr(self.model, "config", None), "hidden_size", 0)
-        self.embed_dim = int(getattr(self.model, "embed_dim", 0) or config_dim)
-        self._preprocess = _build_transform(image_size, model_name)
-
-    @staticmethod
-    def _load(model_name: str, source: str) -> nn.Module:
-        if source == "torch_hub":
-            return torch.hub.load("facebookresearch/dinov2", model_name, trust_repo=True)
-        if source in {"hf", "hugging_face"}:
-            from transformers import AutoModel
-
-            return AutoModel.from_pretrained(model_name, trust_remote_code=True)
-        raise ValueError(f"source: expected torch_hub or hf, got {source!r}")
-
-    def preprocess(self, image: Image.Image) -> torch.Tensor:
-        return self._preprocess(image)
-
-    @torch.inference_mode()
-    def encode(self, images: torch.Tensor, role: str = "query") -> torch.Tensor:
-        _validate_role(role)
-        images = images.to(self.device, non_blocking=True)
-        if self.source == "torch_hub":
-            features = self.model(images)
-        else:
-            features = _global_features(self.model, images)
-        return F.normalize(features.float(), dim=-1)
 
     def encode_text(self, texts: Sequence[str]) -> None:
         return None
@@ -379,7 +309,8 @@ class OpenClipEncoder:
         self.model = model.eval().to(self.device)
         self._preprocess = preprocess
         self._tokenizer = open_clip.get_tokenizer(model_name)
-        self.name = f"open_clip:{model_name}:{checkpoint or pretrained}"
+        weight_identity = sha256_file(weights) if Path(weights).is_file() else weights
+        self.name = f"open_clip:{model_name}:{weight_identity}"
         dummy = preprocess(Image.new("RGB", (64, 64))).unsqueeze(0).to(self.device)
         with torch.inference_mode():
             self.embed_dim = int(self.model.encode_image(dummy).shape[-1])
@@ -419,14 +350,6 @@ ENCODER_REGISTRY: dict[str, EncoderRegistryEntry] = {
         "facebook/dinov3-vitl16-pretrain-sat493m": (SATELLITE_MEAN, SATELLITE_STD),
         "facebook/dinov3-vitl16-pretrain-lvd1689m": (IMAGENET_MEAN, IMAGENET_STD),
     }),
-    "dinov2": EncoderRegistryEntry(Dinov2Encoder, {
-        "dinov2_vitl14": (IMAGENET_MEAN, IMAGENET_STD),
-        "facebook/dinov2-large": (IMAGENET_MEAN, IMAGENET_STD),
-    }),
-    "dinov3": EncoderRegistryEntry(Dinov3Encoder, {
-        "facebook/dinov3-vitl16-pretrain-sat493m": (SATELLITE_MEAN, SATELLITE_STD),
-        "facebook/dinov3-vitl16-pretrain-lvd1689m": (IMAGENET_MEAN, IMAGENET_STD),
-    }),
     "open_clip": EncoderRegistryEntry(OpenClipEncoder, {
         "ViT-B-32": (CLIP_MEAN, CLIP_STD),
         "ViT-L-14": (CLIP_MEAN, CLIP_STD),
@@ -453,8 +376,6 @@ __all__ = [
     "CLIP_STD",
     "CheckpointEncoder",
     "CheckpointModel",
-    "Dinov2Encoder",
-    "Dinov3Encoder",
     "ENCODER_REGISTRY",
     "EncoderRegistryEntry",
     "IMAGENET_MEAN",

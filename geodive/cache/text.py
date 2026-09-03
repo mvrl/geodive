@@ -48,9 +48,26 @@ def _encode_queries(encoder: ImageEncoder, captions: list[str], batch_size: int)
 
 
 def _column_values(frame: pd.DataFrame, column: str, fallback: Any) -> list[str]:
-    if column and column in frame:
+    if column:
+        if column not in frame:
+            raise ValueError(f"column: expected frame column {column!r}, got missing")
         return [str(value) for value in frame[column].tolist()]
     return [str(fallback(index)) for index in range(len(frame))]
+
+
+def _source_identity(
+    config: TextCacheConfig, source: BoundCacheInfo,
+) -> dict[str, Any]:
+    return {
+        "image_cache_identity": source.content_identity,
+        "captions_sha256": sha256_file(config.captions),
+        "selection": {
+            "max_queries": config.max_queries,
+            "sampling_seed": config.sampling_seed,
+            "category_column": config.category_column,
+            "query_id_column": config.query_id_column,
+        },
+    }
 
 
 def _metadata(
@@ -70,7 +87,7 @@ def _metadata(
         "source_query_indices": [int(value) for value in frame["source_query_index"]],
         "n_queries": len(frame), "n_gap_rows": len(rows["gap"]),
         "size_fracs_are_placeholder": True,
-        "source": {"image_cache_identity": source.identity, "captions_sha256": sha256_file(config.captions)},
+        "source": _source_identity(config, source),
     })
     metadata.pop("query_crop", None)
     return metadata
@@ -84,14 +101,34 @@ def build_text_cache(
 ) -> BoundCacheInfo:
     """Build one text-query bound cache while preserving the image gallery."""
     output = Path(config.output)
-    if mode == "resume" and artifact_sibling(output, ".npz").is_file() and artifact_sibling(output, ".json").is_file():
-        return validate_bound_cache(output, CacheExpectation(modality="text"))
     source = validate_bound_cache(config.source_cache, CacheExpectation(modality="image"))
-    with np.load(artifact_sibling(source.stem, ".npz"), allow_pickle=False) as archive:
-        node_embeddings = np.asarray(archive["node_emb"], dtype=np.float32)
     node_ids = tuple(str(value) for value in source.metadata["node_ids"])
     frame = _caption_rows(config, node_ids)
     text_encoder = encoder or build_encoder(config.encoder.as_mapping(), device=config.device)
+    paths = artifact_sibling(output, ".npz"), artifact_sibling(output, ".json")
+    present = tuple(path.is_file() for path in paths)
+    if mode == "resume" and all(present):
+        expected = CacheExpectation(
+            modality="text", encoder=text_encoder.name,
+            source=_source_identity(config, source),
+        )
+        resumed = validate_bound_cache(output, expected)
+        expected_query_ids = _column_values(
+            frame, config.query_id_column,
+            lambda index: frame.iloc[index]["source_query_index"],
+        )
+        expected_categories = _column_values(
+            frame, config.category_column, lambda index: "text",
+        )
+        if resumed.metadata.get("query_ids") != expected_query_ids:
+            raise ValueError("query_ids: expected current caption rows, got mismatch")
+        if resumed.metadata.get("categories") != expected_categories:
+            raise ValueError("categories: expected current caption rows, got mismatch")
+        return resumed
+    if mode == "resume" and any(present):
+        raise ValueError(f"cache: expected complete pair for resume, got {present}")
+    with np.load(artifact_sibling(source.stem, ".npz"), allow_pickle=False) as archive:
+        node_embeddings = np.asarray(archive["node_emb"], dtype=np.float32)
     query_embeddings = _encode_queries(text_encoder, frame["caption"].tolist(), config.batch_size)
     if query_embeddings.shape[1] != node_embeddings.shape[1]:
         raise ValueError(f"query_emb: expected width {node_embeddings.shape[1]}, got {query_embeddings.shape[1]}")

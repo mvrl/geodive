@@ -162,6 +162,10 @@ def read_head_bundle(
     if not isinstance(heads_value, Sequence):
         raise ValueError(f"heads: expected sequence, got {type(heads_value).__name__}")
     records = tuple(_record_from_payload(value, index) for index, value in enumerate(heads_value))
+    keys = [(record.arm, record.seed, record.fold) for record in records]
+    if len(keys) != len(set(keys)):
+        duplicates = sorted(key for key in set(keys) if keys.count(key) > 1)
+        raise ValueError(f"heads: expected unique arm-seed-fold records, got {duplicates}")
     if schema == 1:
         cache, config = _schema_one_identities(payload)
         specs = _infer_specs(records)
@@ -198,6 +202,10 @@ def write_head_bundle(
     """Atomically write the current bundle with registry and input identities."""
     if not records:
         raise ValueError("records: expected at least one head, got empty")
+    keys = [(record.arm, record.seed, record.fold) for record in records]
+    if len(keys) != len(set(keys)):
+        duplicates = sorted(key for key in set(keys) if keys.count(key) > 1)
+        raise ValueError(f"records: expected unique arm-seed-fold keys, got {duplicates}")
     unknown = sorted({record.arm for record in records} - set(HEAD_SPECS))
     if unknown:
         raise ValueError(f"records.arm: expected registered names, got {unknown}")
@@ -220,6 +228,10 @@ def restore_head(record: HeadRecord, *, device: str = "cpu") -> nn.Module:
     hparams = dict(record.hparams)
     if "dim" not in hparams:
         raise ValueError(f"hparams.dim: expected integer, got missing for {record.arm}")
+    if record.arm == "sizezoom":
+        feature = hparams.pop("feature", "both")
+        if feature != "both":
+            raise ValueError(f"hparams.feature: expected both, got {feature!r}")
     module = spec.create(int(hparams.pop("dim")), **hparams)
     module.load_state_dict(dict(record.state_dict), strict=True)
     return module.eval().to(device)

@@ -13,7 +13,6 @@ from PIL import Image
 
 from geodive.data.crops import crop_with_padding
 from geodive.data.instances import image_to_rgb
-from geodive.io import artifact_sibling
 
 TIER1_KEYS = frozenset({
     "building", "amenity", "shop", "office", "tourism", "leisure", "landuse",
@@ -82,17 +81,6 @@ class Dense20KEvalSet:
         if missing:
             raise ValueError(f"gallery_ids: expected all query targets, got missing {missing[:5]}")
         return np.asarray([index[target] for target in self.target_ids], dtype=np.int64)
-
-
-@dataclass(frozen=True)
-class EvalSetIdentity:
-    """Expose cache-stored gallery, query-target, category, and gap identities."""
-
-    node_ids: tuple[str, ...]
-    query_ids: tuple[int | str, ...] | None
-    query_target_ids: tuple[str, ...]
-    categories: tuple[str, ...]
-    gap_rows: int
 
 
 def load_dense20k_imagery(ref: str | Path):
@@ -222,24 +210,6 @@ def build_dense20k_evalset(
     )
 
 
-def cached_evalset_identity(stem: str | Path) -> EvalSetIdentity:
-    """Read identity fields available in an external bound cache."""
-    import json
-
-    source = Path(stem)
-    metadata = json.loads(artifact_sibling(source, ".json").read_text(encoding="utf-8"))
-    with np.load(artifact_sibling(source, ".npz"), allow_pickle=False) as archive:
-        gt = np.asarray(archive["gt"], dtype=np.int64)
-        gap_rows = len(archive["gap"])
-    nodes = tuple(str(value) for value in metadata["node_ids"])
-    raw_query_ids = metadata.get("query_ids")
-    query_ids = None if raw_query_ids is None else tuple(raw_query_ids)
-    targets = tuple(nodes[int(index)] for index in gt)
-    return EvalSetIdentity(
-        nodes, query_ids, targets, tuple(map(str, metadata["categories"])), gap_rows,
-    )
-
-
 def build_smoke_evalset(seed: int = 0) -> Dense20KEvalSet:
     """Build a tiny complete forest with synthetic PIL imagery."""
     rng = np.random.default_rng(seed)
@@ -257,6 +227,6 @@ def build_smoke_evalset(seed: int = 0) -> Dense20KEvalSet:
 
 
 __all__ = [
-    "Dense20KEvalSet", "EvalSetIdentity", "ImageQuery", "build_dense20k_evalset",
-    "build_smoke_evalset", "cached_evalset_identity", "load_dense20k_imagery",
+    "Dense20KEvalSet", "ImageQuery", "build_dense20k_evalset",
+    "build_smoke_evalset", "load_dense20k_imagery",
 ]

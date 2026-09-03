@@ -1,16 +1,26 @@
-"""Validate data inputs and write their manifest."""
+"""Validate local instance metadata and manifest declared dataset references."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 from geodive.cache_config import DataConfig
+from geodive.data.instances import _read_metadata
 from geodive.io import atomic_write, roots, sha256_file
 
 
 def execute(config: DataConfig, mode: str) -> None:
     if config.mode != "validate":
         raise ValueError(f"mode: expected validate, got {config.mode!r}")
+    references = {
+        "datasets.git10m_id": config.datasets.git10m_id,
+        "datasets.git10m_revision": config.datasets.git10m_revision,
+        "datasets.dense20k_id": config.datasets.dense20k_id,
+        "datasets.dense20k_revision": config.datasets.dense20k_revision,
+    }
+    for field, value in references.items():
+        if not value.strip():
+            raise ValueError(f"{field}: expected non-empty string, got {value!r}")
     metadata = Path(config.datasets.instance_metadata)
     if not metadata.is_file():
         raise ValueError(f"datasets.instance_metadata: expected file, got {metadata}")
@@ -20,6 +30,7 @@ def execute(config: DataConfig, mode: str) -> None:
         raise ValueError(
             f"datasets.instance_metadata: expected path under data_root, got {metadata}"
         ) from exc
+    _read_metadata(metadata)
     payload = {
         "schema_version": 1,
         "run_id": config.run_id,
@@ -34,6 +45,6 @@ def execute(config: DataConfig, mode: str) -> None:
                 "sha256": sha256_file(metadata),
             }
         },
-        "status": "validated",
+        "status": "instance_metadata_validated",
     }
     atomic_write(config.output, payload, kind="json", mode=mode)

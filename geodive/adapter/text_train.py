@@ -50,6 +50,10 @@ def _caption_frame(config: TextTrainConfig) -> tuple[pd.DataFrame, dict[str, int
 
 def _split_regions(config: TextTrainConfig, frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     regions = sorted(frame["region_id"].unique().tolist())
+    if config.data.validation_regions <= 0:
+        raise ValueError(
+            f"validation_regions: expected positive integer, got {config.data.validation_regions}"
+        )
     if config.data.validation_regions >= len(regions):
         raise ValueError(f"validation_regions: expected less than {len(regions)}, got {config.data.validation_regions}")
     np.random.default_rng(config.run_seed).shuffle(regions)
@@ -101,9 +105,13 @@ def _train_epoch(
     rng: np.random.Generator,
     scaler: torch.amp.GradScaler,
 ) -> float:
+    batch_size = config.trainer.batch_size
+    if len(frame) < batch_size:
+        raise ValueError(
+            f"training rows: expected at least one batch of {batch_size}, got {len(frame)}"
+        )
     model, tokenizer, device = encoder.model, encoder._tokenizer, encoder.device
     model.train(); order = rng.permutation(len(frame)); total, batches = 0.0, 0
-    batch_size = config.trainer.batch_size
     for start in range(0, len(order) - batch_size + 1, batch_size):
         batch = frame.iloc[order[start : start + batch_size]]
         optimizer.zero_grad(set_to_none=True)

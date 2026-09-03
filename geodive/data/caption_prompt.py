@@ -2,11 +2,6 @@
 
 from __future__ import annotations
 
-MAX_NEW_TOKENS = 130
-TEMPERATURE = 1e-6
-TOP_P = 1.0
-TOP_K = 1
-
 _RULES = """Requirements:
 - Put the single most distinguishing detail in the FIRST sentence. Later text may be cut off.
 - Describe only what is visible from above. Do not infer history, names, or interior use.
@@ -21,6 +16,7 @@ _RULES = """Requirements:
 - Vary sentence structure between captions.
 """
 
+# Prompt bytes are artifact provenance for caption reproduction.
 _EXAMPLES = """Examples:
   - 'house in a forested cul-de-sac'
   - 'industrial warehouse, possibly next to a railway'

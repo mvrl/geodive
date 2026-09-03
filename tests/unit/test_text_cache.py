@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 import torch
 
 from geodive.bounds.targets import object_ancestor_gaps
@@ -100,3 +102,66 @@ def test_subset_is_deterministic_and_never_splits_a_site(tmp_path: Path) -> None
     for root_index in source_tree.index_view().roots:
         site = {nodes[int(index)] for index in subtree_members(source_tree)[int(root_index)]}
         assert site <= selected or site.isdisjoint(selected)
+
+
+def test_text_cache_resume_refuses_changed_inputs_and_selection(tmp_path: Path) -> None:
+    source, output = tmp_path / "image", tmp_path / "text"
+    nodes, _ = _source_cache(source)
+    captions = tmp_path / "captions.parquet"
+    frame = pd.DataFrame({
+        "inst_local_id": [11, 12, 13],
+        "anchor_tile_id": [nodes[1], nodes[3], nodes[5]],
+        "caption": ["red", "green", "blue"],
+        "sample_label": ["x", "y", "z"],
+    })
+    frame.to_parquet(captions)
+    config = _text_config(output, source, captions)
+    build_text_cache(config, "error", encoder=TinyTextEncoder())
+    build_text_cache(config, "resume", encoder=TinyTextEncoder())
+    with pytest.raises(ValueError, match="source"):
+        build_text_cache(
+            replace(config, max_queries=2), "resume", encoder=TinyTextEncoder(),
+        )
+    frame.assign(caption=["green", "green", "blue"]).to_parquet(captions)
+    with pytest.raises(ValueError, match="source"):
+        build_text_cache(config, "resume", encoder=TinyTextEncoder())
+
+
+def test_text_cache_requires_configured_identity_columns(tmp_path: Path) -> None:
+    source, output = tmp_path / "image", tmp_path / "text"
+    nodes, _ = _source_cache(source)
+    captions = tmp_path / "captions.parquet"
+    pd.DataFrame({
+        "inst_local_id": [11], "anchor_tile_id": [nodes[1]],
+        "caption": ["red"], "sample_label": ["x"],
+    }).to_parquet(captions)
+    config = replace(_text_config(output, source, captions), category_column="typo")
+    with pytest.raises(ValueError, match="expected frame column 'typo'"):
+        build_text_cache(config, "error", encoder=TinyTextEncoder())
+
+
+def test_subset_resume_refuses_changed_source_or_selection(tmp_path: Path) -> None:
+    source, text, output = tmp_path / "image", tmp_path / "text", tmp_path / "subset"
+    nodes, _ = _source_cache(source)
+    captions = tmp_path / "captions.parquet"
+    pd.DataFrame({
+        "inst_local_id": [11, 12, 13],
+        "anchor_tile_id": [nodes[1], nodes[3], nodes[5]],
+        "caption": ["red", "green", "blue"],
+        "sample_label": ["x", "y", "z"],
+    }).to_parquet(captions)
+    build_text_cache(_text_config(text, source, captions), "error", encoder=TinyTextEncoder())
+    config = TextSubsetConfig(
+        **_header(output), mode="subset", source_cache=str(text), n_sites=2, subset_seed=0,
+    )
+    build_cache_subset(config, "error")
+    build_cache_subset(config, "resume")
+    with pytest.raises(ValueError, match="subset"):
+        build_cache_subset(replace(config, n_sites=1), "resume")
+    with np.load(text.with_suffix(".npz"), allow_pickle=False) as archive:
+        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    arrays["node_emb"] = arrays["node_emb"].copy()
+    arrays["node_emb"][0, 0] += 0.25
+    np.savez(text.with_suffix(".npz"), **arrays)
+    with pytest.raises(ValueError, match="subset"):
+        build_cache_subset(config, "resume")

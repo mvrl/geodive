@@ -16,6 +16,7 @@ from geodive.bounds.heads import (
     SizeAwareBound,
     SizeZoomBound,
     TDMHead,
+    _as_float_tensor,
 )
 from geodive.bounds.registry import HeadSpec, get_head_spec
 from geodive.bounds.targets import padded_members, sampled_subtree_max_targets
@@ -60,8 +61,6 @@ class _TDMData:
     by_depth: np.ndarray
     by_depth_count: np.ndarray
     train_nodes: np.ndarray
-    internal_nodes: np.ndarray
-    child_pad: np.ndarray
 
 
 def _reset_parameter_children(module: nn.Module) -> None:
@@ -142,10 +141,6 @@ def _validate_options(options: FitOptions) -> None:
         raise ValueError(
             f"batch_pairs: expected positive integer, got {options.batch_pairs}"
         )
-def _tensor(values: np.ndarray, device: torch.device) -> torch.Tensor:
-    return torch.as_tensor(np.asarray(values, dtype=np.float32), device=device)
-
-
 def _positive_rows(
     rows: Mapping[str, np.ndarray],
     train_mask: np.ndarray,
@@ -177,7 +172,8 @@ def _prepare_subtree_data(
     rng: np.random.Generator,
     device: torch.device,
 ) -> _SubtreeData:
-    nodes, queries = _tensor(node_embeddings, device), _tensor(query_embeddings, device)
+    nodes = _as_float_tensor(node_embeddings, device)
+    queries = _as_float_tensor(query_embeddings, device)
     train_mask = np.asarray(train_node_mask, dtype=np.bool_)
     internal, padded, node_to_row = padded_members(
         member_rows, train_mask, options.max_descendants, rng
@@ -210,7 +206,7 @@ def _prepare_subtree_data(
 
 def _tdm_arrays(
     tree: PyramidTree, train_node_mask: np.ndarray
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     view = tree.index_view()
     train_nodes = np.flatnonzero(train_node_mask).astype(np.int64)
     if not len(train_nodes):
@@ -222,15 +218,7 @@ def _tdm_arrays(
     for level, group in enumerate(groups):
         if len(group):
             by_depth[level, : len(group)] = group
-    width = max(1, max(len(children) for children in view.children))
-    child_pad = np.empty((len(tree.nodes), width), dtype=np.int64)
-    for index, children in enumerate(view.children):
-        values = list(children) if len(children) else [index]
-        child_pad[index] = np.asarray((values * width)[:width], dtype=np.int64)
-    internal = np.asarray(
-        [node for node in train_nodes if len(view.children[int(node)])], dtype=np.int64
-    )
-    return depth, by_depth, counts, child_pad, internal
+    return depth, by_depth, counts
 
 
 def _prepare_tdm_data(
@@ -248,11 +236,11 @@ def _prepare_tdm_data(
     pos_query, pos_node = queries[keep], ancestors[keep]
     if not len(pos_query):
         raise ValueError("rows: expected TDM positive pairs, got empty")
-    depth, by_depth, counts, child_pad, internal = _tdm_arrays(tree, train_mask)
+    depth, by_depth, counts = _tdm_arrays(tree, train_mask)
     count = len(node_embeddings)
     return _TDMData(
-        nodes=_tensor(node_embeddings, device),
-        queries=_tensor(query_embeddings, device),
+        nodes=_as_float_tensor(node_embeddings, device),
+        queries=_as_float_tensor(query_embeddings, device),
         pos_query=pos_query,
         pos_node=pos_node,
         pos_key=np.sort(queries * count + ancestors),
@@ -260,8 +248,6 @@ def _prepare_tdm_data(
         by_depth=by_depth,
         by_depth_count=counts,
         train_nodes=np.flatnonzero(train_mask).astype(np.int64),
-        internal_nodes=internal,
-        child_pad=child_pad,
     )
 
 
@@ -387,23 +373,8 @@ def _tdm_step(
     node_tensor = torch.as_tensor(node_index, device=index_device)
     score = module.logit(data.queries[query_tensor], data.nodes[node_tensor])
     loss = nn.functional.binary_cross_entropy_with_logits(score, target)
-    heap_value = 0.0
-    lambda_heap, n_heap = float(fit_kwargs["lambda_heap"]), int(fit_kwargs["n_heap"])
-    if lambda_heap > 0 and len(data.internal_nodes):
-        parent = data.internal_nodes[rng.integers(0, len(data.internal_nodes), size=n_heap)]
-        heap_query = data.pos_query[rng.integers(0, len(data.pos_query), size=n_heap)]
-        query = data.queries[torch.as_tensor(heap_query, device=index_device)]
-        parent_score = module.logit(
-            query, data.nodes[torch.as_tensor(parent, device=index_device)]
-        )
-        children = torch.as_tensor(data.child_pad[parent], device=data.nodes.device)
-        child_query = query.unsqueeze(1).expand(-1, children.shape[1], -1).reshape(-1, query.shape[1])
-        child_score = module.logit(child_query, data.nodes[children.reshape(-1)]).view(children.shape)
-        violation = torch.relu(child_score.max(1).values - parent_score)
-        loss = loss + lambda_heap * violation.mean()
-        heap_value = float(violation.mean().item())
     accuracy = float(((score > 0).float() == target).float().mean().item())
-    return loss, {"loss": float(loss.item()), "acc": accuracy, "heap_viol": heap_value}
+    return loss, {"loss": float(loss.item()), "acc": accuracy}
 
 
 def fit_head(
@@ -435,6 +406,7 @@ def fit_head(
     target_device = torch.device(device)
     rng = np.random.default_rng(fit_seed_value)
     if isinstance(module, TDMHead):
+        # TDM fits labeled node pairs and does not sample descendant members.
         if tree is None:
             raise ValueError("tree: expected PyramidTree for tdm, got None")
         data = _prepare_tdm_data(
