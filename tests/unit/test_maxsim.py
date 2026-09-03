@@ -254,9 +254,14 @@ def test_patch_cache_infers_patch_count_and_requires_float16(tmp_path: Path) -> 
         load_patch_cache(stem, _bound_info(stem))
 
 
-def test_patch_cache_requires_identity_sidecar(tmp_path: Path) -> None:
+def test_patch_cache_checks_identity_when_a_sidecar_is_present(tmp_path: Path) -> None:
+    """A sidecar is optional, but a sidecar naming another cache must fail."""
     stem = tmp_path / "patches"
     np.save(stem.with_suffix(".gallery.npy"), np.zeros((4, 5, 2), dtype=np.float16))
     np.save(stem.with_suffix(".query.npy"), np.zeros((1, 5, 2), dtype=np.float16))
-    with pytest.raises(ValueError, match="patch metadata: expected sidecar"):
+    assert load_patch_cache(stem, _bound_info(stem)) is not None
+    stem.with_suffix(".patch.json").write_text(json.dumps({
+        "modality": "image_patches", "bound_identity": "another-cache",
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match="bound_identity: expected"):
         load_patch_cache(stem, _bound_info(stem))
