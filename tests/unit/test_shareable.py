@@ -84,3 +84,40 @@ def test_untracked_files_never_enter_the_shareable_tree(tmp_path) -> None:
         assert not (target / leak.name).exists()
     finally:
         leak.unlink(missing_ok=True)
+
+
+def test_the_strip_never_removes_an_artifact_the_gate_verifies() -> None:
+    """Every manifest-listed artifact must survive into the shareable tree.
+
+    The shareable branches ship the publication gate as their reproduction check,
+    so a strip entry that removes an artifact the manifest names would leave a
+    published tree failing its own documented verification.
+    """
+    import json
+
+    lines = (ROOT / "tools/shareable_strip.txt").read_text(encoding="utf-8").splitlines()
+    stripped = [line.strip() for line in lines if line.strip() and not line.startswith("#")]
+    manifest = json.loads((ROOT / "paper/artifacts/manifest.json").read_text(encoding="utf-8"))
+
+    verified: set[str] = set()
+
+    def walk(node: object) -> None:
+        if isinstance(node, dict):
+            path = node.get("path")
+            if isinstance(path, str) and path.startswith("results:"):
+                verified.add(path.split(":", 1)[1])
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(manifest)
+    assert verified, "manifest names no verified artifacts"
+
+    removed = sorted(
+        artifact for artifact in verified
+        for entry in stripped
+        if artifact == entry or artifact.startswith(f"{entry}/")
+    )
+    assert not removed, f"strip list removes gate-verified artifacts: {removed}"
