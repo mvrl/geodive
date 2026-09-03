@@ -16,6 +16,7 @@ from geodive.config import (
     apply_overrides,
     load_stage_config,
 )
+from geodive.stages.compare import _artifact_path, _records_path
 
 ROOT = Path(__file__).parents[2]
 
@@ -124,6 +125,16 @@ def test_preset_override_resolves_selected_complete_block() -> None:
 
     text_rl = load_stage_config(ROOT / "configs/compare.yaml", "compare", "rl_pointer.text_s74")
     assert text_rl.parameters["k_values"] == [1, 5, 10, 25, 50, 100]
+
+
+def test_compare_records_path_preserves_dotted_output_stem() -> None:
+    output = Path("compare/mechanisms.paper.json")
+    assert _records_path(output) == Path(
+        "compare/mechanisms.paper.records.npz"
+    )
+    assert _artifact_path(output.with_suffix(""), "heads", "head_records") == Path(
+        "compare/mechanisms.paper.heads.pt"
+    )
 
 
 @pytest.mark.parametrize(

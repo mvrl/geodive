@@ -14,6 +14,7 @@ import torch
 
 from geodive.bounds.bundle import read_head_bundle, restore_head
 from geodive.bounds.fit import FitOptions, fit_head
+from geodive.bounds.heads import HeadScorer
 from geodive.bounds.registry import get_head_spec
 from geodive.bounds.targets import (
     _padded_members,
@@ -22,7 +23,8 @@ from geodive.bounds.targets import (
     sampled_subtree_max_targets,
 )
 from geodive.rng import fit_seed
-from geodive.tree import PyramidTree, subtree_members
+from geodive.search import beam_order, bestfirst_order, plain_rank
+from geodive.tree import PyramidTree, subtree_members, subtree_sizes
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 HEAD_NAMES = ("sizeaware", "direct_pinball", "variance_fixedk", "tdm")
@@ -113,6 +115,26 @@ def _load_real_fit_inputs(bound_cache_stem: Path):
     row_fields = ("anc_idx", "gap", "query_idx", "target_score", "dzoom")
     rows = {key: arrays[key][row_mask] for key in row_fields}
     return arrays, tree, fold, rows
+
+
+def _tdm_beam_digest(module, arrays, tree, fold, widths) -> tuple[str, int]:
+    queries = np.asarray(fold.split.test_q[:50], dtype=np.int64)
+    scorer = HeadScorer(
+        module, arrays["node_emb"], subtree_size=subtree_sizes(tree).astype(np.float32),
+        node_zoom=tree.index_view().zoom.astype(np.float32), device="cpu", optimized=False,
+    )
+    priority, _ = scorer.matrices(arrays["query_emb"][queries])
+    cosine = arrays["query_emb"][queries] @ arrays["node_emb"].T
+    view, targets, rows = tree.index_view(), arrays["gt"].astype(np.int64), []
+    for width in widths:
+        for local, query in enumerate(queries):
+            beam = beam_order(view.roots, view.children, priority[local], width)
+            reference = bestfirst_order(view.roots, view.children, priority[local], len(beam))
+            for traversal, visited in enumerate((beam, reference)):
+                reached, rank = plain_rank(cosine[local], int(targets[query]), visited)
+                rows.append([query, width, traversal, len(beam), reached, rank])
+    payload = np.asarray(rows, dtype=np.int64)
+    return hashlib.sha256(payload.tobytes()).hexdigest(), len(payload)
 
 
 @pytest.fixture(scope="module")
@@ -241,3 +263,23 @@ def test_corrected_tdm_fit_matches_frozen_old_path(real_fits) -> None:
     metrics = real_fits["tdm"][0][1]
     for key, value in expected["final_metrics"].items():
         assert metrics[key] == pytest.approx(value, abs=CROSS_PLATFORM_METRIC_ATOL, rel=0)
+
+
+@pytest.mark.reference
+def test_corrected_tdm_beam_matches_frozen_old_cpu_rows(
+    real_fits, bound_cache_stem: Path,
+) -> None:
+    fixture = json.loads((FIXTURES / "head_fit_goldens.json").read_text())
+    expected = fixture["tdm"]["beam_seed0_fold0_first50"]
+    arrays, tree, fold, _ = _load_real_fit_inputs(bound_cache_stem)
+    first = _tdm_beam_digest(real_fits["tdm"][0][0], arrays, tree, fold, expected["widths"])
+    second = _tdm_beam_digest(real_fits["tdm"][1][0], arrays, tree, fold, expected["widths"])
+    assert first == second
+    assert first[1] == expected["records"]
+    if _platform_fingerprint() == fixture["platform_fingerprint"]:
+        assert first[0] == expected["sha256"]
+    else:
+        warnings.warn(
+            "beam golden platform fingerprint differs from the frozen CPU run",
+            pytest.PytestWarning, stacklevel=2,
+        )

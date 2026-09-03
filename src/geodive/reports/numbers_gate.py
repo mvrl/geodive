@@ -43,6 +43,28 @@ ROUTER_PROFILE_SOURCES = MappingProxyType({
     "camera_ready": (("*", "*", "lean_summary"),),
 })
 
+MECHANISM_PROFILE_SOURCES = MappingProxyType({
+    "submitted": (
+        ("beam_16", "results_pull/tdm_adopt_v2/r2/beam/ambient111.json",
+         "table.tdm.16.beam", "table.tdm.16.bestfirst", "missing_head_sidecar"),
+        ("beam_64", "results_pull/tdm_adopt_v2/r2/beam/ambient111.json",
+         "table.tdm.64.beam", "table.tdm.64.bestfirst", "missing_head_sidecar"),
+        ("beam_128", "results_pull/tdm_adopt_v2/r2/beam/ambient111.json",
+         "table.tdm.128.beam", "table.tdm.128.bestfirst", "missing_head_sidecar"),
+        ("beam_512", "results_pull/tdm_adopt_v2/r2/beam/ambient111.json",
+         "table.tdm.512.beam", "table.tdm.512.bestfirst", "missing_head_sidecar"),
+        ("greedy", "results_pull/mechanisms/greedy_path.json",
+         "table.greedy_path", "table.sizeaware", "legacy_cache"),
+        ("attention", "results_pull/mechanisms/attention_sampling.json",
+         "table.attention_sampling", "table.sizeaware", "legacy_cache"),
+        ("levelsync", "results_pull/mechanisms_v3/levelsync_fixed_w512.json",
+         "table.levelsync_topk", "table.sizeaware", "missing_bound_sidecar"),
+        ("zoomsearch", "results_pull/mechanisms/zoomsearch_transplant.json",
+         "table.zoomsearch_transplant", "table.sizeaware", "legacy_cache"),
+    ),
+    "camera_ready": (("*", "lean_summary", "*", "*", "current_cache"),),
+})
+
 
 def _decode_arms(values: np.ndarray) -> np.ndarray:
     return np.asarray([
@@ -272,6 +294,46 @@ def router_profile_reference(
     }
 
 
+def _mapping_path(value: Mapping[str, Any], path: str) -> Any:
+    current: Any = value
+    for part in path.split("."):
+        if not isinstance(current, Mapping) or part not in current:
+            raise ValueError(f"reference.{path}: expected mapped value, got missing")
+        current = current[part]
+    return current
+
+
+def _submitted_mechanism_rows(
+    references: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    rows = {}
+    for row, source, method_path, reference_path, _ in MECHANISM_PROFILE_SOURCES["submitted"]:
+        if source not in references:
+            raise ValueError(f"references: expected {source}, got missing")
+        artifact = references[source]
+        rows[row] = {
+            "method": deepcopy(_mapping_path(artifact, method_path)),
+            "reference": deepcopy(_mapping_path(artifact, reference_path)),
+        }
+    return rows
+
+
+def mechanism_profile_reference(
+    profile: str,
+    lean_rows: Mapping[str, Any],
+    references: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Resolve mechanism rows from the selected numeric profile."""
+    if profile not in MECHANISM_PROFILE_SOURCES:
+        raise ValueError(f"profile: expected submitted or camera_ready, got {profile!r}")
+    rows = deepcopy(dict(lean_rows)) if profile == "camera_ready" else _submitted_mechanism_rows(references)
+    source_map = [
+        {"row": row, "source": source, "basis": basis}
+        for row, source, _, _, basis in MECHANISM_PROFILE_SOURCES[profile]
+    ]
+    return {"profile": profile, "rows": rows, "source_map": source_map}
+
+
 def _selection(summary: Mapping[str, Any]) -> Sequence[Mapping[str, Any]]:
     metrics = summary.get("metrics")
     value = metrics.get("selection") if isinstance(metrics, Mapping) else summary.get("selection", [])
@@ -489,6 +551,7 @@ def compare_rerank_references(summary: Mapping[str, Any], reference_root: str | 
 
 
 __all__ = [
-    "ComparableRecords", "ROUTER_PROFILE_SOURCES", "compare_head_records",
-    "compare_numbers", "compare_rerank_references", "router_profile_reference",
+    "ComparableRecords", "MECHANISM_PROFILE_SOURCES", "ROUTER_PROFILE_SOURCES",
+    "compare_head_records", "compare_numbers", "compare_rerank_references",
+    "mechanism_profile_reference", "router_profile_reference",
 ]

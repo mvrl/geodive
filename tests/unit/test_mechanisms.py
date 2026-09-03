@@ -11,9 +11,11 @@ import pytest
 from geodive.comparisons import baselines
 from geodive.bounds.bundle import read_head_bundle, restore_head
 from geodive.comparisons.mechanisms import (
-    MechanismRequest, _matrix, admissibility_statistics, evaluate,
+    MechanismRequest, _levelsync_candidates, _matrix, _select_parameters,
+    _validation_matrices, admissibility_statistics, evaluate,
 )
 from geodive.descent import load_descent_data
+from geodive.protocol import site_kfold
 
 
 def test_admissibility_statistics_report_coverage_and_slack() -> None:
@@ -38,7 +40,14 @@ def test_mechanism_smoke_emits_sidecar_and_exact_cap_references(comparison_data)
     sidecar = output.artifacts["bound_mats"][1]
     assert {"query_fold_s0", "sizeaware_bound_s0_f0", "sizeaware_bound_s0_f1"} <= set(sidecar)
     assert sidecar["sizeaware_bound_s0_f0"].dtype == np.float16
+    assert "sizeaware" in output.records.arms
     assert any(arm.endswith("_bestfirst") for arm in output.records.arms)
+    assert {row["topk"] for row in output.summary["details"]["levelsync_selection"].values()} == {1}
+
+
+def test_levelsync_candidates_preserve_validation_grid() -> None:
+    candidates = _levelsync_candidates({"levelsync_topk": [1, 2, 64, 512]})
+    assert candidates == ({"topk": 1}, {"topk": 2}, {"topk": 64}, {"topk": 512})
 
 
 @pytest.mark.reference
@@ -65,3 +74,26 @@ def test_exported_sizeaware_matrix_matches_frozen_old_subprocess_hash(
     request = MechanismRequest(data, bundle, {}, "cpu", "mechanisms.paper")
     matrix = _matrix(module, request, np.arange(3)).astype(np.float16)
     assert hashlib.sha256(matrix.tobytes()).hexdigest() == "21b07a0d9fccd5759acd9f9641a8604ae19d1bab27df53397a6b7b8c7dae6cb7"
+
+
+@pytest.mark.reference
+def test_levelsync_selection_matches_frozen_old_cpu_seed0(
+    bound_cache_stem, mechanism_head_bundle,
+) -> None:
+    data = load_descent_data(bound_cache_stem)
+    bundle = read_head_bundle(mechanism_head_bundle)
+    parameters = {"levelsync_topk": [1, 2, 4, 8, 16, 32, 64, 128, 256, 512],
+                  "k_values": [1, 5, 10]}
+    request = MechanismRequest(data, bundle, parameters, "cpu", "mechanisms.paper")
+    expected = {0: [128, 256, 512], 1: [128, 256, 512], 2: [64, 256, 512]}
+    for fold in site_kfold(data.tree, data.arrays["gt"], k=3, seed=0, val_frac=0.2):
+        module = restore_head(bundle.select("sizeaware", 0, fold.index), device="cpu")
+        matrices = _validation_matrices(request, fold, module)
+        selected = []
+        for pct in (5.0, 10.0, 25.0):
+            cap = max(len(data.tree.index_view().roots) + 1,
+                      int(pct * len(data.tree.nodes) / 100.0))
+            selected.append(_select_parameters(
+                "levelsync_topk", request, fold, cap, matrices,
+            )["topk"])
+        assert selected == expected[fold.index]

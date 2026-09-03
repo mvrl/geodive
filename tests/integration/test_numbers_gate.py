@@ -14,8 +14,10 @@ from geodive.descent import RunnerOptions, load_descent_data, run_descent
 from geodive.io import atomic_write
 from geodive.records import make_canonical_records, write_canonical_records
 from geodive.reports.numbers_gate import (
+    MECHANISM_PROFILE_SOURCES,
     ROUTER_PROFILE_SOURCES,
     compare_numbers,
+    mechanism_profile_reference,
     router_profile_reference,
 )
 
@@ -111,3 +113,30 @@ def test_router_profiles_use_fixed_tdm_reference(
         row["arm"] == "tdm" and row["budget"] == "10.0"
         for row in current["differences_from_submitted"]
     )
+
+
+def test_mechanism_profiles_route_submitted_rows_to_artifacts() -> None:
+    beam_path = "results_pull/tdm_adopt_v2/r2/beam/ambient111.json"
+    references = {beam_path: {"table": {"tdm": {
+        str(width): {"beam": {"R@10": width}, "bestfirst": {"R@10": width + 1}}
+        for width in (16, 64, 128, 512)
+    }}}}
+    rows = (
+        ("results_pull/mechanisms/greedy_path.json", "greedy_path"),
+        ("results_pull/mechanisms/attention_sampling.json", "attention_sampling"),
+        ("results_pull/mechanisms_v3/levelsync_fixed_w512.json", "levelsync_topk"),
+        ("results_pull/mechanisms/zoomsearch_transplant.json", "zoomsearch_transplant"),
+    )
+    for index, (path, arm) in enumerate(rows):
+        references[path] = {"table": {arm: {"10.0": {"R@10": index}},
+                                               "sizeaware": {"10.0": {"R@10": index + 10}}}}
+    submitted = mechanism_profile_reference("submitted", {}, references)
+    assert submitted["rows"]["beam_64"]["method"]["R@10"] == 64
+    assert submitted["rows"]["levelsync"]["reference"]["10.0"]["R@10"] == 12
+    assert {row["basis"] for row in submitted["source_map"]} == {
+        "legacy_cache", "missing_bound_sidecar", "missing_head_sidecar",
+    }
+    current_rows = {"greedy": {"method": {"10.0": {"R@10": 4}}}}
+    current = mechanism_profile_reference("camera_ready", current_rows, {})
+    assert current["rows"] == current_rows
+    assert MECHANISM_PROFILE_SOURCES["camera_ready"][0][-1] == "current_cache"

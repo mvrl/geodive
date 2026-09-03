@@ -18,6 +18,10 @@ def _artifact_path(base: Path, name: str, kind: str) -> Path:
     return Path(f"{base}.{name}{suffix}")
 
 
+def _records_path(output: Path) -> Path:
+    return Path(f"{output.with_suffix('')}.records.npz")
+
+
 def _write_artifacts(config: CompareConfig, result, base: Path, mode: str) -> dict[str, str]:
     paths = {}
     for name, (kind, payload) in result.artifacts.items():
@@ -38,7 +42,7 @@ def execute(config: CompareConfig, mode: str) -> None:
     spec = get_arm_spec(config.preset)
     result = spec.evaluate(spec.prepare(config))
     output = Path(config.output); base = output.with_suffix("")
-    records_path = base.with_suffix(".records.npz")
+    records_path = _records_path(output)
     write_canonical_records(records_path, result.records, mode=mode)
     artifacts = _write_artifacts(config, result, base, mode)
     summary = {**result.summary, "run_id": config.run.id, "records": str(records_path),

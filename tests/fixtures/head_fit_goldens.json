@@ -42,6 +42,11 @@
     }
   },
   "tdm": {
+    "beam_seed0_fold0_first50": {
+      "records": 400,
+      "sha256": "b4da1faee0706ac91010ded0662dfe493de27f94ac964ba70027b81a1c487a2b",
+      "widths": [16, 64, 128, 512]
+    },
     "final_metrics": {
       "acc": 0.9921875,
       "heap_viol": 0.0,

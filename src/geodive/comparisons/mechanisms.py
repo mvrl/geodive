@@ -105,7 +105,9 @@ def _search_visit(
     elif name == "greedy_path":
         strategy = GreedyPathSearch()
     elif name == "levelsync_topk":
-        strategy = LevelSyncTopKSearch(parameters["levelsync_topk"])
+        if selected is None:
+            raise ValueError("levelsync parameters: expected validation selection, got missing")
+        strategy = LevelSyncTopKSearch(int(selected["topk"]))
     else:
         if selected is None:
             raise ValueError("zoomsearch parameters: expected validation selection, got missing")
@@ -135,6 +137,19 @@ def _append_pair(
                      arm=arm_ids[arm], budget_pct=pct, requested_cap=cap,
                      visited=selected, retrieval=cosine, target=target)
         visits.append(selected)
+
+
+def _append_sizeaware(rows, visits, request, fold, query, pct, cap, priority, cosine, arm_ids) -> None:
+    view = request.data.tree.index_view()
+    target = int(request.data.arrays["gt"][query])
+    selected = bestfirst_order(view.roots, view.children, priority, cap)
+    append_visit(
+        rows, seed=fold.seed, fold=fold.index, query=query,
+        site=int(fold.split.node_root[target]), arm=arm_ids["sizeaware"],
+        budget_pct=pct, requested_cap=cap, visited=selected,
+        retrieval=cosine, target=target,
+    )
+    visits.append(selected)
 
 
 def _beam_rows(rows, visits, request, fold, queries, cosine, tdm, arm_ids) -> None:
@@ -174,29 +189,49 @@ def _zoom_candidates(parameters: Mapping[str, Any]):
     )
 
 
-def _select_zoomsearch(request, fold, module, cap):
-    data, parameters = request.data, request.parameters
+def _levelsync_candidates(parameters: Mapping[str, Any]):
+    configured = parameters["levelsync_topk"]
+    values = configured if isinstance(configured, Sequence) and not isinstance(configured, str) else [configured]
+    candidates = tuple({"topk": int(value)} for value in values)
+    if not candidates or any(candidate["topk"] <= 0 for candidate in candidates):
+        raise ValueError(f"levelsync_topk: expected positive values, got {configured}")
+    return candidates
+
+
+def _selection_candidates(name: str, parameters: Mapping[str, Any]):
+    return _levelsync_candidates(parameters) if name == "levelsync_topk" else _zoom_candidates(parameters)
+
+
+def _validation_matrices(request, fold, module):
+    data = request.data
     queries = np.asarray(fold.split.val_q, dtype=np.int64)
     cosine = np.asarray(data.arrays["query_emb"][queries] @ data.arrays["node_emb"].T,
                         dtype=np.float32)
     priority = _matrix(module, request, queries).astype(np.float16).astype(np.float32)
+    return queries, cosine, priority
+
+
+def _select_parameters(name, request, fold, cap, matrices):
+    data, parameters = request.data, request.parameters
+    queries, cosine, priority = matrices
     best = None
-    for candidate in _zoom_candidates(parameters):
+    for candidate in _selection_candidates(name, parameters):
         costs, hits = [], []
         for local, query in enumerate(queries):
-            visit = _search_visit("zoomsearch", priority[local], cosine[local], request, cap,
-                                  int(query), fold.seed, parameters, candidate)
+            visit = _search_visit(name, priority[local], cosine[local], request, cap, int(query),
+                                  fold.seed, parameters, candidate)
             target = int(data.arrays["gt"][query])
             rank = 1 + int((cosine[local, visit] > cosine[local, target]).sum()) if target in visit else cap + 1
             costs.append(len(visit)); hits.append(target in visit and rank <= max(parameters["k_values"]))
-        key = (abs(float(np.mean(costs)) - cap), -float(np.mean(hits)), candidate["depth_bias"])
+        complexity = candidate.get("topk", candidate.get("depth_bias", 0.0))
+        key = (abs(float(np.mean(costs)) - cap), -float(np.mean(hits)), complexity)
         if best is None or key < best[0]:
             best = (key, candidate)
     return dict(best[1])
 
 
 def _arm_names(parameters: Mapping[str, Any]) -> tuple[str, ...]:
-    names = []
+    names = ["sizeaware"]
     for width in parameters["beam_widths"]:
         names.extend((f"beam_w{width}", f"beam_w{width}_bestfirst"))
     for name in ("attention_sampling", "greedy_path", "levelsync_topk", "zoomsearch"):
@@ -204,11 +239,45 @@ def _arm_names(parameters: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(names)
 
 
+def _fold_selections(request, fold, module, selections):
+    n_nodes = len(request.data.tree.nodes)
+    matrices = _validation_matrices(request, fold, module)
+    for pct in request.parameters["budget_pcts"]:
+        cap = max(len(request.data.tree.index_view().roots) + 1, int(float(pct) * n_nodes / 100.0))
+        key = f"s{fold.seed}f{fold.index}@{pct:g}"
+        for name in selections:
+            selections[name][key] = _select_parameters(name, request, fold, cap, matrices)
+
+
+def _fold_rows(request, fold, matrices, arm_ids, rows, visits, selections) -> None:
+    queries, cosine, size, tdm, size_module = matrices
+    limit = request.parameters["query_limit"]
+    count = len(queries) if limit is None else min(len(queries), int(limit))
+    eval_queries, eval_cosine = queries[:count], cosine[:count]
+    _beam_rows(rows, visits, request, fold, eval_queries, eval_cosine, tdm[:count], arm_ids)
+    _fold_selections(request, fold, size_module, selections)
+    for local, query in enumerate(eval_queries):
+        for pct in request.parameters["budget_pcts"]:
+            cap = max(len(request.data.tree.index_view().roots) + 1,
+                      int(float(pct) * len(request.data.tree.nodes) / 100.0))
+            key = f"s{fold.seed}f{fold.index}@{pct:g}"
+            _append_sizeaware(rows, visits, request, fold, int(query), float(pct), cap,
+                              size[local], cosine[local], arm_ids)
+            for mechanism in ("attention_sampling", "greedy_path", "levelsync_topk", "zoomsearch"):
+                selected = selections.get(mechanism, {}).get(key)
+                _append_pair(
+                    rows, visits, request=request, fold=fold, query=int(query), pct=float(pct),
+                    cap=cap, mechanism=mechanism, priority=size[local], cosine=cosine[local],
+                    arm_ids=arm_ids, parameters=request.parameters, selected=selected,
+                )
+
+
 def _evaluate_mechanisms(request: MechanismRequest):
     parameters, data = request.parameters, request.data
     arms = _arm_names(parameters)
     arm_ids = {name: index for index, name in enumerate(arms)}
-    rows, visits, head_records, sidecar, selections = empty_rows(), [], [], {}, {}
+    rows, visits, head_records, sidecar = empty_rows(), [], [], {}
+    selections = {"levelsync_topk": {}, "zoomsearch": {}}
     members = subtree_member_rows(data.tree)
     for seed in parameters["seeds"]:
         folds = site_kfold(data.tree, data.arrays["gt"], k=parameters["k"], seed=seed,
@@ -219,21 +288,8 @@ def _evaluate_mechanisms(request: MechanismRequest):
             queries, cosine, size, tdm, size_module, records = _fold_matrices(request, fold, members)
             head_records.extend(records)
             sidecar[f"sizeaware_bound_s{seed}_f{fold.index}"] = size.astype(np.float16)
-            limit = parameters["query_limit"]
-            count = len(queries) if limit is None else min(len(queries), int(limit))
-            eval_queries, eval_cosine, eval_size, eval_tdm = queries[:count], cosine[:count], size[:count], tdm[:count]
-            _beam_rows(rows, visits, request, fold, eval_queries, eval_cosine, eval_tdm, arm_ids)
-            for local, query in enumerate(eval_queries):
-                for pct in parameters["budget_pcts"]:
-                    cap = max(len(data.tree.index_view().roots) + 1, int(float(pct) * len(data.tree.nodes) / 100.0))
-                    selection_key = f"s{seed}f{fold.index}@{pct:g}"
-                    if selection_key not in selections:
-                        selections[selection_key] = _select_zoomsearch(request, fold, size_module, cap)
-                    for mechanism in ("attention_sampling", "greedy_path", "levelsync_topk", "zoomsearch"):
-                        _append_pair(rows, visits, request=request, fold=fold, query=int(query), pct=float(pct),
-                                     cap=cap, mechanism=mechanism, priority=size[local], cosine=cosine[local],
-                                     arm_ids=arm_ids, parameters=parameters,
-                                     selected=selections[selection_key] if mechanism == "zoomsearch" else None)
+            matrices = queries, cosine, size, tdm, size_module
+            _fold_rows(request, fold, matrices, arm_ids, rows, visits, selections)
         if bool((query_fold < 0).any()):
             raise RuntimeError(f"query folds: expected complete assignment, got seed {seed}")
         sidecar[f"query_fold_s{seed}"] = query_fold
@@ -251,8 +307,9 @@ def _evaluate_mechanisms(request: MechanismRequest):
     }}
     artifacts = {"bound_mats": ("npz", sidecar), "heads": ("head_records", head_payload)}
     details = {"beam_widths": list(parameters["beam_widths"]),
-               "levelsync_topk": int(parameters["levelsync_topk"]),
-               "zoomsearch_selection": selections,
+               "levelsync_topk": [candidate["topk"] for candidate in _levelsync_candidates(parameters)],
+               "levelsync_selection": selections["levelsync_topk"],
+               "zoomsearch_selection": selections["zoomsearch"],
                "reference": "exact_cap_bestfirst", "sidecar_dtype": "float16"}
     return comparison_output(records, preset=request.preset, dataset=str(data.metadata.get("dataset", "")),
                              k_values=parameters["k_values"], details=details, artifacts=artifacts)
