@@ -14,8 +14,10 @@ from geodive.descent import RunnerOptions, load_descent_data, run_descent
 from geodive.io import atomic_write
 from geodive.records import make_canonical_records, write_canonical_records
 from geodive.reports.numbers_gate import (
+    OTM_PROFILE_SOURCES,
     ROUTER_PROFILE_SOURCES,
     compare_numbers,
+    otm_profile_gate,
     router_profile_reference,
 )
 
@@ -141,6 +143,29 @@ def test_router_profiles_use_fixed_tdm_reference(
     assert current["table"] == router["table"]
     assert any(row["arm"] == "tdm" and row["budget"] == "10.0"
                for row in current["differences_from_submitted"])
+
+
+def test_otm_profile_gate_bounds_only_the_audited_cpu_population() -> None:
+    observations = {
+        arm: {"differing": differing, "total": total, "max_cell_delta": delta}
+        for arm, _, _, differing, total, delta in OTM_PROFILE_SOURCES["submitted"]
+    }
+    result = otm_profile_gate("submitted", observations)
+    assert result["status"] == "pass"
+    observations["otm_r3"]["differing"] += 1
+    result = otm_profile_gate("submitted", observations)
+    assert result["status"] == "fail"
+    assert result["source_map"][-1]["status"] == "fail"
+    observations["otm_r3"]["differing"] -= 1
+    observations["otm_r3"]["total"] += 1
+    assert otm_profile_gate("submitted", observations)["status"] == "fail"
+
+
+def test_otm_camera_ready_profile_requires_exact_records() -> None:
+    exact = {"otm_r0": {"differing": 0, "total": 120_000, "max_cell_delta": 0.0}}
+    assert otm_profile_gate("camera_ready", exact)["status"] == "pass"
+    exact["otm_r0"]["differing"] = 1
+    assert otm_profile_gate("camera_ready", exact)["status"] == "fail"
 
 
 def test_ranker_is_part_of_record_identity(tmp_path: Path) -> None:

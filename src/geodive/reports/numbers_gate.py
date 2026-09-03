@@ -44,6 +44,51 @@ ROUTER_PROFILE_SOURCES = MappingProxyType({
     "camera_ready": (("*", "*", "lean_summary"),),
 })
 
+OTM_PROFILE_SOURCES = MappingProxyType({
+    "submitted": (
+        ("otm_r0", "results_pull/policy_fullgrid/otm_fullgrid.records.npz",
+         "cpu_seed0_fold0", 239, 15_248, 0.7345225603357832),
+        ("otm_r1", "results_pull/policy_fullgrid/otm_fullgrid.records.npz",
+         "cpu_seed0_fold0", 522, 15_248, 3.252885624344181),
+        ("otm_r2", "results_pull/policy_fullgrid/otm_fullgrid.records.npz",
+         "cpu_seed0_fold0", 524, 15_248, 3.1479538300105006),
+        ("otm_r3", "results_pull/policy_fullgrid/otm_fullgrid.records.npz",
+         "cpu_seed0_fold0", 571, 15_248, 2.8331584470094526),
+    ),
+    "camera_ready": (("*", "lean_records", "current_exact", 0, -1, 0.0),),
+})
+
+
+def otm_profile_gate(
+    profile: str, observations: Mapping[str, Mapping[str, int | float]],
+) -> dict[str, Any]:
+    """Apply the bounded OTM CPU-reference policy for one numeric profile."""
+    if profile not in OTM_PROFILE_SOURCES:
+        raise ValueError(f"profile: expected submitted or camera_ready, got {profile!r}")
+    limits = OTM_PROFILE_SOURCES[profile]
+    if profile == "camera_ready":
+        arms = tuple(observations)
+        if not arms:
+            raise ValueError("observations: expected non-empty OTM rows, got empty")
+        limits = tuple((arm, "lean_records", "current_exact", 0, -1, 0.0) for arm in arms)
+    rows = []
+    for arm, source, basis, allowed_differing, expected_total, allowed_delta in limits:
+        values = observations.get(arm)
+        total = None if values is None else int(values.get("total", -1))
+        differing = None if values is None else int(values.get("differing", -1))
+        delta = None if values is None else float(values.get("max_cell_delta", math.inf))
+        total_ok = expected_total < 0 or total == expected_total
+        passed = values is not None and total_ok and differing <= allowed_differing and delta <= allowed_delta
+        rows.append({
+            "arm": arm, "source": source, "basis": basis,
+            "total": total, "differing": differing,
+            "max_cell_delta": delta, "allowed_differing": allowed_differing,
+            "expected_total": expected_total, "allowed_cell_delta": allowed_delta,
+            "status": "pass" if passed else "fail",
+        })
+    return {"profile": profile, "status": "pass" if all(row["status"] == "pass" for row in rows) else "fail",
+            "source_map": rows}
+
 
 def _decode_arms(values: np.ndarray) -> np.ndarray:
     return np.asarray([
@@ -528,6 +573,7 @@ def compare_rerank_references(summary: Mapping[str, Any], reference_root: str | 
 
 
 __all__ = [
-    "ComparableRecords", "ROUTER_PROFILE_SOURCES", "compare_head_records",
+    "ComparableRecords", "OTM_PROFILE_SOURCES", "ROUTER_PROFILE_SOURCES", "compare_head_records",
     "compare_numbers", "compare_rerank_references", "router_profile_reference",
+    "otm_profile_gate",
 ]
