@@ -60,15 +60,15 @@ The portable suite checks schemas, algorithms, and synthetic stage execution. Pa
 
 ## Package map
 
-- `src/geodive/config.py`: strict stage schemas and environment-rooted paths.
-- `src/geodive/io.py`: atomic artifacts, hashes, and validation.
-- `src/geodive/records.py`: canonical records and external NPZ adapters.
-- `src/geodive/protocol.py`: site folds and site-block bootstrap.
-- `src/geodive/costs.py`: budget and compute-cost accounting.
-- `src/geodive/rng.py`: deterministic fit seeds and reset hooks.
-- `src/geodive/maxsim.py`: validated patch caches and three MaxSim universes.
-- `src/geodive/rerank.py`: same-cohort plain and MaxSim replay with paired summaries.
-- `src/geodive/stages/`: thin stage dispatchers.
+- `geodive/config.py`: strict stage schemas and environment-rooted paths.
+- `geodive/io.py`: atomic artifacts, hashes, and validation.
+- `geodive/records.py`: canonical records and external NPZ adapters.
+- `geodive/protocol.py`: site folds and site-block bootstrap.
+- `geodive/costs.py`: budget and compute-cost accounting.
+- `geodive/rng.py`: deterministic fit seeds and reset hooks.
+- `geodive/maxsim.py`: validated patch caches and three MaxSim universes.
+- `geodive/rerank.py`: same-cohort plain and MaxSim replay with paired summaries.
+- `geodive/stages/`: thin stage dispatchers.
 - `configs/`: one validated configuration per pipeline stage.
 
 See `docs/PIPELINE.md` and `docs/CONFIG.md` for the current contracts. GeoDIVE is licensed under Apache-2.0.

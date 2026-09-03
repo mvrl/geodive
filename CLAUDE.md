@@ -1,7 +1,7 @@
 # Contributor contract
 
 - Use uv only. Do not invoke pip, activate a virtual environment, export `PYTHONPATH`, or mutate `sys.path`.
-- Keep reusable code under `src/geodive` and stage modules as thin dispatchers.
+- Keep reusable code under `geodive` and stage modules as thin dispatchers.
 - Keep modules at or below 600 lines and ordinary functions at or below 60 lines.
 - Use one-sentence module docstrings and concise errors in the form `field: expected X, got Y`.
 - Keep scientific choices in typed stage YAML. Commands may expose only `--config` and the seven common overrides.

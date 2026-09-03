@@ -31,7 +31,7 @@ def _check(name: str, status: str, **details: Any) -> dict[str, Any]:
 def _identities(report: ReportConfig) -> dict[str, Any]:
     manifest = load_json(Path(report.output) / report.manifest)
     roots = {"data": report.paths.data_root, "results": report.paths.results_root,
-             "repo": Path(__file__).parents[3]}
+             "repo": Path(__file__).parents[2]}
     failures, checked = [], 0
     if len(manifest.get("assets", {})) != 33:
         failures.append(f"asset count {len(manifest.get('assets', {}))}")
@@ -68,7 +68,7 @@ def _cache(report: ReportConfig) -> dict[str, Any]:
                 "gt": [5000], "size_fracs": [5000], "gap": [15365]}
     failures = {key: shapes.get(key) for key, shape in expected.items() if shapes.get(key) != shape}
     roots = {"data": report.paths.data_root, "results": report.paths.results_root,
-             "repo": Path(__file__).parents[3]}
+             "repo": Path(__file__).parents[2]}
     return _check("cache", "pass" if not failures else "fail", path=portable_path(path, roots),
                   expected=expected, failures=failures)
 

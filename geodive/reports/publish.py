@@ -45,7 +45,7 @@ DIRECTORY_SOURCES = {
         "greedy_path.json", "attention_sampling.json", "zoomsearch_transplant.json",
     ),
 }
-REPO_ROOT = Path(__file__).parents[3]
+REPO_ROOT = Path(__file__).parents[2]
 
 
 def _roots(config: ReportConfig) -> dict[str, Path]:

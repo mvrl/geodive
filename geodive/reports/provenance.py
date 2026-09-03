@@ -110,7 +110,7 @@ def build_provenance(config: ReportConfig, mode: str) -> ArtifactInfo:
     roots = {
         "data": config.paths.data_root,
         "results": config.paths.results_root,
-        "repo": Path(__file__).parents[3],
+        "repo": Path(__file__).parents[2],
     }
     for records in assets.values():
         for record in records:

@@ -16,7 +16,7 @@ references:
   artifact_root: results:report/paper_artifacts
   static_manifest: results:report/paper_artifacts/static_manifest.json
   lock: uv.lock
-  source_root: src/geodive
+  source_root: geodive
   tests_root: tests
 tolerances:
   floating_absolute: 0.000001

@@ -500,7 +500,7 @@ def build_inputs(config: ReportConfig, mode: str) -> dict[str, ArtifactInfo]:
         "prose_controls": _prose_controls(paths),
     }
     roots = {"data": config.paths.data_root, "results": config.paths.results_root,
-             "repo": Path(__file__).parents[3]}
+             "repo": Path(__file__).parents[2]}
     return {name: atomic_write(output / f"{name}.json", portable_payload(value, roots),
                                kind="json", mode=mode)
             for name, value in payloads.items()}

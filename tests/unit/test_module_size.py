@@ -6,7 +6,7 @@ import ast
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
-SOURCE_ROOT = ROOT / "src/geodive"
+SOURCE_ROOT = ROOT / "geodive"
 ALLOWLIST_PATH = ROOT / "tests/module_size_allowlist.txt"
 
 

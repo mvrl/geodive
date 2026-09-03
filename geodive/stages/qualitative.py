@@ -16,7 +16,7 @@ from geodive.records import read_visited_records
 from geodive.stages import validate_or_raise
 from geodive.tree import tree_from_metadata
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _result_path(config: QualitativeConfig, value: str) -> Path:

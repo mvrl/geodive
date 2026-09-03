@@ -18,7 +18,7 @@ from geodive.figure_config import FigureConfig
 from geodive.io import atomic_write
 from geodive.stages import validate_or_raise
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 FILENAMES = {
     "m_f1": "hierarchical_search.pdf", "m_f2": "geodive_arch.pdf",
     "m_f3": "pareto_pair.pdf", "m_f4": "qualitative_traversal.pdf",
