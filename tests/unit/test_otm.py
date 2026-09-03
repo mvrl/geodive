@@ -15,6 +15,7 @@ import torch
 from geodive.bounds.heads import M1cModule
 from geodive.bounds.targets import subtree_member_rows
 from geodive.comparisons import otm as otm_module
+from geodive.comparisons.common import canonical_records, empty_rows
 from geodive.comparisons.otm import (
     OTMRequest, OnPolicyBatch, evaluate, mine_onpolicy_from_matrices, train_onpolicy,
 )
@@ -190,6 +191,44 @@ def test_real_cache_warm_fit_and_mining_match_cpu_golden(bound_cache_stem) -> No
     else:
         assert batch.nodes.shape == batch.targets.shape == (128, max(budgets))
         assert np.isfinite(batch.targets).all()
+
+
+def _record_hash(columns, arm_index: int) -> tuple[int, str]:
+    mask = np.asarray(columns["arm"]) == arm_index
+    stacked = np.column_stack([
+        np.asarray(columns[name])[mask]
+        for name in ("seed", "query", "site", "arm", "budget_pct", "reached", "rank")
+    ])
+    return int(mask.sum()), hashlib.sha256(stacked.tobytes()).hexdigest()
+
+
+@pytest.mark.reference
+def test_full_fold_records_match_frozen_cpu_golden(bound_cache_stem) -> None:
+    torch.set_num_threads(4)
+    golden = json.loads((FIXTURES / "otm_goldens.json").read_text())
+    expected = golden["real_cache"]["fold0_records"]
+    data = otm_module.load_descent_data(bound_cache_stem)
+    parameters = {
+        "baseline_head_bundle": "", "seeds": [0], "k": 3, "val_frac": .2, "rounds": 3,
+        "budget_fracs": [.015, .02, .03, .05, .1, .25, .4, .6], "k_values": [1, 5, 10],
+        "epochs": 400, "onpolicy_epochs": 150, "quantile": .99, "learning_rate": .001,
+        "batch_pairs": 2048, "max_descendants": 24, "query_batch": 128, "n_boot": 1000,
+        "query_limit": None,
+    }
+    request = OTMRequest(data, None, parameters, "cpu", "otm.image_fullgrid", False)
+    fold = site_kfold(data.tree, data.arrays["gt"], k=3, seed=0, val_frac=.2,
+                      strict_nodes=True)[0]
+    arms = tuple(f"otm_r{index}" for index in range(4))
+    rows, visits, fit, checkpoints = empty_rows(), [], {}, {}
+    otm_module._run_fold(request, fold, rows, visits, arms, subtree_member_rows(data.tree),
+                         fit, checkpoints, {"scorer_seconds": [], "selection_seconds": []})
+    columns = canonical_records(arms, rows, visits).columns
+    exact_platform = _platform_fingerprint() == golden["platform_fingerprint"]
+    for index, arm in enumerate(arms):
+        rows_seen, digest = _record_hash(columns, index)
+        assert rows_seen == expected["rows_per_arm"]
+        if exact_platform:
+            assert digest == expected["sha256"][arm]
 
 
 def test_timed_preset_preserves_record_identity(comparison_data) -> None:
