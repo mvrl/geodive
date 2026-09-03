@@ -7,7 +7,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 
+import geodive.maxsim as maxsim
 from geodive.cache.schema import BoundCacheInfo
 from geodive.maxsim import (
     cosine_shortlist_maxsim_ranks,
@@ -96,6 +98,62 @@ def test_maxsim_matches_numpy_brute_force_for_every_universe() -> None:
         query_patches[1], gallery_patches, cosine[1], int(targets[1]), nodes,
         shortlist=3, candidate_batch=2,
     ) == expected_visit
+
+
+def _shape_sensitive_tokens() -> tuple[np.ndarray, np.ndarray]:
+    generator = torch.Generator().manual_seed(8)
+    query = torch.randn(1, 7, 31, generator=generator)
+    gallery = torch.randn(8, 7, 31, generator=generator)
+    gallery[1:] *= 0.01
+    return query.numpy(), gallery.numpy()
+
+
+def test_shape_sensitive_target_self_score_golden() -> None:
+    query_patches, gallery_patches = _shape_sensitive_tokens()
+    query_global = np.asarray([[1.0, 0.0]], dtype=np.float32)
+    gallery_global = np.asarray([[1.0, 0.0]] + [[0.0, 0.0]] * 7, dtype=np.float32)
+    full = full_gallery_maxsim_ranks(
+        query_patches, gallery_patches, [0], gallery_batch=8,
+    )
+    shortlist = cosine_shortlist_maxsim_ranks(
+        query_global, gallery_global, query_patches, gallery_patches, [0], shortlist=8,
+    )
+    visited = visited_set_maxsim_rank(
+        query_patches[0], gallery_patches, gallery_global[:, 0], 0, np.arange(8),
+        shortlist=8, candidate_batch=8,
+    )
+    assert full.tolist() == [1]
+    assert shortlist.tolist() == [1]
+    assert visited == 1
+
+
+def test_target_index_is_not_counted_as_a_competitor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original = maxsim._maxsim_kernel
+
+    def shape_shift(query: torch.Tensor, candidates: torch.Tensor) -> torch.Tensor:
+        scores = original(query, candidates)
+        if candidates.shape[1] > 1:
+            scores[:, 0] += 1.0
+        return scores
+
+    monkeypatch.setattr(maxsim, "_maxsim_kernel", shape_shift)
+    query_patches = np.ones((1, 1, 2), dtype=np.float32)
+    gallery_patches = np.zeros((4, 1, 2), dtype=np.float32)
+    gallery_patches[0] = 1.0
+    query_global = np.asarray([[1.0, 0.0]], dtype=np.float32)
+    gallery_global = np.asarray([[1.0, 0.0]] + [[0.0, 0.0]] * 3, dtype=np.float32)
+    assert full_gallery_maxsim_ranks(
+        query_patches, gallery_patches, [0], gallery_batch=4,
+    ).tolist() == [1]
+    assert cosine_shortlist_maxsim_ranks(
+        query_global, gallery_global, query_patches, gallery_patches, [0], shortlist=4,
+    ).tolist() == [1]
+    assert visited_set_maxsim_rank(
+        query_patches[0], gallery_patches, gallery_global[:, 0], 0, np.arange(4),
+        shortlist=4, candidate_batch=4,
+    ) == 1
 
 
 def _bound_info(stem: Path) -> BoundCacheInfo:
