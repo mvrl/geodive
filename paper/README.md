@@ -21,3 +21,5 @@ uv run --locked python paper/verify.py --config paper/configs/verify.yaml
 ```
 
 `figures.py` needs the `figures` extra, which `uv sync --locked --all-extras` installs. The default profile is `submitted`. A `camera_ready` build requires the current-cache S-T9 artifact configured by `mechanism_exact_cap`; its non-beam rows must include `method`, `reference`, and `enc_pct`. Missing inputs fail closed. Larger static sources stay external and are checked against `artifacts/static_manifest.json`.
+
+Verification counts only artifacts, literals, records, or cells whose actual and reference values were both visited. Zero comparisons fail rather than pass, every reference entry must have an actual counterpart, and every required check must finish with `pass`; `skip` is not a successful required-check result. An absent optional selection on both sides is reported as `not_applicable`, not as a zero-comparison pass.

@@ -7,10 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from geodive.config import ConfigError, ScriptConfig, load_typed_config
+from geodive.reports.assets import FIGURE_FILENAMES
 
-FIGURE_ASSETS = {
-    "m_f1", "m_f2", "m_f3", "m_f4", "m_f5", "s_f1", "s_f2", "s_f3", "s_f4",
-}
+FIGURE_ASSETS = set(FIGURE_FILENAMES)
 
 
 @dataclass(frozen=True)
@@ -35,7 +34,6 @@ class FigureInputs:
 class RenderTolerances:
     """Configure plotted-value and raster-structure checks."""
 
-    value_absolute: float
     structural_minimum: float
     raster_dpi: int
 
@@ -66,8 +64,6 @@ def validate_figure_config(config: FigureConfig) -> None:
     if config.pareto_basis not in {"submitted", "nine_cell"}:
         raise ConfigError(f"pareto_basis: expected submitted or nine_cell, got {config.pareto_basis}")
     tolerance = config.render_tolerances
-    if tolerance.value_absolute < 0:
-        raise ConfigError(f"render_tolerances.value_absolute: expected non-negative, got {tolerance.value_absolute}")
     if not 0 <= tolerance.structural_minimum <= 1:
         raise ConfigError(
             "render_tolerances.structural_minimum: expected value in [0, 1], "

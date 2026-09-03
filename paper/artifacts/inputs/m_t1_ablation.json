@@ -169,5 +169,14 @@
       }
     }
   ],
-  "schema_version": 1
+  "schema_version": 1,
+  "submitted_basis": {
+    "camera_ready_frozen_fields": [
+      "text.R@100"
+    ],
+    "path": "results:paper/artifacts/submitted_values/tab_ablation_joint.json",
+    "submitted_fields": [
+      "submitted_display"
+    ]
+  }
 }

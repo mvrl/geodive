@@ -55,10 +55,6 @@ def _new_shape(value: dict, old_name: str) -> dict:
     if old_name == "configs/verify.yaml::default":
         expected["report_config"] = "paper/configs/tables.yaml"
         expected["references"]["source_root"] = "geodive"
-        expected["references"]["artifact_root"] = "/tmp/geodive-data/results/paper/artifacts"
-        expected["references"]["static_manifest"] = (
-            "/tmp/geodive-data/results/paper/artifacts/static_manifest.json"
-        )
     if old_name == "configs/report.yaml::default":
         inputs = expected["bundle_inputs"]
         inputs["mechanisms_levelsync"] = inputs.pop("mechanisms")

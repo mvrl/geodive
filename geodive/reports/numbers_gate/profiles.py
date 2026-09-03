@@ -73,7 +73,7 @@ OTM_PROFILE_SOURCES = MappingProxyType({
         ("otm_r3", "results_pull/policy_fullgrid/otm_fullgrid.records.npz",
          "cpu_seed0_fold0", 571, 15_248, 2.8331584470094526),
     ),
-    "camera_ready": (("*", "lean_records", "current_exact", 0, -1, 0.0),),
+    "camera_ready": (),
 })
 
 

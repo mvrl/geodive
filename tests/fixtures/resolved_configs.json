@@ -2349,8 +2349,7 @@
     },
     "render_tolerances": {
       "raster_dpi": 120,
-      "structural_minimum": 0.3,
-      "value_absolute": 1e-06
+      "structural_minimum": 0.3
     },
     "run": {
       "device": "cpu",
@@ -2581,10 +2580,8 @@
       "router_visited": "results_pull/unified/router_all_arms_visited.records.npz",
       "sampled_target": "results_pull/value_targets/sampled_target_bias.json",
       "seed_variance": "results_pull/seed_variance/three_way_comparison.json",
-      "strata_camera_depth": "results_pull/crop_v3/gain_by_depth_full.json",
-      "strata_camera_size": "results_pull/crop_v3/gain_by_size.json",
-      "strata_submitted_depth": "results_pull/crop_v2/gain_by_depth_full.json",
-      "strata_submitted_size": "results_pull/crop_v2/gain_by_size.json",
+      "strata_submitted_basis_depth": "results_pull/crop_v3/gain_by_depth_full.json",
+      "strata_submitted_basis_size": "results_pull/crop_v3/gain_by_size.json",
       "synthetic_depth": "figures/dev/D10_synthetic_depth/synthetic_depth_v1.json",
       "tdm_records": "results_pull/tdm_fix_verify/run_ambient111.records.npz",
       "tdm_verification": "results_pull/tdm_fix_verify/verification.json",
@@ -2627,6 +2624,7 @@
     "provenance": "PROVENANCE.json",
     "publish_policy": "replace",
     "reference_tables": "reference_tables",
+    "submitted_values": "submitted_values",
     "run": {
       "device": "cpu",
       "id": "report-bundle",
@@ -3287,11 +3285,8 @@
     },
     "profile": "submitted",
     "references": {
-      "artifact_root": "/tmp/geodive-data/results/report/paper_artifacts",
       "lock": "uv.lock",
-      "source_root": "src/geodive",
-      "static_manifest": "/tmp/geodive-data/results/report/paper_artifacts/static_manifest.json",
-      "tests_root": "tests"
+      "source_root": "src/geodive"
     },
     "report_config": "configs/report.yaml",
     "required_checks": [
@@ -3317,10 +3312,6 @@
       "workers": 0
     },
     "schema_version": 1,
-    "stage": "verify",
-    "tolerances": {
-      "floating_absolute": 1e-06,
-      "layout_fraction": 0.01
-    }
+    "stage": "verify"
   }
 }

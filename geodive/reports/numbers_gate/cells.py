@@ -68,26 +68,36 @@ def cell_gate(
     """Compare reported retrieval cells under the display-boundary policy."""
     actual_cells, reference_cells = cells(table(actual)), cells(table(reference))
     compared, matches, mismatches, boundaries = 0, 0, [], []
-    for key, cell in actual_cells.items():
-        expected_cell = reference_cells.get(key)
-        for metric in (name for name in ("reach", "R@1", "R@5", "R@10") if name in cell):
+    for key in sorted(set(actual_cells).union(reference_cells)):
+        cell, expected_cell = actual_cells.get(key), reference_cells.get(key)
+        if cell is None or expected_cell is None:
+            mismatches.append({"arm": key[0], "budget": key[1], "metric": None,
+                               "actual": cell, "reference": expected_cell,
+                               "differing": 0, "total": 0})
+            continue
+        metrics = [name for name in ("reach", "R@1", "R@5", "R@10")
+                   if name in cell or name in expected_cell]
+        for metric in metrics:
+            actual_value, expected = cell.get(metric), expected_cell.get(metric)
+            if actual_value is None or expected is None:
+                mismatches.append({"arm": key[0], "budget": key[1], "metric": metric,
+                                   "actual": actual_value, "reference": expected,
+                                   "differing": 0, "total": 0})
+                continue
             compared += 1
-            expected = None if expected_cell is None else expected_cell.get(metric)
-            if expected is not None and display_equal(cell[metric], expected, decimals):
+            if display_equal(actual_value, expected, decimals):
                 matches += 1
                 continue
             count = _boundary_count(records or {}, key)
             unit = 10.0 ** -decimals
-            delta = math.inf if expected is None else abs(
-                round(float(cell[metric]), decimals) - round(float(expected), decimals)
-            )
+            delta = abs(round(float(actual_value), decimals) - round(float(expected), decimals))
             eligible = (allow_boundary and count["total"] > 0 and
                         count["differing"] / count["total"] <= 0.0001 and
                         math.isclose(delta, unit, abs_tol=unit * 1e-6))
             row = {"arm": key[0], "budget": key[1], "metric": metric,
-                   "actual": cell[metric], "reference": expected, **count}
+                   "actual": actual_value, "reference": expected, **count}
             (boundaries if eligible else mismatches).append(row)
-    passed = matches + len(boundaries) == compared
+    passed = compared > 0 and not mismatches and matches + len(boundaries) == compared
     return {"compared": compared, "matches": matches, "boundary_matches": boundaries,
             "mismatches": mismatches, "status": "pass" if passed else "fail"}
 
@@ -104,17 +114,27 @@ def selection_gate(actual: Mapping[str, Any], reference: Mapping[str, Any]) -> d
         return {(int(row["seed"]), int(row["fold"]), str(row["arm"])): row
                 for row in _selection(summary)}
 
-    left, right, mismatches = indexed(actual), indexed(reference), []
-    for key, row in left.items():
-        expected = right.get(key)
+    left, right, mismatches, compared, matches = indexed(actual), indexed(reference), [], 0, 0
+    if not left and not right:
+        return {"compared": 0, "matches": 0, "mismatches": [],
+                "status": "not_applicable"}
+    for key in sorted(set(left).union(right)):
+        row, expected = left.get(key), right.get(key)
+        actual_tau = None if row is None else row.get("tau")
         expected_tau = None if expected is None else expected.get("tau", expected.get("margin"))
-        if expected_tau is None or not math.isclose(
-            float(row["tau"]), float(expected_tau), abs_tol=1e-12,
-        ):
-            mismatches.append({"key": list(key), "actual": row["tau"],
+        if actual_tau is None or expected_tau is None:
+            mismatches.append({"key": list(key), "actual": actual_tau,
                                "reference": expected_tau})
-    return {"compared": len(left), "matches": len(left) - len(mismatches),
-            "mismatches": mismatches, "status": "pass" if not mismatches else "fail"}
+            continue
+        compared += 1
+        if math.isclose(float(actual_tau), float(expected_tau), abs_tol=1e-12):
+            matches += 1
+        else:
+            mismatches.append({"key": list(key), "actual": actual_tau,
+                               "reference": expected_tau})
+    passed = compared > 0 and not mismatches and matches == compared
+    return {"compared": compared, "matches": matches, "mismatches": mismatches,
+            "status": "pass" if passed else "fail"}
 
 
 __all__ = ["cell_gate", "cells", "display_equal", "load_json", "selection_gate", "table"]

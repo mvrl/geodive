@@ -219,7 +219,7 @@ def test_submitted_tdm_gate_uses_the_paper_record_reference(tmp_path: Path) -> N
     _reference(tmp_path / "router.npz", np.asarray([8, 9]), arm="tdm")
     _reference(tmp_path / "tdm.npz", ranks, arm="tdm")
     cell = {"reach": 100.0, "R@1": 50.0, "R@5": 100.0, "R@10": 100.0}
-    table = {"tdm": {"5.0": cell}}
+    table = {"tdm": {str(budget): cell for budget in (5.0, 10.0, 25.0)}}
     _write_json(tmp_path / "actual.json", {"table": table})
     _write_json(tmp_path / "router.json", {"table": table})
     fixed = {str(budget): {
@@ -240,7 +240,10 @@ def test_submitted_one_unit_boundary_reports_differing_count(tmp_path: Path) -> 
     actual_rank, reference_rank = np.full(count, 10), np.full(count, 10)
     reference_rank[-1] = 11
     _current(tmp_path / "actual.npz", actual_rank); _reference(tmp_path / "reference.npz", reference_rank)
-    actual = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}}}}
+    actual = {"table": {
+        "sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}},
+        "tdm": {key: {"reach": 0.0} for key in ("5.0", "10.0", "25.0")},
+    }}
     reference = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 99.99}},
                      "tdm": {key: {} for key in ("5.0", "10.0", "25.0")}}}
     fixed = {key: {"reach": {"percent_float64": 0.0}} for key in ("5.0", "10.0", "25.0")}
@@ -258,7 +261,10 @@ def test_submitted_boundary_rejects_excess_record_drift(tmp_path: Path) -> None:
     actual_rank, reference_rank = np.full(count, 10), np.full(count, 10)
     reference_rank[-2:] = 11
     _current(tmp_path / "actual.npz", actual_rank); _reference(tmp_path / "reference.npz", reference_rank)
-    actual = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}}}}
+    actual = {"table": {
+        "sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}},
+        "tdm": {key: {"reach": 0.0} for key in ("5.0", "10.0", "25.0")},
+    }}
     reference = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 99.99}},
                      "tdm": {key: {} for key in ("5.0", "10.0", "25.0")}}}
     fixed = {key: {"reach": {"percent_float64": 0.0}} for key in ("5.0", "10.0", "25.0")}

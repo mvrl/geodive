@@ -66,7 +66,8 @@ def compare_numbers(
         bool(cells["boundary_matches"]) and cells["status"] == "pass"
     )
     selection = selection_gate(actual_json, selection_reference)
-    passed = records_ok and cells["status"] == selection["status"] == "pass"
+    selection_ok = selection["status"] in {"pass", "not_applicable"}
+    passed = records_ok and cells["status"] == "pass" and selection_ok
     report = {"schema_version": 1, "status": "pass" if passed else "fail",
               "records": records, "cells": cells, "selection": selection}
     if profile_result is not None:

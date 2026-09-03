@@ -143,13 +143,14 @@ def record_gate(
     eligible = bool(mismatch_count) and not missing and all(
         cell["differing"] / cell["total"] <= 0.0001 for cell in groups.values()
     )
+    passed = len(actual.arm) > 0 and exact == len(actual.arm) and not missing and not mismatch_count
     return {
         "expected": len(actual.arm), "compared": len(actual.arm) - len(missing),
         "exact": exact, "reach_matches": reach_matches, "rank_matches": rank_matches,
         "cap_matches": cap_matches, "missing": missing, "mismatch_count": mismatch_count,
         "mismatch_examples": mismatches, "by_cell": by_cell,
         "boundary_eligible": eligible,
-        "status": "pass" if exact == len(actual.arm) and not missing and not mismatch_count else "fail",
+        "status": "pass" if passed else "fail",
     }
 
 
@@ -170,12 +171,15 @@ def compare_head_records(
     left = _head_index([record for record in actual if record.arm in arms])
     bundle = read_head_bundle(reference_bundle)
     right = _head_index([record for record in bundle.heads if record.arm in arms])
-    cells, overall_exact, overall_max = [], True, 0.0
-    for key, record in left.items():
-        expected = right.get(key)
-        if expected is None:
-            cells.append({"key": list(key), "status": "missing"}); overall_exact = False
+    cells, overall_exact, overall_max, compared = [], True, 0.0, 0
+    for key in sorted(set(left).union(right)):
+        record, expected = left.get(key), right.get(key)
+        if record is None or expected is None:
+            missing = "actual" if record is None else "reference"
+            cells.append({"key": list(key), "status": f"missing_{missing}"})
+            overall_exact = False
             continue
+        compared += 1
         names, exact, maximum = sorted(set(record.state_dict).union(expected.state_dict)), True, 0.0
         for name in names:
             if name not in record.state_dict or name not in expected.state_dict:
@@ -186,7 +190,8 @@ def compare_head_records(
             maximum = max(maximum, float((left_value.double() - right_value.double()).abs().max().item()))
         cells.append({"key": list(key), "bit_exact": exact, "max_abs_weight_diff": maximum})
         overall_exact &= exact; overall_max = max(overall_max, maximum)
-    return {"compared": len(cells), "bit_exact": overall_exact,
+    passed = compared > 0 and overall_exact
+    return {"compared": compared, "bit_exact": passed, "status": "pass" if passed else "fail",
             "max_abs_weight_diff": overall_max, "cells": cells}
 
 

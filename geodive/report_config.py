@@ -27,14 +27,6 @@ class ReportCostOptions:
     cascade_shortlist: int
 
 
-@dataclass(frozen=True)
-class VerifyTolerances:
-    """Configure verification tolerances."""
-
-    floating_absolute: float
-    layout_fraction: float
-
-
 @dataclass(frozen=True, kw_only=True)
 class ReportConfig(ScriptConfig):
     """Configure publication table and manifest assembly."""
@@ -44,6 +36,7 @@ class ReportConfig(ScriptConfig):
     emitters: tuple[str, ...]
     inline_ledgers: tuple[str, ...]
     reference_tables: str
+    submitted_values: str
     manifest: str
     provenance: str
     publish_policy: str
@@ -57,7 +50,6 @@ class VerifyConfig(ScriptConfig):
     profile: str
     report_config: str
     references: Mapping[str, str]
-    tolerances: VerifyTolerances
     required_checks: tuple[str, ...]
 
 
@@ -97,6 +89,6 @@ def load_verify_config(path: str | Path) -> VerifyConfig:
 
 
 __all__ = [
-    "ReportConfig", "ReportCostOptions", "VerifyConfig", "VerifyTolerances",
+    "ReportConfig", "ReportCostOptions", "VerifyConfig",
     "load_report_config", "load_verify_config",
 ]

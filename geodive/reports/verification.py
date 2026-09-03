@@ -193,52 +193,80 @@ def _cells(report: ReportConfig) -> dict[str, Any]:
                 "s_t8": 93, "s_t9": 40, "s_t10": 35}
     failures = {name: counts.get(name) for name, count in expected.items() if counts.get(name) != count}
     missing = sorted(set(report.inline_ledgers).difference(counts))
+    unexpected_ledgers = sorted(set(counts).difference(report.inline_ledgers))
     reference_root = Path(report.output) / "reference_ledgers"
-    changes = _ledger_changes(ledgers, reference_root, report.profile)
+    comparison = _ledger_changes(ledgers, reference_root, report.profile)
+    changes = comparison["changes"]
     unexpected = [row for row in changes if not row["expected_change"]]
     literal_mismatches = sorted({row["ledger"] for row in changes})
-    passed = not failures and not missing and not unexpected
+    passed = (comparison["compared"] > 0 and not failures and not missing and
+              not unexpected_ledgers and not comparison["missing_references"] and
+              not comparison["missing_actual"] and not unexpected)
     return _check("cells", "pass" if passed else "fail", counts=counts, expected=expected,
-                  failures=failures, missing=missing, literal_mismatches=literal_mismatches,
-                  changes=changes, unexpected_changes=unexpected)
+                  compared=comparison["compared"], failures=failures, missing=missing,
+                  unexpected_ledgers=unexpected_ledgers,
+                  missing_references=comparison["missing_references"],
+                  missing_actual=comparison["missing_actual"],
+                  literal_mismatches=literal_mismatches, changes=changes,
+                  unexpected_changes=unexpected)
 
 
 def _ledger_changes(
     ledgers: Mapping[str, Mapping[str, Any]], reference_root: Path, profile: str,
-) -> list[dict[str, Any]]:
+) -> dict[str, Any]:
     allowed = {"s_t9"} if profile == "camera_ready" else set()
-    rows = []
-    for name, ledger in ledgers.items():
-        reference = reference_root / f"{name}.json"
-        if not reference.is_file():
-            continue
-        submitted, current = load_json(reference).get("literals", {}), ledger.get("literals", {})
+    reference_names = {path.stem for path in reference_root.glob("*.json")}
+    actual_names = set(ledgers)
+    rows, compared = [], 0
+    for name in sorted(actual_names.intersection(reference_names)):
+        submitted = load_json(reference_root / f"{name}.json").get("literals", {})
+        current = ledgers[name].get("literals", {})
         for key in sorted(set(submitted).union(current)):
-            if submitted.get(key) == current.get(key):
+            if key in submitted and key in current:
+                compared += 1
+            if key in submitted and key in current and submitted[key] == current[key]:
                 continue
             rows.append({"ledger": name, "field": key, "submitted": submitted.get(key),
                          "current": current.get(key), "tolerance": "exact display literal",
                          "expected_change": name in allowed})
-    return rows
+    return {
+        "changes": rows, "compared": compared,
+        "missing_references": sorted(actual_names.difference(reference_names)),
+        "missing_actual": sorted(reference_names.difference(actual_names)),
+    }
 
 
 def _tables(report: ReportConfig) -> dict[str, Any]:
-    root, differences = Path(report.output), {}
-    for path in sorted((root / "tables").glob("*.tex")):
-        reference = root / report.reference_tables / path.name
+    root, differences, compared = Path(report.output), {}, 0
+    expected = {f"{name}.tex" for name in report.emitters}
+    actual = {path.name for path in (root / "tables").glob("*.tex")}
+    references = {path.name for path in (root / report.reference_tables).glob("*.tex")}
+    for filename in sorted(expected.intersection(actual).intersection(references)):
+        path = root / "tables" / filename
+        reference = root / report.reference_tables / filename
+        compared += 1
         current_text = non_comment_text(path.read_text(encoding="utf-8"))
         reference_text = non_comment_text(reference.read_text(encoding="utf-8"))
         if current_text != reference_text:
-            differences[path.name] = {"generated_sha256": sha256_file(path),
-                                      "reference_sha256": sha256_file(reference)}
+            differences[filename] = {"generated_sha256": sha256_file(path),
+                                     "reference_sha256": sha256_file(reference)}
     allowed = {"supp_tab_encoders.tex", "supp_tab_strata.tex", "supp_tab_main_full.tex",
                "tab_rerank.tex"} if report.profile == "camera_ready" else set()
     unexpected = sorted(set(differences).difference(allowed))
-    passed = not unexpected
+    missing_actual = sorted(expected.difference(actual))
+    missing_references = sorted(expected.difference(references))
+    unexpected_actual = sorted(actual.difference(expected))
+    unconfigured_references = sorted(references.difference(expected))
+    passed = (compared > 0 and compared == len(report.emitters) and not unexpected and
+              not missing_actual and not missing_references and not unexpected_actual and
+              not unconfigured_references)
     return _check("tables", "pass" if passed else "fail", profile=report.profile,
-                  compared=len(report.emitters), non_comment_differences=differences,
+                  compared=compared, non_comment_differences=differences,
                   expected_changes=sorted(set(differences).intersection(allowed)),
-                  unexpected_changes=unexpected)
+                  unexpected_changes=unexpected, missing_actual=missing_actual,
+                  missing_references=missing_references,
+                  unexpected_actual=unexpected_actual,
+                  unconfigured_references=unconfigured_references)
 
 
 def _figures(report: ReportConfig) -> dict[str, Any]:
@@ -328,7 +356,7 @@ def run_verification(config: VerifyConfig, report: ReportConfig, mode: str) -> A
         "repository": lambda: _repository(config),
     }
     rows = [checks[name]() for name in config.required_checks]
-    failures = [row["name"] for row in rows if row["status"] == "fail"]
+    failures = [row["name"] for row in rows if row["status"] != "pass"]
     payload = {"schema_version": 1, "profile": config.profile,
                "identities": _gate_identities(config, report),
                "status": "pass" if not failures else "fail", "failures": failures, "checks": rows}

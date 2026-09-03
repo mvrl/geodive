@@ -10,26 +10,17 @@ from typing import Any
 from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_file
 from geodive.report_config import ReportConfig
 from geodive.reports.aggregates import load_json, source_paths
+from geodive.reports.assets import (
+    FIGURE_ASSETS, FIGURE_CUSTODY_INPUTS, TABLE_FILES, TABLE_INPUTS,
+    TABLE_SUPPORT_FILES,
+)
 from geodive.reports.numbers_gate import (
     MECHANISM_PROFILE_SOURCES, ROUTER_PROFILE_SOURCES,
 )
 
-FIGURES = ("M-F1", "M-F2", "M-F3", "M-F4", "M-F5", "S-F1", "S-F2", "S-F3", "S-F4")
-FIGURE_INPUT = {"M-F3": "m_f3_pareto", "M-F4": "m_f4_qualitative",
-                "M-F5": "m_f5_rerank", "S-F3": "s_f3_order_stats",
-                "S-F4": "s_f4_money_traversal"}
-TABLE_INPUT = {
-    "M-T1": "m_t1_ablation", "M-T2": "m_t2_rerank", "M-T3": "m_t3_size_strata",
-    "S-T1": "s_t1_text_grid", "S-T2": "s_t2_text_encoders",
-    "S-T3": "s_t3_image_encoders", "S-T4": "s_t4_strata",
-    "S-T5": "s_t5_main_full", "S-T6": "s_t6_blom", "S-T7": "s_t7_zoomeye",
-    "S-T8": "s_t8_policies", "S-T9": "s_t9_mechanisms", "S-T10": "s_t10_synthetic_depth",
-}
-TABLE_FILE = {
-    "M-T1": "tab_ablation_joint", "M-T2": "tab_rerank",
-    "S-T2": "supp_tab_text_encoders", "S-T3": "supp_tab_encoders",
-    "S-T4": "supp_tab_strata", "S-T5": "supp_tab_main_full",
-}
+FIGURES = tuple(FIGURE_ASSETS)
+TABLE_INPUT = TABLE_INPUTS
+TABLE_FILE = TABLE_FILES
 DIRECTORY_SOURCES = {
     "rl_pointer": ("cell_s*_f*.records.npz",),
     "text_results": (
@@ -264,13 +255,14 @@ def _asset_artifacts(asset: str, root: Path, paths: Mapping[str, Path]) -> list[
     if asset in FIGURES:
         path = root / "reference_figures" / f"{asset.lower().replace('-', '_')}.pdf"
         artifacts = [_artifact(path)]
-        input_name = FIGURE_INPUT.get(asset)
+        input_name = FIGURE_CUSTODY_INPUTS.get(asset)
         input_path = root / "inputs" / f"{input_name}.json"
         if input_name is not None and input_path.is_file():
             artifacts.append(_artifact(input_path))
         return artifacts
     if asset in TABLE_INPUT:
         items = [_artifact(root / "inputs" / f"{TABLE_INPUT[asset]}.json")]
+        items.extend(_artifact(root / relative) for relative in TABLE_SUPPORT_FILES.get(asset, ()))
         if asset in TABLE_FILE:
             items.append(_artifact(root / "tables" / f"{TABLE_FILE[asset]}.tex"))
         ledger = root / "ledgers" / f"{asset.lower().replace('-', '_')}.json"
