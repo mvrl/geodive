@@ -62,6 +62,28 @@ def comparison_source_map(preset: str) -> list[dict[str, str]]:
     arm, source = COMPARISON_SOURCE_MAP[preset]
     return [{"arm": arm, "source": source}]
 
+MECHANISM_PROFILE_SOURCES = MappingProxyType({
+    "submitted": (
+        ("beam_16", "results_pull/tdm_adopt_v2/r2/beam/ambient111.json",
+         "table.tdm.16.beam", "table.tdm.16.bestfirst", "missing_head_sidecar"),
+        ("beam_64", "results_pull/tdm_adopt_v2/r2/beam/ambient111.json",
+         "table.tdm.64.beam", "table.tdm.64.bestfirst", "missing_head_sidecar"),
+        ("beam_128", "results_pull/tdm_adopt_v2/r2/beam/ambient111.json",
+         "table.tdm.128.beam", "table.tdm.128.bestfirst", "missing_head_sidecar"),
+        ("beam_512", "results_pull/tdm_adopt_v2/r2/beam/ambient111.json",
+         "table.tdm.512.beam", "table.tdm.512.bestfirst", "missing_head_sidecar"),
+        ("greedy", "results_pull/mechanisms/greedy_path.json",
+         "table.greedy_path", "table.sizeaware", "legacy_cache"),
+        ("attention", "results_pull/mechanisms/attention_sampling.json",
+         "table.attention_sampling", "table.sizeaware", "legacy_cache"),
+        ("levelsync", "results_pull/mechanisms_v3/levelsync_fixed_w512.json",
+         "table.levelsync_topk", "table.sizeaware", "missing_bound_sidecar"),
+        ("zoomsearch", "results_pull/mechanisms/zoomsearch_transplant.json",
+         "table.zoomsearch_transplant", "table.sizeaware", "legacy_cache"),
+    ),
+    "camera_ready": (("*", "lean_summary", "*", "*", "current_cache"),),
+})
+
 
 def _decode_arms(values: np.ndarray) -> np.ndarray:
     return np.asarray([
@@ -324,6 +346,46 @@ def router_profile_reference(
     }
 
 
+def _mapping_path(value: Mapping[str, Any], path: str) -> Any:
+    current: Any = value
+    for part in path.split("."):
+        if not isinstance(current, Mapping) or part not in current:
+            raise ValueError(f"reference.{path}: expected mapped value, got missing")
+        current = current[part]
+    return current
+
+
+def _submitted_mechanism_rows(
+    references: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    rows = {}
+    for row, source, method_path, reference_path, _ in MECHANISM_PROFILE_SOURCES["submitted"]:
+        if source not in references:
+            raise ValueError(f"references: expected {source}, got missing")
+        artifact = references[source]
+        rows[row] = {
+            "method": deepcopy(_mapping_path(artifact, method_path)),
+            "reference": deepcopy(_mapping_path(artifact, reference_path)),
+        }
+    return rows
+
+
+def mechanism_profile_reference(
+    profile: str,
+    lean_rows: Mapping[str, Any],
+    references: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Resolve mechanism rows from the selected numeric profile."""
+    if profile not in MECHANISM_PROFILE_SOURCES:
+        raise ValueError(f"profile: expected submitted or camera_ready, got {profile!r}")
+    rows = deepcopy(dict(lean_rows)) if profile == "camera_ready" else _submitted_mechanism_rows(references)
+    source_map = [
+        {"row": row, "source": source, "basis": basis}
+        for row, source, _, _, basis in MECHANISM_PROFILE_SOURCES[profile]
+    ]
+    return {"profile": profile, "rows": rows, "source_map": source_map}
+
+
 def _selection(summary: Mapping[str, Any]) -> Sequence[Mapping[str, Any]]:
     metrics = summary.get("metrics")
     value = metrics.get("selection") if isinstance(metrics, Mapping) else summary.get("selection", [])
@@ -427,126 +489,9 @@ def compare_head_records(
             "max_abs_weight_diff": overall_max, "cells": cells}
 
 
-def _rerank_value_checks(
-    rows: list[dict[str, Any]], name: str, actual: Mapping[str, Any],
-    expected: Mapping[str, Any], metrics: Sequence[str], decimals: int = 2,
-) -> None:
-    for metric in metrics:
-        left, right = actual.get(metric), expected.get(metric)
-        match = left is not None and right is not None and _display_equal(left, right, decimals)
-        rows.append({"name": name, "metric": metric, "actual": left,
-                     "expected": right, "match": match})
-
-
-def _rerank_paired_checks(
-    rows: list[dict[str, Any]], name: str, actual: Mapping[str, Any],
-    expected: Mapping[str, Any], k_values: Sequence[int],
-) -> None:
-    for k in k_values:
-        key = f"R@{k}"
-        _rerank_value_checks(
-            rows, f"{name}.{key}", actual.get(key, {}), expected.get(key, {}),
-            ("a", "b", "delta", "ci_lo", "ci_hi", "win_rate"), 3,
-        )
-
-
-def _rerank_universe_checks(rows, metrics, reference_root: Path) -> None:
-    reference = _load_json(reference_root / "exhaustive_maxsim.json")
-    mapping = {
-        "cosine": "exhaustive_cosine_warm_index",
-        "full_gallery": "exhaustive_maxsim",
-        "cosine_top_200": "warm_cosine_top200_then_maxsim",
-    }
-    for current, source_key in mapping.items():
-        _rerank_value_checks(
-            rows, f"universes.{current}", metrics.get(current, {}),
-            reference.get(source_key, {}), ("R@1", "R@5", "R@10"),
-        )
-
-
-def _rerank_fixed_checks(rows, fixed, reference_root: Path) -> None:
-    canonical = _load_json(reference_root / "rerank_canonical.json")
-    for pct in ("5.0", "10.0", "15.0", "25.0"):
-        cell = fixed.get("sizeaware", {}).get(pct, {})
-        for scorer in ("plain", "maxsim"):
-            _rerank_value_checks(
-                rows, f"fixed.sizeaware.{pct}.{scorer}", cell.get(scorer, {}),
-                canonical.get("table", {}).get(scorer, {}).get(pct, {}),
-                ("reach", "R@1", "R@5", "R@10", "n"),
-            )
-        _rerank_paired_checks(
-            rows, f"fixed.sizeaware.{pct}.paired",
-            cell.get("paired_maxsim_vs_plain", {}),
-            canonical.get("paired_maxsim_vs_plain", {}).get(pct, {}), (1, 5, 10),
-        )
-    for scorer, filename in (("plain", "rerank_plain.json"), ("maxsim", "rerank_maxsim.json")):
-        reference = _load_json(reference_root / filename).get("table", {})
-        for arm, values in reference.items():
-            for pct, expected in values.items():
-                current = fixed.get(arm, {}).get(pct, {})
-                _rerank_value_checks(
-                    rows, f"fixed.{arm}.{pct}.{scorer}", current.get(scorer, {}),
-                    expected, ("reach", "R@1", "R@5", "R@10", "n"),
-                )
-
-
-def _rerank_curve_checks(rows, fixed, reference_root: Path) -> None:
-    all_arms = _load_json(reference_root / "rerank_all_arms/summary.json").get("table", {})
-    for arm, values in all_arms.items():
-        for pct, expected in values.items():
-            current = fixed.get(arm, {}).get(pct, {})
-            for scorer in ("plain", "maxsim"):
-                _rerank_value_checks(
-                    rows, f"curve.{arm}.{pct}.{scorer}", current.get(scorer, {}),
-                    expected.get(scorer, {}), ("reach", "R@1", "R@5", "R@10", "n"),
-                )
-    lowhigh = _load_json(reference_root / "rerank_lowhigh_maxsim_cells.json").get("table", {})
-    for pct, expected in lowhigh.items():
-        current = fixed.get("sizeaware", {}).get(pct)
-        if current is not None:
-            _rerank_value_checks(
-                rows, f"lowhigh.sizeaware.{pct}", current.get("maxsim", {}),
-                expected.get("maxsim", {}), ("R@1", "R@5", "R@10", "n"),
-            )
-    budget = _load_json(reference_root / "budget_sweep.json").get("table", {}).get("sizeaware", {})
-    for pct in ("5.0", "6.0", "7.0", "8.0", "9.0", "10.0"):
-        _rerank_value_checks(
-            rows, f"budget.sizeaware.{pct}", fixed.get("sizeaware", {}).get(pct, {}).get("maxsim", {}),
-            budget.get(pct, {}).get("maxsim", {}), ("R@1", "R@5", "R@10", "n"),
-        )
-
-
-def _rerank_adaptive_checks(rows, adaptive, reference_root: Path) -> None:
-    reference = _load_json(reference_root / "adaptive_maxsim.json").get("table", {})
-    for arm, expected in reference.items():
-        current = adaptive.get(arm, {})
-        _rerank_value_checks(
-            rows, f"adaptive.{arm}", current, expected,
-            ("reach", "mean_encode_pct", "mean_encoded_tile_count"),
-        )
-        for scorer in ("plain", "maxsim"):
-            _rerank_value_checks(
-                rows, f"adaptive.{arm}.{scorer}", current.get(scorer, {}),
-                expected.get(scorer, {}), ("R@1", "R@5", "R@10", "n"),
-            )
-
-
-def compare_rerank_references(summary: Mapping[str, Any], reference_root: str | Path) -> dict[str, Any]:
-    """Compare reranking outputs with every configured reference surface."""
-    root = Path(reference_root)
-    metrics = summary.get("metrics", {})
-    rows: list[dict[str, Any]] = []
-    _rerank_universe_checks(rows, metrics.get("universes", {}), root)
-    _rerank_fixed_checks(rows, metrics.get("fixed", {}), root)
-    _rerank_curve_checks(rows, metrics.get("fixed", {}), root)
-    _rerank_adaptive_checks(rows, metrics.get("adaptive", {}), root)
-    mismatches = [row for row in rows if not row["match"]]
-    return {"status": "pass" if not mismatches else "fail", "compared": len(rows),
-            "matches": len(rows) - len(mismatches), "mismatches": mismatches}
-
-
 __all__ = [
-    "COMPARISON_SOURCE_MAP", "ComparableRecords", "ROUTER_PROFILE_SOURCES",
-    "compare_head_records", "compare_numbers", "compare_rerank_references",
-    "comparison_source_map", "router_profile_reference",
+    "COMPARISON_SOURCE_MAP", "ComparableRecords", "MECHANISM_PROFILE_SOURCES",
+    "ROUTER_PROFILE_SOURCES", "compare_head_records", "compare_numbers",
+    "comparison_source_map", "mechanism_profile_reference",
+    "router_profile_reference",
 ]
