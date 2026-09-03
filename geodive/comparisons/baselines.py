@@ -118,6 +118,10 @@ def evaluate(request: BaselineRequest):
                                 selected=selected, cosine=cosine, arm=0, pct=float(pct))
         for level in parameters["depth_levels"]:
             selected = np.flatnonzero(view.depth == level)
+            if not len(selected):
+                raise ValueError(
+                    f"depth_levels: expected a depth present in the tree, got {level}"
+                )
             pct = round(100.0 * len(selected) / n_nodes, 2)
             anc = _subset_ancestor_ranks(
                 cosine, data.arrays["gt"][queries], selected, chains, n_nodes + 1,

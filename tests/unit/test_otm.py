@@ -99,6 +99,19 @@ def test_continuous_head_updates_on_mined_targets() -> None:
     assert np.isfinite(metrics["loss"])
 
 
+def test_onpolicy_training_rejects_nonpositive_epochs() -> None:
+    visits = OnPolicyBatch(
+        np.asarray([0]), np.asarray([[0]], np.int32), np.asarray([[1.0]], np.float32),
+        np.asarray([1.0]), (1, 1),
+    )
+    with pytest.raises(ValueError, match="epochs: expected positive integer, got 0"):
+        train_onpolicy(
+            _fixed_module(), np.zeros((1, 2), np.float32), np.zeros((1, 2), np.float32),
+            visits, node_sizes=np.ones(1), node_zoom=np.zeros(1), epochs=0,
+            learning_rate=0.01, batch_pairs=1, quantile=0.99, device="cpu", seed=0,
+        )
+
+
 @pytest.mark.reference
 def test_otm_scorer_and_updates_match_frozen_cpu_golden() -> None:
     torch.set_num_threads(4)

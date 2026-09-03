@@ -132,11 +132,20 @@ def _validate_parameters(config: Any) -> None:
         raise ConfigError(
             f"parameters.reward: expected target or similarity, got {parameters['reward']!r}"
         )
+    if config.preset == "vas.paper_fullgrid":
+        for field in ("epochs", "baseline_epochs"):
+            value = parameters[field]
+            if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+                raise ConfigError(f"parameters.{field}: expected positive integer, got {value}")
     if config.preset == "mechanisms.paper":
         width = parameters["levelsync_topk"]
         if not isinstance(width, int) or isinstance(width, bool) or width <= 0:
             raise ConfigError(f"parameters.levelsync_topk: expected positive integer, got {width}")
     if config.preset.startswith("rl_pointer."):
+        for field in ("bc_epochs", "head_epochs"):
+            value = parameters[field]
+            if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+                raise ConfigError(f"parameters.{field}: expected positive integer, got {value}")
         cells = tuple(str(value) for value in parameters["cells"])
         expected = {
             f"s{int(seed)}f{fold}"

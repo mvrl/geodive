@@ -8,7 +8,7 @@ import torch
 
 from geodive.comparisons.vas import (
     VASPolicy, VASRequest, budget_plan, build_action_space, evaluate, greedy_rollout,
-    reinforce_batch_update,
+    reinforce_batch_update, train_policy,
 )
 from geodive.tree import PyramidTree
 
@@ -49,6 +49,19 @@ def test_rollout_is_unique_and_policy_update_has_signal() -> None:
         )
 
 
+def test_policy_training_rejects_empty_split_and_nonpositive_epochs() -> None:
+    space, query, retrieval, targets = _fixture()
+    parameters = {"epochs": 1, "learning_rate": 0.001, "batch_queries": 1,
+                  "train_horizon": 2, "reward": "target", "gamma": 0.01}
+    policy = VASPolicy(4, key_dim=4, hidden=8)
+    with pytest.raises(ValueError, match="query_indices: expected non-empty training split, got 0"):
+        train_policy(policy, query, retrieval, targets, [], space,
+                     parameters=parameters, device="cpu", seed=0)
+    with pytest.raises(ValueError, match="epochs: expected positive integer, got 0"):
+        train_policy(policy, query, retrieval, targets, [0], space,
+                     parameters={**parameters, "epochs": 0}, device="cpu", seed=0)
+
+
 def test_timed_preset_preserves_record_identity(comparison_data) -> None:
     parameters = {"seeds": [0], "k": 2, "val_frac": 0.2, "budget_fracs": [0.4],
                   "k_values": [1], "epochs": 1, "baseline_epochs": 1, "reward": "target",
@@ -59,6 +72,7 @@ def test_timed_preset_preserves_record_identity(comparison_data) -> None:
     plain = evaluate(VASRequest(comparison_data, parameters, "cpu", False))
     assert timed.records.arms == ("vas_flat_leaf", "sizeaware")
     assert len(timed.records.columns["decision_seconds"]) == len(timed.records)
+    assert np.all(timed.records.columns["decision_seconds"] > 0.0)
     assert timed.summary["details"]["timed"] is True
     assert timed.records.arms == plain.records.arms
     for name, values in plain.records.columns.items():

@@ -14,6 +14,7 @@ from geodive.compare_config import LLAVA_MODEL, QWEN3_MODEL, ZoomEyeParameters
 from geodive.comparisons import get_arm_spec
 from geodive.comparisons.zoomeye.client import (
     NO_TOKEN_ID,
+    OpenAIClient,
     TOP_LOGPROBS,
     YES_TOKEN_ID,
     confidence_request,
@@ -27,6 +28,7 @@ from geodive.comparisons.zoomeye.run import (
     _canonical_output,
     _manifest as run_manifest,
     _parameters,
+    _select_queries,
 )
 from geodive.comparisons.zoomeye.search import (
     EnginePolicy,
@@ -66,7 +68,7 @@ def test_only_two_pinned_engine_policies() -> None:
         EnginePolicy.for_engine("other")
 
 
-def test_exact_token_transport_and_response_guard() -> None:
+def test_exact_token_transport_and_response_guard(monkeypatch) -> None:
     messages = [{"role": "user", "content": []}]
     request = confidence_request(LLAVA_MODEL, messages)
     assert request["logprob_token_ids"] == [YES_TOKEN_ID, NO_TOKEN_ID]
@@ -80,6 +82,20 @@ def test_exact_token_transport_and_response_guard() -> None:
     payload["choices"][0]["logprobs"]["content"][0]["top_logprobs"].pop()
     with pytest.raises(RuntimeError, match="exact Yes/No"):
         parse_logprobs(payload)
+    client = OpenAIClient("http://example.test", LLAVA_MODEL, "key", concurrency=1, timeout=1)
+
+    async def none_content(*args, **kwargs):
+        return {"choices": [{"message": {"content": None}}]}
+
+    monkeypatch.setattr(client, "_request", none_content)
+    with pytest.raises(RuntimeError, match="response.content: expected string, got NoneType"):
+        asyncio.run(client.generate(messages))
+
+
+def test_query_selection_rejects_duplicate_subset_indices() -> None:
+    rows = [{"subset_index": 3}, {"subset_index": 3}]
+    with pytest.raises(ValueError, match="manifest.subset_index: expected unique values, got duplicate 3"):
+        _select_queries(rows, [3])
 
 
 def test_caption_validation_keeps_refusal_and_sentence_guards() -> None:
@@ -146,6 +162,12 @@ def test_query_image_hash_is_semantic() -> None:
     assert digest == encode_image(repository.query_crop(row).image).sha256
     with pytest.raises(ValueError, match="query_image_sha256"):
         repository.query_crop({**row, "query_image_sha256": "wrong"})
+
+
+def test_image_repository_rejects_duplicate_locations(monkeypatch) -> None:
+    monkeypatch.setattr("datasets.load_from_disk", lambda path: {"location": ["10_0_0", "10_0_0"]})
+    with pytest.raises(ValueError, match="imagery.location: expected unique values"):
+        ImageRepository("fake")
 
 
 @pytest.mark.parametrize(

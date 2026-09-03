@@ -95,7 +95,12 @@ def _limit(query_ids: np.ndarray, limit: int | None, seed: int) -> np.ndarray:
 
 
 def _rung_head(request: PointerRequest, fold: Fold, train_q: np.ndarray, members):
-    if request.bundle is not None and "variance_fixedk" in request.bundle.head_specs:
+    if request.bundle is not None and "variance_fixedk" not in request.bundle.head_specs:
+        raise ValueError(
+            "head_bundle.head_specs: expected 'variance_fixedk', "
+            f"got {sorted(request.bundle.head_specs)}"
+        )
+    if request.bundle is not None:
         record = request.bundle.select("variance_fixedk", fold.seed, fold.index)
         for name in ("train_q", "val_q", "test_q"):
             actual = np.asarray(getattr(record, name), dtype=np.int64)
@@ -160,7 +165,7 @@ def _rollout_static(tree, cosine, priority, pct):
 def _append_test_rows(rows, visits, request, fold, tree, bank, queries, policy, control, builder, scaler):
     parameters, targets = request.parameters, np.asarray(request.data.arrays["gt"], dtype=np.int64)
     for local, query in enumerate(queries):
-        local_target = int(tree.local_indices([targets[query]])[0])
+        tree.local_indices([targets[query]])
         priority = _control_priority(control, bank, local, builder, scaler, request.device)
         for pct in BUDGET_PCTS:
             pointer_visit = _rollout_pointer(policy, tree, bank, local, builder, scaler, pct, request.device)
@@ -172,7 +177,6 @@ def _append_test_rows(rows, visits, request, fold, tree, bank, queries, policy, 
                              budget_pct=float(pct), requested_cap=cap, visited=global_visit,
                              retrieval=request.data.arrays["query_emb"][query] @ request.data.arrays["node_emb"].T,
                              target=int(targets[query])); visits.append(global_visit)
-        if local_target < 0: raise AssertionError("target: expected local test node, got missing")
 
 
 def _checkpoint_cell(module, policy, control, scaler, train_q, val_q, test_q):

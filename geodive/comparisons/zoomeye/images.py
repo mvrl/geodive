@@ -114,7 +114,13 @@ class ImageRepository:
         self.dataset = dataset
         self.path = path
         self.cache_size = cache_size
-        self.location_to_row = {str(tile): index for index, tile in enumerate(dataset["location"])}
+        locations = [str(tile) for tile in dataset["location"]]
+        if len(locations) != len(set(locations)):
+            raise ValueError(
+                f"imagery.location: expected unique values, got {len(locations)} rows "
+                f"and {len(set(locations))} distinct locations"
+            )
+        self.location_to_row = {tile: index for index, tile in enumerate(locations)}
         self._cache: OrderedDict[str, EncodedImage] = OrderedDict()
         self._context: OrderedDict[str, EncodedImage] = OrderedDict()
 

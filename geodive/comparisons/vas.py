@@ -174,11 +174,16 @@ def train_policy(
 ) -> tuple[VASPolicy, dict[str, float]]:
     """Fit a policy on train-query and train-node support only."""
     query_ids = np.asarray(query_indices, dtype=np.int64)
+    epochs = int(parameters["epochs"])
+    if not len(query_ids):
+        raise ValueError("query_indices: expected non-empty training split, got 0")
+    if epochs <= 0:
+        raise ValueError(f"epochs: expected positive integer, got {epochs}")
     rng = np.random.default_rng(int(seed)); torch.manual_seed(int(seed))
     policy = policy.to(device).train()
     optimizer = torch.optim.Adam(policy.parameters(), lr=float(parameters["learning_rate"]))
     metrics = []
-    for _ in range(int(parameters["epochs"])):
+    for _ in range(epochs):
         order = query_ids.copy(); rng.shuffle(order)
         for start in range(0, len(order), int(parameters["batch_queries"])):
             batch = order[start : start + int(parameters["batch_queries"])]
@@ -294,12 +299,17 @@ def _run_fold(request, fold, retrieval, rows, visits, fit, checkpoints, members,
         )
         for local, query in enumerate(test_q):
             target = int(data.arrays["gt"][query]); site = int(fold.split.node_root[target])
+            baseline_started = time.perf_counter()
             baseline_visit = bestfirst_order(roots, children, baseline_priority[local], budget)
+            baseline_seconds = time.perf_counter() - baseline_started
             for arm, selected in ((0, chosen[local]), (1, baseline_visit)):
                 append_visit(rows, seed=fold.seed, fold=fold.index, query=int(query), site=site, arm=arm,
                              budget_pct=pct, requested_cap=budget, visited=selected,
                              retrieval=retrieval[query], target=target); visits.append(selected)
-                if request.timed: rows["decision_seconds"].append(float(seconds[local]) if arm == 0 else 0.0)
+                if request.timed:
+                    rows["decision_seconds"].append(
+                        float(seconds[local]) if arm == 0 else baseline_seconds
+                    )
     fit["vas_flat_leaf"].append({"seed": fold.seed, "fold": fold.index, **policy_fit})
     fit["sizeaware"].append({"seed": fold.seed, "fold": fold.index, **baseline_fit})
     checkpoints[f"s{fold.seed}f{fold.index}"] = {"hparams": {"query_dim": policy.query_dim,

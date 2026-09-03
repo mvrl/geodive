@@ -129,9 +129,14 @@ class OpenAIClient:
         }
         payload = await self._request("/v1/chat/completions", body)
         try:
-            return str(payload["choices"][0]["message"]["content"])
+            content = payload["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
             raise RuntimeError(f"response: expected generated message, got {payload}") from exc
+        if not isinstance(content, str):
+            raise RuntimeError(
+                f"response.content: expected string, got {type(content).__name__}"
+            )
+        return content
 
     async def confidence(self, messages: Sequence[Mapping[str, Any]]) -> Confidence:
         """Request and decode the exact two-label next-token distribution."""

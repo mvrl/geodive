@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from geodive.comparisons.synthetic_depth import (
-    build_tree_arrays, run_experiment, sample_forest, subtree_leaf_max,
+    _priorities, build_tree_arrays, run_experiment, sample_forest, subtree_leaf_max,
 )
 
 
@@ -30,6 +30,11 @@ def test_subtree_max_and_seeded_experiment_are_deterministic() -> None:
     assert embedding.shape == (2, 21, 8)
 
 
+def test_priorities_reject_unknown_arm() -> None:
+    with pytest.raises(ValueError, match="arm: expected one of .* got 'cosineee'"):
+        _priorities("cosineee", {"n_nodes": 1}, np.ones((1, 1)), {})
+
+
 @pytest.mark.reference
 def test_full_experiment_matches_frozen_json(reference_root) -> None:
     source = reference_root / "figures/dev/D10_synthetic_depth/synthetic_depth_v1.json"
@@ -40,4 +45,3 @@ def test_full_experiment_matches_frozen_json(reference_root) -> None:
                   "calibration_seed_offset": 100, "budget_pcts": [2.0, 5.0, 10.0],
                   "quantile": 0.99}
     assert run_experiment(parameters)[1] == expected
-

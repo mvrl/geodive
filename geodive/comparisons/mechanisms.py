@@ -64,7 +64,11 @@ def _head(
     arm: str, request: MechanismRequest, fold: Fold, members: Sequence[np.ndarray],
 ) -> tuple[Any, HeadRecord]:
     data, parameters = request.data, request.parameters
-    if request.bundle is not None and arm in request.bundle.head_specs:
+    if request.bundle is not None and arm not in request.bundle.head_specs:
+        raise ValueError(
+            f"head_bundle.head_specs: expected {arm!r}, got {sorted(request.bundle.head_specs)}"
+        )
+    if request.bundle is not None:
         record = request.bundle.select(arm, fold.seed, fold.index)
         for name in ("train_q", "val_q", "test_q"):
             actual = np.asarray(getattr(record, name), dtype=np.int64)

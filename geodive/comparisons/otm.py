@@ -124,6 +124,8 @@ def train_onpolicy(
     device: str, seed: int,
 ) -> tuple[torch.nn.Module, dict[str, Any]]:
     """Update a warm head on trajectory-count-weighted exact targets."""
+    if int(epochs) <= 0:
+        raise ValueError(f"epochs: expected positive integer, got {epochs}")
     torch.manual_seed(int(seed))
     rng, selected_device = np.random.default_rng(int(seed)), torch.device(device)
     nodes = torch.as_tensor(np.asarray(node_emb, np.float32), device=selected_device)

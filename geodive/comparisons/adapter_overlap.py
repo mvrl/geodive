@@ -105,7 +105,10 @@ def evaluate(request: OverlapRequest):
     for arm in parameters["arms"]:
         for pct in parameters["budget_pcts"]:
             matched = [(left[key], right[key]) for key in keys if key[2] == arm and np.isclose(key[3], pct)]
-            if not matched: continue
+            if not matched:
+                raise ValueError(
+                    f"records: expected matched rows for arm {arm!r} at budget_pct {pct:g}, got 0"
+                )
             site = [pair[0].site_id for pair in matched]
             for cutoff in parameters["k_values"]:
                 canonical = [pair[0].metrics["rank"] <= cutoff for pair in matched]

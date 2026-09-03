@@ -198,6 +198,8 @@ def _loss(model, examples, bank, builder, scaler, device, use_tie, pointwise):
 @torch.no_grad()
 def evaluate_bc(model, examples, bank, builder, scaler, *, device, use_tie_targets=False, pointwise=False):
     """Measure action NLL and exact-target agreement."""
+    if not examples:
+        raise ValueError("examples: expected non-empty evaluation states, got 0")
     model.eval(); losses, correct = [], 0
     for start in range(0, len(examples), 32):
         batch = examples[start : start + 32]
@@ -207,7 +209,7 @@ def evaluate_bc(model, examples, bank, builder, scaler, *, device, use_tie_targe
             action = int(example.snapshot.frontier[int(prediction)])
             allowed = set(example.argmax_actions if use_tie_targets else (example.action,))
             correct += int(action in allowed)
-    return {"nll": float(np.mean(losses)), "top1_agreement": correct / max(len(examples), 1),
+    return {"nll": float(np.mean(losses)), "top1_agreement": correct / len(examples),
             "n_states": len(examples)}
 
 
@@ -221,6 +223,8 @@ def train_bc(
     torch.manual_seed(int(seed)); model.to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
     rng, indices = np.random.default_rng(int(seed)), np.arange(len(train_examples))
+    if int(max_epochs) <= 0:
+        raise ValueError(f"max_epochs: expected positive integer, got {max_epochs}")
     best, best_state, bad, history = float("inf"), copy.deepcopy(model.state_dict()), 0, []
     for epoch in range(int(max_epochs)):
         model.train(); rng.shuffle(indices); total = 0.0
