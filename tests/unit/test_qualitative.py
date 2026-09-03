@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import numpy as np
+import pytest
 from PIL import Image
 
 from geodive.qualitative.export_cases import export_case_pack
 from geodive.qualitative.mine import mine_transition_cases
 from geodive.records import make_canonical_records
+from geodive.reports.renderers import qualitative_traversal
 from geodive.tree import PyramidTree
 
 
@@ -70,3 +73,30 @@ def test_case_export_hashes_are_stable(tmp_path: Path) -> None:
         "root": "c1ae4afb9ccfcd073b070608055a3870960da92ae66e98c2bea54b0720df2e80",
         "target": "6ce77178afc5797e8efa16cf649ab8ad7747b5d49a6e47fa50d0da2f0c6256c6",
     }
+
+
+def test_case_loader_rejects_image_mutation(tmp_path: Path) -> None:
+    tiles = tmp_path / "tiles"
+    tiles.mkdir()
+    _write_tile(tiles / "1_0_0.jpg", 3)
+    _write_tile(tiles / "2_0_0.jpg", 17)
+    cases, winners = tmp_path / "cases.json", tmp_path / "winners.json"
+    cases.write_text(json.dumps({"cases": [{"query": 7, "budget": 5, "label": "Synthetic"}]}))
+    winners.write_text(json.dumps({"7": {"root_tile": "1_0_0", "target_tile": "2_0_0",
+                                                "bbox": [32, 48, 96, 128]}}))
+    output = tmp_path / "out"
+    manifest = export_case_pack(cases, winners, tmp_path / "missing.json", (tiles,), output)
+    records = []
+    for query in range(7, 12):
+        if query != 7:
+            shutil.copytree(output / "q7", output / f"q{query}")
+        records.append({**manifest["cases"][0], "query": query})
+    (output / "manifest.json").write_text(json.dumps({"schema_version": 1, "cases": records}))
+    qualitative_traversal.load_values(output)
+    path = output / "q7/query.png"
+    with Image.open(path) as image:
+        changed = image.convert("RGB")
+    changed.putpixel((0, 0), (255, 0, 0))
+    changed.save(path)
+    with pytest.raises(ValueError, match="case 7.query: expected sha256"):
+        qualitative_traversal.load_values(output)

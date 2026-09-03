@@ -9,27 +9,8 @@ from typing import Any
 from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_file
 from geodive.report_config import ReportConfig
 from geodive.reports.aggregates import load_json, source_paths
+from geodive.reports.assets import PROSE_FIELDS
 from geodive.reports.numbers_gate import mechanism_source_rows, router_source_rows
-
-PROSE_FIELDS = {
-    "S-P1": {"mechanism_summary": (("table",),),
-             "head_decomposition": (("delta_sizeaware_minus_c_n",),),
-             "n_counterfactual": (("delta_vs_true_n",),)},
-    "S-P2": {"direct_l2_control": (("fit",),), "bound_admissibility": (("arms",),),
-             "adaptive_summary": (("table",),), "adaptive_stopk": (("selection",),),
-             "adaptive_oracle": (("val_selected",), ("tau0",)),
-             "closure": (("metrics",), ("exact_rank_comparison",), ("tie_rate",)),
-             "sampled_target": (("primary",),)},
-    "S-P3": {"overlap": (("population",), ("headline_metrics",), ("verdict",)),
-             "adapter_pool": (("metadata",), ("_systems_measurements_heldout_pool",)),
-             "embargo_comparison": (("bootstrap",), ("rows",)),
-             "seed_variance": (("summary",),), "training_recipe": (("config",),)},
-    "S-P4": {"latency": (("latency_summary_seconds",),),
-             "ann": (("amortized_seconds_convention",),)},
-    "S-P5": {"router_summary": (("paired", "zoomeye_b00", "5.0"),)},
-    "S-P6": {"rerank_canonical": (("table",), ("paired_maxsim_vs_plain",)),
-             "rerank_maxsim": (("table",),), "rerank_plain": (("table",),)},
-}
 
 
 def _numeric_fields(value: Any, prefix: str = "") -> list[dict[str, Any]]:

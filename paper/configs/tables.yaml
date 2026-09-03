@@ -47,10 +47,8 @@ bundle_inputs:
   router_visited: results_pull/unified_2026-08-28/router_all_arms_visited.records.npz
   sampled_target: results_pull/value_targets/sampled_target_bias.json
   seed_variance: results_pull/seed_variance/three_way_comparison.json
-  strata_camera_depth: results_pull/crop_v3/gain_by_depth_full.json
-  strata_camera_size: results_pull/crop_v3/gain_by_size.json
-  strata_submitted_depth: results_pull/crop_v2/gain_by_depth_full.json
-  strata_submitted_size: results_pull/crop_v2/gain_by_size.json
+  strata_submitted_basis_depth: results_pull/crop_v3/gain_by_depth_full.json
+  strata_submitted_basis_size: results_pull/crop_v3/gain_by_size.json
   synthetic_depth: figures/dev/D10_synthetic_depth/synthetic_depth_v1.json
   tdm_records: results_pull/tdm_fix_verify/run_ambient111.records.npz
   tdm_verification: results_pull/tdm_fix_verify/verification.json
@@ -83,3 +81,4 @@ manifest: manifest.json
 provenance: PROVENANCE.json
 publish_policy: replace
 reference_tables: reference_tables
+submitted_values: submitted_values

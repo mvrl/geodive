@@ -1,0 +1,53 @@
+\begin{table*}[tbp]
+\centering
+\caption{\textbf{Size-aware minus scalar bound by object area and by target depth.} Paired deltas with site-blocked 95\% CIs.}
+\label{tab:strata}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Enc. & Area (px$^2$) & $N$ & $\Delta$ Reach & $\Delta$ R@1 & $\Delta$ R@10 \\
+\midrule
+@@ROW:size_5_300_600@@5\% & [300, 600) & @@CELL:size_5_300_600.0@@ & @@CELL:size_5_300_600.1@@ & @@CELL:size_5_300_600.2@@ & @@CELL:size_5_300_600.3@@ \\
+@@ROW:size_5_600_1200@@ & [600, 1200) & @@CELL:size_5_600_1200.0@@ & @@CELL:size_5_600_1200.1@@ & @@CELL:size_5_600_1200.2@@ & @@CELL:size_5_600_1200.3@@ \\
+@@ROW:size_5_1200_2400@@ & [1200, 2400) & @@CELL:size_5_1200_2400.0@@ & @@CELL:size_5_1200_2400.1@@ & @@CELL:size_5_1200_2400.2@@ & @@CELL:size_5_1200_2400.3@@ \\
+@@ROW:size_5_2400_inf@@ & [2400, inf) & @@CELL:size_5_2400_inf.0@@ & @@CELL:size_5_2400_inf.1@@ & @@CELL:size_5_2400_inf.2@@ & @@CELL:size_5_2400_inf.3@@ \\
+\midrule
+@@ROW:size_10_300_600@@10\% & [300, 600) & @@CELL:size_10_300_600.0@@ & @@CELL:size_10_300_600.1@@ & @@CELL:size_10_300_600.2@@ & @@CELL:size_10_300_600.3@@ \\
+@@ROW:size_10_600_1200@@ & [600, 1200) & @@CELL:size_10_600_1200.0@@ & @@CELL:size_10_600_1200.1@@ & @@CELL:size_10_600_1200.2@@ & @@CELL:size_10_600_1200.3@@ \\
+@@ROW:size_10_1200_2400@@ & [1200, 2400) & @@CELL:size_10_1200_2400.0@@ & @@CELL:size_10_1200_2400.1@@ & @@CELL:size_10_1200_2400.2@@ & @@CELL:size_10_1200_2400.3@@ \\
+@@ROW:size_10_2400_inf@@ & [2400, inf) & @@CELL:size_10_2400_inf.0@@ & @@CELL:size_10_2400_inf.1@@ & @@CELL:size_10_2400_inf.2@@ & @@CELL:size_10_2400_inf.3@@ \\
+\midrule
+@@ROW:size_25_300_600@@25\% & [300, 600) & @@CELL:size_25_300_600.0@@ & @@CELL:size_25_300_600.1@@ & @@CELL:size_25_300_600.2@@ & @@CELL:size_25_300_600.3@@ \\
+@@ROW:size_25_600_1200@@ & [600, 1200) & @@CELL:size_25_600_1200.0@@ & @@CELL:size_25_600_1200.1@@ & @@CELL:size_25_600_1200.2@@ & @@CELL:size_25_600_1200.3@@ \\
+@@ROW:size_25_1200_2400@@ & [1200, 2400) & @@CELL:size_25_1200_2400.0@@ & @@CELL:size_25_1200_2400.1@@ & @@CELL:size_25_1200_2400.2@@ & @@CELL:size_25_1200_2400.3@@ \\
+@@ROW:size_25_2400_inf@@ & [2400, inf) & @@CELL:size_25_2400_inf.0@@ & @@CELL:size_25_2400_inf.1@@ & @@CELL:size_25_2400_inf.2@@ & @@CELL:size_25_2400_inf.3@@ \\
+\bottomrule
+\end{tabular}\hfill
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Enc. & Depth & $N$ & $\Delta$ R@10 \\
+\midrule
+@@ROW:depth_5_0@@5\% & Depth 0 & @@CELL:depth_5_0.0@@ & @@CELL:depth_5_0.1@@ \\
+@@ROW:depth_5_1@@ & Depth 1 & @@CELL:depth_5_1.0@@ & @@CELL:depth_5_1.1@@ \\
+@@ROW:depth_5_2@@ & Depth 2 & @@CELL:depth_5_2.0@@ & @@CELL:depth_5_2.1@@ \\
+@@ROW:depth_5_3@@ & Depth 3 & @@CELL:depth_5_3.0@@ & @@CELL:depth_5_3.1@@ \\
+@@ROW:depth_5_4@@ & Depth 4 & @@CELL:depth_5_4.0@@ & @@CELL:depth_5_4.1@@ \\
+@@ROW:depth_5_leaf@@ & Leaf targets & @@CELL:depth_5_leaf.0@@ & @@CELL:depth_5_leaf.1@@ \\
+\midrule
+@@ROW:depth_10_0@@10\% & Depth 0 & @@CELL:depth_10_0.0@@ & @@CELL:depth_10_0.1@@ \\
+@@ROW:depth_10_1@@ & Depth 1 & @@CELL:depth_10_1.0@@ & @@CELL:depth_10_1.1@@ \\
+@@ROW:depth_10_2@@ & Depth 2 & @@CELL:depth_10_2.0@@ & @@CELL:depth_10_2.1@@ \\
+@@ROW:depth_10_3@@ & Depth 3 & @@CELL:depth_10_3.0@@ & @@CELL:depth_10_3.1@@ \\
+@@ROW:depth_10_4@@ & Depth 4 & @@CELL:depth_10_4.0@@ & @@CELL:depth_10_4.1@@ \\
+@@ROW:depth_10_leaf@@ & Leaf targets & @@CELL:depth_10_leaf.0@@ & @@CELL:depth_10_leaf.1@@ \\
+\midrule
+@@ROW:depth_25_0@@25\% & Depth 0 & @@CELL:depth_25_0.0@@ & @@CELL:depth_25_0.1@@ \\
+@@ROW:depth_25_1@@ & Depth 1 & @@CELL:depth_25_1.0@@ & @@CELL:depth_25_1.1@@ \\
+@@ROW:depth_25_2@@ & Depth 2 & @@CELL:depth_25_2.0@@ & @@CELL:depth_25_2.1@@ \\
+@@ROW:depth_25_3@@ & Depth 3 & @@CELL:depth_25_3.0@@ & @@CELL:depth_25_3.1@@ \\
+@@ROW:depth_25_4@@ & Depth 4 & @@CELL:depth_25_4.0@@ & @@CELL:depth_25_4.1@@ \\
+@@ROW:depth_25_leaf@@ & Leaf targets & @@CELL:depth_25_leaf.0@@ & @@CELL:depth_25_leaf.1@@ \\
+\bottomrule
+\end{tabular}
+\end{table*}

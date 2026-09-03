@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from geodive.io import ArtifactInfo, atomic_write, portable_payload, roots
 from geodive.report_config import ReportConfig
 from geodive.metrics import PIXEL_AREA_BUCKETS, POLICY_SIZE_BUCKETS
 from geodive.protocol import paired_site_bootstrap, site_bootstrap_ci
+from geodive.reports.assets import PROSE_FIELDS
 from geodive.reports.numbers_gate import (
     MECHANISM_PROFILE_SOURCES,
     mechanism_profile_reference,
@@ -62,6 +64,8 @@ def load_records(path: str | Path) -> dict[str, Any]:
             budget_key = "pct" if "pct" in archive.files else "budget_pct"
             fields = ("seed", "query", "site", "arm", "reached")
             output = {name: np.asarray(archive[name]) for name in fields}
+            if "fold" in archive.files:
+                output["fold"] = np.asarray(archive["fold"])
             if "policy_ms_query" in archive.files:
                 output["policy_ms_query"] = np.asarray(archive["policy_ms_query"], dtype=np.float64)
             output["budget"] = np.asarray(archive[budget_key], dtype=np.float64)
@@ -76,19 +80,71 @@ def load_records(path: str | Path) -> dict[str, Any]:
     return output
 
 
-def _records_from_cells(root: Path, pattern: str) -> dict[str, Any]:
+def _records_from_cells(root: Path, pattern: str, expected_queries: int) -> dict[str, Any]:
     paths = sorted(root.glob(pattern))
     if len(paths) != 9:
         raise ValueError(f"pointer cells: expected 9 files, got {len(paths)}")
     records = [load_records(path) for path in paths]
     if len({record["arms"] for record in records}) != 1:
         raise ValueError("pointer cells: expected one arm catalog, got mismatch")
-    names = ["seed", "query", "site", "arm", "reached", "budget", "rank"]
+    _validate_pointer_cells(paths, records, expected_queries)
+    names = ["seed", "fold", "query", "site", "arm", "reached", "budget", "rank"]
     if all("policy_ms_query" in record for record in records):
         names.append("policy_ms_query")
     output = {name: np.concatenate([record[name] for record in records]) for name in names}
     output.update({"arms": records[0]["arms"], "path": str(root)})
     return output
+
+
+def _pointer_row_keys(record: Mapping[str, Any]) -> list[tuple[int, int, float]]:
+    return list(zip(
+        np.asarray(record["query"], dtype=int).tolist(),
+        np.asarray(record["arm"], dtype=int).tolist(),
+        np.asarray(record["budget"], dtype=float).tolist(),
+    ))
+
+
+def _validate_pointer_rows(record: Mapping[str, Any], key: tuple[int, int]) -> set[int]:
+    queries = set(np.asarray(record["query"], dtype=int).tolist())
+    expected = {(query, arm, budget) for query in queries
+                for arm in range(len(record["arms"])) for budget in POLICY_BUDGETS}
+    observed = _pointer_row_keys(record)
+    if len(observed) != len(set(observed)) or set(observed) != expected:
+        raise ValueError(f"pointer cell rows {key}: expected query-arm-budget grid, got mismatch")
+    return queries
+
+
+def _validate_pointer_cells(
+    paths: Sequence[Path], records: Sequence[Mapping[str, Any]], expected_queries: int,
+) -> None:
+    expected = {(seed, fold) for seed in range(3) for fold in range(3)}
+    identities: dict[tuple[int, int], set[int]] = {}
+    for path, record in zip(paths, records):
+        match = re.fullmatch(r"cell_s(\d+)_f(\d+)\.records\.npz", path.name)
+        if match is None:
+            raise ValueError(f"pointer cell name: expected seed-fold identity, got {path.name}")
+        key = tuple(int(value) for value in match.groups())
+        observed = (set(np.asarray(record["seed"], dtype=int).tolist()),
+                    set(np.asarray(record.get("fold", []), dtype=int).tolist()))
+        if observed != ({key[0]}, {key[1]}):
+            raise ValueError(f"pointer cell identity: expected {key}, got {observed}")
+        identities[key] = _validate_pointer_rows(record, key)
+    if set(identities) != expected:
+        raise ValueError(f"pointer cells: expected {sorted(expected)}, got {sorted(identities)}")
+    universes = []
+    for seed in range(3):
+        partitions = [identities[(seed, fold)] for fold in range(3)]
+        overlap = ((partitions[0] & partitions[1]) | (partitions[0] & partitions[2]) |
+                   (partitions[1] & partitions[2]))
+        if overlap:
+            raise ValueError(f"pointer seed {seed} folds: expected disjoint queries, got overlap")
+        universes.append(set().union(*partitions))
+    if any(universe != universes[0] for universe in universes[1:]):
+        raise ValueError("pointer seed coverage: expected identical query sets, got mismatch")
+    if len(universes[0]) != expected_queries:
+        raise ValueError(
+            f"pointer query coverage: expected {expected_queries}, got {len(universes[0])}"
+        )
 
 
 def _arm_mask(records: Mapping[str, Any], arm: str, budget: float) -> np.ndarray:
@@ -127,29 +183,14 @@ def _summary(records: Mapping[str, Any], arm: str, budget: float) -> dict[str, f
     return result
 
 
-def nine_cell_summary(root: str | Path) -> dict[str, Any]:
+def nine_cell_summary(root: str | Path, expected_queries: int = 5000) -> dict[str, Any]:
     """Pool the persisted image pointer cells by arm and budget."""
-    records = _records_from_cells(Path(root), "cell_s*_f*.records.npz")
+    records = _records_from_cells(Path(root), "cell_s*_f*.records.npz", expected_queries)
     table = {
         arm: {str(int(budget)): _summary(records, arm, budget) for budget in POLICY_BUDGETS}
         for arm in records["arms"]
     }
     return {"schema_version": 1, "cells": 9, "table": table, "records": records}
-
-
-def text_pointer_summary(root: str | Path) -> dict[str, Any]:
-    """Pool the persisted text pointer cells by arm and budget."""
-    records = _records_from_cells(Path(root), "s*f*.records.npz")
-    table = {}
-    for arm in records["arms"]:
-        table[arm] = {}
-        for budget in POLICY_BUDGETS:
-            cell = _summary(records, arm, budget)
-            mask = _arm_mask(records, arm, budget)
-            cell.update({name: 100.0 * float(_metric(records, mask, name).mean())
-                         for name in ("R@50", "R@100")})
-            table[arm][str(float(budget))] = cell
-    return {"schema_version": 1, "cells": 9, "query_count": 4522, "table": table}
 
 
 def _size_row(records: Mapping[str, Any], arm: str, bucket: np.ndarray) -> dict[str, Any]:
@@ -287,11 +328,23 @@ def zoomeye_rows(root: str | Path) -> dict[str, Any]:
     extra = load_json(Path(root) / "ranking_harmonized_completion16_r2.json")
     rows = list(base["runs"]["llava_caption_first_tiles4"]["per_query"])
     rows += list(extra["runs"]["llava_caption_first_tiles4_completion16_r2"]["per_query"])
+    budgets = (1.5, 2.0, 3.0, 5.0, 10.0, 25.0)
+    actual_budgets = {float(row["requested_encode_pct"]) for row in rows}
+    if actual_budgets != set(budgets):
+        raise ValueError(f"zoomeye budgets: expected {list(budgets)}, got {sorted(actual_budgets)}")
     keys = {(int(row["parent_pool_index"]), float(row["requested_encode_pct"])) for row in rows}
     if len(rows) != 300 or len(keys) != 300:
         raise ValueError(f"zoomeye rows: expected 300 unique query-budget rows, got {len(keys)}")
+    counts = {budget: sum(float(row["requested_encode_pct"]) == budget for row in rows)
+              for budget in budgets}
+    if set(counts.values()) != {50}:
+        raise ValueError(f"zoomeye budget counts: expected 50 each, got {counts}")
+    query_sets = [{int(row["parent_pool_index"]) for row in rows
+                   if float(row["requested_encode_pct"]) == budget} for budget in budgets]
+    if any(queries != query_sets[0] for queries in query_sets[1:]):
+        raise ValueError("zoomeye queries: expected identical cohort per budget, got mismatch")
     output = {}
-    for budget in (1.5, 2.0, 3.0, 5.0, 10.0, 25.0):
+    for budget in budgets:
         selected = [row for row in rows if float(row["requested_encode_pct"]) == budget]
         reach = sum(bool(row["reached"]) for row in selected)
         native = sum(row["native_rank"] is not None and int(row["native_rank"]) <= 10 for row in selected)
@@ -319,27 +372,20 @@ def _record_mrr(path: Path, arm: str, budget: float | None = None) -> float:
     return float(values.mean())
 
 
-def _reference_ablation(path: Path) -> dict[str, list[float]]:
-    labels = {"Cosine": "cosine", "Variance": "variance_fixedk", "Node zoom": "zoomaware",
-              "Scalar bound": "direct_pinball", "$+$ ZoomEye sched.": "zoomeye_b00",
-              "$\\mathbf{+}$ \\textbf{subtree size}": "sizeaware", "\\emph{Oracle}": "oracle"}
-    output = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        key = next((arm for prefix, arm in labels.items() if line.startswith(prefix)), None)
-        if key is not None:
-            cleaned = line.replace("\\textbf{", "").replace("\\emph{", "").replace("}", "")
-            output[key] = [float(cell.strip().rstrip("\\").strip()) for cell in cleaned.split("&")[1:]]
-    if set(output) != set(labels.values()):
-        raise ValueError(f"ablation reference: expected {sorted(labels.values())}, got {sorted(output)}")
-    return output
-
-
-def _object_ablation(paths: Mapping[str, Path], reference_root: Path) -> dict[str, Any]:
+def _object_ablation(paths: Mapping[str, Path], submitted_path: Path) -> dict[str, Any]:
     records = load_records(paths["router_records"])
     text = load_json(paths["ablation_text"])["table"]
-    submitted = _reference_ablation(reference_root / "tab_ablation_joint.tex")
     arms = ("cosine", "variance_fixedk", "zoomaware", "direct_pinball",
             "zoomeye_b00", "sizeaware", "oracle")
+    submitted = load_json(submitted_path).get("rows")
+    if not isinstance(submitted, Mapping):
+        raise ValueError(f"ablation submitted rows: expected mapping, got {type(submitted).__name__}")
+    if set(submitted) != set(arms):
+        raise ValueError(f"ablation submitted rows: expected {sorted(arms)}, got {sorted(submitted)}")
+    invalid = {arm: len(submitted[arm]) if isinstance(submitted[arm], Sequence) else None
+               for arm in arms if not isinstance(submitted[arm], Sequence) or len(submitted[arm]) != 6}
+    if invalid:
+        raise ValueError(f"ablation submitted cells: expected 6 per row, got {invalid}")
     rows = []
     for arm in arms:
         obj = _summary(records, arm, 10.0)
@@ -347,7 +393,15 @@ def _object_ablation(paths: Mapping[str, Path], reference_root: Path) -> dict[st
         rows.append({"arm": arm, "object": obj, "submitted_display": submitted[arm],
                      "text": {"R@50": txt["R@50"], "R@100": submitted[arm][4],
                               "MRR": txt["MRR"]}})
-    return {"schema_version": 1, "rows": rows}
+    return {
+        "schema_version": 1,
+        "submitted_basis": {
+            "path": str(submitted_path),
+            "submitted_fields": ["submitted_display"],
+            "camera_ready_frozen_fields": ["text.R@100"],
+        },
+        "rows": rows,
+    }
 
 
 def _image_encoder_rows(paths: Mapping[str, Path]) -> dict[str, Any]:
@@ -376,8 +430,8 @@ def _text_grid(paths: Mapping[str, Path], profile: str) -> dict[str, Any]:
 
 
 def _submitted_strata(paths: Mapping[str, Path]) -> dict[str, Any]:
-    size = load_json(paths["strata_camera_size"])
-    depth = load_json(paths["strata_camera_depth"])
+    size = load_json(paths["strata_submitted_basis_size"])
+    depth = load_json(paths["strata_submitted_basis_depth"])
     return {"schema_version": 1, "by_size": size["by_size"],
             "by_depth": depth["by_depth"], "leaf": depth["leaf"]}
 
@@ -440,23 +494,11 @@ def _blom_rows(paths: Mapping[str, Path]) -> dict[str, Any]:
 
 
 def _prose_controls(paths: Mapping[str, Path]) -> dict[str, Any]:
-    fields = {
-        "mechanism_summary": (("table",),),
-        "head_decomposition": (("delta_sizeaware_minus_c_n",),),
-        "n_counterfactual": (("delta_vs_true_n",),),
-        "direct_l2_control": (("fit",),),
-        "bound_admissibility": (("arms",),),
-        "adaptive_stopk": (("selection",),),
-        "closure": (("status",), ("verdict",), ("metrics",), ("exact_rank_comparison",), ("tie_rate",)),
-        "sampled_target": (("primary",),),
-        "overlap": (("population",), ("headline_metrics",), ("verdict",)),
-        "adapter_pool": (("metadata",), ("_systems_measurements_heldout_pool",)),
-        "embargo_comparison": (("bootstrap",), ("rows",)),
-        "seed_variance": (("summary",),),
-        "training_recipe": (("config",),),
-        "latency": (("latency_summary_seconds",),),
-        "ann": (("amortized_seconds_convention",),),
-    }
+    excluded = {"adaptive_summary", "adaptive_oracle", "router_summary",
+                "rerank_canonical", "rerank_maxsim", "rerank_plain"}
+    fields = {name: selected for sources in PROSE_FIELDS.values()
+              for name, selected in sources.items() if name not in excluded}
+    fields["closure"] = (("status",), ("verdict",), *fields["closure"])
     sources = {}
     for name, selected in fields.items():
         data = load_json(paths[name])
@@ -476,16 +518,14 @@ def _field_value(value: Mapping[str, Any], field: Sequence[str]) -> Any:
 def build_inputs(config: ReportConfig, mode: str) -> dict[str, ArtifactInfo]:
     """Build all normalized JSON inputs consumed by paper artifacts."""
     paths, output = source_paths(config), Path(config.output) / "inputs"
-    references = Path(config.output) / config.reference_tables
+    submitted_values = Path(config.output) / config.submitted_values
     pointer = nine_cell_summary(paths["rl_pointer"])
     strata = stratified_rows(paths)
     payloads = {
         "m_f3_pareto": {"budget": load_json(paths["budget_summary"]), "adaptive": load_json(paths["adaptive_summary"]), "pointer": pointer["table"]},
-        "m_f5_rerank": {"fixed": load_json(paths["rerank_canonical"]), "adaptive": load_json(paths["adaptive_maxsim"]), "exhaustive": load_json(paths["exhaustive_maxsim"])},
-        "m_t1_ablation": _object_ablation(paths, references), "m_t2_rerank": {"fixed": load_json(paths["rerank_canonical"]), "adaptive": load_json(paths["adaptive_maxsim"]), "exhaustive": load_json(paths["exhaustive_maxsim"])},
-        "m_t3_size_strata": size_policy_table(paths, pointer), "s_f3_order_stats": _blom_rows(paths),
+        "m_t1_ablation": _object_ablation(paths, submitted_values / "tab_ablation_joint.json"), "m_t2_rerank": {"fixed": load_json(paths["rerank_canonical"]), "adaptive": load_json(paths["adaptive_maxsim"]), "exhaustive": load_json(paths["exhaustive_maxsim"])},
+        "m_t3_size_strata": size_policy_table(paths, pointer),
         "s_t1_text_grid": _text_grid(paths, config.profile),
-        "rlp_text": text_pointer_summary(paths["text_results"] / "rlp_cells"),
         "s_t2_text_encoders": {"schema_version": 1, "rows": encoder_text_rows(paths["text_results"])},
         "s_t3_image_encoders": _image_encoder_rows(paths),
         "s_t4_strata": {"schema_version": 1, "submitted": _submitted_strata(paths),

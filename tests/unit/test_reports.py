@@ -6,50 +6,87 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
+from geodive.report_config import load_report_config
 from geodive.reports.aggregates import (
     _mechanism_rows,
     nine_cell_summary,
-    text_pointer_summary,
     zoomeye_rows,
 )
 
 ROOT = Path(__file__).parents[2]
 
 
-def _cell(path: Path, *, text: bool = False) -> None:
+def test_report_config_names_only_the_submitted_strata_basis() -> None:
+    config = load_report_config(ROOT / "paper/configs/tables.yaml")
+    keys = set(config.bundle_inputs)
+    assert {"strata_submitted_basis_size", "strata_submitted_basis_depth"} <= keys
+    assert not {"strata_camera_size", "strata_camera_depth",
+                "strata_submitted_size", "strata_submitted_depth"}.intersection(keys)
+
+
+def test_ablation_declares_a_non_tex_submitted_basis() -> None:
+    payload = json.loads((ROOT / "paper/artifacts/inputs/m_t1_ablation.json").read_text())
+    basis = payload["submitted_basis"]
+    assert basis["path"].endswith("submitted_values/tab_ablation_joint.json")
+    assert basis["camera_ready_frozen_fields"] == ["text.R@100"]
+
+
+def test_obsolete_normalized_outputs_stay_absent() -> None:
+    inputs = ROOT / "paper/artifacts/inputs"
+    assert not any((inputs / name).exists() for name in (
+        "m_f5_rerank.json", "s_f3_order_stats.json", "rlp_text.json",
+    ))
+
+
+def _cell(
+    path: Path, seed: int, fold: int, *, text: bool = False, drop_last: bool = False,
+) -> None:
     arms = ["rl_pointer_bc", "rl_pointer_ctrl"]
-    rows = [(query, arm, budget) for query in range(2) for arm in range(2)
+    rows = [(fold * 2 + query, query, arm, budget) for query in range(2) for arm in range(2)
             for budget in (5.0, 10.0, 25.0)]
+    if drop_last:
+        rows.pop()
     arrays = {
-        "arms": np.asarray(arms), "seed": np.zeros(len(rows), dtype=int),
+        "arms": np.asarray(arms), "seed": np.full(len(rows), seed, dtype=int),
+        "fold": np.full(len(rows), fold, dtype=int),
         "query": np.asarray([row[0] for row in rows]),
         "site": np.asarray([row[0] + 1 for row in rows]),
-        "arm": np.asarray([row[1] for row in rows]), "pct": np.asarray([row[2] for row in rows]),
-        "reached": np.asarray([row[0] == 0 or row[1] == 1 for row in rows]),
-        "rank": np.asarray([1 if row[0] == 0 else 100 if row[1] == 0 else 8 for row in rows]),
+        "arm": np.asarray([row[2] for row in rows]), "pct": np.asarray([row[3] for row in rows]),
+        "reached": np.asarray([row[1] == 0 or row[2] == 1 for row in rows]),
+        "rank": np.asarray([1 if row[1] == 0 else 100 if row[2] == 0 else 8 for row in rows]),
     }
     if text:
-        arrays["policy_ms_query"] = np.asarray([100.0 if row[1] == 0 else 20.0 for row in rows])
+        arrays["policy_ms_query"] = np.asarray([100.0 if row[2] == 0 else 20.0 for row in rows])
     np.savez(path, **arrays)
 
 
 def test_nine_cell_pooling_uses_all_cells(tmp_path: Path) -> None:
     for seed in range(3):
         for fold in range(3):
-            _cell(tmp_path / f"cell_s{seed}_f{fold}.records.npz")
-    result = nine_cell_summary(tmp_path)
+            _cell(tmp_path / f"cell_s{seed}_f{fold}.records.npz", seed, fold)
+    result = nine_cell_summary(tmp_path, expected_queries=6)
     assert result["cells"] == 9
     assert result["table"]["rl_pointer_bc"]["5"]["R@10"] == 50.0
 
 
-def test_text_pointer_pooling_reports_timing(tmp_path: Path) -> None:
+def test_nine_cell_pooling_rejects_a_duplicated_cell(tmp_path: Path) -> None:
     for seed in range(3):
         for fold in range(3):
-            _cell(tmp_path / f"s{seed}f{fold}.records.npz", text=True)
-    result = text_pointer_summary(tmp_path)
-    assert result["query_count"] == 4522
-    assert result["table"]["rl_pointer_ctrl"]["5.0"]["seconds_per_query"] == 0.02
+            written_fold = 1 if (seed, fold) == (2, 2) else fold
+            _cell(tmp_path / f"cell_s{seed}_f{fold}.records.npz", seed, written_fold)
+    with pytest.raises(ValueError, match="pointer cell identity: expected"):
+        nine_cell_summary(tmp_path, expected_queries=6)
+
+
+def test_nine_cell_pooling_rejects_an_incomplete_cell_grid(tmp_path: Path) -> None:
+    for seed in range(3):
+        for fold in range(3):
+            _cell(tmp_path / f"cell_s{seed}_f{fold}.records.npz", seed, fold,
+                  drop_last=(seed, fold) == (2, 2))
+    with pytest.raises(ValueError, match="pointer cell rows .* expected query-arm-budget grid"):
+        nine_cell_summary(tmp_path, expected_queries=6)
 
 
 def test_zoomeye_combines_disjoint_cohorts(tmp_path: Path) -> None:
@@ -63,6 +100,21 @@ def test_zoomeye_combines_disjoint_cohorts(tmp_path: Path) -> None:
     (tmp_path / "ranking_harmonized_completion16_r2.json").write_text(json.dumps({"runs": {
         "llava_caption_first_tiles4_completion16_r2": {"per_query": second}}}))
     assert zoomeye_rows(tmp_path)["table"]["10.0"]["cosine_R@10"] == 100
+
+
+def test_zoomeye_rejects_unexpected_budget_with_unchanged_row_count(tmp_path: Path) -> None:
+    budgets = (1.5, 2.0, 3.0, 5.0, 10.0, 25.0)
+    rows = [{"parent_pool_index": query, "requested_encode_pct": budget,
+             "reached": True, "native_rank": 1, "harmonized_cosine_rank": 1}
+            for query in range(50) for budget in budgets]
+    rows[-1]["requested_encode_pct"] = 7.0
+    first, second = rows[:204], rows[204:]
+    (tmp_path / "ranking_harmonized.json").write_text(json.dumps({"runs": {
+        "llava_caption_first_tiles4": {"per_query": first}}}))
+    (tmp_path / "ranking_harmonized_completion16_r2.json").write_text(json.dumps({"runs": {
+        "llava_caption_first_tiles4_completion16_r2": {"per_query": second}}}))
+    with pytest.raises(ValueError, match="zoomeye budgets: expected"):
+        zoomeye_rows(tmp_path)
 
 
 def test_published_inline_ledger_cardinalities() -> None:

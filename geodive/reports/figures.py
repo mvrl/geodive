@@ -15,14 +15,9 @@ from geodive.reports.renderers import qualitative_traversal, rerank_frontier
 from geodive.figure_compare import compare_pdfs
 from geodive.figure_config import FigureConfig
 from geodive.io import atomic_write, roots
+from geodive.reports.assets import FIGURE_FILENAMES as FILENAMES
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-FILENAMES = {
-    "m_f1": "hierarchical_search.pdf", "m_f2": "geodive_arch.pdf",
-    "m_f3": "pareto_pair.pdf", "m_f4": "qualitative_traversal.pdf",
-    "m_f5": "rerank_frontier.pdf", "s_f1": "corpus_map_quadtree.pdf",
-    "s_f2": "capability.pdf", "s_f3": "order_stats.pdf", "s_f4": "money_traversal.pdf",
-}
 
 
 def _result_path(config: FigureConfig, value: str) -> Path:

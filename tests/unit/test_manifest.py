@@ -7,9 +7,17 @@ import os
 import subprocess
 from pathlib import Path
 
-from geodive.io import resolve_portable_path
+import pytest
+
+from geodive.io import resolve_portable_path, sha256_file
 
 ROOT = Path(__file__).parents[2]
+
+
+def _assert_identity(path: Path, entry: dict) -> None:
+    assert path.is_file()
+    assert entry["bytes"] == path.stat().st_size
+    assert entry["sha256"] == sha256_file(path)
 
 
 def test_manifest_declares_all_asset_ids_and_valid_configs() -> None:
@@ -32,9 +40,7 @@ def test_manifest_declares_all_asset_ids_and_valid_configs() -> None:
                 assert artifact["path"].startswith("data:")
             else:
                 path = resolve_portable_path(artifact["path"], {"results": ROOT, "repo": ROOT})
-                assert path.is_file()
-                assert artifact["bytes"] == path.stat().st_size
-            assert len(artifact["sha256"]) == 64
+                _assert_identity(path, artifact)
             assert artifact["consumers"]
     assert manifest["external_inputs"]
     for source in manifest["external_inputs"]:
@@ -46,9 +52,37 @@ def test_manifest_declares_all_asset_ids_and_valid_configs() -> None:
             assert len(source["sha256"]) == 64
             reference = os.environ.get("GEODIVE_REFERENCE_ROOT")
             if reference:
-                assert resolve_portable_path(source["path"], {"data": reference}).is_file()
+                _assert_identity(resolve_portable_path(source["path"], {"data": reference}), source)
         else:
             assert source["required_profiles"] == ["camera_ready"]
+
+
+def test_manifest_checksum_rejects_same_size_artifact_mutation(tmp_path: Path) -> None:
+    manifest = json.loads((ROOT / "paper/artifacts/manifest.json").read_text())
+    entry = manifest["assets"]["M-T1"]["artifacts"][0]
+    source = resolve_portable_path(entry["path"], {"results": ROOT, "repo": ROOT})
+    payload = bytearray(source.read_bytes())
+    payload[payload.index(b"67.4")] = ord("9")
+    changed = tmp_path / source.name
+    changed.write_bytes(payload)
+    assert changed.stat().st_size == entry["bytes"]
+    with pytest.raises(AssertionError):
+        _assert_identity(changed, entry)
+
+
+def test_figure_manifest_claims_only_renderer_consumed_custody_input() -> None:
+    manifest = json.loads((ROOT / "paper/artifacts/manifest.json").read_text())
+    normalized = {
+        "results:paper/artifacts/inputs/m_f3_pareto.json",
+        "results:paper/artifacts/inputs/m_f4_qualitative.json",
+        "results:paper/artifacts/inputs/m_f5_rerank.json",
+        "results:paper/artifacts/inputs/s_f3_order_stats.json",
+    }
+    for asset in ("M-F3", "M-F4", "M-F5", "S-F3"):
+        paths = {entry["path"] for entry in manifest["assets"][asset]["artifacts"]}
+        assert not paths.intersection(normalized)
+    paths = {entry["path"] for entry in manifest["assets"]["S-F4"]["artifacts"]}
+    assert "results:paper/artifacts/inputs/s_f4_money_traversal.json" in paths
 
 
 def test_published_json_contains_no_machine_paths() -> None:

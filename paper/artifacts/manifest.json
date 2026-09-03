@@ -44,15 +44,6 @@
           "external": false,
           "path": "results:paper/artifacts/reference_figures/m_f3.pdf",
           "sha256": "b1d01165c6fb7906f67b2d4eb521f0c94d5e1db3a803edcdf240dc6e90c40d0d"
-        },
-        {
-          "bytes": 65293,
-          "consumers": [
-            "M-F3"
-          ],
-          "external": false,
-          "path": "results:paper/artifacts/inputs/m_f3_pareto.json",
-          "sha256": "13b8de48b0fa18380182034aefba85e9716d6511b73f6486bcb106510b8b2604"
         }
       ],
       "producer": {
@@ -70,15 +61,6 @@
           "external": false,
           "path": "results:paper/artifacts/reference_figures/m_f4.pdf",
           "sha256": "d4798eae8af657717638c8bfc2c305cc6d5e272a5c284e9ee6a23863c17c8c85"
-        },
-        {
-          "bytes": 1745,
-          "consumers": [
-            "M-F4"
-          ],
-          "external": false,
-          "path": "results:paper/artifacts/inputs/m_f4_qualitative.json",
-          "sha256": "31e847c96a687d6ccf325ed00d62db32e41c585228a600bcbe12a68a91c08a80"
         }
       ],
       "producer": {
@@ -96,15 +78,6 @@
           "external": false,
           "path": "results:paper/artifacts/reference_figures/m_f5.pdf",
           "sha256": "e5db2aaf798e416ee752c5c922d8731ae4130573bd575558b470891542eeac1a"
-        },
-        {
-          "bytes": 154568,
-          "consumers": [
-            "M-F5"
-          ],
-          "external": false,
-          "path": "results:paper/artifacts/inputs/m_f5_rerank.json",
-          "sha256": "1086cff34ba12aaa9b078fbe5fcb5229f34a070e5c5f61b0d3d36d16271e09be"
         }
       ],
       "producer": {
@@ -115,13 +88,22 @@
     "M-T1": {
       "artifacts": [
         {
-          "bytes": 3184,
+          "bytes": 3412,
           "consumers": [
             "M-T1"
           ],
           "external": false,
           "path": "results:paper/artifacts/inputs/m_t1_ablation.json",
-          "sha256": "d8f826a13585d359ed6320b37b8a03e8eb379db53d96d2dfc9cfbf3280f8a3d9"
+          "sha256": "43590acb4e71d1b8c9d5d3617ceac6e203f1b854a9fdb8c7883e30b497f874e4"
+        },
+        {
+          "bytes": 460,
+          "consumers": [
+            "M-T1"
+          ],
+          "external": false,
+          "path": "results:paper/artifacts/submitted_values/tab_ablation_joint.json",
+          "sha256": "7c2e49a22eb2ca16eb3d9fb7e47eb353b27ad068ccc8d0c5fd2aff104c8674d0"
         },
         {
           "bytes": 1320,
@@ -243,15 +225,6 @@
           "external": false,
           "path": "results:paper/artifacts/reference_figures/s_f3.pdf",
           "sha256": "5e14763701ed4b2c4fa6149f29852c7de0a503120c2af93bc1f2a5d484d989d5"
-        },
-        {
-          "bytes": 1112,
-          "consumers": [
-            "S-F3"
-          ],
-          "external": false,
-          "path": "results:paper/artifacts/inputs/s_f3_order_stats.json",
-          "sha256": "5086a345321f6e85c610b6504a8fbd026c484f0873a279ad6f68cc6d7a903a46"
         }
       ],
       "producer": {
@@ -1819,7 +1792,7 @@
         "report",
         "verify"
       ],
-      "name": "strata_camera_depth",
+      "name": "strata_submitted_basis_depth",
       "path": "data:results_pull/crop_v3/gain_by_depth_full.json",
       "required_profiles": [
         "submitted",
@@ -1834,43 +1807,13 @@
         "report",
         "verify"
       ],
-      "name": "strata_camera_size",
+      "name": "strata_submitted_basis_size",
       "path": "data:results_pull/crop_v3/gain_by_size.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
       ],
       "sha256": "dfe382fa54f55b4dac5559c54908b3a11c9b24a7ca40d9dff54812efe1166408"
-    },
-    {
-      "available": true,
-      "bytes": 33100,
-      "consumers": [
-        "report",
-        "verify"
-      ],
-      "name": "strata_submitted_depth",
-      "path": "data:results_pull/crop_v2/gain_by_depth_full.json",
-      "required_profiles": [
-        "submitted",
-        "camera_ready"
-      ],
-      "sha256": "34251004a62f1684eed12524cfe6ea6784137809462694dc05257389e12d1de2"
-    },
-    {
-      "available": true,
-      "bytes": 57629,
-      "consumers": [
-        "report",
-        "verify"
-      ],
-      "name": "strata_submitted_size",
-      "path": "data:results_pull/crop_v2/gain_by_size.json",
-      "required_profiles": [
-        "submitted",
-        "camera_ready"
-      ],
-      "sha256": "5101cb8d3dff23e424c865ec36f8128a56e81127954d41d3a3ec9a06fa04f421"
     },
     {
       "available": true,

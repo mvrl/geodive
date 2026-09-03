@@ -9,7 +9,26 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 from PIL import Image
 
+from geodive.io import sha256_file
 from geodive.reports.renderers.style import INK, MUTED, ORANGE, apply_style, save_figure
+
+
+def _validate_hashes(case_pack: Path, case: dict) -> None:
+    query = int(case["query"])
+    case_dir = case_pack / f"q{query}"
+    names = {"query", "root", "target", "panel"}
+    names.update(f"path_{index:02d}" for index in range(len(case["chain"])))
+    hashes = case["hashes"]
+    if not isinstance(hashes, dict) or set(hashes) != names:
+        actual = sorted(hashes) if isinstance(hashes, dict) else type(hashes).__name__
+        raise ValueError(f"case {query}.hashes: expected {sorted(names)}, got {actual}")
+    for name in sorted(names):
+        path = case_dir / f"{name}.png"
+        if not path.is_file():
+            raise ValueError(f"case {query}.{name}: expected hashed image, got missing")
+        actual = sha256_file(path)
+        if actual != hashes[name]:
+            raise ValueError(f"case {query}.{name}: expected sha256 {hashes[name]}, got {actual}")
 
 
 def load_values(case_pack: Path) -> dict:
@@ -27,6 +46,7 @@ def load_values(case_pack: Path) -> dict:
         missing = sorted(required.difference(case))
         if missing:
             raise ValueError(f"case {case.get('query')}: expected complete record, got missing {missing}")
+        _validate_hashes(case_pack, case)
     return {"query_ids": [int(case["query"]) for case in cases], "cases": cases}
 
 

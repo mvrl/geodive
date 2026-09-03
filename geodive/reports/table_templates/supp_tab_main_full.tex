@@ -1,0 +1,29 @@
+\begin{table*}[tbp]
+\centering
+\caption{\textbf{Extended object-to-tile quality at budget.} Encoder work priced at batch-64 A100 throughput (2.179\,ms per forward). The cascade row is priced in forward-equivalents; adaptive rows report achieved mean encode.}
+\label{tab:main-full}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+System & Encode & Time (s) & TFLOPs & R@1 & R@5 & R@10 & MRR \\
+\midrule
+@@ROW:uniform@@Uniform subsample & @@CELL:uniform.0@@ & @@CELL:uniform.1@@ & @@CELL:uniform.2@@ & @@CELL:uniform.3@@ & @@CELL:uniform.4@@ & @@CELL:uniform.5@@ & @@CELL:uniform.6@@ \\
+@@ROW:coarse@@Single coarse level & @@CELL:coarse.0@@ & @@CELL:coarse.1@@ & @@CELL:coarse.2@@ & @@CELL:coarse.3@@ & @@CELL:coarse.4@@ & @@CELL:coarse.5@@ & @@CELL:coarse.6@@ \\
+@@ROW:tdm@@TDM tile classifier~\cite{zhu2018tdm} & @@CELL:tdm.0@@ & @@CELL:tdm.1@@ & @@CELL:tdm.2@@ & @@CELL:tdm.3@@ & @@CELL:tdm.4@@ & @@CELL:tdm.5@@ & @@CELL:tdm.6@@ \\
+@@ROW:cosine@@Raw cosine descent & @@CELL:cosine.0@@ & @@CELL:cosine.1@@ & @@CELL:cosine.2@@ & @@CELL:cosine.3@@ & @@CELL:cosine.4@@ & @@CELL:cosine.5@@ & @@CELL:cosine.6@@ \\
+@@ROW:cascade@@Cascade ($K{=}100$) & @@CELL:cascade.0@@ & @@CELL:cascade.1@@ & @@CELL:cascade.2@@ & @@CELL:cascade.3@@ & @@CELL:cascade.4@@ & @@CELL:cascade.5@@ & @@CELL:cascade.6@@ \\
+@@ROW:budget_5@@\textbf{\name} (5\% budget) & @@CELL:budget_5.0@@ & @@CELL:budget_5.1@@ & @@CELL:budget_5.2@@ & @@CELL:budget_5.3@@ & @@CELL:budget_5.4@@ & @@CELL:budget_5.5@@ & @@CELL:budget_5.6@@ \\
+@@ROW:late_5@@\quad $+$ late interaction & & & & @@CELL:late_5.0@@ & @@CELL:late_5.1@@ & @@CELL:late_5.2@@ & @@CELL:late_5.3@@ \\
+@@ROW:zoomeye@@ZoomEye schedule~\cite{shen2025zoomeye} & @@CELL:zoomeye.0@@ & @@CELL:zoomeye.1@@ & @@CELL:zoomeye.2@@ & @@CELL:zoomeye.3@@ & @@CELL:zoomeye.4@@ & @@CELL:zoomeye.5@@ & @@CELL:zoomeye.6@@ \\
+@@ROW:adaptive@@\textbf{\name} $+$ adaptive stop & @@CELL:adaptive.0@@ & @@CELL:adaptive.1@@ & @@CELL:adaptive.2@@ & @@CELL:adaptive.3@@ & @@CELL:adaptive.4@@ & @@CELL:adaptive.5@@ & @@CELL:adaptive.6@@ \\
+@@ROW:adaptive_oracle@@\emph{Oracle} $+$ adaptive stop & @@CELL:adaptive_oracle.0@@ & @@CELL:adaptive_oracle.1@@ & @@CELL:adaptive_oracle.2@@ & @@CELL:adaptive_oracle.3@@ & @@CELL:adaptive_oracle.4@@ & @@CELL:adaptive_oracle.5@@ & @@CELL:adaptive_oracle.6@@ \\
+@@ROW:budget_10@@\textbf{\name} (10\% budget) & @@CELL:budget_10.0@@ & @@CELL:budget_10.1@@ & @@CELL:budget_10.2@@ & @@CELL:budget_10.3@@ & @@CELL:budget_10.4@@ & @@CELL:budget_10.5@@ & @@CELL:budget_10.6@@ \\
+@@ROW:late_10@@\quad $+$ late interaction & & & & @@CELL:late_10.0@@ & @@CELL:late_10.1@@ & @@CELL:late_10.2@@ & @@CELL:late_10.3@@ \\
+@@ROW:budget_25@@\textbf{\name} (25\% budget) & @@CELL:budget_25.0@@ & @@CELL:budget_25.1@@ & @@CELL:budget_25.2@@ & @@CELL:budget_25.3@@ & @@CELL:budget_25.4@@ & @@CELL:budget_25.5@@ & @@CELL:budget_25.6@@ \\
+@@ROW:late_25@@\quad $+$ late interaction & & & & @@CELL:late_25.0@@ & @@CELL:late_25.1@@ & @@CELL:late_25.2@@ & @@CELL:late_25.3@@ \\
+\midrule
+@@ROW:exhaustive@@\emph{Exhaustive cosine} & @@CELL:exhaustive.0@@ & @@CELL:exhaustive.1@@ & @@CELL:exhaustive.2@@ & @@CELL:exhaustive.3@@ & @@CELL:exhaustive.4@@ & @@CELL:exhaustive.5@@ & @@CELL:exhaustive.6@@ \\
+\bottomrule
+\end{tabular}
+\end{table*}
