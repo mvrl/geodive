@@ -58,4 +58,5 @@ torchvision = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
 markers = [
     "integration: exercises multiple pipeline contracts",
     "reference: uses optional artifacts under GEODIVE_REFERENCE_ROOT",
+    "slow: long CPU replays, selected only with --slow",
 ]

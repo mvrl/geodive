@@ -36,10 +36,9 @@ See [train/README.md](train/README.md), [eval/README.md](eval/README.md), [paper
 
 ```bash
 uv run --locked pytest -q
-GEODIVE_REFERENCE_ROOT=/path/to/reference uv run --locked pytest -q
 ```
 
-The optional reference root supplies the released caches and result artifacts used by numerical parity tests.
+That runs the tests shipped with this tree on CPU. Point `GEODIVE_REFERENCE_ROOT` at a directory of released caches and result artifacts to include any numerical parity tests that read them, and add `--slow` to include the long CPU replays, which are skipped by default.
 
 ## Cite
 

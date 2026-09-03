@@ -203,6 +203,7 @@ def _record_hash(columns, arm_index: int) -> tuple[int, str]:
 
 
 @pytest.mark.reference
+@pytest.mark.slow
 def test_full_fold_records_match_frozen_cpu_golden(bound_cache_stem) -> None:
     torch.set_num_threads(4)
     golden = json.loads((FIXTURES / "otm_goldens.json").read_text())

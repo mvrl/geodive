@@ -14,6 +14,22 @@ from geodive.descent import DescentData
 from geodive.tree import PyramidTree
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Register the option that selects the long CPU replays."""
+    parser.addoption("--slow", action="store_true", default=False,
+                     help="Run tests marked slow.")
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Deselect tests marked slow unless --slow is given."""
+    if config.getoption("--slow"):
+        return
+    skip = pytest.mark.skip(reason="slow: pass --slow to run it")
+    for item in items:
+        if "slow" in item.keywords:
+            item.add_marker(skip)
+
+
 _REFERENCE_LOCATIONS = MappingProxyType(
     {
         "bound_cache_stem": Path("results/bound_cache/cropmid_final_dense20k"),
