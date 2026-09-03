@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -11,6 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
 STRIP_LIST = ROOT / "tools/shareable_strip.txt"
+DEV_ONLY_START = "<!-- dev-only:start -->"
+DEV_ONLY_END = "<!-- dev-only:end -->"
 SMOKE_TEST = '''"""Smoke-test the installed shareable library."""
 
 import geodive
@@ -55,6 +58,20 @@ def _copy_file(source: Path, target: Path) -> None:
         shutil.copy2(source, target)
 
 
+def drop_dev_only(text: str, relative: Path) -> str:
+    """Remove every marked development-only block from one document."""
+    starts = text.count(DEV_ONLY_START)
+    if starts != text.count(DEV_ONLY_END):
+        raise ValueError(f"{relative}: expected balanced dev-only markers, got {text.count(DEV_ONLY_END)} ends for {starts} starts")
+    if not starts:
+        return text
+    pattern = re.escape(DEV_ONLY_START) + r".*?" + re.escape(DEV_ONLY_END) + r"\n?"
+    stripped = re.sub(pattern, "", text, flags=re.S)
+    if DEV_ONLY_START in stripped or DEV_ONLY_END in stripped:
+        raise ValueError(f"{relative}: expected non-overlapping dev-only markers")
+    return re.sub(r"\n{3,}", "\n\n", stripped)
+
+
 def _remove(path: Path) -> None:
     if path.is_dir() and not path.is_symlink():
         shutil.rmtree(path)
@@ -76,6 +93,11 @@ def build_shareable(target: str | Path, root: Path = ROOT) -> Path:
             _copy_file(source, destination / relative)
     for relative in strip_paths(root):
         _remove(destination / relative)
+    for path in sorted(destination.rglob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        rewritten = drop_dev_only(text, path.relative_to(destination))
+        if rewritten != text:
+            path.write_text(rewritten, encoding="utf-8")
     smoke = destination / "tests/test_smoke.py"
     smoke.parent.mkdir(parents=True, exist_ok=True)
     smoke.write_text(SMOKE_TEST, encoding="ascii")

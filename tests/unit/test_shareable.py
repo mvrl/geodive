@@ -121,3 +121,36 @@ def test_the_strip_never_removes_an_artifact_the_gate_verifies() -> None:
         if artifact == entry or artifact.startswith(f"{entry}/")
     )
     assert not removed, f"strip list removes gate-verified artifacts: {removed}"
+
+
+def test_marked_development_sections_leave_the_shareable_tree(tmp_path: Path) -> None:
+    """Documents in the shareable tree must not cite paths the strip removed."""
+    target = tmp_path / "shareable"
+    subprocess.run(
+        [sys.executable, str(ROOT / "tools/make_shareable.py"), str(target)],
+        check=True, capture_output=True,
+    )
+    for document in target.rglob("*.md"):
+        body = document.read_text(encoding="utf-8")
+        relative = document.relative_to(target)
+        assert "dev-only" not in body, f"{relative} still carries a marker"
+        for removed in ("tests/unit", "tests/smoke", "tests/integration", "tools/"):
+            assert removed not in body, f"{relative} cites stripped path {removed}"
+
+
+def test_unbalanced_development_markers_are_rejected() -> None:
+    """An unclosed marker must fail the build rather than publish dev-only text."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        from make_shareable import DEV_ONLY_END, DEV_ONLY_START, drop_dev_only
+    finally:
+        sys.path.pop(0)
+
+    kept = f"before\n{DEV_ONLY_START}\nhidden\n{DEV_ONLY_END}\nafter\n"
+    assert "hidden" not in drop_dev_only(kept, Path("doc.md"))
+    assert "before" in drop_dev_only(kept, Path("doc.md"))
+    assert "after" in drop_dev_only(kept, Path("doc.md"))
+
+    import pytest
+    with pytest.raises(ValueError, match="balanced dev-only markers"):
+        drop_dev_only(f"a\n{DEV_ONLY_START}\nb\n", Path("doc.md"))

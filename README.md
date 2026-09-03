@@ -67,6 +67,19 @@ The runnable order is data manifest, optional adapter training, image cache, opt
 
 See [train/README.md](train/README.md), [eval/README.md](eval/README.md), [paper/README.md](paper/README.md), and [launch/README.md](launch/README.md) for commands, prerequisites, outputs, and limits.
 
+## Verify
+
+Check a build of this repository against the published numbers. The command is
+self-contained; it needs no external data.
+
+```bash
+GEODIVE_DATA_ROOT="$(mktemp -d)" GEODIVE_RESULTS_ROOT="$PWD" uv run --locked python paper/verify.py --config paper/configs/verify.yaml --output "$(mktemp -d)/gate.json"
+```
+
+It compares artifact identities, table cells, tables, figures, and repository
+structure against the tracked snapshot, and exits non-zero on any mismatch.
+
+<!-- dev-only:start -->
 ## Test
 
 ```bash
@@ -74,6 +87,7 @@ uv run --locked pytest -q
 ```
 
 This runs the default CPU suite. Set `GEODIVE_REFERENCE_ROOT` to released numerical artifacts for reference tests, and add `--slow` for long CPU replays.
+<!-- dev-only:end -->
 
 ## Cite
 
