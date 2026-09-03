@@ -12,7 +12,7 @@ import numpy as np
 from geodive.cache.image import encode_gallery, encode_queries
 from geodive.cache.schema import BoundCacheInfo, PatchCacheInfo, validate_patch_cache
 from geodive.data.evalset import Dense20KEvalSet
-from geodive.io import ArtifactInfo, atomic_write, sha256_file
+from geodive.io import ArtifactInfo, artifact_sibling, atomic_write, sha256_file
 
 
 def _write_npy(path: Path, values: np.ndarray, mode: str) -> ArtifactInfo:
@@ -48,7 +48,7 @@ def _validate_identity(evalset: Dense20KEvalSet, bound_cache: BoundCacheInfo) ->
         raise ValueError("evalset.gallery_ids: expected bound-cache node order, got mismatch")
     if list(evalset.categories) != list(metadata.get("categories", [])):
         raise ValueError("evalset.categories: expected bound-cache query order, got mismatch")
-    with np.load(bound_cache.stem.with_suffix(".npz"), allow_pickle=False) as archive:
+    with np.load(artifact_sibling(bound_cache.stem, ".npz"), allow_pickle=False) as archive:
         targets = np.asarray(archive["gt"], dtype=np.int64)
     if not np.array_equal(evalset.ground_truth(), targets):
         raise ValueError("evalset.ground_truth: expected bound-cache target order, got mismatch")
@@ -61,8 +61,8 @@ def _preflight(
     stem: Path, bound_cache: BoundCacheInfo, source: str, mode: str,
 ) -> PatchCacheInfo | None:
     paths = (
-        stem.with_suffix(".gallery.npy"), stem.with_suffix(".query.npy"),
-        stem.with_suffix(".patch.json"),
+        artifact_sibling(stem, ".gallery.npy"), artifact_sibling(stem, ".query.npy"),
+        artifact_sibling(stem, ".patch.json"),
     )
     present = tuple(path.is_file() for path in paths)
     if mode == "resume" and all(present):
@@ -100,10 +100,10 @@ def build_patch_cache(
     if gallery.shape[1:] != queries.shape[1:] or gallery.shape[2] != bound_cache.dimension:
         raise ValueError(f"patches: expected aligned [N,P,{bound_cache.dimension}], got {gallery.shape} and {queries.shape}")
     _write_npy(
-        target.with_suffix(".gallery.npy"), gallery.numpy().astype(np.float16), mode,
+        artifact_sibling(target, ".gallery.npy"), gallery.numpy().astype(np.float16), mode,
     )
     _write_npy(
-        target.with_suffix(".query.npy"), queries.numpy().astype(np.float16), mode,
+        artifact_sibling(target, ".query.npy"), queries.numpy().astype(np.float16), mode,
     )
     metadata = {
         "schema_version": 1, "modality": "image_patches",
@@ -112,7 +112,7 @@ def build_patch_cache(
         "n_queries": int(queries.shape[0]), "dtype": "float16",
         "source": str(encoder.name),
     }
-    atomic_write(target.with_suffix(".patch.json"), metadata, kind="json", mode=mode)
+    atomic_write(artifact_sibling(target, ".patch.json"), metadata, kind="json", mode=mode)
     return validate_patch_cache(
         target, bound_cache, expected_patches=int(gallery.shape[1]),
         expected_source=str(encoder.name),

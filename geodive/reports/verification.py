@@ -15,6 +15,7 @@ import numpy as np
 from geodive.config import config_to_dict
 from geodive.io import (
     ArtifactInfo,
+    artifact_sibling,
     atomic_write,
     portable_path,
     resolve_portable_path,
@@ -164,7 +165,7 @@ def _rerank_metrics(rank: np.ndarray, reached: np.ndarray) -> dict[str, float | 
 def _rerank(report: ReportConfig) -> dict[str, Any]:
     paths = source_paths(report)
     summary = load_json(paths["adaptive_maxsim"])["table"]
-    with np.load(paths["adaptive_maxsim"].with_suffix(".records.npz"), allow_pickle=False) as archive:
+    with np.load(artifact_sibling(paths["adaptive_maxsim"], ".records.npz"), allow_pickle=False) as archive:
         selected = np.asarray(archive["selected_by_validation"]).astype(bool)
         arms, arm_ids = [str(value) for value in archive["arms"]], np.asarray(archive["arm"])
         rows, keys = [], set()

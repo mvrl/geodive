@@ -11,6 +11,7 @@ import numpy as np
 import torch
 
 from geodive.cache.schema import BoundCacheInfo, PatchCacheInfo, validate_patch_cache
+from geodive.io import artifact_sibling
 
 
 @dataclass(frozen=True)
@@ -43,8 +44,8 @@ def load_patch_cache(stem: str | Path, bound_cache: BoundCacheInfo) -> PatchCach
     info = validate_patch_cache(stem, bound_cache)
     if info.dtype != "float16":
         raise ValueError(f"patch dtype: expected float16, got {info.dtype}")
-    gallery = np.load(info.stem.with_suffix(".gallery.npy"), mmap_mode="r", allow_pickle=False)
-    query = np.load(info.stem.with_suffix(".query.npy"), mmap_mode="r", allow_pickle=False)
+    gallery = np.load(artifact_sibling(info.stem, ".gallery.npy"), mmap_mode="r", allow_pickle=False)
+    query = np.load(artifact_sibling(info.stem, ".query.npy"), mmap_mode="r", allow_pickle=False)
     return PatchCache(info, gallery, query)
 
 

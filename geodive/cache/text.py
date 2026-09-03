@@ -12,7 +12,7 @@ import torch
 from geodive.adapter.encoders import ImageEncoder, build_encoder
 from geodive.bounds.targets import object_ancestor_gaps
 from geodive.cache.schema import BOUND_ARRAYS, BoundCacheInfo, CacheExpectation, validate_bound_cache
-from geodive.io import atomic_write, sha256_file
+from geodive.io import artifact_sibling, atomic_write, sha256_file
 from geodive.text_config import TextCacheConfig
 from geodive.tree import PyramidTree, tree_from_metadata
 
@@ -84,10 +84,10 @@ def build_text_cache(
 ) -> BoundCacheInfo:
     """Build one text-query bound cache while preserving the image gallery."""
     output = Path(config.output)
-    if mode == "resume" and output.with_suffix(".npz").is_file() and output.with_suffix(".json").is_file():
+    if mode == "resume" and artifact_sibling(output, ".npz").is_file() and artifact_sibling(output, ".json").is_file():
         return validate_bound_cache(output, CacheExpectation(modality="text"))
     source = validate_bound_cache(config.source_cache, CacheExpectation(modality="image"))
-    with np.load(source.stem.with_suffix(".npz"), allow_pickle=False) as archive:
+    with np.load(artifact_sibling(source.stem, ".npz"), allow_pickle=False) as archive:
         node_embeddings = np.asarray(archive["node_emb"], dtype=np.float32)
     node_ids = tuple(str(value) for value in source.metadata["node_ids"])
     frame = _caption_rows(config, node_ids)
@@ -106,8 +106,8 @@ def build_text_cache(
         "size_fracs": np.ones(len(frame), dtype=np.float32),
         **{key: rows[key] for key in BOUND_ARRAYS if key in rows},
     }
-    atomic_write(output.with_suffix(".npz"), arrays, kind="npz", mode=mode)
-    atomic_write(output.with_suffix(".json"), _metadata(config, source, frame, text_encoder, rows), kind="json", mode=mode)
+    atomic_write(artifact_sibling(output, ".npz"), arrays, kind="npz", mode=mode)
+    atomic_write(artifact_sibling(output, ".json"), _metadata(config, source, frame, text_encoder, rows), kind="json", mode=mode)
     return validate_bound_cache(output, CacheExpectation(modality="text"))
 
 

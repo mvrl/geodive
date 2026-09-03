@@ -19,6 +19,7 @@ from geodive.bounds.heads import HeadScorer, M1cModule, RungModule, rung_matrice
 from geodive.bounds.registry import HEAD_SPECS
 from geodive.bounds.targets import oracle_priority, subtree_member_rows
 from geodive.cache.schema import validate_bound_cache
+from geodive.io import artifact_sibling
 from geodive.costs import CapAccounting, budget_fraction_to_cap, budget_label
 from geodive.metrics import retrieval_metrics
 from geodive.protocol import Fold, paired_site_bootstrap, site_kfold
@@ -85,7 +86,7 @@ class DescentResult:
 def load_descent_data(stem: str | Path) -> DescentData:
     """Load arrays after validating the bound-cache pair."""
     info = validate_bound_cache(stem)
-    with np.load(info.stem.with_suffix(".npz"), allow_pickle=False) as archive:
+    with np.load(artifact_sibling(info.stem, ".npz"), allow_pickle=False) as archive:
         arrays = {key: np.asarray(archive[key]) for key in archive.files}
     tree = tree_from_metadata(info.metadata)
     return DescentData(arrays, info.metadata, tree, info.identity)

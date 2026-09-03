@@ -13,6 +13,7 @@ from PIL import Image
 
 from geodive.data.crops import crop_with_padding
 from geodive.data.instances import image_to_rgb
+from geodive.io import artifact_sibling
 
 TIER1_KEYS = frozenset({
     "building", "amenity", "shop", "office", "tourism", "leisure", "landuse",
@@ -226,8 +227,8 @@ def cached_evalset_identity(stem: str | Path) -> EvalSetIdentity:
     import json
 
     source = Path(stem)
-    metadata = json.loads(source.with_suffix(".json").read_text(encoding="utf-8"))
-    with np.load(source.with_suffix(".npz"), allow_pickle=False) as archive:
+    metadata = json.loads(artifact_sibling(source, ".json").read_text(encoding="utf-8"))
+    with np.load(artifact_sibling(source, ".npz"), allow_pickle=False) as archive:
         gt = np.asarray(archive["gt"], dtype=np.int64)
         gap_rows = len(archive["gap"])
     nodes = tuple(str(value) for value in metadata["node_ids"])

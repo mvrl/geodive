@@ -4,11 +4,22 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import torch
+from PIL import Image
 
-from geodive.cache.schema import CacheExpectation, validate_bound_cache, validate_patch_cache
+from geodive.cache.patches import build_patch_cache
+from geodive.cache.schema import (
+    BoundCacheInfo,
+    CacheExpectation,
+    validate_bound_cache,
+    validate_patch_cache,
+)
+from geodive.data.evalset import Dense20KEvalSet, ImageQuery
+from geodive.maxsim import load_patch_cache
 
 
 @pytest.mark.reference
@@ -95,3 +106,56 @@ def test_bound_cache_rejects_unsupported_link_mode(tmp_path: Path) -> None:
     stem.with_suffix(".json").write_text(json.dumps(metadata))
     with pytest.raises(ValueError, match="link_mode"):
         validate_bound_cache(stem)
+
+
+class _PatchModel:
+    def encode_with_patches(
+        self, batch: torch.Tensor, role: str = "query",
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        value = 1.0 if role == "gallery" else 2.0
+        pooled = torch.full((len(batch), 2), value)
+        patches = torch.full((len(batch), 3, 2), value)
+        return pooled, patches
+
+
+def _patch_roundtrip_inputs(tmp_path: Path):
+    node_ids = ["0_0_0", "0_0_1"]
+    images = [Image.new("RGB", (8, 8)) for _ in node_ids]
+    queries = [
+        ImageQuery(index, node, np.asarray([0, 0, 256, 256]), 1.0, "other")
+        for index, node in enumerate(node_ids)
+    ]
+    evalset = Dense20KEvalSet(
+        node_ids, [0, 1], queries, images.__getitem__, dict(zip(node_ids, range(2))),
+        crop_padding=0.0, min_pad_px=0,
+    )
+    bound_stem = tmp_path / "bound"
+    np.savez(bound_stem.with_suffix(".npz"), gt=np.arange(2, dtype=np.int64))
+    bound = BoundCacheInfo(
+        bound_stem, "bound", "image",
+        {"node_emb": (2, 2), "query_emb": (2, 2)}, {},
+        {"node_ids": node_ids, "categories": ["other", "other"]},
+    )
+    encoder = SimpleNamespace(
+        model=_PatchModel(), preprocess=lambda image: torch.zeros(3, 2, 2),
+        device=torch.device("cpu"), name="fixture",
+    )
+    return evalset, bound, encoder
+
+
+def test_dotted_patch_cache_stem_round_trips_through_writer_and_loader(
+    tmp_path: Path,
+) -> None:
+    stem = tmp_path / "image.patches"
+    evalset, bound, encoder = _patch_roundtrip_inputs(tmp_path)
+    build_patch_cache(evalset, encoder, bound, stem, batch_size=2, workers=0)
+    expected = tuple(
+        Path(f"{stem}{suffix}")
+        for suffix in (".gallery.npy", ".query.npy", ".patch.json")
+    )
+    assert all(path.is_file() for path in expected)
+    loaded = load_patch_cache(stem, bound)
+    assert loaded.info.gallery_shape == (2, 3, 2)
+    assert loaded.info.query_shape == (2, 3, 2)
+    np.testing.assert_array_equal(loaded.gallery, np.ones((2, 3, 2)))
+    np.testing.assert_array_equal(loaded.query, np.full((2, 3, 2), 2.0))
