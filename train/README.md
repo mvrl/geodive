@@ -12,7 +12,7 @@ Both commands are safe configuration checks. Remove `--dry-run` only after suppl
 | Config | Needs | Writes | Rough cost |
 |---|---|---|---|
 | `config_smoke.yaml` | Synthetic data only | `$GEODIVE_RESULTS_ROOT/train/image-smoke/released.ckpt` and `resolved.json` | Minutes on CPU |
-| `config_bound_smoke.yaml` | Synthetic data only | `$GEODIVE_RESULTS_ROOT/train/image-bound-smoke/released.ckpt` and `resolved.json` | Minutes on CPU |
+| `config_bound_smoke.yaml` | Nothing; it is the guard fixture for the bound loss | No artifacts. Exits with `loss.bound.enabled: expected false until descendant tiles are available, got true` | Configuration check only |
 | `config.yaml` | Git-10M imagery, instances, location index, and split from the root guide | `$GEODIVE_RESULTS_ROOT/train/image-paper/released.ckpt` plus Lightning checkpoints | GPU-hours |
 | `config_heldout_overlap.yaml` | The same inputs plus its held-out Dense20K footprint split | `$GEODIVE_RESULTS_ROOT/train/image-heldout-overlap/released.ckpt` | GPU-hours |
 | `config_text.yaml` | Caption and tile parquet files, saved imagery, and the named OpenCLIP checkpoint | `$GEODIVE_RESULTS_ROOT/train/text/georsclip_git10m.pt` | GPU-hours |

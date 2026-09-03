@@ -83,8 +83,10 @@ self-contained; it needs no external data.
 GEODIVE_DATA_ROOT="$(mktemp -d)" GEODIVE_RESULTS_ROOT="$PWD" uv run --locked python paper/verify.py --config paper/configs/verify.yaml --output "$(mktemp -d)/gate.json"
 ```
 
-It compares artifact identities, table cells, tables, figures, and repository
-structure against the tracked snapshot, and exits non-zero on any mismatch.
+It compares artifact identities, table cells, tables, and figures against the
+tracked snapshot, and separately checks the repository: that `geodive/` parses
+and holds the contributor size limits and that `uv.lock` exists. It exits
+non-zero on any mismatch.
 
 <!-- dev-only:start -->
 ## Test
