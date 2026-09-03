@@ -1,0 +1,22 @@
+run_id: compare-mechanisms
+output: compare/cascade.paper.json
+preset: cascade.paper
+parameters:
+  backbone_flops: 125.68
+  cache: results:caches/image
+  cheap_flops: 5.68
+  cheap_gallery: data:references/cascade/lores96.gallery.npy
+  cheap_queries: data:references/cascade/lores96.query.npy
+  k: 3
+  k_values:
+  - 1
+  - 5
+  - 10
+  latency_ratio: 0.184
+  seeds:
+  - 0
+  - 1
+  - 2
+  shortlists:
+  - 100
+  val_frac: 0.2

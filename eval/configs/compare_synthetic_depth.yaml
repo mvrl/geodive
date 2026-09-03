@@ -1,0 +1,25 @@
+run_id: compare-mechanisms
+output: compare/synthetic_depth.paper.json
+preset: synthetic_depth.paper
+parameters:
+  budget_pcts:
+  - 2.0
+  - 5.0
+  - 10.0
+  calibration_seed_offset: 100
+  depths:
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  dim: 256
+  n_queries: 300
+  n_trees: 16
+  quantile: 0.99
+  query_mix: 0.75
+  rho: 0.7
+  seeds:
+  - 0
+  - 1
+  - 2

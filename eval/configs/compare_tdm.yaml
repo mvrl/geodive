@@ -1,0 +1,27 @@
+run_id: compare-mechanisms
+output: compare/tdm.paper.json
+preset: tdm.paper
+parameters:
+  batch_pairs: 2048
+  budget_pcts:
+  - 5.0
+  - 10.0
+  - 15.0
+  - 25.0
+  cache: results:caches/image
+  epochs: 400
+  head_bundle: ''
+  k: 3
+  k_values:
+  - 1
+  - 5
+  - 10
+  learning_rate: 0.001
+  max_descendants: 24
+  n_boot: 1000
+  query_limit: null
+  seeds:
+  - 0
+  - 1
+  - 2
+  val_frac: 0.2

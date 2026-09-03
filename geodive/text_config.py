@@ -1,0 +1,248 @@
+"""Define typed configuration schemas for the text retrieval lane."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from geodive.config import ConfigError, ScriptConfig
+
+
+@dataclass(frozen=True)
+class CaptionModelOptions:
+    """Configure the caption model runtime."""
+
+    name: str
+    tensor_parallel: int
+    session_length: int
+    cache_fraction: float
+
+
+@dataclass(frozen=True)
+class CaptionGenerationOptions:
+    """Configure deterministic caption decoding."""
+
+    prompt: str
+    max_new_tokens: int
+    temperature: float
+    top_p: float
+    top_k: int
+    padding_fraction: float
+    min_padding_pixels: int
+
+
+@dataclass(frozen=True)
+class CaptionShardOptions:
+    """Configure one resumable caption shard."""
+
+    count: int
+    index: int
+    chunk_size: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class CaptionDataConfig(ScriptConfig):
+    """Configure caption-corpus generation."""
+
+    sample_manifest: str
+    instance_metadata: str
+    context: str
+    tiles: str
+    dataset: str
+    tag_vocab: str
+    model: CaptionModelOptions
+    generation: CaptionGenerationOptions
+    shard: CaptionShardOptions
+
+
+@dataclass(frozen=True, kw_only=True)
+class CaptionMergeConfig(ScriptConfig):
+    """Configure deterministic caption-shard merging."""
+
+    inputs: tuple[str, ...]
+    identity_column: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class TextContextConfig(ScriptConfig):
+    """Configure settlement and land-cover context construction."""
+
+    workers: int
+    tile_ids: str
+    settlement_raster: str
+    landcover_root: str
+    max_cells: int
+    skip_landcover: bool
+
+
+@dataclass(frozen=True, kw_only=True)
+class CaptionExampleConfig(ScriptConfig):
+    """Configure the caption-example renderer."""
+
+    captions: str
+    instance_metadata: str
+    tiles: str
+    dataset: str
+    example_ids: tuple[int, ...]
+    padding_fraction: float
+    min_padding_pixels: int
+    wrap: int
+    dpi: int
+
+
+@dataclass(frozen=True)
+class TextEncoderOptions:
+    """Configure one aligned OpenCLIP checkpoint."""
+
+    type: str
+    model_name: str
+    pretrained: str
+    checkpoint: str
+
+    def as_mapping(self) -> dict[str, str]:
+        """Return arguments accepted by the encoder registry."""
+        values = {"type": self.type, "model_name": self.model_name}
+        if self.pretrained:
+            values["pretrained"] = self.pretrained
+        if self.checkpoint:
+            values["checkpoint"] = self.checkpoint
+        return values
+
+
+@dataclass(frozen=True)
+class TextLoraOptions:
+    """Configure packed-attention LoRA adaptation."""
+
+    rank: int
+    alpha: float
+    targets: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class TextDataOptions:
+    """Configure caption and tile training inputs."""
+
+    captions: str
+    tiles: str
+    dataset: str
+    image_size: int
+    max_captions: int
+    validation_regions: int
+    min_words: int
+    validation_queries: int
+
+
+@dataclass(frozen=True)
+class TextOptimizerOptions:
+    """Configure the text adapter optimizer."""
+
+    learning_rate: float
+    weight_decay: float
+
+
+@dataclass(frozen=True)
+class TextTrainerOptions:
+    """Configure the text adapter loop."""
+
+    batch_size: int
+    epochs: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class TextTrainConfig(ScriptConfig):
+    """Configure aligned image and text tower adaptation."""
+
+    task: str
+    encoder: TextEncoderOptions
+    lora: TextLoraOptions
+    data: TextDataOptions
+    optimizer: TextOptimizerOptions
+    trainer: TextTrainerOptions
+
+
+@dataclass(frozen=True, kw_only=True)
+class TextCacheConfig(ScriptConfig):
+    """Configure caption-query encoding over an image gallery cache."""
+
+    mode: str
+    source_cache: str
+    captions: str
+    encoder: TextEncoderOptions
+    batch_size: int
+    max_queries: int
+    sampling_seed: int
+    category_column: str
+    query_id_column: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class TextSubsetConfig(ScriptConfig):
+    """Configure a complete-site text cache subset."""
+
+    mode: str
+    source_cache: str
+    n_sites: int
+    subset_seed: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class TextReportConfig(ScriptConfig):
+    """Configure text-result aggregation."""
+
+    mode: str
+    input_root: str
+    seeds: tuple[int, ...]
+    folds: tuple[int, ...]
+    budget_pcts: tuple[float, ...]
+    expected_queries: int
+
+
+def _positive(field: str, value: int | float) -> None:
+    if value <= 0:
+        raise ConfigError(f"{field}: expected positive value, got {value}")
+
+
+def validate_text_config(config: ScriptConfig) -> None:
+    """Validate text-only combinations without loading artifacts."""
+    if isinstance(config, CaptionDataConfig):
+        _positive("shard.count", config.shard.count)
+        if not 0 <= config.shard.index < config.shard.count:
+            raise ConfigError(f"shard.index: expected value in [0, {config.shard.count}), got {config.shard.index}")
+        _positive("shard.chunk_size", config.shard.chunk_size)
+        if config.generation.prompt != "v8_terse_exemplars":
+            raise ConfigError(f"generation.prompt: expected v8_terse_exemplars, got {config.generation.prompt}")
+        crop = (config.generation.padding_fraction, config.generation.min_padding_pixels)
+        if crop != (0.3, 16):
+            raise ConfigError(f"generation crop: expected (0.3, 16), got {crop}")
+    if isinstance(config, CaptionMergeConfig) and not config.inputs:
+        raise ConfigError("inputs: expected non-empty caption shard patterns, got empty")
+    if isinstance(config, TextContextConfig):
+        _positive("max_cells", config.max_cells)
+        if config.workers < 0:
+            raise ConfigError(f"workers: expected non-negative integer, got {config.workers}")
+    if isinstance(config, CaptionExampleConfig) and len(config.example_ids) != 2:
+        raise ConfigError(f"example_ids: expected two instance ids, got {list(config.example_ids)}")
+    if isinstance(config, TextTrainConfig):
+        if config.encoder.type != "open_clip":
+            raise ConfigError(f"encoder.type: expected open_clip, got {config.encoder.type}")
+        _positive("lora.rank", config.lora.rank)
+        expected = ("q_proj", "k_proj", "v_proj", "out_proj", "c_fc", "c_proj")
+        if config.lora.targets != expected:
+            raise ConfigError(f"lora.targets: expected {list(expected)}, got {list(config.lora.targets)}")
+    if isinstance(config, TextCacheConfig):
+        _positive("batch_size", config.batch_size)
+        _positive("max_queries", config.max_queries)
+        if config.sampling_seed < 0:
+            raise ConfigError(f"sampling_seed: expected non-negative integer, got {config.sampling_seed}")
+    if isinstance(config, TextSubsetConfig):
+        _positive("n_sites", config.n_sites)
+        if config.subset_seed != 0:
+            raise ConfigError(f"subset_seed: expected 0, got {config.subset_seed}")
+
+
+__all__ = [
+    "CaptionDataConfig", "CaptionExampleConfig", "CaptionMergeConfig",
+    "TextCacheConfig", "TextContextConfig", "TextOptimizerOptions",
+    "TextReportConfig", "TextSubsetConfig", "TextTrainerOptions", "TextTrainConfig",
+    "validate_text_config",
+]

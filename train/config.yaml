@@ -1,0 +1,54 @@
+run_id: train-image-paper
+output: train/image-paper
+profile: paper
+task: image
+device: cuda
+workers: 8
+data:
+  min_pixels: 4
+  padding: 0.15
+instances:
+  imagery: git10m/imagery
+  location_index: git10m/location_to_indices.pkl
+  max_anchor_zoom: 18
+  max_train_samples: null
+  max_val_samples: null
+  metadata: git10m/instances/inst_metadata.npz
+  min_anchor_zoom: 10
+  min_pixel_area: 10
+  spatial_split: git10m/spatial_split.json
+  spatial_split_key: train_caption_ids
+  split_seed: 42
+  target_mode: parent
+  val_ratio: 0.1
+loss:
+  bound:
+    enabled: false
+    hidden: 256
+    kind: pinball
+    quantile: 0.99
+    weight: 1.0
+  duplicate_anchor_mask: true
+  temperature_i2i: 0.03
+model:
+  backbone: dinov3_sat_vitl16
+  lora:
+    alpha: 32
+    dropout: 0.05
+    rank: 16
+    targets:
+    - q
+    - k
+    - v
+    - o
+    - up
+    - down
+  query_encoder: shared
+optimizer:
+  learning_rate: 0.0001
+  warmup_steps: 200
+  weight_decay: 0.01
+trainer:
+  accumulate_grad_batches: 2
+  batch_size: 96
+  epochs: 20

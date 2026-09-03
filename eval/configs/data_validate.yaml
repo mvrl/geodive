@@ -1,0 +1,9 @@
+run_id: data-validate
+output: manifests/data.json
+mode: validate
+datasets:
+  dense20k_id: dcher95/global-dense-satellite
+  dense20k_revision: pinned
+  git10m_id: dcher95/git10m
+  git10m_revision: pinned
+  instance_metadata: data:git10m/instances/inst_metadata.npz

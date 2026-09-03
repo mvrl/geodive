@@ -1,0 +1,17 @@
+run_id: report-text
+output: report/rlp_text_s74.json
+mode: rlp_text
+budget_pcts:
+- 5.0
+- 10.0
+- 25.0
+expected_queries: 4522
+folds:
+- 0
+- 1
+- 2
+input_root: results:compare
+seeds:
+- 0
+- 1
+- 2

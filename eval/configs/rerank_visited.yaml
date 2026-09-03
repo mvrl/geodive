@@ -1,0 +1,20 @@
+run_id: rerank-paper
+output: rerank/visited.json
+preset: paper.visited
+device: cuda
+query_batch: 4
+allow_tf32: false
+adaptive_records: ''
+arms:
+- sizeaware
+budget_pcts:
+- 5.0
+- 10.0
+- 15.0
+- 25.0
+cache: results:caches/image
+candidate_universes: []
+patch_cache: results:caches/image.patches
+records: results:descent/router_all_arms.records.npz
+reference_root: ''
+visited_batch: 32

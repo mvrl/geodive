@@ -1,0 +1,20 @@
+run_id: compare-mechanisms
+output: compare/baselines.paper.json
+preset: baselines.paper
+parameters:
+  budget_pcts:
+  - 10.0
+  cache: results:caches/image
+  depth_levels:
+  - 1
+  draw_seed: 42
+  k: 3
+  k_values:
+  - 1
+  - 5
+  - 10
+  seeds:
+  - 0
+  - 1
+  - 2
+  val_frac: 0.2

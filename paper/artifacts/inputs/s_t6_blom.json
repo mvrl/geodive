@@ -1,0 +1,46 @@
+{
+  "n_pairs": 750000,
+  "rows": {
+    "128-512": {
+      "empirical_minus_blom": 0.10906,
+      "kappa_blom": 2.905813,
+      "kappa_emp": 3.014873,
+      "kappa_emp_sd": 0.647015,
+      "mean_gap": 0.194957,
+      "n_geometric_mean": 341.0,
+      "n_pairs": 2400,
+      "q99_gap": 0.527804
+    },
+    "2-8": {
+      "empirical_minus_blom": 0.06036,
+      "kappa_blom": 1.179761,
+      "kappa_emp": 1.240122,
+      "kappa_emp_sd": 0.266667,
+      "mean_gap": 0.042089,
+      "n_geometric_mean": 5.0,
+      "n_pairs": 573300,
+      "q99_gap": 0.169683
+    },
+    "32-128": {
+      "empirical_minus_blom": 0.092246,
+      "kappa_blom": 2.440603,
+      "kappa_emp": 2.53285,
+      "kappa_emp_sd": 0.555613,
+      "mean_gap": 0.124055,
+      "n_geometric_mean": 85.0,
+      "n_pairs": 32400,
+      "q99_gap": 0.423558
+    },
+    "8-32": {
+      "empirical_minus_blom": 0.055182,
+      "kappa_blom": 1.88951,
+      "kappa_emp": 1.944692,
+      "kappa_emp_sd": 0.415434,
+      "mean_gap": 0.083493,
+      "n_geometric_mean": 21.0,
+      "n_pairs": 141900,
+      "q99_gap": 0.292392
+    }
+  },
+  "schema_version": 1
+}

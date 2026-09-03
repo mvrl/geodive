@@ -1,0 +1,36 @@
+run_id: descent-image
+output: descent/router_all_arms.json
+mode: fixed
+preset: image.router_all_arms
+device: cuda
+arms:
+- cosine
+- tdm
+- variance_fixedk
+- zoomaware
+- direct_pinball
+- zoomeye_b00
+- zoomeye_b02
+- zoomeye_b04
+- zoomeye_b06
+- zoomeye_b08
+- zoomeye_b10
+- sizeaware
+- oracle
+baseline_arm: sizeaware
+budget_pcts:
+- 5.0
+- 10.0
+- 15.0
+- 25.0
+record_mode: scalar
+tau_grid: []
+tau_source: ''
+stop_k: 1
+target_reach: 95.0
+cap_frac: 0.6
+folds:
+  val_frac: 0.2
+fit:
+  learning_rate: 0.001
+  quantile: 0.99

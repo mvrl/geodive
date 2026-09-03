@@ -1,0 +1,36 @@
+run_id: descent-text
+output: descent/gallery_s74_ext.json
+mode: fixed
+preset: text.gallery_s74_ext
+device: cuda
+arms:
+- cosine
+- direct_pinball
+- sizeaware
+- oracle
+baseline_arm: sizeaware
+budget_pcts:
+- 2.0
+- 5.0
+- 10.0
+- 15.0
+- 25.0
+- 40.0
+- 50.0
+cache: results:caches/text_adapted_s74
+k_values:
+- 1
+- 5
+- 10
+- 50
+record_mode: visited_csr
+tau_grid: []
+tau_source: ''
+stop_k: 1
+target_reach: 95.0
+cap_frac: 0.6
+folds:
+  val_frac: 0.2
+fit:
+  learning_rate: 0.001
+  quantile: 0.99

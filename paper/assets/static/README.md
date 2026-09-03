@@ -1,0 +1,3 @@
+# Static figure sources
+
+The editable sources behind the published figures — the slide deck and its components, the Figure 1 components, and the TikZ files — are not kept in the working tree. They live in git history at the tag `archive/geodive-lean-static-sources-2026-09-03` of `mvrl/boundeo`, and `paper/artifacts/static_manifest.json` records each one's path, role, and sha256. The shipped figures are the PDFs under `paper/artifacts/reference_figures/`, rendered from the two CSVs in `paper/assets/data/` and the result artifacts named by `paper/configs/figures.yaml`. Restoring an archived source at its recorded relative path below this directory makes the figure builder validate it against that checksum.

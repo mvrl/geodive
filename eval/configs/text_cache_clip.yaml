@@ -1,0 +1,16 @@
+run_id: cache-text
+output: caches/text_clip
+mode: text
+device: cuda
+batch_size: 128
+captions: data:captions/dense20k_v8.parquet
+category_column: sample_label
+encoder:
+  checkpoint: ''
+  model_name: ViT-L-14
+  pretrained: openai
+  type: open_clip
+max_queries: 12000
+query_id_column: inst_local_id
+sampling_seed: 42
+source_cache: results:caches/image_clip

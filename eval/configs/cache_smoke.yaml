@@ -1,0 +1,8 @@
+run_id: cache-image-smoke
+output: caches/smoke
+mode: image
+batch:
+  size: 8
+  workers: 0
+dataset: smoke
+encoder: results:train/image-smoke/released.ckpt

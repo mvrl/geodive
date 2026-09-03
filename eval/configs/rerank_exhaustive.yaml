@@ -1,0 +1,17 @@
+run_id: rerank-paper
+output: rerank/exhaustive.json
+preset: paper.exhaustive
+device: cuda
+query_batch: 4
+allow_tf32: false
+adaptive_records: ''
+arms: []
+budget_pcts: []
+cache: results:caches/image
+candidate_universes:
+- cosine_shortlist
+- full_gallery
+patch_cache: results:caches/image.patches
+records: ''
+reference_root: ''
+visited_batch: 32

@@ -1,0 +1,7 @@
+run_id: cache-text
+output: caches/text_adapted_s74
+mode: subset
+device: cuda
+n_sites: 74
+source_cache: results:caches/text_adapted
+subset_seed: 0

@@ -1,0 +1,41 @@
+run_id: compare-mechanisms
+output: compare/mechanisms.paper.json
+preset: mechanisms.paper
+parameters:
+  attention_level: 1
+  attention_temperature: 0.1
+  beam_widths:
+  - 16
+  - 64
+  - 128
+  - 512
+  budget_pcts:
+  - 5.0
+  - 10.0
+  - 25.0
+  cache: results:caches/image
+  epochs: 400
+  head_bundle: ''
+  k: 3
+  k_values:
+  - 1
+  - 5
+  - 10
+  levelsync_topk: 512
+  query_limit: null
+  seeds:
+  - 0
+  - 1
+  - 2
+  val_frac: 0.2
+  zoom_depth_biases:
+  - 0.1
+  - 0.3
+  - 0.5
+  zoom_max_branches: 6
+  zoom_thresholds:
+  - 0.4
+  - 0.5
+  - 0.6
+  - 0.7
+  - 0.8

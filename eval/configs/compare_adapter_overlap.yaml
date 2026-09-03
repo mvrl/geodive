@@ -1,0 +1,18 @@
+run_id: compare-mechanisms
+output: compare/adapter_overlap.paper.json
+preset: adapter_overlap.paper
+parameters:
+  arms:
+  - sizeaware
+  budget_pcts:
+  - 5.0
+  - 10.0
+  - 25.0
+  canonical_records: data:references/adapter_overlap/canonical_replay.records.npz
+  heldout_pool: data:references/adapter_overlap/heldout_pool.json
+  heldout_records: data:references/adapter_overlap/heldout_retrain.records.npz
+  k_values:
+  - 1
+  - 5
+  - 10
+  n_boot: 1000

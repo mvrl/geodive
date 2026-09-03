@@ -1,0 +1,13 @@
+run_id: compare-mechanisms
+output: compare/sampled_target_bias.paper.json
+preset: sampled_target_bias.paper
+parameters:
+  cache: results:caches/image
+  k: 3
+  max_descendants: 24
+  sampling_seed: 0
+  sensitivity_seeds:
+  - 0
+  - 1
+  - 2
+  val_frac: 0.2

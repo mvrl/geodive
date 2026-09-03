@@ -1,0 +1,223 @@
+"""Write, hash, and validate artifacts through one atomic interface."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Mapping
+
+import numpy as np
+import torch
+
+WRITE_MODES = {"error", "replace", "resume"}
+ARTIFACT_KINDS = {"bytes", "json", "npz", "parquet", "text", "torch"}
+
+
+@dataclass(frozen=True)
+class DeploymentRoots:
+    """Hold the three environment-defined deployment roots."""
+
+    data: Path
+    checkpoints: Path
+    results: Path
+
+
+def roots() -> DeploymentRoots:
+    """Resolve deployment roots from the process environment."""
+    value = os.environ.get("GEODIVE_DATA_ROOT", "").strip()
+    if not value:
+        raise ValueError("GEODIVE_DATA_ROOT: expected non-empty path, got unset")
+    data = Path(value)
+    checkpoints = Path(os.environ.get("GEODIVE_CKPT_ROOT") or data / "checkpoints")
+    results = Path(os.environ.get("GEODIVE_RESULTS_ROOT") or data / "results")
+    return DeploymentRoots(data, checkpoints, results)
+
+
+@dataclass(frozen=True)
+class ArtifactInfo:
+    """Describe a validated artifact."""
+
+    path: Path
+    sha256: str
+    bytes: int
+    kind: str
+    written: bool
+
+
+def load_torch_artifact(path: str | Path) -> Any:
+    """Load tensor and plain-data artifacts without executing arbitrary globals."""
+    from numpy.core.multiarray import _reconstruct
+
+    safe_types = [_reconstruct, np.ndarray, np.dtype, type(np.dtype(np.int64))]
+    with torch.serialization.safe_globals(safe_types):
+        return torch.load(Path(path), map_location="cpu", mmap=True, weights_only=True)
+
+
+def artifact_sibling(summary: str | Path, suffix: str) -> Path:
+    """Append an artifact suffix after an optional JSON summary extension."""
+    path = Path(summary)
+    stem = str(path)[:-len(path.suffix)] if path.suffix == ".json" else str(path)
+    if not suffix.startswith("."):
+        raise ValueError(f"suffix: expected leading dot, got {suffix!r}")
+    return Path(stem + suffix)
+
+
+def portable_path(path: str | Path, roots: Mapping[str, str | Path]) -> str:
+    """Encode an artifact path relative to one declared deployment root."""
+    source = Path(path).resolve()
+    for name in ("results", "data", "repo"):
+        if name not in roots:
+            continue
+        root = Path(roots[name]).resolve()
+        try:
+            relative = source.relative_to(root)
+        except ValueError:
+            continue
+        return f"{name}:{relative.as_posix()}"
+    raise ValueError(f"path: expected location under a declared root, got {source}")
+
+
+def resolve_portable_path(value: str, roots: Mapping[str, str | Path]) -> Path:
+    """Resolve one root-qualified artifact path."""
+    name, separator, relative = str(value).partition(":")
+    if separator and name in roots:
+        if not relative or Path(relative).is_absolute():
+            raise ValueError(f"path: expected relative {name} path, got {relative!r}")
+        root = Path(roots[name])
+        target = root / relative
+        try:
+            target.resolve().relative_to(root.resolve())
+        except ValueError as exc:
+            raise ValueError(
+                f"path: expected location under {name} root, got {relative!r}"
+            ) from exc
+        return target
+    return Path(value)
+
+
+def portable_payload(value: Any, roots: Mapping[str, str | Path]) -> Any:
+    """Replace absolute strings in copied payloads with portable root references."""
+    if isinstance(value, Mapping):
+        return {key: portable_payload(item, roots) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [portable_payload(item, roots) for item in value]
+    if isinstance(value, str) and Path(value).is_absolute():
+        try:
+            return portable_path(value, roots)
+        except ValueError:
+            return f"unresolved:{Path(value).name}"
+    return value
+
+
+def sha256_file(path: str | Path, chunk_bytes: int = 1024 * 1024) -> str:
+    """Return the SHA-256 digest of a file."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for chunk in iter(lambda: handle.read(chunk_bytes), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _validate_contents(path: Path, kind: str) -> None:
+    if kind == "json":
+        with path.open("r", encoding="utf-8") as handle:
+            json.load(handle)
+    elif kind == "npz":
+        with np.load(path, allow_pickle=False) as archive:
+            for key in archive.files:
+                np.asarray(archive[key])
+    elif kind == "torch":
+        load_torch_artifact(path)
+    elif kind == "parquet":
+        import pyarrow.parquet as parquet
+
+        parquet.ParquetFile(path).metadata
+    elif kind == "bytes":
+        with path.open("rb") as handle:
+            handle.read(1)
+    else:
+        path.read_text(encoding="utf-8")
+
+
+def validate_artifact(
+    path: str | Path,
+    kind: str,
+    *,
+    expected_sha256: str | None = None,
+    written: bool = False,
+) -> ArtifactInfo:
+    """Validate an artifact's existence, contents, and optional digest."""
+    target = Path(path)
+    if kind not in ARTIFACT_KINDS:
+        raise ValueError(f"kind: expected supported artifact kind, got {kind}")
+    if not target.is_file():
+        raise ValueError(f"path: expected artifact file, got {target}")
+    if target.stat().st_size == 0:
+        raise ValueError(f"path: expected non-empty artifact, got {target}")
+    try:
+        _validate_contents(target, kind)
+    except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as exc:
+        raise ValueError(f"path: expected valid {kind} artifact, got {target}") from exc
+    digest = sha256_file(target)
+    if expected_sha256 is not None and digest != expected_sha256:
+        raise ValueError(f"sha256: expected {expected_sha256}, got {digest}")
+    return ArtifactInfo(target, digest, target.stat().st_size, kind, written)
+
+
+def _write_payload(handle: Any, kind: str, payload: Any) -> None:
+    if kind == "json":
+        text = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=True) + "\n"
+        handle.write(text.encode("utf-8"))
+    elif kind == "npz":
+        if not isinstance(payload, Mapping):
+            raise ValueError(f"payload: expected mapping for npz, got {type(payload).__name__}")
+        np.savez_compressed(handle, **payload)
+    elif kind == "torch":
+        torch.save(payload, handle)
+    elif kind == "parquet":
+        payload.to_parquet(handle, index=False)
+    elif kind == "bytes":
+        if not isinstance(payload, (bytes, bytearray)):
+            raise ValueError(f"payload: expected bytes, got {type(payload).__name__}")
+        handle.write(payload)
+    elif isinstance(payload, str):
+        handle.write(payload.encode("utf-8"))
+    else:
+        raise ValueError(f"payload: expected string for text, got {type(payload).__name__}")
+
+
+def atomic_write(
+    path: str | Path,
+    payload: Any,
+    *,
+    kind: str,
+    mode: str = "error",
+) -> ArtifactInfo:
+    """Atomically write a supported artifact with one overwrite policy."""
+    target = Path(path)
+    if mode not in WRITE_MODES:
+        raise ValueError(f"mode: expected error, replace, or resume, got {mode}")
+    if kind not in ARTIFACT_KINDS:
+        raise ValueError(f"kind: expected supported artifact kind, got {kind}")
+    if target.exists() and mode == "error":
+        raise FileExistsError(f"path: expected absent for mode error, got {target}")
+    if target.exists() and mode == "resume":
+        return validate_artifact(target, kind)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w+b", dir=target.parent, prefix=f".{target.name}.", delete=False) as handle:
+            temporary = Path(handle.name)
+            _write_payload(handle, kind, payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, target)
+    except Exception:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+        raise
+    return validate_artifact(target, kind, written=True)

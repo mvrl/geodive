@@ -1,0 +1,11 @@
+run_id: qualitative-export
+output: qualitative/cases
+case_ids: []
+inputs:
+  cases: paper/artifacts/inputs/m_f4_qualitative.json
+  elite: data:references/qualitative/elite_transitions.json
+  tiles:
+  - data:references/qualitative/winner_tiles
+  - data:references/qualitative/case_tiles
+  - data:references/qualitative/elite_tiles
+  winners: data:references/qualitative/wins_summary.json

@@ -1,0 +1,9 @@
+run_id: cache-patches-smoke
+output: caches/smoke.patches
+mode: patch
+batch:
+  size: 8
+  workers: 0
+dataset: smoke
+encoder: results:train/image-smoke/released.ckpt
+source_cache: results:caches/smoke

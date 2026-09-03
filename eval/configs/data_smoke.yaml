@@ -1,0 +1,9 @@
+run_id: data-validate-smoke
+output: manifests/data-smoke.json
+mode: validate
+datasets:
+  dense20k_id: local-smoke
+  dense20k_revision: fixture
+  git10m_id: local-smoke
+  git10m_revision: fixture
+  instance_metadata: data:smoke/instances.npz

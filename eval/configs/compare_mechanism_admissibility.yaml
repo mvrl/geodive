@@ -1,0 +1,13 @@
+run_id: compare-mechanisms
+output: compare/mechanisms.admissibility.json
+preset: mechanisms.admissibility
+parameters:
+  cache: results:caches/image
+  head_bundle: ''
+  k: 3
+  query_limit: null
+  seeds:
+  - 0
+  - 1
+  - 2
+  val_frac: 0.2
