@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+pytest.importorskip("matplotlib")
+
 from eval.cache import main as cache_main
 from eval.compare import main as compare_main
 from eval.descent import main as descent_main

@@ -233,7 +233,7 @@
   "timed": false
  },
  "eval/configs/compare_otm.yaml": {
-  "device": "cpu",
+  "device": "cuda",
   "output": "fixture-data/results/compare/otm.image_fullgrid.json",
   "parameters": {
    "baseline_head_bundle": "",
@@ -275,7 +275,7 @@
   "timed": true
  },
  "eval/configs/compare_otm_control.yaml": {
-  "device": "cpu",
+  "device": "cuda",
   "output": "fixture-data/results/compare/otm.image_sizeaware_control.json",
   "parameters": {
    "baseline_head_bundle": "",
@@ -471,7 +471,7 @@
   "timed": false
  },
  "eval/configs/compare_vas.yaml": {
-  "device": "cpu",
+  "device": "cuda",
   "output": "fixture-data/results/compare/vas.paper_fullgrid.json",
   "parameters": {
    "baseline_epochs": 400,
