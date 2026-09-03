@@ -7,7 +7,7 @@ from pathlib import Path
 from geodive.bounds.bundle import read_head_bundle, write_head_bundle
 from geodive.bounds.fit import FitOptions
 from geodive.descent_config import DescentConfig
-from geodive.descent import RunnerOptions, load_descent_data, resolve_tau_grid, run_descent
+from geodive.descent import RunnerOptions, load_descent_data, run_descent
 from geodive.io import artifact_sibling, atomic_write
 from geodive.metrics import retrieval_summary_schema
 from geodive.records import write_canonical_records
@@ -35,7 +35,6 @@ def _runner_options(config: DescentConfig) -> RunnerOptions:
 
 def _summary(config: DescentConfig, result, records_path: Path, heads_path: Path | None) -> dict:
     artifacts = {} if heads_path is None else {"heads": str(heads_path)}
-    tau_grid = resolve_tau_grid(config.tau_grid, config.tau_source) if config.mode == "adaptive" else ()
     return {
         "schema_version": 1,
         "run_id": config.run_id,
@@ -55,7 +54,7 @@ def _summary(config: DescentConfig, result, records_path: Path, heads_path: Path
         "metric_schema": retrieval_summary_schema(),
         "records": str(records_path),
         "artifacts": artifacts,
-        "tau_grid": list(tau_grid),
+        "tau_grid": list(result.tau_grid),
         "status": "ok",
     }
 

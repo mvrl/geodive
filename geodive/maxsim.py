@@ -225,40 +225,6 @@ def cosine_shortlist_maxsim_ranks(
     return output
 
 
-def _single_visited_result(
-    query_patches: Any,
-    gallery_patches: Any,
-    cosine: Any,
-    target: int,
-    visited: Any,
-    *,
-    shortlist: int,
-    device: str | torch.device,
-    candidate_batch: int,
-) -> _MaxSimResult:
-    selected = _validate_device(device)
-    nodes = np.asarray(visited, dtype=np.int64)
-    scores = np.asarray(cosine, dtype=np.float32)
-    query_shape, gallery_shape = tuple(query_patches.shape), tuple(gallery_patches.shape)
-    if len(query_shape) != 2 or len(gallery_shape) != 3 or query_shape != gallery_shape[1:]:
-        raise ValueError(f"patch layout: expected [P, D] and [N, P, D], got {query_shape} and {gallery_shape}")
-    if nodes.ndim != 1 or len(nodes) == 0 or len(np.unique(nodes)) != len(nodes):
-        raise ValueError(f"visited: expected non-empty unique indices, got shape {nodes.shape}")
-    if scores.shape != (gallery_shape[0],) or np.any((nodes < 0) | (nodes >= len(scores))):
-        raise ValueError(f"visited: expected indices in [0, {len(scores)}), got invalid values")
-    if not 0 <= int(target) < len(scores) or shortlist <= 0 or candidate_batch <= 0:
-        raise ValueError(f"target and shortlist: expected valid target and positive widths, got {target} and {shortlist}")
-    if not np.any(nodes == int(target)):
-        return _MaxSimResult(np.asarray([len(nodes) + 1]), np.asarray([np.nan], np.float32))
-    width = min(int(shortlist), len(nodes))
-    local = torch.topk(_to_tensor(scores[nodes], selected), width).indices.cpu().numpy()
-    return _candidate_result(
-        np.asarray(query_patches)[None, ...], gallery_patches, nodes[local][None, :],
-        np.asarray([target], dtype=np.int64), sentinel=len(nodes) + 1,
-        device=selected, candidate_batch=candidate_batch,
-    )
-
-
 def _padded_visits(
     visit: Callable[[int], Any], rows: np.ndarray, widths: np.ndarray, n_gallery: int,
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -367,30 +333,10 @@ def visited_set_maxsim_ranks(
     ).ranks
 
 
-def visited_set_maxsim_rank(
-    query_patches: Any,
-    gallery_patches: Any,
-    cosine: Any,
-    target: int,
-    visited: Any,
-    *,
-    shortlist: int = 200,
-    device: str | torch.device = "cpu",
-    candidate_batch: int = 64,
-) -> int:
-    """Rank one target by MaxSim over the cosine top-k of its visited set."""
-    result = _single_visited_result(
-        query_patches, gallery_patches, cosine, target, visited,
-        shortlist=shortlist, device=device, candidate_batch=candidate_batch,
-    )
-    return int(result.ranks[0])
-
-
 __all__ = [
     "PatchCache",
     "cosine_shortlist_maxsim_ranks",
     "full_gallery_maxsim_ranks",
     "load_patch_cache",
-    "visited_set_maxsim_rank",
     "visited_set_maxsim_ranks",
 ]

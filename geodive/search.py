@@ -1,70 +1,22 @@
-"""Provide exact-cap and whole-child-batch quadtree search strategies."""
+"""Provide the canonical exact-cap and whole-child-batch quadtree search strategies."""
 
 from __future__ import annotations
 
 import heapq
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import Enum
-from typing import Protocol
 
 import numpy as np
 import torch
 
-from geodive.costs import TraversalCost
 from geodive.tree import PyramidTree, TreeIndexView
-
-
-class SearchRule(str, Enum):
-    """Name the registered traversal rules."""
-
-    BEST_FIRST = "best_first"
-    BEAM = "beam"
-    ATTENTION_SAMPLING = "attention_sampling"
-    LEVELSYNC_TOPK = "levelsync_topk"
-    GREEDY_PATH = "greedy_path"
-    ZOOMSEARCH_TRANSPLANT = "zoomsearch_transplant"
 
 
 @dataclass(frozen=True)
 class SearchResult:
-    """Store ranked results, visit sequences, and typed cap accounting."""
+    """Store visit sequences returned by configured mechanism comparisons."""
 
-    topk_idx: np.ndarray
-    topk_score: np.ndarray
     visits: tuple[np.ndarray, ...]
-    costs: tuple[TraversalCost, ...]
-
-    @property
-    def n_scored(self) -> np.ndarray:
-        """Return realized node counts for compatibility with search consumers."""
-        return np.asarray([cost.realized_cap for cost in self.costs], dtype=np.int64)
-
-    @property
-    def requested_caps(self) -> tuple[int | None, ...]:
-        """Return requested caps without collapsing uncapped beam runs."""
-        return tuple(cost.requested_cap for cost in self.costs)
-
-    @property
-    def realized_caps(self) -> tuple[int, ...]:
-        """Return realized whole-node counts."""
-        return tuple(cost.realized_cap for cost in self.costs)
-
-
-class SearchStrategy(Protocol):
-    """Define the shared strategy call contract."""
-
-    def search(
-        self,
-        bound_mat: np.ndarray,
-        retr_mat: np.ndarray,
-        tree: PyramidTree,
-        roots: Sequence[str | int],
-        *,
-        k: int,
-        budget: int | None,
-        query_ids: Sequence[int] | None = None,
-    ) -> SearchResult: ...
 
 
 def cosine_matrices(
@@ -135,16 +87,6 @@ def _push_topk_score(heap: list[float], score: float, k: int) -> None:
         heapq.heappush(heap, value)
     elif value > heap[0]:
         heapq.heapreplace(heap, value)
-
-
-def kth_best_visited_score(scores: Sequence[float], k: int = 1) -> float | None:
-    """Return the kth-largest score or None before k values are available."""
-    if k <= 0:
-        raise ValueError(f"k: expected positive integer, got {k}")
-    topk: list[float] = []
-    for score in scores:
-        _push_topk_score(topk, float(score), k)
-    return topk[0] if len(topk) == k else None
 
 
 def adaptive_order(
@@ -251,48 +193,16 @@ def _validate_search(
     expected = (bound.shape[0], len(tree.nodes)) if bound.ndim == 2 else None
     if bound.ndim != 2 or retrieval.shape != expected:
         raise ValueError(f"score matrices: expected matching [Q, {len(tree.nodes)}], got {bound.shape} and {retrieval.shape}")
+    if not np.isfinite(bound).all() or not np.isfinite(retrieval).all():
+        raise ValueError("score matrices: expected finite values, got non-finite values")
     if k <= 0:
         raise ValueError(f"k: expected positive integer, got {k}")
     return bound, retrieval
 
 
-def _collect_topk(visited: np.ndarray, retrieval: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
-    output_idx = np.full(k, -1, dtype=np.int64)
-    output_score = np.full(k, -np.inf, dtype=np.float32)
-    if not len(visited):
-        return output_idx, output_score
-    scores = np.asarray(retrieval[visited], dtype=np.float32)
-    take = min(int(k), len(visited))
-    order = np.lexsort((-visited, -scores))[:take]
-    output_idx[:take] = visited[order]
-    output_score[:take] = scores[order]
-    return output_idx, output_score
-
-
-def _search_result(
-    visits: Sequence[Sequence[int]], retrieval: np.ndarray, k: int, requested: int | None
-) -> SearchResult:
+def _search_result(visits: Sequence[Sequence[int]]) -> SearchResult:
     rows = tuple(np.asarray(row, dtype=np.int64) for row in visits)
-    top_idx = np.full((len(rows), k), -1, dtype=np.int64)
-    top_score = np.full((len(rows), k), -np.inf, dtype=np.float32)
-    for index, row in enumerate(rows):
-        top_idx[index], top_score[index] = _collect_topk(row, retrieval[index], k)
-    costs = tuple(TraversalCost(requested, len(row)) for row in rows)
-    return SearchResult(top_idx, top_score, rows, costs)
-
-
-class BestFirstSearch:
-    """Run exact-cap global best-first traversal."""
-
-    name = SearchRule.BEST_FIRST.value
-
-    def search(self, bound_mat, retr_mat, tree, roots, *, k, budget, query_ids=None) -> SearchResult:
-        del query_ids
-        bound, retrieval = _validate_search(bound_mat, retr_mat, tree, k)
-        root_idx = _root_indices(tree, roots)
-        requested = _requested_budget(budget, len(tree.nodes), len(root_idx))
-        visits = [bestfirst_order(root_idx, tree.index_view().children, row, requested) for row in bound]
-        return _search_result(visits, retrieval, k, requested)
+    return SearchResult(rows)
 
 
 def _beam_capped(
@@ -313,10 +223,8 @@ def _beam_capped(
     return order
 
 
-class BeamSearch:
-    """Run stable level-wise beam search with whole-child-batch charging."""
-
-    name = SearchRule.BEAM.value
+class _CappedBeamSearch:
+    """Run level-wise beam search with whole-child-batch charging."""
 
     def __init__(self, beam: int = 8) -> None:
         if beam <= 0:
@@ -325,38 +233,36 @@ class BeamSearch:
 
     def search(self, bound_mat, retr_mat, tree, roots, *, k, budget, query_ids=None) -> SearchResult:
         del query_ids
-        bound, retrieval = _validate_search(bound_mat, retr_mat, tree, k)
+        bound, _ = _validate_search(bound_mat, retr_mat, tree, k)
         root_idx = _root_indices(tree, roots)
+        requested = _requested_budget(budget, len(tree.nodes), len(root_idx))
         view = tree.index_view()
-        if budget is None:
-            visits = [beam_order(root_idx, view.children, row, self.beam) for row in bound]
-        else:
-            requested = _requested_budget(budget, len(tree.nodes), len(root_idx))
-            visits = [_beam_capped(root_idx, view, row, self.beam, requested) for row in bound]
-        return _search_result(visits, retrieval, k, None if budget is None else int(budget))
+        visits = [_beam_capped(root_idx, view, row, self.beam, requested) for row in bound]
+        return _search_result(visits)
 
 
 def _attention_ancestors(view: TreeIndexView, roots: Sequence[int], level: int) -> tuple[np.ndarray, np.ndarray]:
     root_set = set(roots)
-    samples = np.asarray(
-        [index for index in np.flatnonzero(view.is_leaf) if int(index) not in root_set],
-        dtype=np.int64,
-    )
-    ancestors = np.empty(len(samples), dtype=np.int64)
-    for output_index, node in enumerate(samples):
-        current = int(node)
-        while view.depth[current] > level and view.parent[current] >= 0:
+    samples, ancestors = [], []
+    for leaf in np.flatnonzero(view.is_leaf):
+        node = int(leaf)
+        current = node
+        while current not in root_set and view.parent[current] >= 0:
             current = int(view.parent[current])
-        ancestors[output_index] = current
-    return samples, ancestors
+        if current not in root_set or node in root_set:
+            continue
+        ancestor = node
+        while ancestor != current and view.depth[ancestor] > level:
+            ancestor = int(view.parent[ancestor])
+        samples.append(node)
+        ancestors.append(ancestor)
+    return np.asarray(samples, dtype=np.int64), np.asarray(ancestors, dtype=np.int64)
 
 
 def _sampling_probabilities(logits: np.ndarray, temperature: float) -> np.ndarray | None:
     values = np.asarray(logits, dtype=np.float64)
-    finite = np.isfinite(values)
-    if not finite.any():
+    if not len(values):
         return None
-    values = np.where(finite, values, float(values[finite].min()))
     values = (values - values.max()) / temperature
     weights = np.exp(np.clip(values, -745.0, 0.0))
     total = float(weights.sum())
@@ -366,7 +272,7 @@ def _sampling_probabilities(logits: np.ndarray, temperature: float) -> np.ndarra
 class AttentionSamplingSearch:
     """Sample leaves from coarse-ancestor attention without replacement."""
 
-    name = SearchRule.ATTENTION_SAMPLING.value
+    name = "attention_sampling"
 
     def __init__(self, temperature: float = 1.0, ancestor_level: int = 0, seed: int = 0) -> None:
         if not np.isfinite(temperature) or temperature <= 0.0:
@@ -376,7 +282,7 @@ class AttentionSamplingSearch:
         self.temperature, self.ancestor_level, self.seed = float(temperature), int(ancestor_level), int(seed)
 
     def search(self, bound_mat, retr_mat, tree, roots, *, k, budget, query_ids=None) -> SearchResult:
-        bound, retrieval = _validate_search(bound_mat, retr_mat, tree, k)
+        bound, _ = _validate_search(bound_mat, retr_mat, tree, k)
         root_idx = _root_indices(tree, roots)
         requested = _requested_budget(budget, len(tree.nodes), len(root_idx))
         samples, ancestors = _attention_ancestors(tree.index_view(), root_idx, self.ancestor_level)
@@ -390,23 +296,23 @@ class AttentionSamplingSearch:
             rng = np.random.default_rng(np.random.SeedSequence([self.seed, int(query_id)]))
             chosen = rng.choice(samples, size=take, replace=False, p=probabilities) if take else []
             visits.append([*root_idx, *np.asarray(chosen, dtype=np.int64).tolist()])
-        return _search_result(visits, retrieval, k, requested)
+        return _search_result(visits)
 
 
-class LevelSyncTopKSearch(BeamSearch):
+class LevelSyncTopKSearch(_CappedBeamSearch):
     """Apply the named top-k-per-level beam rule."""
 
-    name = SearchRule.LEVELSYNC_TOPK.value
+    name = "levelsync_topk"
 
     def __init__(self, topk: int = 8) -> None:
         super().__init__(beam=topk)
         self.topk = self.beam
 
 
-class GreedyPathSearch(BeamSearch):
+class GreedyPathSearch(_CappedBeamSearch):
     """Follow one global path while paying for every child choice."""
 
-    name = SearchRule.GREEDY_PATH.value
+    name = "greedy_path"
 
     def __init__(self) -> None:
         super().__init__(beam=1)
@@ -453,7 +359,7 @@ def _zoom_order(
 class ZoomSearchTransplantSearch:
     """Apply the sigmoid-threshold ZoomSearch branching schedule."""
 
-    name = SearchRule.ZOOMSEARCH_TRANSPLANT.value
+    name = "zoomsearch_transplant"
 
     def __init__(self, threshold: float = 0.6, depth_bias: float = 0.3, max_branches: int = 6) -> None:
         if not 0.0 <= threshold <= 1.0:
@@ -477,42 +383,18 @@ class ZoomSearchTransplantSearch:
                         self.threshold, self.depth_bias, self.max_branches)
             for row in range(len(bound))
         ]
-        return _search_result(visits, retrieval, k, requested)
-
-
-_STRATEGIES: dict[SearchRule, type] = {
-    SearchRule.BEST_FIRST: BestFirstSearch,
-    SearchRule.BEAM: BeamSearch,
-    SearchRule.ATTENTION_SAMPLING: AttentionSamplingSearch,
-    SearchRule.LEVELSYNC_TOPK: LevelSyncTopKSearch,
-    SearchRule.GREEDY_PATH: GreedyPathSearch,
-    SearchRule.ZOOMSEARCH_TRANSPLANT: ZoomSearchTransplantSearch,
-}
-
-
-def build_search(name: str | SearchRule = SearchRule.BEST_FIRST, **config) -> SearchStrategy:
-    """Construct a registered strategy from its stable rule name."""
-    try:
-        rule = name if isinstance(name, SearchRule) else SearchRule(str(name).lower())
-    except ValueError as exc:
-        raise ValueError(f"name: expected one of {[rule.value for rule in SearchRule]}, got {name!r}") from exc
-    return _STRATEGIES[rule](**config)
+        return _search_result(visits)
 
 
 __all__ = [
     "AttentionSamplingSearch",
-    "BeamSearch",
-    "BestFirstSearch",
     "GreedyPathSearch",
     "LevelSyncTopKSearch",
     "SearchResult",
-    "SearchRule",
     "ZoomSearchTransplantSearch",
     "adaptive_order",
     "beam_order",
     "bestfirst_order",
-    "build_search",
     "cosine_matrices",
-    "kth_best_visited_score",
     "plain_rank",
 ]

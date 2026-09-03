@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from geodive.config import ScriptConfig
+from geodive.config import ConfigError, ScriptConfig
+
+
 @dataclass(frozen=True)
 class CaptionModelOptions:
     """Configure the caption model runtime."""
@@ -199,31 +201,9 @@ class TextReportConfig(ScriptConfig):
     expected_queries: int
 
 
-_DATA_TYPES = {
-    "captions": CaptionDataConfig,
-    "caption_merge": CaptionMergeConfig,
-    "context": TextContextConfig,
-    "caption_example": CaptionExampleConfig,
-}
-
-
-def text_data_type(mode: str) -> type[ScriptConfig]:
-    """Return the typed configuration used by one text-data mode."""
-    config_type = _DATA_TYPES.get(mode)
-    if config_type is None:
-        raise _error(f"mode: expected text data mode, got {mode!r}")
-    return config_type
-
-
-def _error(message: str) -> ValueError:
-    from geodive.config import ConfigError
-
-    return ConfigError(message)
-
-
 def _positive(field: str, value: int | float) -> None:
     if value <= 0:
-        raise _error(f"{field}: expected positive value, got {value}")
+        raise ConfigError(f"{field}: expected positive value, got {value}")
 
 
 def validate_text_config(config: ScriptConfig) -> None:
@@ -231,42 +211,42 @@ def validate_text_config(config: ScriptConfig) -> None:
     if isinstance(config, CaptionDataConfig):
         _positive("shard.count", config.shard.count)
         if not 0 <= config.shard.index < config.shard.count:
-            raise _error(f"shard.index: expected value in [0, {config.shard.count}), got {config.shard.index}")
+            raise ConfigError(f"shard.index: expected value in [0, {config.shard.count}), got {config.shard.index}")
         _positive("shard.chunk_size", config.shard.chunk_size)
         if config.generation.prompt != "v8_terse_exemplars":
-            raise _error(f"generation.prompt: expected v8_terse_exemplars, got {config.generation.prompt}")
+            raise ConfigError(f"generation.prompt: expected v8_terse_exemplars, got {config.generation.prompt}")
         crop = (config.generation.padding_fraction, config.generation.min_padding_pixels)
         if crop != (0.3, 16):
-            raise _error(f"generation crop: expected (0.3, 16), got {crop}")
+            raise ConfigError(f"generation crop: expected (0.3, 16), got {crop}")
     if isinstance(config, CaptionMergeConfig) and not config.inputs:
-        raise _error("inputs: expected non-empty caption shard patterns, got empty")
+        raise ConfigError("inputs: expected non-empty caption shard patterns, got empty")
     if isinstance(config, TextContextConfig):
         _positive("max_cells", config.max_cells)
         if config.workers < 0:
-            raise _error(f"workers: expected non-negative integer, got {config.workers}")
+            raise ConfigError(f"workers: expected non-negative integer, got {config.workers}")
     if isinstance(config, CaptionExampleConfig) and len(config.example_ids) != 2:
-        raise _error(f"example_ids: expected two instance ids, got {list(config.example_ids)}")
+        raise ConfigError(f"example_ids: expected two instance ids, got {list(config.example_ids)}")
     if isinstance(config, TextTrainConfig):
         if config.encoder.type != "open_clip":
-            raise _error(f"encoder.type: expected open_clip, got {config.encoder.type}")
+            raise ConfigError(f"encoder.type: expected open_clip, got {config.encoder.type}")
         _positive("lora.rank", config.lora.rank)
         expected = ("q_proj", "k_proj", "v_proj", "out_proj", "c_fc", "c_proj")
         if config.lora.targets != expected:
-            raise _error(f"lora.targets: expected {list(expected)}, got {list(config.lora.targets)}")
+            raise ConfigError(f"lora.targets: expected {list(expected)}, got {list(config.lora.targets)}")
     if isinstance(config, TextCacheConfig):
         _positive("batch_size", config.batch_size)
         _positive("max_queries", config.max_queries)
         if config.sampling_seed < 0:
-            raise _error(f"sampling_seed: expected non-negative integer, got {config.sampling_seed}")
+            raise ConfigError(f"sampling_seed: expected non-negative integer, got {config.sampling_seed}")
     if isinstance(config, TextSubsetConfig):
         _positive("n_sites", config.n_sites)
         if config.subset_seed != 0:
-            raise _error(f"subset_seed: expected 0, got {config.subset_seed}")
+            raise ConfigError(f"subset_seed: expected 0, got {config.subset_seed}")
 
 
 __all__ = [
     "CaptionDataConfig", "CaptionExampleConfig", "CaptionMergeConfig",
     "TextCacheConfig", "TextContextConfig", "TextOptimizerOptions",
     "TextReportConfig", "TextSubsetConfig", "TextTrainerOptions", "TextTrainConfig",
-    "text_data_type", "validate_text_config",
+    "validate_text_config",
 ]

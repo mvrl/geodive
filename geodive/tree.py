@@ -102,13 +102,22 @@ def _zooms(nodes: tuple[str, ...]) -> np.ndarray:
     return values
 
 
+def _validate_node_ids(nodes: tuple[str, ...]) -> None:
+    invalid = []
+    for tile in nodes:
+        parsed = parse_tile_id(tile)
+        if parsed is None or tile != "_".join(str(value) for value in parsed):
+            invalid.append(tile)
+    if invalid:
+        raise ValueError(f"node_ids: expected canonical z_x_y values, got {invalid}")
+
+
 @dataclass(frozen=True, init=False)
 class PyramidTree:
     """Represent exact present-only quadtree links over an ordered node set."""
 
     nodes: tuple[str, ...]
     index_of: Mapping[str, int]
-    link_mode: str
     _view: TreeIndexView
 
     def __init__(self, node_ids: Iterable[str], link_mode: str = "exact") -> None:
@@ -117,6 +126,7 @@ class PyramidTree:
         nodes = tuple(str(value) for value in node_ids)
         if len(set(nodes)) != len(nodes):
             raise ValueError(f"node_ids: expected unique values, got {len(nodes) - len(set(nodes))} duplicates")
+        _validate_node_ids(nodes)
         index_of = MappingProxyType({tile: index for index, tile in enumerate(nodes)})
         parent = _readonly(_parent_indices(nodes, index_of))
         children = _child_indices(parent)
@@ -128,7 +138,6 @@ class PyramidTree:
         view = TreeIndexView(roots, parent, children, leaf, depth, zoom, deepest)
         object.__setattr__(self, "nodes", nodes)
         object.__setattr__(self, "index_of", index_of)
-        object.__setattr__(self, "link_mode", link_mode)
         object.__setattr__(self, "_view", view)
 
     def parent(self, tile: str) -> str | None:
@@ -182,11 +191,6 @@ class PyramidTree:
         }
 
 
-def deepest_first_order(tree: PyramidTree) -> np.ndarray:
-    """Return stable child-before-parent node indices."""
-    return tree.index_view().deepest_first
-
-
 def tree_from_metadata(metadata: Mapping[str, object]) -> PyramidTree:
     """Build a tree using the link mode declared by cache metadata."""
     nodes = metadata.get("node_ids")
@@ -221,7 +225,6 @@ __all__ = [
     "PyramidTree",
     "TreeIndexView",
     "child_ids",
-    "deepest_first_order",
     "parent_id",
     "parse_tile_id",
     "subtree_members",

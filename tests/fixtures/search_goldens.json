@@ -57,19 +57,19 @@
   "synthetic_mechanisms": {
     "attention_sampling": {
       "n_scored": [8],
-      "sha256": "843c319c6449c9fec30bac0d9ced9aea3e917303518417c34af4f2c8a6018a3a"
+      "visits_sha256": "2b6255e2d5e676ccdb2f9a8dadb12454431203ea8d1db38dfee969ff45b20b73"
     },
     "greedy_path": {
       "n_scored": [9],
-      "sha256": "a030f768c73a15c17f620439da5d8aed6ffb7ac01f5fff057e16f4204044897f"
+      "visits_sha256": "fb33e1d38632650deae2f17996591539a23b3a0a7668fe243c0a46d80515aa30"
     },
     "levelsync_topk": {
       "n_scored": [9],
-      "sha256": "a030f768c73a15c17f620439da5d8aed6ffb7ac01f5fff057e16f4204044897f"
+      "visits_sha256": "fb33e1d38632650deae2f17996591539a23b3a0a7668fe243c0a46d80515aa30"
     },
     "zoomsearch_transplant": {
       "n_scored": [9],
-      "sha256": "a030f768c73a15c17f620439da5d8aed6ffb7ac01f5fff057e16f4204044897f"
+      "visits_sha256": "fb33e1d38632650deae2f17996591539a23b3a0a7668fe243c0a46d80515aa30"
     }
   },
   "tree": {

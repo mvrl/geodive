@@ -12,7 +12,7 @@ from geodive.cache_config import CacheConfig, load_cache_config
 from geodive.compare_config import load_compare_config
 from geodive.config import ConfigError, config_to_dict, override_config
 from geodive.descent_config import DescentConfig, load_descent_config
-from geodive.io import roots
+from geodive.io import resolve_portable_path, roots
 from geodive.rerank_config import RerankConfig, load_rerank_config
 
 ROOT = Path(__file__).parents[2]
@@ -136,6 +136,23 @@ def test_relative_output_override_resolves_under_results_root() -> None:
     assert updated.output == str(roots().results / "custom/run.json")
 
 
+def test_rooted_paths_reject_parent_escape(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="expected location under results root"):
+        resolve_portable_path("results:../escaped.json", {"results": tmp_path / "results"})
+
+
+def test_relative_outputs_reject_parent_escape(tmp_path: Path) -> None:
+    path = _write_variant(
+        tmp_path, CONFIGS / "descent_router.yaml",
+        lambda raw: raw.update({"output": "../escaped.json"}),
+    )
+    with pytest.raises(ValueError, match="expected location under results root"):
+        load_descent_config(path)
+    config = load_descent_config(CONFIGS / "descent_router.yaml")
+    with pytest.raises(ValueError, match="expected location under results root"):
+        override_config(config, {"output": "../escaped.json"})
+
+
 def test_stage_chain_uses_one_results_root() -> None:
     cache = load_cache_config(CONFIGS / "cache_image.yaml")
     descent = load_descent_config(CONFIGS / "descent_router.yaml")
@@ -194,3 +211,28 @@ def test_unknown_rerank_universe_fails_before_loading_data(tmp_path: Path) -> No
     )
     with pytest.raises(ConfigError, match="candidate_universes: expected registered names"):
         load_rerank_config(path)
+
+
+def test_adaptive_rerank_requires_arms(tmp_path: Path) -> None:
+    path = _write_variant(
+        tmp_path, CONFIGS / "rerank_adaptive.yaml",
+        lambda raw: raw.update({"arms": []}),
+    )
+    with pytest.raises(ConfigError, match="arms: expected names for visited replay"):
+        load_rerank_config(path)
+
+
+def test_rerank_record_sources_require_visited_universe(tmp_path: Path) -> None:
+    path = _write_variant(
+        tmp_path, CONFIGS / "rerank_adaptive.yaml",
+        lambda raw: raw.update({"candidate_universes": ["full_gallery"]}),
+    )
+    with pytest.raises(ConfigError, match="expected visited for record sources"):
+        load_rerank_config(path)
+
+
+def test_removed_text_data_modes_fail_at_config_boundary(tmp_path: Path) -> None:
+    path = tmp_path / "captions.yaml"
+    path.write_text("run_id: captions\noutput: captions/out\nmode: captions\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match="expected executable cache or validation mode"):
+        load_cache_config(path)

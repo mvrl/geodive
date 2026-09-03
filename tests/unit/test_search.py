@@ -11,17 +11,13 @@ import pytest
 
 from geodive.search import (
     AttentionSamplingSearch,
-    BeamSearch,
     GreedyPathSearch,
     LevelSyncTopKSearch,
-    SearchRule,
     ZoomSearchTransplantSearch,
     adaptive_order,
     beam_order,
     bestfirst_order,
-    build_search,
     cosine_matrices,
-    kth_best_visited_score,
     plain_rank,
 )
 from geodive.tree import PyramidTree
@@ -125,10 +121,8 @@ def test_mechanisms_match_frozen_source_hsearch(name, strategy) -> None:
     tree, bound, retrieval = _synthetic_mechanism_case()
     result = strategy.search(bound, retrieval, tree, tree.natural_roots(), k=len(tree.nodes), budget=8)
     expected = GOLDEN["synthetic_mechanisms"][name]
-    assert _digest(result.topk_idx, result.topk_score, result.n_scored) == expected["sha256"]
-    assert result.n_scored.tolist() == expected["n_scored"]
-    assert result.requested_caps == (8,)
-    assert result.realized_caps[0] <= 11
+    assert _digest(result.visits[0]) == expected["visits_sha256"]
+    assert [len(row) for row in result.visits] == expected["n_scored"]
 
 
 def test_exact_cap_prefix_and_stable_ties() -> None:
@@ -138,23 +132,53 @@ def test_exact_cap_prefix_and_stable_ties() -> None:
     full = bestfirst_order(view.roots, view.children, priority, 5)
     assert full == [0, 1, 2, 3, 4]
     assert bestfirst_order(view.roots, view.children, priority, 3) == full[:3]
-    result = BeamSearch(beam=2).search(priority[None], priority[None], tree, tree.natural_roots(), k=5, budget=3)
-    assert result.requested_caps == (3,)
-    assert result.realized_caps == (5,)
+    result = LevelSyncTopKSearch(topk=2).search(
+        priority[None], priority[None], tree, tree.natural_roots(), k=5, budget=3,
+    )
+    assert [len(row) for row in result.visits] == [5]
+
+
+def test_capped_mechanism_keeps_tie_order_when_cap_is_nonbinding() -> None:
+    nodes = ["0_0_0"]
+    nodes.extend(f"1_{x}_{y}" for x in range(2) for y in range(2))
+    nodes.extend(f"2_{x}_{y}" for x in range(4) for y in range(4))
+    tree = PyramidTree(nodes)
+    priority = np.ones((1, len(nodes)), dtype=np.float32)
+    strategy = LevelSyncTopKSearch(topk=1)
+    uncapped = strategy.search(
+        priority, priority, tree, tree.natural_roots(), k=1, budget=None,
+    ).visits[0]
+    large_cap = strategy.search(
+        priority, priority, tree, tree.natural_roots(), k=1, budget=len(nodes),
+    ).visits[0]
+    np.testing.assert_array_equal(uncapped, large_cap)
 
 
 def test_adaptive_incumbent_and_plain_rank_contracts() -> None:
-    assert kth_best_visited_score([0.2, 0.9, 0.4], 2) == pytest.approx(0.4)
-    assert kth_best_visited_score([0.2], 2) is None
     cosine = np.asarray([0.3, 0.5, 0.5, 0.1], dtype=np.float32)
     assert plain_rank(cosine, 2, [0, 1, 2]) == (1, 1)
     assert plain_rank(cosine, 3, [0, 1, 2]) == (0, 4)
 
 
-def test_registry_and_argument_validation() -> None:
-    assert isinstance(build_search(SearchRule.BEST_FIRST), type(build_search("best_first")))
-    assert isinstance(build_search("beam", beam=3), BeamSearch)
-    with pytest.raises(ValueError, match="name"):
-        build_search("missing")
+def test_order_argument_validation() -> None:
     with pytest.raises(ValueError, match="cap"):
         bestfirst_order([0, 1], [[], []], np.zeros(2), 1)
+
+
+def test_attention_sampling_stays_within_supplied_roots() -> None:
+    tree = PyramidTree(["0_0_0", "1_0_0", "0_1_0", "1_2_0"])
+    scores = np.ones((1, 4), dtype=np.float32)
+    result = AttentionSamplingSearch(seed=3).search(
+        scores, scores, tree, ("0_0_0",), k=1, budget=2,
+    )
+    assert result.visits[0].tolist() == [0, 1]
+
+
+@pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
+def test_mechanism_search_rejects_nonfinite_scores(value: float) -> None:
+    tree, bound, retrieval = _synthetic_mechanism_case()
+    bound[0, 1] = value
+    with pytest.raises(ValueError, match="score matrices: expected finite values"):
+        AttentionSamplingSearch().search(
+            bound, retrieval, tree, tree.natural_roots(), k=1, budget=8,
+        )

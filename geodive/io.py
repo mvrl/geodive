@@ -87,7 +87,15 @@ def resolve_portable_path(value: str, roots: Mapping[str, str | Path]) -> Path:
     if separator and name in roots:
         if not relative or Path(relative).is_absolute():
             raise ValueError(f"path: expected relative {name} path, got {relative!r}")
-        return Path(roots[name]) / relative
+        root = Path(roots[name])
+        target = root / relative
+        try:
+            target.resolve().relative_to(root.resolve())
+        except ValueError as exc:
+            raise ValueError(
+                f"path: expected location under {name} root, got {relative!r}"
+            ) from exc
+        return target
     return Path(value)
 
 

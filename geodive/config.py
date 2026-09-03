@@ -167,7 +167,9 @@ def load_typed_config(
     merged = _resolve_paths(merged)
     output = str(merged.get("output", ""))
     if output and not Path(output).is_absolute():
-        merged["output"] = str(roots().results / output)
+        merged["output"] = str(resolve_portable_path(
+            f"results:{output}", {"results": roots().results},
+        ))
     config = _build_dataclass(config_type, merged, "config")
     if not config.run_id:
         raise ConfigError("run_id: expected non-empty string, got empty")
@@ -185,7 +187,9 @@ def override_config(config: ConfigT, values: Mapping[str, Any]) -> ConfigT:
     }
     output = updates.get("output")
     if output and not Path(output).is_absolute():
-        updates["output"] = str(roots().results / output)
+        updates["output"] = str(resolve_portable_path(
+            f"results:{output}", {"results": roots().results},
+        ))
     return dataclasses.replace(config, **updates)
 
 

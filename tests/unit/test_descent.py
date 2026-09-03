@@ -64,6 +64,22 @@ def _data() -> DescentData:
     return DescentData(arrays, {"dataset": "synthetic"}, tree, "synthetic")
 
 
+def _flat_data() -> DescentData:
+    tree = PyramidTree([f"0_{root}_0" for root in range(6)])
+    rng = np.random.default_rng(7)
+    nodes = rng.normal(size=(len(tree.nodes), 4)).astype(np.float32)
+    nodes /= np.linalg.norm(nodes, axis=1, keepdims=True)
+    targets = np.repeat(np.arange(len(tree.nodes)), 2)
+    arrays = {
+        "node_emb": nodes, "query_emb": nodes[targets], "gt": targets,
+        "size_fracs": np.ones(len(targets), np.float32), "anc_idx": targets.copy(),
+        "gap": np.zeros(len(targets), np.float32), "query_idx": np.arange(len(targets)),
+        "target_score": np.ones(len(targets), np.float32),
+        "dzoom": np.zeros(len(targets), np.int64),
+    }
+    return DescentData(arrays, {"dataset": "flat"}, tree, "flat")
+
+
 def _fit() -> FitOptions:
     return FitOptions(epochs=1, batch_pairs=8, max_descendants=4)
 
@@ -139,6 +155,23 @@ def test_adaptive_mode_selects_tau_on_validation() -> None:
     assert result.records.visits is not None
 
 
+def test_flat_forest_has_finite_zoomeye_priority_and_valid_adaptive_cap() -> None:
+    data = _flat_data()
+    cosine = data.arrays["query_emb"] @ data.arrays["node_emb"].T
+    direct = cosine[:, ::-1].copy()
+    priority = _zoomeye_priority(
+        cosine, direct, data.tree.index_view().depth.astype(np.float32), 0.4,
+    )
+    assert np.isfinite(priority).all()
+    options = RunnerOptions(
+        mode="adaptive", arms=("cosine",), seeds=(0,), k=2,
+        tau_grid=(0.0,), cap_frac=0.5, n_boot=10, baseline_arm="cosine",
+        record_visits=True,
+    )
+    result = run_descent(data, options)
+    assert np.asarray(result.records.columns["realized_cap"]).tolist() == [6] * 12
+
+
 def test_adaptive_tau_grid_can_come_from_artifact(tmp_path: Path) -> None:
     source = tmp_path / "tau.json"
     source.write_text('{"meta": {"tau_grid": [0.2, 0.0, 0.1]}}', encoding="utf-8")
@@ -147,16 +180,16 @@ def test_adaptive_tau_grid_can_come_from_artifact(tmp_path: Path) -> None:
         resolve_tau_grid((), tmp_path / "missing.json")
 
 
-def test_adaptive_summary_emits_reusable_tau_grid() -> None:
+def test_adaptive_summary_reuses_the_grid_consumed_by_the_run() -> None:
     from geodive.descent_config import load_descent_config
 
     root = Path(__file__).parents[2]
     config = load_descent_config(root / "eval/configs/descent_adaptive.yaml")
     result = type("Result", (), {
-        "table": {}, "paired": {}, "selection": (), "fit": {},
+        "table": {}, "paired": {}, "selection": (), "fit": {}, "tau_grid": (0.3,),
     })()
     summary = _summary(config, result, Path("adaptive.records.npz"), None)
-    assert summary["tau_grid"] == list(config.tau_grid)
+    assert summary["tau_grid"] == [0.3]
 
 
 def test_base_seed_mode_rejects_non_tdm_arms() -> None:
