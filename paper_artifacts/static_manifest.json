@@ -1,0 +1,460 @@
+{
+  "schema_version": 1,
+  "static_root": "figures/static",
+  "size_limit_bytes": 2097152,
+  "note": "Entries with location archive exceed the size limit and are not tracked here; restore them from the named repository and commit into figures/static before running the figures stage with them present. Every present file must match its sha256.",
+  "sources": [
+    {
+      "path": "boundeo_figures_autosaved.pptx",
+      "role": "Editable source deck",
+      "sha256": "df10ef1888bbea29d906d72d24a31e64390a74a7db24300b8593c2571f215cf0",
+      "bytes": 139858173,
+      "location": "archive",
+      "archive": {
+        "repository": "wacv_paper",
+        "path": "overleaf/figs/boundeo_figures [Autosaved].pptx"
+      }
+    },
+    {
+      "path": "caption/cap_v2.pdf",
+      "role": "Static capability figure",
+      "sha256": "dca65d12cbb19c5bd4534ab1958ba035a689f322c3885a06e40f96664f67c4bf",
+      "bytes": 658855,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/architecture/bound_head_mlp.png",
+      "role": "Editable deck component",
+      "sha256": "9c2d6b41175f746f9e073fbc8be5c28210fa051881b36c29be7a87b939d9836e",
+      "bytes": 33090,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/architecture/keep_subtree_glyph.png",
+      "role": "Editable deck component",
+      "sha256": "4317fa2214080aff79f3894d727e12bd33dbe15c9af7f2c5b960ecbb203618dd",
+      "bytes": 3053,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/architecture/lora_adapter_box.png",
+      "role": "Editable deck component",
+      "sha256": "e355dcdffd8b4305344fbdb5e39bb1a143ab4810ebbf31960760bbb96b6b87f1",
+      "bytes": 10707,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/architecture/multi_scale_hard_negative_inset.png",
+      "role": "Editable deck component",
+      "sha256": "f959dc8a8c207871b8b2d3a8171150e2f35871732ce37f12c55cadb6642aefbf",
+      "bytes": 3384,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/architecture/prune_subtree_glyph.png",
+      "role": "Editable deck component",
+      "sha256": "3cfa89a7d08d9d57bf11251340076ae34077979f5fe33f74c1063d7dc51dae98",
+      "bytes": 5792,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/architecture/similarity_matrix.png",
+      "role": "Editable deck component",
+      "sha256": "21a7939b842268921ec32ca92ab89059e602a9b4a3d681dd6b0ee3b760a4054b",
+      "bytes": 5052,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/architecture/vision_tower_box.png",
+      "role": "Editable deck component",
+      "sha256": "24575dd4cfef3c0a5778d3fb23d659f3f605eb7ef42812f64493bf56ccd5c125",
+      "bytes": 13433,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/_retired/image_query_rank01_16_10931_23236.png",
+      "role": "Editable deck component",
+      "sha256": "2525a7f364e0615d9a067f522fb3a8247f1d4d5f0410fcd59a1709c05e88c022",
+      "bytes": 112958,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/_retired/image_query_rank02_16_10933_23236.png",
+      "role": "Editable deck component",
+      "sha256": "39c814466b6892398b7b666e3cd942b3a0f1a5542c7358b493cd2d2c21e09d4f",
+      "bytes": 91391,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/_retired/image_query_rank03_16_10928_23234.png",
+      "role": "Editable deck component",
+      "sha256": "a9c99482583416ed36e9ed6f75e8234861bce6e371e24e6280ead75b5ddde728",
+      "bytes": 123072,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/_retired/image_query_rank04_16_10930_23236.png",
+      "role": "Editable deck component",
+      "sha256": "7ec8963e1dc5c4b08ed7cf861041ffdcf21cdcc39424b8be4b7b5b4293bf11b8",
+      "bytes": 130223,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/_retired/image_query_rank05_16_10934_23239.png",
+      "role": "Editable deck component",
+      "sha256": "3e08bccd21f4e205cfa25e33718ccccb5007d13cae3fc68db0600dcbe7cdb6cf",
+      "bytes": 89443,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/_retired/query_crop_baseball_field.png",
+      "role": "Editable deck component",
+      "sha256": "8aa24247670d9a7fd9dc9968fdb5a403127f1c32ebf7930c28cc733ceb8ca34d",
+      "bytes": 10071,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/image_query_rank01_18_138747_102604.png",
+      "role": "Editable deck component",
+      "sha256": "448669fe1ff427d7469016f8bc622068a06c9444aa92e237d47c085b9870594a",
+      "bytes": 138702,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/text_query_rank01_18_138747_102603.png",
+      "role": "Editable deck component",
+      "sha256": "eda37260077dcb93491bcf34eb7768b95dbb225a238db44e2a57ee1f555562f8",
+      "bytes": 138936,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/text_query_rank02_18_138744_102600.png",
+      "role": "Editable deck component",
+      "sha256": "b65430d182778d390929eaa80f02fcd3dd893e3bd8b140c8fed37d74018c420c",
+      "bytes": 144467,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/text_query_rank03_18_138751_102600.png",
+      "role": "Editable deck component",
+      "sha256": "81727cef27ddc843675d904b0e276ece1dbbe0325f02fc182b16324085c51ffb",
+      "bytes": 134743,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/text_query_rank04_18_138748_102603.png",
+      "role": "Editable deck component",
+      "sha256": "047c16cbc423c298315419fab9a90a41a899548fc9f7e2157d43963e67611e12",
+      "bytes": 132002,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/text_query_rank05_18_138747_102604.png",
+      "role": "Editable deck component",
+      "sha256": "448669fe1ff427d7469016f8bc622068a06c9444aa92e237d47c085b9870594a",
+      "bytes": 138702,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/variant_baseball/image_query_rank01_17_24800_52557.png",
+      "role": "Editable deck component",
+      "sha256": "5a5609ac98be0f050854b63964fc6cf7c8f0ef8daabccf91b70f515dbf7dd486",
+      "bytes": 117207,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/variant_baseball_z/image_query_display01_true_rank01_17_24800_52557.png",
+      "role": "Editable deck component",
+      "sha256": "5a5609ac98be0f050854b63964fc6cf7c8f0ef8daabccf91b70f515dbf7dd486",
+      "bytes": 117207,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/capability/variant_swimming_z/image_query_display01_true_rank01_18_138747_102604.png",
+      "role": "Editable deck component",
+      "sha256": "448669fe1ff427d7469016f8bc622068a06c9444aa92e237d47c085b9870594a",
+      "bytes": 138702,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/shared/arrow_curved_callout.png",
+      "role": "Editable deck component",
+      "sha256": "ecf83b1ac7e20d0ebd5681b2d2bc4212b22dd6c29c1f1695c5f28a0eea40aeb6",
+      "bytes": 8025,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/shared/arrow_elbow.png",
+      "role": "Editable deck component",
+      "sha256": "2823ce263bab9a615ef66c68eb94390b03044d49eb0a7e53f0091fcbabb39cd5",
+      "bytes": 2554,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/shared/arrow_straight.png",
+      "role": "Editable deck component",
+      "sha256": "2559f42989303ba3deba5a1ca31007bd15397b9df4d0e0fe005ce4b8ee2b0fa7",
+      "bytes": 1411,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/shared/cosine_colorbar.png",
+      "role": "Editable deck component",
+      "sha256": "45019bbdb5de4f762b67a769a70321db89dd70e682f6e8c4881f80e9b5ecd319",
+      "bytes": 8631,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/shared/grid_frame_4x4.png",
+      "role": "Editable deck component",
+      "sha256": "7d4cf9242aed2fec474c521dfce8d7d239e1b996e0da7c3847537a6046c4692e",
+      "bytes": 3093,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/shared/quadrant_frame_2x2.png",
+      "role": "Editable deck component",
+      "sha256": "36bd954481f3513ef3094d0ac12b56e01c70f7d95fef09a9b2cf3fffed2b12f7",
+      "bytes": 2245,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/shared/quadtree_4child_expansion.png",
+      "role": "Editable deck component",
+      "sha256": "107afd424c91f548fdd5ac06291ba7341e2dd99f83099b7ec2c87f182755a2e6",
+      "bytes": 14779,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/shared/quadtree_node.png",
+      "role": "Editable deck component",
+      "sha256": "3dc44e39728236eebaaca923fa26f36463e87e250200c62ae7b94159e6e774c8",
+      "bytes": 2413,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/shared/query_pill_empty.png",
+      "role": "Editable deck component",
+      "sha256": "fc963b9d7caa42e46ae82e6368051571ab6fd3ac321df92a382aaf584ddb5490",
+      "bytes": 5079,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/shared/tile_marker_encoded.png",
+      "role": "Editable deck component",
+      "sha256": "d7536a6a2610d228650a37e8c91bb828223528d3c32e31321e842e3d7c105835",
+      "bytes": 1273,
+      "location": "repo"
+    },
+    {
+      "path": "deck_components/shared/tile_marker_not_encoded.png",
+      "role": "Editable deck component",
+      "sha256": "dbd91e13351db7f390845711cf30f5cfe0cd9eb0eb478776a0344e481372eed1",
+      "bytes": 2249,
+      "location": "repo"
+    },
+    {
+      "path": "fig1_components/colorbar_cosine_YlGnBu_h.png",
+      "role": "Hierarchical-search component",
+      "sha256": "6d1839d3903ef2954eadc943ce01de8b6394ea1b3e3b783753758dc9252fe2f7",
+      "bytes": 53683,
+      "location": "repo"
+    },
+    {
+      "path": "fig1_components/credited_z17_inset_17_24800_52557.png",
+      "role": "Hierarchical-search component",
+      "sha256": "5a5609ac98be0f050854b63964fc6cf7c8f0ef8daabccf91b70f515dbf7dd486",
+      "bytes": 117207,
+      "location": "repo"
+    },
+    {
+      "path": "fig1_components/exhaustive_cos_heatmap_YlGnBu_preview.png",
+      "role": "Hierarchical-search component",
+      "sha256": "278de9f05fd6fb5f693affba89bce10f91375f82e0029a25fd70d0246ee8a6ea",
+      "bytes": 5404,
+      "location": "repo"
+    },
+    {
+      "path": "fig1_components/fig1_site_vanilla_2048_grid16.png",
+      "role": "Hierarchical-search component",
+      "sha256": "0b75eb8eadd294e6b997442ba6ac6cac01a4af0bb1bd2c77287927c3dd3b75b7",
+      "bytes": 7436479,
+      "location": "archive",
+      "archive": {
+        "repository": "mvrl/boundeo",
+        "commit": "a9986ec",
+        "tag": "archive/geodive-submission-2026-09-01",
+        "path": "paper/figs_incoming/fig1_site_vanilla_2048_grid16.png"
+      }
+    },
+    {
+      "path": "fig1_components/heatmap_z15.png",
+      "role": "Hierarchical-search component",
+      "sha256": "4e9e1a0a9cdbddcbd15805731cb744af66cb0e348d20ca1f4f810ce7ffcef9c7",
+      "bytes": 24359,
+      "location": "repo"
+    },
+    {
+      "path": "fig1_components/heatmap_z16.png",
+      "role": "Hierarchical-search component",
+      "sha256": "9efd5ed4922b95ac30edc2b733cfc071e3865dd39fa96ee6c1ecd83f30f9a67d",
+      "bytes": 26079,
+      "location": "repo"
+    },
+    {
+      "path": "fig1_components/heatmap_z17.png",
+      "role": "Hierarchical-search component",
+      "sha256": "8de89ecea23d5d18b8ad75a0b16bb259d968a666618156fc2e727a8c55ff134f",
+      "bytes": 30688,
+      "location": "repo"
+    },
+    {
+      "path": "fig1_components/heatmap_z18.png",
+      "role": "Hierarchical-search component",
+      "sha256": "45319ff29a098103f0f57ffec91da2f56c13e67e100f0faf4363790f3c0d6445",
+      "bytes": 46921,
+      "location": "repo"
+    },
+    {
+      "path": "fig1_components/imagery_z15.png",
+      "role": "Hierarchical-search component",
+      "sha256": "20e26beac16f42f2689a8e08c1905aa78ac8e61495b08a5501b446f6666cdb21",
+      "bytes": 7605616,
+      "location": "archive",
+      "archive": {
+        "repository": "mvrl/boundeo",
+        "commit": "a9986ec",
+        "tag": "archive/geodive-submission-2026-09-01",
+        "path": "paper/figs_incoming/fig1_panels/imagery_z15.png"
+      }
+    },
+    {
+      "path": "fig1_components/imagery_z16.png",
+      "role": "Hierarchical-search component",
+      "sha256": "c094f8ccf7572db6081b5a561930701b6922dedfab0ff5ebe97185dd14b20f39",
+      "bytes": 7620387,
+      "location": "archive",
+      "archive": {
+        "repository": "mvrl/boundeo",
+        "commit": "a9986ec",
+        "tag": "archive/geodive-submission-2026-09-01",
+        "path": "paper/figs_incoming/fig1_panels/imagery_z16.png"
+      }
+    },
+    {
+      "path": "fig1_components/imagery_z17.png",
+      "role": "Hierarchical-search component",
+      "sha256": "6628fd96e1f87fd67ab6cf772ef161604374afd1b50a62106d8eae80fc73356b",
+      "bytes": 7536084,
+      "location": "archive",
+      "archive": {
+        "repository": "mvrl/boundeo",
+        "commit": "a9986ec",
+        "tag": "archive/geodive-submission-2026-09-01",
+        "path": "paper/figs_incoming/fig1_panels/imagery_z17.png"
+      }
+    },
+    {
+      "path": "fig1_components/imagery_z18.png",
+      "role": "Hierarchical-search component",
+      "sha256": "c1dd67f494145e228ea83494b8008025f77f20fae61842120cbe84a02ed33d20",
+      "bytes": 7307305,
+      "location": "archive",
+      "archive": {
+        "repository": "mvrl/boundeo",
+        "commit": "a9986ec",
+        "tag": "archive/geodive-submission-2026-09-01",
+        "path": "paper/figs_incoming/fig1_panels/imagery_z18.png"
+      }
+    },
+    {
+      "path": "fig1_components/subtree_size_iso_3level.png",
+      "role": "Hierarchical-search component",
+      "sha256": "7701ef67373b5a21be4bab0485301a86641bb98b46f66b2fcb4b7bcde9ac2078",
+      "bytes": 180558,
+      "location": "repo"
+    },
+    {
+      "path": "fig1_teaser/fig_1_new_text_included.png",
+      "role": "Teaser source raster",
+      "sha256": "967bceae6b73848b7615a65be1bfd480a17c500f7fb29a99efdcfa7f066a2773",
+      "bytes": 2457271,
+      "location": "archive",
+      "archive": {
+        "repository": "mvrl/boundeo",
+        "commit": "a9986ec",
+        "tag": "archive/geodive-submission-2026-09-01",
+        "path": "paper/figs_incoming/fig_1_new_text_included.png"
+      }
+    },
+    {
+      "path": "fig1_teaser/hierarchical_search_YlGnBu_clean_wlegend_4k.png",
+      "role": "Teaser source raster",
+      "sha256": "c35998920bb149d9a5c08bb2075b75f0ebbb7b86e6f6b600ac06594733e695de",
+      "bytes": 2590622,
+      "location": "archive",
+      "archive": {
+        "repository": "mvrl/boundeo",
+        "commit": "a9986ec",
+        "tag": "archive/geodive-submission-2026-09-01",
+        "path": "paper/figs_incoming/hierarchical_search_YlGnBu_clean_wlegend_4k.png"
+      }
+    },
+    {
+      "path": "tikz/fig1_traversal_tree.tex",
+      "role": "Hierarchical-search TikZ source",
+      "sha256": "4aae38a0a9a555140754bd8507e57b477c814d67e7e3211d81b8231773c6753b",
+      "bytes": 118515,
+      "location": "repo"
+    },
+    {
+      "path": "tikz/fig1_traversal_tree_compact.tex",
+      "role": "Hierarchical-search TikZ source",
+      "sha256": "d6d1b3af7f6adef2875f2dcb552679153380e3ad428d6f7f49ac42973fcdafd1",
+      "bytes": 30515,
+      "location": "repo"
+    },
+    {
+      "path": "tikz/fig1_tree_banner_v2.tex",
+      "role": "Hierarchical-search TikZ source",
+      "sha256": "5b8e990a8d817fbde5c5441abfeace1b4c1388520eb37dcb09c512c1762d1b77",
+      "bytes": 46198,
+      "location": "repo"
+    },
+    {
+      "path": "tikz/fig1_tree_grow.tex",
+      "role": "Hierarchical-search TikZ source",
+      "sha256": "ae969fc1c3140b0a77d85d258d5f3121f23e5b00fe16942b70560c47195d9f1b",
+      "bytes": 20464,
+      "location": "repo"
+    },
+    {
+      "path": "tikz/fig1_tree_grow_noans.tex",
+      "role": "Hierarchical-search TikZ source",
+      "sha256": "1b9fb522092e0f588f1cb6650ea5101e6aea41ea9d3a73fd2478c6bb61377815",
+      "bytes": 20028,
+      "location": "repo"
+    },
+    {
+      "path": "tikz/fig1_tree_grow_path.tex",
+      "role": "Hierarchical-search TikZ source",
+      "sha256": "522b70a1aefd50c871ded6cf7c3e66cf662567be5954110caf3556741faf700c",
+      "bytes": 20413,
+      "location": "repo"
+    },
+    {
+      "path": "tikz/fig1_tree_horizontal.tex",
+      "role": "Hierarchical-search TikZ source",
+      "sha256": "c576422821960558b33acaf148c0c8060a7da5cd6a364517b439dc4ac359f4f3",
+      "bytes": 10319,
+      "location": "repo"
+    },
+    {
+      "path": "tikz/fig1_tree_stepframes.tex",
+      "role": "Hierarchical-search TikZ source",
+      "sha256": "8941c36cc9f31753ddb290aa0371f2e32b36b5515f3de01f5183039e563d898d",
+      "bytes": 38999,
+      "location": "repo"
+    }
+  ]
+}

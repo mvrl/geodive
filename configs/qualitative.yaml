@@ -13,5 +13,19 @@ output: qualitative/cases
 mode: export
 case_ids: []
 caps: [1030, 2060, 5152]
-imagery_root: ${GEODIVE_DATA_ROOT}/imagery
-head_bundle: ${GEODIVE_DATA_ROOT}/heads/sizeaware.pt
+arm: sizeaware
+seed: 0
+limit: 120
+min_tiles: 4
+min_pruned_size: 6
+inputs:
+  records: ${GEODIVE_QUAL_RECORDS:-unified/router_all_arms_visited_v3.records.npz}
+  cache_metadata: ../results/bound_cache/cropmid_final_dense20k.json
+  elite: qual_elite/elite_transitions.json
+  winners: qual_wins_bulk/wins_summary.json
+  traversals: ${GEODIVE_QUAL_TRAVERSALS:-qual_cases/traversals.json}
+  tiles:
+    - qual_wins_bulk/tiles
+    - "${GEODIVE_QUAL_CASE_TILES:-qual_cases/tiles}"
+    - qual_elite/tiles
+  cases: paper_artifacts/inputs/m_f4_qualitative.json

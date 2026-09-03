@@ -291,6 +291,10 @@ class VerifyConfig(StageConfig):
     required_checks: tuple[str, ...]
 
 
+from geodive.figure_config import FigureConfig as FigureStageConfig
+from geodive.qualitative_config import QualitativeConfig as QualitativeStageConfig
+
+
 CONFIG_TYPES: dict[str, type[StageConfig]] = {
     "data": DataConfig,
     "train": TrainConfig,
@@ -300,9 +304,9 @@ CONFIG_TYPES: dict[str, type[StageConfig]] = {
     "descent": DescentConfig,
     "rerank": RerankConfig,
     "compare": CompareConfig,
-    "qualitative": QualitativeConfig,
+    "qualitative": QualitativeStageConfig,
     "report": ReportConfig,
-    "figures": FigureConfig,
+    "figures": FigureStageConfig,
     "verify": VerifyConfig,
 }
 
