@@ -6,6 +6,12 @@ batch:
   size: 128
   workers: 8
 dataset: dense20k
+num_queries: 5000
+seed: 42
+min_pixel_area: 300
+gallery_size: null
+tile_px: 256
+tag_vocab: instances/tag_vocab.pt
 encoder: released/cropmid_final.sanitized.ckpt
 crop:
   padding: 0.15

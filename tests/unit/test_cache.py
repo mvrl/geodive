@@ -162,6 +162,25 @@ def test_bound_cache_preserves_numpy_value_error_cause(tmp_path: Path) -> None:
         validate_bound_cache(stem)
 
 
+def test_bound_cache_schema_rejects_zero_gap_rows(tmp_path: Path) -> None:
+    stem = tmp_path / "bound"
+    _write_bound_cache(stem)
+    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
+        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    for key in ("anc_idx", "query_idx", "dzoom"):
+        arrays[key] = np.asarray([], dtype=np.int64)
+    for key in ("gap", "target_score"):
+        arrays[key] = np.asarray([], dtype=np.float32)
+    np.savez(stem.with_suffix(".npz"), **arrays)
+    metadata = json.loads(stem.with_suffix(".json").read_text())
+    metadata.update({"node_ids": ["2_0_0", "2_0_1", "2_1_0"], "n_gap_rows": 0})
+    stem.with_suffix(".json").write_text(json.dumps(metadata))
+    with pytest.raises(
+        ValueError, match=r"no parent tiles present.*3 tiles without parents",
+    ):
+        validate_bound_cache(stem)
+
+
 class _PatchModel:
     def encode_with_patches(
         self, batch: torch.Tensor, role: str = "query",
@@ -181,6 +200,7 @@ def _patch_roundtrip_inputs(tmp_path: Path):
     ]
     evalset = Dense20KEvalSet(
         node_ids, [0, 1], queries, images.__getitem__, dict(zip(node_ids, range(2))),
+        None, 0, 0, None, 8, "disabled",
         crop_padding=0.0, min_pad_px=0,
     )
     bound_stem = tmp_path / "bound"

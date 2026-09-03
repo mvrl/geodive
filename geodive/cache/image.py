@@ -102,9 +102,8 @@ def encode_queries(
 
 def _cache_payload(
     evalset: Dense20KEvalSet, node_embeddings: np.ndarray,
-    query_embeddings: np.ndarray, encoder_name: str,
+    query_embeddings: np.ndarray, encoder_name: str, tree: PyramidTree,
 ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
-    tree = PyramidTree(evalset.gallery_ids, link_mode="exact")
     gaps = object_ancestor_gaps(query_embeddings, evalset.target_ids, node_embeddings, tree)
     arrays = {
         "node_emb": node_embeddings.astype(np.float32),
@@ -119,6 +118,13 @@ def _cache_payload(
         "query_ids": list(evalset.query_ids), "dataset": evalset.name, "encoder": encoder_name,
         "categories": list(evalset.categories), "n_queries": len(evalset.queries),
         "n_gap_rows": len(gaps["gap"]), "link_mode": "exact",
+        "evalset_sampling": {
+            "num_queries": evalset.num_queries, "seed": evalset.seed,
+            "min_pixel_area": evalset.min_pixel_area,
+            "gallery_size": evalset.gallery_size,
+        },
+        "tile_px": evalset.tile_px,
+        "categories_source": evalset.categories_source,
         "query_crop": {
             "crop_padding": evalset.crop_padding,
             "min_pad_px": evalset.min_pad_px,
@@ -127,6 +133,20 @@ def _cache_payload(
         "tree": _tree_metadata(tree),
     }
     return arrays, metadata
+
+
+def _gap_tree(evalset: Dense20KEvalSet) -> PyramidTree:
+    tree = PyramidTree(evalset.gallery_ids, link_mode="exact")
+    view = tree.index_view()
+    target_rows = [tree.index_of.get(target) for target in evalset.target_ids]
+    if not any(row is not None and view.parent[row] >= 0 for row in target_rows):
+        parentless = len(view.roots)
+        raise ValueError(
+            "ancestor_gap_rows: expected at least one query target with a present "
+            f"parent tile, got 0; no parent tiles present for query targets "
+            f"({parentless} tiles without parents)"
+        )
+    return tree
 
 
 def _histogram(values: np.ndarray) -> dict[str, int]:
@@ -180,6 +200,13 @@ def _validate_resumed_cache(
         "node_ids": list(evalset.gallery_ids), "categories": list(evalset.categories),
         "dataset": evalset.name,
         "encoder": encoder_name,
+        "evalset_sampling": {
+            "num_queries": evalset.num_queries, "seed": evalset.seed,
+            "min_pixel_area": evalset.min_pixel_area,
+            "gallery_size": evalset.gallery_size,
+        },
+        "tile_px": evalset.tile_px,
+        "categories_source": evalset.categories_source,
         "query_crop": {
             "crop_padding": evalset.crop_padding,
             "min_pad_px": evalset.min_pad_px,
@@ -203,6 +230,7 @@ def build_image_cache(
     if resumed is not None:
         _validate_resumed_cache(resumed, evalset, str(encoder.name))
         return resumed
+    tree = _gap_tree(evalset)
     gallery = encode_gallery(
         evalset, encoder.preprocess,
         lambda batch: encoder.encode(batch, role="gallery"), batch_size, workers,
@@ -212,7 +240,7 @@ def build_image_cache(
         lambda batch: encoder.encode(batch, role="query"), batch_size, workers,
     )
     arrays, metadata = _cache_payload(
-        evalset, gallery.float().numpy(), queries.float().numpy(), str(encoder.name),
+        evalset, gallery.float().numpy(), queries.float().numpy(), str(encoder.name), tree,
     )
     return write_bound_cache(target, arrays, metadata, mode=mode)
 

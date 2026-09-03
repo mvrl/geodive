@@ -17,7 +17,6 @@ DESCENT_DEFAULTS = {
         "epochs": 400, "batch_pairs": 2048,
         "max_descendants": 24, "seed_mode": "labeled",
     },
-    "cache": "results:caches/image",
     "head_bundle": "",
 }
 

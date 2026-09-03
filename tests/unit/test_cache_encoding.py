@@ -12,7 +12,7 @@ from geodive.data.evalset import Dense20KEvalSet, ImageQuery
 
 
 def _evalset() -> Dense20KEvalSet:
-    gallery_ids = ["10_0_2", "10_0_0", "10_0_1"]
+    gallery_ids = ["1_0_1", "0_0_0", "1_0_0"]
     gallery_rows = [2, 0, 1]
     images = [Image.fromarray(np.full((4, 4, 3), row, np.uint8)) for row in range(3)]
     queries = [
@@ -22,6 +22,7 @@ def _evalset() -> Dense20KEvalSet:
     return Dense20KEvalSet(
         gallery_ids, gallery_rows, queries, images.__getitem__,
         {tile: row for tile, row in zip(gallery_ids, gallery_rows, strict=True)},
+        None, 0, 0, None, 4, "disabled",
         crop_padding=0.0, min_pad_px=0,
     )
 
@@ -69,6 +70,12 @@ def test_image_cache_resume_binds_encoder_and_every_crop_setting(tmp_path) -> No
         "min_pad_px": 0,
         "crop_fill_value": [0.43, 0.411, 0.296],
     }
+    assert info.metadata["evalset_sampling"] == {
+        "num_queries": None, "seed": 0, "min_pixel_area": 0,
+        "gallery_size": None,
+    }
+    assert info.metadata["tile_px"] == 4
+    assert info.metadata["categories_source"] == "disabled"
     build_image_cache(evalset, _Encoder(), stem, batch_size=2, workers=0, mode="resume")
     evalset.min_pad_px = 1
     with pytest.raises(ValueError, match="cache identity"):
@@ -112,6 +119,8 @@ def test_the_cache_runner_reads_the_dataset_directory_the_config_names(tmp_path,
         return CacheConfig(
             run_id="cache-image", output="caches/image", device="cpu", run_seed=0,
             mode="image", encoder="released/example.ckpt", dataset=dataset,
+            num_queries=5000, seed=42, min_pixel_area=300,
+            gallery_size=None, tile_px=256, tag_vocab="instances/tag_vocab.pt",
             crop=CropOptions(padding=0.15, min_pixels=4),
             batch=BatchOptions(size=8, workers=0), source_cache="caches/image",
         )
@@ -165,6 +174,8 @@ def test_a_dataset_directory_in_the_documented_layout_loads(tmp_path, monkeypatc
     evalset = _evalset(CacheConfig(
         run_id="cache-image", output="caches/image", device="cpu", run_seed=0,
         mode="image", encoder="released/example.ckpt", dataset="my_tiles",
+        num_queries=4, seed=42, min_pixel_area=300,
+        gallery_size=None, tile_px=32, tag_vocab=None,
         crop=CropOptions(padding=0.15, min_pixels=4),
         batch=BatchOptions(size=8, workers=0), source_cache="caches/image",
     ))
@@ -173,3 +184,18 @@ def test_a_dataset_directory_in_the_documented_layout_loads(tmp_path, monkeypatc
         "11_200_200", "11_201_201", "11_202_202", "11_203_203",
     ]
     assert evalset.gallery_ids == sorted(locations)
+
+
+def test_image_cache_rejects_a_flat_gallery_before_encoding(tmp_path) -> None:
+    gallery_ids = ["1_0_0", "1_0_1"]
+    images = [Image.new("RGB", (8, 8)) for _ in gallery_ids]
+    queries = [ImageQuery(0, gallery_ids[0], np.array([0, 0, 8, 8]), 1.0, "other")]
+    evalset = Dense20KEvalSet(
+        gallery_ids, [0, 1], queries, images.__getitem__,
+        dict(zip(gallery_ids, range(2))), None, 0, 0, None, 8, "disabled",
+    )
+    with pytest.raises(
+        ValueError, match=r"no parent tiles present.*2 tiles without parents",
+    ):
+        build_image_cache(evalset, _Encoder(), tmp_path / "flat", workers=0)
+    assert not (tmp_path / "flat.npz").exists()

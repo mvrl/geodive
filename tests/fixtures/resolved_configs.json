@@ -11,11 +11,17 @@
   "dataset": "dense20k",
   "device": "cuda",
   "encoder": "released/cropmid_final.sanitized.ckpt",
+  "gallery_size": null,
+  "min_pixel_area": 300,
   "mode": "image",
+  "num_queries": 5000,
   "output": "fixture-data/results/caches/image",
   "run_id": "cache-image",
   "run_seed": 0,
-  "source_cache": ""
+  "seed": 42,
+  "source_cache": "",
+  "tag_vocab": "instances/tag_vocab.pt",
+  "tile_px": 256
  },
  "eval/configs/cache_patches.yaml": {
   "batch": {
@@ -29,11 +35,17 @@
   "dataset": "dense20k",
   "device": "cuda",
   "encoder": "released/cropmid_final.sanitized.ckpt",
+  "gallery_size": null,
+  "min_pixel_area": 300,
   "mode": "patch",
+  "num_queries": 5000,
   "output": "fixture-data/results/caches/image.patches",
   "run_id": "cache-patches",
   "run_seed": 0,
-  "source_cache": "fixture-data/results/caches/image"
+  "seed": 42,
+  "source_cache": "fixture-data/results/caches/image",
+  "tag_vocab": "instances/tag_vocab.pt",
+  "tile_px": 256
  },
  "eval/configs/cache_patches_smoke.yaml": {
   "batch": {
@@ -47,11 +59,17 @@
   "dataset": "smoke",
   "device": "cpu",
   "encoder": "fixture-data/results/train/image-smoke/released.ckpt",
+  "gallery_size": null,
+  "min_pixel_area": 0,
   "mode": "patch",
+  "num_queries": 24,
   "output": "fixture-data/results/caches/smoke.patches",
   "run_id": "cache-patches-smoke",
   "run_seed": 0,
-  "source_cache": "fixture-data/results/caches/smoke"
+  "seed": 0,
+  "source_cache": "fixture-data/results/caches/smoke",
+  "tag_vocab": null,
+  "tile_px": 32
  },
  "eval/configs/cache_smoke.yaml": {
   "batch": {
@@ -65,11 +83,17 @@
   "dataset": "smoke",
   "device": "cpu",
   "encoder": "fixture-data/results/train/image-smoke/released.ckpt",
+  "gallery_size": null,
+  "min_pixel_area": 0,
   "mode": "image",
+  "num_queries": 24,
   "output": "fixture-data/results/caches/smoke",
   "run_id": "cache-image-smoke",
   "run_seed": 0,
-  "source_cache": ""
+  "seed": 0,
+  "source_cache": "",
+  "tag_vocab": null,
+  "tile_px": 32
  },
  "eval/configs/compare_adapter_overlap.yaml": {
   "device": "cpu",

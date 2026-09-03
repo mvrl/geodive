@@ -9,7 +9,6 @@ from geodive.config import ScriptConfig, load_typed_config
 FIT_DEFAULTS = {
     "loss": {"kind": "default"},
     "sample_sizes": {"positives": 2048, "descendants": 24},
-    "cache": "results:caches/image",
     "epochs": 400,
 }
 

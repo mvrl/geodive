@@ -1,5 +1,6 @@
 run_id: descent-image
 output: descent/direct_l2_control.json
+cache: results:caches/image
 mode: fixed
 preset: image.direct_l2_control
 device: cuda

@@ -53,14 +53,24 @@ def _evalset(config: CacheConfig):
     resumed against another.
     """
     if config.dataset == "smoke":
-        return build_smoke_evalset(config.run_seed)
+        if config.tag_vocab is not None:
+            raise ValueError(
+                f"tag_vocab: expected null for smoke categories, got {config.tag_vocab!r}"
+            )
+        return build_smoke_evalset(
+            num_queries=config.num_queries, seed=config.seed,
+            min_pixel_area=config.min_pixel_area,
+            gallery_size=config.gallery_size, tile_px=config.tile_px,
+        )
     root = roots().data / config.dataset
     if not root.is_dir():
         raise ValueError(f"dataset: expected a directory below the data root, got {root}")
     imagery = load_dense20k_imagery(root / "imagery")
     return build_dense20k_evalset(
         imagery, root / "instances/inst_metadata.npz",
-        tag_vocab=root / "instances/tag_vocab.pt",
+        tag_vocab=config.tag_vocab, num_queries=config.num_queries,
+        seed=config.seed, min_pixel_area=config.min_pixel_area,
+        gallery_size=config.gallery_size, tile_px=config.tile_px,
         crop_padding=config.crop.padding, min_pad_px=config.crop.min_pixels,
         name=config.dataset,
     )
