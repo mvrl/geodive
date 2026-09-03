@@ -124,12 +124,17 @@ def _blocks(tower: Iterable[nn.Module]) -> tuple[nn.Module, ...]:
 
 def split_attention(tower: Iterable[nn.Module]) -> int:
     """Replace each packed block attention layer with explicit projections."""
+    blocks = _blocks(tower)
     count = 0
-    for block in _blocks(tower):
+    for index, block in enumerate(blocks):
         attention = getattr(block, "attn", None)
-        if isinstance(attention, nn.MultiheadAttention):
-            block.attn = SplitAttention(attention)
-            count += 1
+        if not isinstance(attention, nn.MultiheadAttention):
+            raise ValueError(
+                f"tower[{index}].attn: expected nn.MultiheadAttention, "
+                f"got {type(attention).__name__}"
+            )
+        block.attn = SplitAttention(attention)
+        count += 1
     return count
 
 
@@ -138,22 +143,32 @@ def apply_lora(
     targets: Sequence[str] = TARGETS,
 ) -> int:
     """Wrap every targeted attention and MLP projection."""
+    blocks = _blocks(tower)
     count = 0
-    for block in _blocks(tower):
-        for parent in (getattr(block, "attn", None), getattr(block, "mlp", None)):
+    for index, block in enumerate(blocks):
+        for name in ("attn", "mlp"):
+            parent = getattr(block, name, None)
             if parent is None:
-                continue
-            for name, child in tuple(parent.named_children()):
-                if name in targets and isinstance(child, nn.Linear):
-                    setattr(parent, name, LoRALinear(child, rank, alpha))
+                raise ValueError(
+                    f"tower[{index}].{name}: expected attn and mlp submodules, got missing"
+                )
+            for child_name, child in tuple(parent.named_children()):
+                if child_name in targets and isinstance(child, nn.Linear):
+                    setattr(parent, child_name, LoRALinear(child, rank, alpha))
                     count += 1
+    expected = len(blocks) * len(targets)
+    if count != expected:
+        raise ValueError(
+            f"lora targets: expected {expected} wrapped projections, got {count}"
+        )
     return count
 
 
 def merge_lora(tower: Iterable[nn.Module]) -> int:
     """Merge every low-rank update into its frozen linear layer."""
+    blocks = _blocks(tower)
     count = 0
-    for block in _blocks(tower):
+    for block in blocks:
         for parent in (getattr(block, "attn", None), getattr(block, "mlp", None)):
             if parent is None:
                 continue
@@ -163,6 +178,11 @@ def merge_lora(tower: Iterable[nn.Module]) -> int:
                         child.base.weight.copy_(child.merged_weight())
                     setattr(parent, name, child.base)
                     count += 1
+    expected = len(blocks) * 6
+    if count != expected:
+        raise ValueError(
+            f"lora targets: expected {expected} wrapped projections, got {count}"
+        )
     return count
 
 
@@ -190,12 +210,16 @@ def _packed_attention(split: SplitAttention) -> nn.MultiheadAttention:
 
 def repack_attention(tower: Iterable[nn.Module]) -> int:
     """Restore split attention layers to OpenCLIP's packed state layout."""
+    blocks = _blocks(tower)
     count = 0
-    for block in _blocks(tower):
+    for index, block in enumerate(blocks):
         split = getattr(block, "attn", None)
-        if isinstance(split, SplitAttention):
-            block.attn = _packed_attention(split)
-            count += 1
+        if not isinstance(split, SplitAttention):
+            raise ValueError(
+                f"tower[{index}].attn: expected SplitAttention, got {type(split).__name__}"
+            )
+        block.attn = _packed_attention(split)
+        count += 1
     return count
 
 

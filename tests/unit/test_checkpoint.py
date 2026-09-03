@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import torch
 import torch.nn as nn
+import pytest
 import yaml
 
 from geodive.adapter.checkpoint import (
@@ -15,9 +16,10 @@ from geodive.adapter.checkpoint import (
     export_checkpoint,
     map_state_dict,
     map_state_key,
+    merge_lora_state_dict,
 )
 from geodive.adapter.encoders import CheckpointModel
-from geodive.adapter.lora import inject
+from geodive.adapter.lora import activate_adapter, inject, validate_lora_config
 from train.export import main
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -160,3 +162,48 @@ def test_export_checkpoint_cli_invokes_stage_wrapper(tmp_path: Path) -> None:
     config.write_text(yaml.safe_dump(raw, sort_keys=False))
     assert main(["--config", str(config)]) == 0
     assert output.is_file()
+
+
+def test_declared_lora_requires_adapter_tensors() -> None:
+    hparams = {
+        "vision_config": {
+            "model_name": "fixture",
+            "lora": {
+                "enabled": True, "r": 1, "alpha": 1.0,
+                "target_modules": ["q_proj"],
+            },
+        },
+        "embed_dim": 2,
+    }
+    with pytest.raises(ValueError, match="expected tensors for 'shared', got none"):
+        merge_lora_state_dict(
+            {"q_proj.weight": torch.eye(2)}, hparams, adapter="shared"
+        )
+
+
+def test_released_fixture_keeps_legacy_shared_adapter_behavior() -> None:
+    hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
+    assert "query_encoder" not in hparams and "adapter_names" not in hparams
+    module = TinyModule()
+    inject(module, ["q_proj"], rank=1, alpha=1.0, adapter="shared")
+    assert activate_adapter(module, "query") == 1
+    assert module.q_proj.active_adapter == "shared"
+
+
+def test_released_fixture_keeps_legacy_lora_dropout_default() -> None:
+    hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
+    assert "lora" not in hparams["vision_config"]
+    config = validate_lora_config({
+        "enabled": True, "r": 1, "alpha": 1.0,
+        "target_modules": ["q_proj"],
+    })
+    assert config is not None and config["dropout"] == 0.0
+
+
+def test_released_fixture_keeps_legacy_bound_head_width_default() -> None:
+    hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
+    assert "bound_head" not in hparams
+    hparams["bound_head"] = {"feature": "logn"}
+    model = CheckpointModel(hparams, backbone=FixtureBackbone())
+    assert model.bound_head is not None
+    assert model.bound_head.hparams["hidden"] == 256

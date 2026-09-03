@@ -88,12 +88,18 @@ def load_dense20k_imagery(ref: str | Path):
     from datasets import load_dataset, load_from_disk
 
     path = Path(ref)
-    if path.exists():
+    value = str(ref)
+    local = isinstance(ref, Path) or path.exists() or "/" in value or "\\" in value
+    if local:
+        if not path.exists():
+            raise ValueError(
+                f"imagery: expected existing local path, got {value}"
+            )
         value = load_from_disk(str(path))
         if hasattr(value, "keys") and "train" in value.keys():
             value = value["train"]
         return value
-    return load_dataset(str(ref), split="train")
+    return load_dataset(value, split="train")
 
 
 def _inverse_vocab(path: str | Path | None) -> dict[int, tuple[str, str]]:
@@ -127,6 +133,12 @@ def _instance_arrays(path: str | Path, categories: bool) -> dict[str, np.ndarray
         missing = sorted(set(required).difference(archive.files))
         if missing:
             raise ValueError(f"instances: expected keys {required}, got missing {missing}")
+        if categories:
+            absent = sorted({"tag_ids", "tag_ids_ptr"} - set(archive.files))
+            if absent:
+                raise ValueError(
+                    f"instances: expected tag arrays with tag_vocab, got missing {absent}"
+                )
         return {key: np.asarray(archive[key]) for key in required + optional if key in archive.files}
 
 
@@ -196,6 +208,15 @@ def build_dense20k_evalset(
     from this evalset, so a cache cannot be resumed against a different one.
     """
     locations, site_ids = list(imagery["location"]), list(imagery["site_id"])
+    normalized = [str(tile) for tile in locations]
+    seen: set[str] = set()
+    duplicates = sorted(
+        {tile for tile in normalized if tile in seen or seen.add(tile)}
+    )
+    if duplicates:
+        raise ValueError(
+            f"imagery.location: expected unique tile ids, got duplicates {duplicates[:20]}"
+        )
     tile_to_row = {str(tile): index for index, tile in enumerate(locations)}
     members: dict[str, list[str]] = {}
     site_of: dict[str, str] = {}
@@ -206,6 +227,11 @@ def build_dense20k_evalset(
     arrays = _instance_arrays(instances, bool(vocabulary))
     eligible = _eligible_instances(arrays, tile_to_row, min_pixel_area, num_queries, seed)
     queries = _queries(arrays, eligible, tile_to_row, vocabulary)
+    if len(queries) != len(eligible):
+        dropped = len(eligible) - len(queries)
+        raise ValueError(
+            f"instances.bbox_px: expected positive-area boxes, got {dropped} degenerate rows"
+        )
     gallery = _gallery_ids(set(query.target_id for query in queries), site_of, members, gallery_size, seed)
     return Dense20KEvalSet(
         gallery, [tile_to_row[tile] for tile in gallery], queries,

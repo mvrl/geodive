@@ -115,8 +115,13 @@ def _load_inputs(config: CaptionDataConfig) -> tuple[list[tuple[int, str]], dict
     from datasets import load_from_disk
 
     manifest = json.loads(Path(config.sample_manifest).read_text(encoding="utf-8"))
-    ids, labels = manifest["inst_ids"], manifest.get("labels", [])
-    rows = [(int(value), str(labels[i]) if i < len(labels) else "") for i, value in enumerate(ids)]
+    ids, labels = manifest["inst_ids"], manifest.get("labels")
+    if not isinstance(labels, list) or len(labels) != len(ids):
+        raise ValueError(
+            f"sample_manifest.labels: expected {len(ids)} values, got "
+            f"{None if labels is None else len(labels)}"
+        )
+    rows = [(int(value), str(labels[i])) for i, value in enumerate(ids)]
     rows = rows[config.shard.index :: config.shard.count]
     packed = dict(np.load(config.instance_metadata, mmap_mode="r", allow_pickle=False))
     context = dict(np.load(config.context, mmap_mode="r", allow_pickle=False))
@@ -129,6 +134,17 @@ def _load_inputs(config: CaptionDataConfig) -> tuple[list[tuple[int, str]], dict
     return rows, packed, context, tile_rows, (dataset, inverse)
 
 
+def _exclusive_key(
+    values: Mapping[str, Any], candidates: tuple[str, str], field: str,
+) -> str:
+    present = [key for key in candidates if key in values]
+    if len(present) != 1:
+        raise ValueError(
+            f"{field}: expected exactly one of {list(candidates)!r}, got {present!r}"
+        )
+    return present[0]
+
+
 def _context_value(context: Mapping[str, np.ndarray], index: int | None) -> tuple[str, str]:
     if index is None:
         return "no data", "no data"
@@ -136,7 +152,9 @@ def _context_value(context: Mapping[str, np.ndarray], index: int | None) -> tupl
         settlement = SMOD_NAMES.get(int(context["smod_class"][index]), "no data")
     else:
         settlement = settlement_label(context["ghs_smod_hist"][index])
-    key = "wc_hist" if "wc_hist" in context else "worldcover_hist"
+    key = _exclusive_key(
+        context, ("wc_hist", "worldcover_hist"), "context.landcover_key"
+    )
     return settlement, landcover_summary(context[key][index])
 
 
@@ -147,6 +165,10 @@ def _caption_item(inputs: tuple[Any, ...], row: tuple[int, str], config: Caption
     tag_start, tag_end = int(packed["tag_ids_ptr"][instance_id]), int(packed["tag_ids_ptr"][instance_id + 1])
     tags = summarize_tags(packed["tag_ids"][tag_start:tag_end], inverse)
     hf_rows = list(tile_rows.get(tile_id, []))
+    if len(hf_rows) > 1:
+        raise ValueError(
+            f"tiles.{tile_id}.hf_indices: expected at most one row, got {hf_rows!r}"
+        )
     image = np.asarray(dataset[int(hf_rows[0])]["image"]) if hf_rows else None
     crop = None if image is None else caption_crop(
         image, packed["bbox_px"][instance_id], config.generation.padding_fraction,
@@ -187,10 +209,21 @@ def _load_caption_model(config: CaptionDataConfig) -> tuple[Any, Any]:
     return model, generation
 
 
+def _caption_response_text(response: Any, identity: Any) -> str:
+    if not hasattr(response, "text"):
+        raise ValueError(
+            f"caption_response[{identity}]: expected .text attribute, "
+            f"got {type(response).__name__}"
+        )
+    return (response.text or "").strip() or "<unparseable>"
+
+
 def generate_caption_corpus(config: CaptionDataConfig, mode: str) -> list[ArtifactInfo]:
     """Generate one resumable caption shard through the configured model."""
     rows, packed, context, tile_rows, datasets = _load_inputs(config)
-    context_key = "tile_ids" if "tile_ids" in context else "node_ids"
+    context_key = _exclusive_key(
+        context, ("tile_ids", "node_ids"), "context.identity_key"
+    )
     context_index = {str(value): i for i, value in enumerate(context[context_key].tolist())}
     dataset, inverse = datasets
     inputs = (packed, context, context_index, tile_rows, dataset, inverse)
@@ -209,8 +242,9 @@ def generate_caption_corpus(config: CaptionDataConfig, mode: str) -> list[Artifa
         for output_row, request in items:
             if request is not None:
                 response = next(response_iter)
-                text = (response.text or "").strip() if hasattr(response, "text") else str(response).strip()
-                output_row["caption"] = text or "<unparseable>"
+                output_row["caption"] = _caption_response_text(
+                    response, output_row["inst_local_id"]
+                )
         artifacts.append(atomic_write(path, pd.DataFrame(row for row, _ in items), kind="parquet", mode=mode))
     return artifacts
 
@@ -223,7 +257,16 @@ def merge_caption_shards(config: CaptionMergeConfig, mode: str) -> ArtifactInfo:
     frame = pd.concat([pd.read_parquet(path) for path in paths], ignore_index=True)
     if config.identity_column not in frame:
         raise ValueError(f"identity_column: expected frame column, got {config.identity_column!r}")
-    frame = frame.drop_duplicates(config.identity_column, keep="last").sort_values(config.identity_column)
+    duplicates = frame.loc[
+        frame.duplicated(config.identity_column, keep=False), config.identity_column
+    ]
+    if not duplicates.empty:
+        values = sorted(map(str, duplicates.unique()))
+        raise ValueError(
+            f"{config.identity_column}: expected unique identities, "
+            f"got duplicates {values[:20]}"
+        )
+    frame = frame.sort_values(config.identity_column)
     return atomic_write(config.output, frame.reset_index(drop=True), kind="parquet", mode=mode)
 
 

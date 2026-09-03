@@ -79,10 +79,13 @@ def _metadata(
 ) -> dict[str, Any]:
     query_ids = _column_values(frame, config.query_id_column, lambda index: frame.iloc[index]["source_query_index"])
     categories = _column_values(frame, config.category_column, lambda index: "text")
+    dataset = source.metadata.get("dataset")
+    if not isinstance(dataset, str) or not dataset:
+        raise ValueError(f"source.dataset: expected non-empty string, got {dataset!r}")
     metadata = dict(source.metadata)
     metadata.update({
         "schema_version": 1, "modality": "text", "query_modality": "text",
-        "dataset": f"text_{source.metadata.get('dataset', '')}", "encoder": encoder.name,
+        "dataset": f"text_{dataset}", "encoder": encoder.name,
         "categories": categories, "query_ids": query_ids,
         "source_query_indices": [int(value) for value in frame["source_query_index"]],
         "n_queries": len(frame), "n_gap_rows": len(rows["gap"]),

@@ -164,3 +164,14 @@ def test_seed_owned_reset_matches_seeded_construction(name, head_class) -> None:
 def test_sizeaware_drops_combined_feature() -> None:
     with pytest.raises(ValueError, match="expected logn or zoom"):
         SizeAwareBound(4, feature="both")
+
+
+@pytest.mark.parametrize(
+    "module", [SizeAwareBound(4, hidden=5), SizeZoomBound(4, hidden=5)],
+)
+def test_structural_head_scorer_requires_size_and_zoom(module) -> None:
+    nodes, _, sizes, zoom = _head_inputs()
+    with pytest.raises(ValueError, match="subtree_size: expected values"):
+        HeadScorer(module, nodes, node_zoom=zoom)
+    with pytest.raises(ValueError, match="node_zoom: expected values"):
+        HeadScorer(module, nodes, subtree_size=sizes)

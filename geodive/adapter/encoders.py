@@ -159,6 +159,7 @@ class CheckpointModel(nn.Module):
     def _bound_head(self) -> nn.Module | None:
         if self.spec.bound_head is None:
             return None
+        # cropmid_final_hparams.json predates explicit bound-head width metadata.
         hidden = int(self.spec.bound_head.get("hidden", 256))
         return SizeAwareBound(self.spec.embed_dim, hidden=hidden, feature="logn")
 

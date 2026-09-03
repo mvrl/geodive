@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
+import pytest
 import torch
 import torch.nn as nn
 
+from geodive.adapter import text_train
 from geodive.adapter.openclip_lora import (
+    TARGETS,
     LoRALinear,
     SplitAttention,
     apply_lora,
@@ -31,6 +36,19 @@ class TinyBlock(nn.Module):
         super().__init__()
         self.attn = nn.MultiheadAttention(width, 2, dropout=0.0)
         self.mlp = TinyMlp(width)
+
+
+class TinyOpenClip(nn.Module):
+    """Provide both OpenCLIP tower paths consumed by text training."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.visual = nn.Module()
+        self.visual.transformer = nn.Module()
+        self.visual.transformer.resblocks = nn.ModuleList([TinyBlock()])
+        self.transformer = nn.Module()
+        self.transformer.resblocks = nn.ModuleList([TinyBlock()])
+        self.logit_scale = nn.Parameter(torch.tensor(1.0))
 
 
 def _attention(block: TinyBlock, inputs: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
@@ -71,3 +89,53 @@ def test_split_repack_round_trip_preserves_packed_parameters_bitwise() -> None:
     assert set(block.attn.state_dict()) == set(expected)
     for name, value in block.attn.state_dict().items():
         assert torch.equal(value, expected[name])
+
+
+def test_tower_helpers_reject_partial_projection_coverage() -> None:
+    invalid_attention = TinyBlock()
+    invalid_attention.attn = nn.Identity()
+    with pytest.raises(ValueError, match=r"tower\[0\]\.attn: expected nn.MultiheadAttention"):
+        split_attention([invalid_attention])
+
+    missing_projection = TinyBlock()
+    split_attention([missing_projection])
+    del missing_projection.mlp.c_proj
+    with pytest.raises(ValueError, match="lora targets: expected 6 .* got 5"):
+        apply_lora([missing_projection], rank=2, alpha=4.0)
+
+    missing_parent = TinyBlock()
+    split_attention([missing_parent])
+    del missing_parent.mlp
+    with pytest.raises(ValueError, match=r"tower\[0\]\.mlp: expected"):
+        apply_lora([missing_parent], rank=2, alpha=4.0)
+
+
+def test_merge_and_repack_reject_partial_tower_coverage() -> None:
+    block = TinyBlock()
+    split_attention([block])
+    apply_lora([block], rank=2, alpha=4.0)
+    block.mlp.c_proj = block.mlp.c_proj.base
+    with pytest.raises(ValueError, match="lora targets: expected 6 .* got 5"):
+        merge_lora([block])
+    with pytest.raises(ValueError, match="expected SplitAttention"):
+        repack_attention([TinyBlock()])
+
+
+def test_text_training_binds_split_and_adapter_counts(monkeypatch) -> None:
+    encoder = SimpleNamespace(model=TinyOpenClip())
+    config = SimpleNamespace(
+        lora=SimpleNamespace(rank=2, alpha=4.0, targets=TARGETS)
+    )
+    monkeypatch.setattr(text_train, "split_attention", lambda _tower: 0)
+    with pytest.raises(ValueError, match="split attention coverage: expected 1, got 0"):
+        text_train._adapt_model(encoder, config)
+
+
+def test_text_snapshot_binds_merge_counts(monkeypatch) -> None:
+    model = TinyOpenClip()
+    for tower in (model.visual.transformer.resblocks, model.transformer.resblocks):
+        split_attention(tower)
+        apply_lora(tower, rank=2, alpha=4.0)
+    monkeypatch.setattr(text_train, "merge_lora", lambda _tower: 0)
+    with pytest.raises(ValueError, match="merged LoRA coverage: expected 6, got 0"):
+        text_train._merged_snapshot(model)

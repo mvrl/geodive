@@ -41,6 +41,10 @@ def _world_cover_index(root: str) -> list[tuple[float, float, float, float, str]
         with rasterio.open(path) as raster:
             bounds = raster.bounds
             result.append((bounds.left, bounds.bottom, bounds.right, bounds.top, str(path)))
+    if not result:
+        raise ValueError(
+            f"landcover_root: expected at least one .tif file, got {root}"
+        )
     return result
 
 

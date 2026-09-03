@@ -163,7 +163,8 @@ def merge_lora_state_dict(
     prefixes = sorted(key[: -len(a_suffix)] for key in state_dict if key.endswith(a_suffix))
     any_lora = any(".lora_A" in key or ".extra_lora_A." in key for key in state_dict)
     if not prefixes:
-        if any_lora:
+        configured = CheckpointSpec.from_hparams(hparams).lora is not None
+        if configured or any_lora:
             raise ValueError(f"adapter: expected tensors for {selected!r}, got none")
         return OrderedDict(state_dict), 0
     scale = _lora_scale(hparams, selected)

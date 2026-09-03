@@ -12,7 +12,13 @@ import torch
 import torch.nn.functional as functional
 
 from geodive.adapter.encoders import CLIP_MEAN, CLIP_STD, OpenClipEncoder, build_encoder
-from geodive.adapter.openclip_lora import apply_lora, merge_lora, repack_attention, split_attention
+from geodive.adapter.openclip_lora import (
+    TARGETS,
+    apply_lora,
+    merge_lora,
+    repack_attention,
+    split_attention,
+)
 from geodive.io import ArtifactInfo, atomic_write, validate_artifact
 from geodive.text_config import TextTrainConfig
 
@@ -37,8 +43,14 @@ def _caption_frame(config: TextTrainConfig) -> tuple[pd.DataFrame, dict[str, int
     words = frame["caption"].str.split().str.len()
     frame = frame[(frame["caption"] != "<unparseable>") & (words >= config.data.min_words)]
     tiles = pd.read_parquet(config.data.tiles, columns=["tile_id", "hf_indices"])
-    row_of = {str(tile): int(list(rows)[0]) if rows is not None and len(rows) else -1
-              for tile, rows in zip(tiles["tile_id"], tiles["hf_indices"], strict=True)}
+    row_of = {}
+    for tile, rows in zip(tiles["tile_id"], tiles["hf_indices"], strict=True):
+        values = [] if rows is None else list(rows)
+        if len(values) > 1:
+            raise ValueError(
+                f"tiles.{tile}.hf_indices: expected at most one row, got {values!r}"
+            )
+        row_of[str(tile)] = int(values[0]) if values else -1
     frame["dataset_row"] = frame["anchor_tile_id"].map(lambda tile: row_of.get(str(tile), -1))
     frame = frame[frame["dataset_row"] >= 0].reset_index(drop=True)
     if len(frame) > config.data.max_captions:
@@ -90,8 +102,18 @@ def _adapt_model(encoder: OpenClipEncoder, config: TextTrainConfig) -> list[torc
         parameter.requires_grad_(False)
     towers = (model.visual.transformer.resblocks, model.transformer.resblocks)
     for tower in towers:
-        split_attention(tower)
-        apply_lora(tower, config.lora.rank, config.lora.alpha, config.lora.targets)
+        blocks = tuple(tower)
+        split_count = split_attention(blocks)
+        if split_count != len(blocks):
+            raise ValueError(
+                f"split attention coverage: expected {len(blocks)}, got {split_count}"
+            )
+        lora_count = apply_lora(
+            blocks, config.lora.rank, config.lora.alpha, config.lora.targets
+        )
+        expected = len(blocks) * len(config.lora.targets)
+        if lora_count != expected:
+            raise ValueError(f"LoRA coverage: expected {expected}, got {lora_count}")
     model.logit_scale.requires_grad_(True)
     return [parameter for parameter in model.parameters() if parameter.requires_grad]
 
@@ -148,8 +170,14 @@ def _validation_r10(
 def _merged_snapshot(model: torch.nn.Module) -> dict[str, torch.Tensor]:
     snapshot = copy.deepcopy(model).to("cpu")
     for tower in (snapshot.visual.transformer.resblocks, snapshot.transformer.resblocks):
-        merge_lora(tower)
-        repack_attention(tower)
+        blocks = tuple(tower)
+        expected_lora = len(blocks) * len(TARGETS)
+        merged = merge_lora(blocks)
+        if merged != expected_lora:
+            raise ValueError(f"merged LoRA coverage: expected {expected_lora}, got {merged}")
+        repacked = repack_attention(blocks)
+        if repacked != len(blocks):
+            raise ValueError(f"repacked attention coverage: expected {len(blocks)}, got {repacked}")
     return snapshot.state_dict()
 
 

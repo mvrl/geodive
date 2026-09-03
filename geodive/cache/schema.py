@@ -99,9 +99,24 @@ def _array_schema(path: Path) -> tuple[dict[str, tuple[int, ...]], dict[str, str
                 array = archive[key]
                 shapes[key] = tuple(int(value) for value in array.shape)
                 dtypes[key] = str(array.dtype)
-    except (OSError, ValueError) as exc:
-        if isinstance(exc, ValueError) and str(exc).startswith("arrays:"):
-            raise
+            expected_dtypes = {
+                "node_emb": "float32", "query_emb": "float32",
+                "size_fracs": "float32", "gap": "float32",
+                "target_score": "float32", "gt": "int64", "anc_idx": "int64",
+                "query_idx": "int64", "dzoom": "int64",
+            }
+            bad = {
+                key: dtypes[key]
+                for key in BOUND_ARRAYS
+                if dtypes[key] != expected_dtypes[key]
+            }
+            if bad:
+                raise ValueError(
+                    f"arrays.dtype: expected {expected_dtypes}, got {bad}"
+                )
+    except ValueError:
+        raise
+    except OSError as exc:
         raise ValueError(f"arrays: expected readable NPZ, got {path}") from exc
     return shapes, dtypes
 
