@@ -10,15 +10,12 @@ from geodive.config import ConfigError, ScriptConfig, load_typed_config
 from geodive.fit_config import FoldOptions
 
 DESCENT_DEFAULTS = {
-    "stop_k": 1,
-    "target_reach": 95.0,
-    "cap_frac": 0.6,
     "k_values": [1, 5, 10],
     "n_boot": 1000,
-    "folds": {"k": 3, "seeds": [0, 1, 2], "val_frac": 0.2, "strict_nodes": True},
+    "folds": {"k": 3, "seeds": [0, 1, 2], "strict_nodes": True},
     "fit": {
-        "epochs": 400, "learning_rate": 0.001, "batch_pairs": 2048,
-        "max_descendants": 24, "quantile": 0.99, "seed_mode": "labeled",
+        "epochs": 400, "batch_pairs": 2048,
+        "max_descendants": 24, "seed_mode": "labeled",
     },
     "cache": "results:caches/image",
     "head_bundle": "",

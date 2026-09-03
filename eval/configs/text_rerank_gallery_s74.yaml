@@ -2,6 +2,8 @@ run_id: rerank-text
 output: rerank/gallery_s74_ext.json
 preset: text.gallery_s74_ext
 device: cuda
+query_batch: 4
+allow_tf32: false
 adaptive_records: ''
 arms:
 - cosine
@@ -17,8 +19,7 @@ budget_pcts:
 - 40.0
 - 50.0
 cache: results:caches/text_adapted_s74
-candidate_universes:
-- visited
+candidate_universes: []
 k_values:
 - 1
 - 5

@@ -12,11 +12,9 @@ RERANK_DEFAULTS = {
     "shortlist": 200,
     "k_values": [1, 5, 10],
     "n_boot": 1000,
-    "query_batch": 4,
     "gallery_batch": 256,
     "visited_batch": 32,
     "candidate_batch": 64,
-    "allow_tf32": False,
     "reference_root": "data:references/rerank",
 }
 
@@ -46,19 +44,18 @@ class RerankConfig(ScriptConfig):
 
 def validate_rerank_config(config: Any) -> None:
     """Validate candidate universes, sources, and compute widths."""
-    allowed = {"visited", "cosine_top_200", "full_gallery"}
+    allowed = {"cosine_shortlist", "full_gallery"}
     unknown = sorted(set(config.candidate_universes).difference(allowed))
-    if not config.candidate_universes or unknown:
-        raise ConfigError(f"candidate_universes: expected registered names, got {unknown or 'empty'}")
+    has_records = bool(config.records or config.adaptive_records)
+    if unknown:
+        raise ConfigError(f"candidate_universes: expected registered names, got {unknown}")
+    if not config.candidate_universes and not has_records:
+        raise ConfigError(
+            "candidate_universes: expected registered names or record sources, got empty"
+        )
     if len(set(config.candidate_universes)) != len(config.candidate_universes):
         raise ConfigError(f"candidate_universes: expected unique names, got {config.candidate_universes}")
-    visited = "visited" in config.candidate_universes
-    has_records = bool(config.records or config.adaptive_records)
-    if visited and not has_records:
-        raise ConfigError("records: expected fixed or adaptive visited source, got neither")
-    if has_records and not visited:
-        raise ConfigError("candidate_universes: expected visited for record sources, got missing")
-    if any(value != "visited" for value in config.candidate_universes) and not config.patch_cache:
+    if config.candidate_universes and not config.patch_cache:
         raise ConfigError("patch_cache: expected cache for MaxSim universes, got empty")
     if has_records and not config.arms:
         raise ConfigError("arms: expected names for visited replay, got empty")

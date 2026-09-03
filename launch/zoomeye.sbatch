@@ -25,7 +25,7 @@ case "${ZOOMEYE_ENGINE:-}" in
     engine_args=(--enforce-eager --mm-processor-kwargs '{"min_pixels":3136,"max_pixels":12845056}')
     ;;
   *)
-    echo "ZOOMEYE_ENGINE: expected llava or qwen3, got $ZOOMEYE_ENGINE" >&2
+    echo "ZOOMEYE_ENGINE: expected llava or qwen3, got ${ZOOMEYE_ENGINE:-empty}" >&2
     exit 2
     ;;
 esac

@@ -37,7 +37,7 @@ def _rerank_universe_checks(rows, metrics, reference_root: Path) -> None:
     mapping = {
         "cosine": "exhaustive_cosine_warm_index",
         "full_gallery": "exhaustive_maxsim",
-        "cosine_top_200": "warm_cosine_top200_then_maxsim",
+        "cosine_shortlist": "warm_cosine_top200_then_maxsim",
     }
     for current, source_key in mapping.items():
         _rerank_value_checks(

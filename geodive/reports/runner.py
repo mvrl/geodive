@@ -24,19 +24,8 @@ def execute(config, mode: str) -> None:
             "paper source bundle: expected every configured path under "
             f"GEODIVE_DATA_ROOT, got {len(missing)} missing; first {missing[0]}"
         )
-    selected = _publish_mode(config, mode)
-    build_inputs(config, selected)
-    emit_tables(config, selected)
-    build_ledgers(config, selected)
-    build_provenance(config, selected)
-    build_manifest(config, selected)
-
-
-def _publish_mode(config: ReportConfig, mode: str) -> str:
-    if mode != "error":
-        return mode
-    if config.publish_policy == "replace":
-        return "replace"
-    if config.publish_policy == "validate":
-        return "resume"
-    raise ValueError(f"publish_policy: expected replace or validate, got {config.publish_policy}")
+    build_inputs(config, mode)
+    emit_tables(config, mode)
+    build_ledgers(config, mode)
+    build_provenance(config, mode)
+    build_manifest(config, mode)

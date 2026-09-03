@@ -35,7 +35,6 @@ class ModelOptions:
     """Configure the frozen backbone and query adapter role."""
 
     backbone: str
-    frozen_backbone: bool
     query_encoder: str
     lora: LoraOptions
 

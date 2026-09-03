@@ -11,7 +11,5 @@ def execute(config, mode: str) -> None:
     report = load_report_config(config.report_config)
     if not isinstance(report, ReportConfig):
         raise ValueError(f"report config: expected report schema, got {type(report).__name__}")
-    if report.profile != config.profile:
-        raise ValueError(f"profile: expected report profile {report.profile}, got {config.profile}")
     from geodive.reports.verification import run_verification
-    run_verification(config, report, "replace" if mode == "error" else mode)
+    run_verification(config, report, mode)

@@ -1,7 +1,6 @@
 run_id: compare-mechanisms
 output: compare/zoomeye.llava_caption_first_tiles4.json
 preset: zoomeye.llava_caption_first_tiles4
-arm_spec: zoomeye
 parameters:
   budget_pcts:
   - 5.0
@@ -9,15 +8,12 @@ parameters:
   - 25.0
   cache: results:caches/image
   endpoint: http://127.0.0.1:8000
-  engine: llava-hf/llava-onevision-qwen2-7b-ov-hf
   imagery: data:dense20k/imagery
   k_values:
   - 1
   - 5
   - 10
-  kind: zoomeye
   manifest: data:references/zoomeye/zoomeye_500_manifest.jsonl
-  model_revision: 0d50680527681998e456c7b78950205bedd8a068
   query_concurrency: 10
   query_indices:
   - 0
@@ -71,5 +67,4 @@ parameters:
   - 48
   - 49
   request_concurrency: 2
-  tiles: 4
   timeout_seconds: 180.0

@@ -44,7 +44,6 @@ class CaptionShardOptions:
 class CaptionDataConfig(ScriptConfig):
     """Configure caption-corpus generation."""
 
-    mode: str
     sample_manifest: str
     instance_metadata: str
     context: str
@@ -60,7 +59,6 @@ class CaptionDataConfig(ScriptConfig):
 class CaptionMergeConfig(ScriptConfig):
     """Configure deterministic caption-shard merging."""
 
-    mode: str
     inputs: tuple[str, ...]
     identity_column: str
 
@@ -69,7 +67,6 @@ class CaptionMergeConfig(ScriptConfig):
 class TextContextConfig(ScriptConfig):
     """Configure settlement and land-cover context construction."""
 
-    mode: str
     workers: int
     tile_ids: str
     settlement_raster: str
@@ -82,7 +79,6 @@ class TextContextConfig(ScriptConfig):
 class CaptionExampleConfig(ScriptConfig):
     """Configure the caption-example renderer."""
 
-    mode: str
     captions: str
     instance_metadata: str
     tiles: str

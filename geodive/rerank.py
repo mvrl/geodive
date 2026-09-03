@@ -375,8 +375,8 @@ def evaluate_maxsim_universes(
             patches.query, patches.gallery, targets, device=device,
             query_batch=query_batch, gallery_batch=gallery_batch,
         )
-    if "cosine_top_200" in requested:
-        ranks["cosine_top_200"] = cosine_shortlist_maxsim_ranks(
+    if "cosine_shortlist" in requested:
+        ranks["cosine_shortlist"] = cosine_shortlist_maxsim_ranks(
             query_global, gallery_global, patches.query, patches.gallery, targets,
             cosine_scores=cosine_values, shortlist=shortlist, device=device, query_batch=query_batch,
             candidate_batch=candidate_batch,

@@ -1,7 +1,6 @@
 run_id: compare-mechanisms
 output: compare/baselines.paper.json
 preset: baselines.paper
-arm_spec: baselines
 parameters:
   budget_pcts:
   - 10.0

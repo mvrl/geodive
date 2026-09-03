@@ -19,6 +19,11 @@ ZOOMEYE_ENGINES = {
     LLAVA_MODEL: LLAVA_REVISION,
     QWEN3_MODEL: QWEN3_REVISION,
 }
+_ZOOMEYE_PRESET_ENGINES = {
+    "zoomeye.llava_caption_first_tiles4": LLAVA_MODEL,
+    "zoomeye.qwen3_caption_first_tiles4": QWEN3_MODEL,
+}
+_DERIVED_ZOOMEYE_KEYS = ("engine", "model_revision", "kind", "tiles")
 
 _REQUIRED = {
     "baselines.paper": {"cache", "seeds", "k", "val_frac", "draw_seed", "budget_pcts", "depth_levels", "k_values"},
@@ -40,16 +45,11 @@ _REQUIRED = {
     "zoomeye.qwen3_caption_first_tiles4": {"api_key", "budget_pcts", "cache", "endpoint", "engine", "imagery", "k_values", "kind", "manifest", "model_revision", "query_concurrency", "query_indices", "request_concurrency", "tiles", "timeout_seconds"},
 }
 
-_ARM_NAMES = {
-    "baselines.paper": "baselines", "tdm.paper": "tdm",
-    "mechanisms.paper": "mechanisms", "mechanisms.admissibility": "mechanisms",
-    "otm.image_fullgrid": "otm", "otm.image_sizeaware_control": "otm", "otm.text_s74": "otm",
-    "vas.paper_fullgrid": "vas", "rl_pointer.image_ninecell": "rl_pointer",
-    "rl_pointer.text_s74": "rl_pointer", "cascade.paper": "cascade",
-    "systems.paper": "systems", "adapter_overlap.paper": "adapter_overlap",
-    "synthetic_depth.paper": "synthetic_depth", "sampled_target_bias.paper": "sampled_target_bias",
-    "zoomeye.llava_caption_first_tiles4": "zoomeye",
-    "zoomeye.qwen3_caption_first_tiles4": "zoomeye",
+_TIMED_PRESETS = {
+    "otm.image_fullgrid",
+    "otm.image_sizeaware_control",
+    "otm.text_s74",
+    "vas.paper_fullgrid",
 }
 
 
@@ -78,7 +78,6 @@ class ZoomEyeParameters:
 class CompareConfig(ScriptConfig):
     """Configure one registered comparison experiment."""
 
-    arm_spec: str
     preset: str
     timed: bool
     parameters: Mapping[str, Any]
@@ -152,9 +151,6 @@ def validate_compare_config(config: Any) -> None:
     """Validate selected preset identity, complete parameters, and timing support."""
     if config.preset not in _REQUIRED:
         raise ConfigError(f"preset: expected registered preset, got {config.preset}")
-    expected_arm = _ARM_NAMES[config.preset]
-    if config.arm_spec != expected_arm:
-        raise ConfigError(f"arm_spec: expected {expected_arm}, got {config.arm_spec}")
     if not isinstance(config.parameters, Mapping):
         raise ConfigError(f"parameters: expected mapping, got {type(config.parameters).__name__}")
     actual, required = set(config.parameters), _REQUIRED[config.preset]
@@ -163,15 +159,29 @@ def validate_compare_config(config: Any) -> None:
     _validate_parameters(config)
     if config.preset.startswith("zoomeye."):
         _validate_zoomeye(config)
-    if config.timed and config.arm_spec not in {"otm", "vas"}:
-        raise ConfigError(f"timed: expected false for {config.arm_spec}, got true")
+    if config.timed and config.preset not in _TIMED_PRESETS:
+        raise ConfigError(f"timed: expected false for {config.preset}, got true")
 
 
 def _runtime_values(raw: dict[str, Any]) -> dict[str, Any]:
-    if not str(raw.get("preset", "")).startswith("zoomeye."):
+    preset = str(raw.get("preset", ""))
+    if not preset.startswith("zoomeye."):
         return raw
     result = dict(raw)
     parameters = dict(result.get("parameters", {}))
+    for key in _DERIVED_ZOOMEYE_KEYS:
+        if key in parameters:
+            raise ConfigError(
+                f"parameters.{key}: expected absent (derived from preset), got {parameters[key]!r}"
+            )
+    engine = _ZOOMEYE_PRESET_ENGINES.get(preset)
+    if engine is not None:
+        parameters.update({
+            "engine": engine,
+            "model_revision": ZOOMEYE_ENGINES[engine],
+            "kind": "zoomeye",
+            "tiles": 4,
+        })
     parameters["api_key"] = os.environ.get("VLLM_API_KEY", "EMPTY")
     result["parameters"] = parameters
     return result

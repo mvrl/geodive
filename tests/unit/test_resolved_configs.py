@@ -22,6 +22,7 @@ from geodive.rerank_config import load_rerank_config
 from geodive.reports.aggregates import source_paths
 from geodive.text_config import TextCacheConfig, TextSubsetConfig
 from geodive.train_config import load_export_config, load_train_config
+from tools.freeze_resolved_configs import build_resolved_config_table
 
 ROOT = Path(__file__).parents[2]
 SHIPPED_CONFIGS = sorted([
@@ -53,20 +54,11 @@ def _loader(path: Path):
     return load_cache_config
 
 
-def test_shipped_configs_match_frozen_resolutions(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("GEODIVE_DATA_ROOT", "fixture-data")
-    monkeypatch.setenv("GEODIVE_CKPT_ROOT", "fixture-data/checkpoints")
-    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", "fixture-data/results")
-    monkeypatch.delenv("VLLM_API_KEY", raising=False)
+def test_shipped_configs_match_frozen_resolutions() -> None:
     frozen = json.loads((ROOT / "tests/fixtures/resolved_configs.json").read_text())
     relative_paths = [str(path.relative_to(ROOT)) for path in SHIPPED_CONFIGS]
     assert sorted(frozen) == relative_paths
-    actual = {
-        relative: config_to_dict(_loader(ROOT / relative)(ROOT / relative))
-        for relative in relative_paths
-    }
+    actual = build_resolved_config_table(ROOT, SHIPPED_CONFIGS, _loader)
     assert actual == frozen
 
 

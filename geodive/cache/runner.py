@@ -92,8 +92,6 @@ def execute(
         build_cache_subset(config, mode)
         return
     output = Path(config.output)
-    if config.ordering != "gallery_then_query":
-        raise ValueError(f"ordering: expected gallery_then_query, got {config.ordering!r}")
     if config.batch.size <= 0 or config.batch.workers < 0:
         raise ValueError(f"batch: expected positive size and non-negative workers, got {(config.batch.size, config.batch.workers)!r}")
     if config.mode == "patch" and not config.source_cache:
