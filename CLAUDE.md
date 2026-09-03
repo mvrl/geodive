@@ -17,8 +17,8 @@ copies the tracked files, drops everything named by `tools/shareable_strip.txt`,
 and removes each `dev-only` block. The tests, fixtures and this file stay here.
 
 ```bash
-python tools/make_shareable.py <dir>                          # geodive_submitted
-python tools/make_shareable.py <dir> --profile camera_ready   # geodive_camera_ready
+uv run --locked python tools/make_shareable.py <dir>                          # geodive_submitted
+uv run --locked python tools/make_shareable.py <dir> --profile camera_ready   # geodive_camera_ready
 ```
 
 The camera-ready build additionally gives that profile's configs the default

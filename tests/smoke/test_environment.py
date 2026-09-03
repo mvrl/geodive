@@ -60,7 +60,7 @@ def test_locked_imports(module: str) -> None:
     assert importlib.import_module(module) is not None
 
 
-@pytest.mark.parametrize("module", ["aiohttp", "matplotlib", "faiss", "open_clip"])
+@pytest.mark.parametrize("module", ["aiohttp", "matplotlib", "open_clip"])
 def test_optional_imports_when_installed(module: str) -> None:
     pytest.importorskip(module)
 
