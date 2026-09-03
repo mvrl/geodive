@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
+import pytest
 import torch
 
+import geodive.comparisons.rl_pointer.evaluate as pointer_evaluate
 import geodive.comparisons.rl_pointer.train as pointer_train
 from geodive.bounds.fit import FitOptions, fit_head
 from geodive.bounds.targets import subtree_member_rows
+from geodive.comparisons.common import empty_rows
 from geodive.comparisons.rl_pointer.evaluate import derived_seed, policy_query_split
 from geodive.comparisons.rl_pointer.features import FeatureBuilder, SearchEnvironment, TreeSpec
 from geodive.comparisons.rl_pointer.model import PointwiseControl, PointerPolicy
@@ -58,6 +63,32 @@ def test_demonstrations_compute_each_oracle_row_once(monkeypatch) -> None:
     examples = pointer_train.build_demonstrations(tree, bank, seed=3)
     assert isinstance(examples, list)
     assert len(calls) == len(cosine)
+
+
+def test_outside_target_fails_before_comparison_rows_are_appended() -> None:
+    rows, visits = empty_rows(), []
+    request = SimpleNamespace(
+        data=SimpleNamespace(arrays={"gt": np.asarray([99])}), parameters={}, device="cpu",
+    )
+    fold = SimpleNamespace(seed=0, index=0, split=SimpleNamespace(node_root=np.zeros(100)))
+    with pytest.raises(ValueError, match="global_ids: expected nodes in forest, got outside value"):
+        pointer_evaluate._append_test_rows(
+            rows, visits, request, fold, _tree(), None, np.asarray([0]),
+            None, None, None, None,
+        )
+    assert not any(rows.values()) and not visits
+
+
+def test_bc_rejects_empty_evaluation_and_nonpositive_epochs() -> None:
+    model = PointerPolicy(dropout=0)
+    with pytest.raises(ValueError, match="examples: expected non-empty evaluation states, got 0"):
+        pointer_train.evaluate_bc(model, [], None, None, None, device="cpu")
+    with pytest.raises(ValueError, match="max_epochs: expected positive integer, got 0"):
+        pointer_train.train_bc(
+            model, [], [], None, None, None, None, device="cpu", seed=0,
+            max_epochs=0, patience=1, batch_size=1, microbatch_states=1,
+            learning_rate=0.001, weight_decay=0.0, use_tie_targets=False,
+        )
 
 
 def test_models_are_seed_deterministic_and_control_is_pointwise() -> None:

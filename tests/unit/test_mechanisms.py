@@ -45,6 +45,13 @@ def test_mechanism_smoke_emits_sidecar_and_exact_cap_references(comparison_data)
     assert "levelsync_selection" not in output.summary["details"]
 
 
+def test_baseline_rejects_absent_configured_depth(comparison_data) -> None:
+    parameters = {"seeds": [0], "k": 2, "val_frac": 0.2, "draw_seed": 42,
+                  "budget_pcts": [40.0], "depth_levels": [99], "k_values": [1]}
+    with pytest.raises(ValueError, match="depth_levels: expected a depth present in the tree, got 99"):
+        baselines.evaluate(baselines.BaselineRequest(comparison_data, parameters, "cpu"))
+
+
 @pytest.mark.reference
 def test_paper_baseline_cells_match_frozen_references(bound_cache_stem) -> None:
     config = SimpleNamespace(

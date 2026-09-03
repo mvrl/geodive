@@ -11,6 +11,7 @@ import pytest
 
 from geodive.compare_config import load_compare_config, validate_compare_config
 from geodive.comparisons import adapter_overlap, mechanisms, otm, sampled_targets, tdm
+from geodive.comparisons.common import canonical_records, comparison_output, empty_rows
 from geodive.comparisons.rl_pointer import evaluate as pointer
 from geodive.bounds.targets import subtree_member_rows
 from geodive.protocol import node_root_index, site_kfold
@@ -41,6 +42,25 @@ def test_overlap_requires_equal_keys_and_sites() -> None:
         adapter_overlap.evaluate(_overlap([_record(1, 4), _record(2, 5)], [_record(1, 4)]))
     with pytest.raises(ValueError, match="records.site"):
         adapter_overlap.evaluate(_overlap([_record(1, 4)], [_record(1, 9)]))
+
+
+def test_overlap_requires_every_configured_arm_budget_cell() -> None:
+    request = replace(_overlap([_record(1, 4)], [_record(1, 4)]),
+                      parameters={"arms": ["sizeaware"], "budget_pcts": [5.0, 10.0],
+                                  "k_values": [1], "n_boot": 4})
+    with pytest.raises(ValueError, match="expected matched rows.*budget_pct 10, got 0"):
+        adapter_overlap.evaluate(request)
+
+
+def test_comparison_summary_requires_rows_for_every_arm() -> None:
+    with pytest.raises(ValueError, match="records: expected at least one comparison row, got 0"):
+        comparison_output(canonical_records(("a",), empty_rows()), preset="test", dataset="test", k_values=[1])
+    row = {"seed": 0, "fold": 0, "query": 0, "site": 0, "arm": 0,
+           "budget_pct": 5.0, "requested_cap": 1, "realized_cap": 1,
+           "reached": 1, "rank": 1}
+    records = canonical_records(("a", "b"), {key: [value] for key, value in row.items()})
+    with pytest.raises(ValueError, match="records.arm: expected rows for 'b', got 0"):
+        comparison_output(records, preset="test", dataset="test", k_values=[1])
 
 
 def test_sampled_target_records_use_each_ancestor_root(
@@ -124,16 +144,39 @@ def test_comparison_bundles_require_outer_fold_splits(comparison_data) -> None:
         )
 
 
+def test_comparison_bundles_require_requested_heads(comparison_data) -> None:
+    bundle = SimpleNamespace(head_specs={})
+    fold = SimpleNamespace(seed=0, index=0)
+    with pytest.raises(ValueError, match="head_bundle.head_specs: expected 'sizeaware', got"):
+        mechanisms._head(
+            "sizeaware", mechanisms.MechanismRequest(
+                comparison_data, bundle, {}, "cpu", "mechanisms.paper",
+            ), fold, (),
+        )
+    with pytest.raises(ValueError, match="head_bundle.head_specs: expected 'variance_fixedk', got"):
+        pointer._rung_head(
+            pointer.PointerRequest(
+                comparison_data, bundle, {}, "cpu", "rl_pointer.image_ninecell",
+            ), fold, np.asarray([0]), (),
+        )
+
+
 def test_fixed_and_fail_closed_comparison_configuration() -> None:
     vas = load_compare_config(ROOT / "eval/configs/compare_vas.yaml")
     with pytest.raises(ValueError, match="parameters.reward"):
         validate_compare_config(replace(vas, parameters={**vas.parameters, "reward": "targte"}))
+    for field in ("epochs", "baseline_epochs"):
+        with pytest.raises(ValueError, match=rf"parameters\.{field}: expected positive integer"):
+            validate_compare_config(replace(vas, parameters={**vas.parameters, field: 0}))
     pointer_config = load_compare_config(ROOT / "eval/configs/compare_rl.yaml")
     assert "budget_pcts" not in pointer_config.parameters
     with pytest.raises(ValueError, match="parameters.cells"):
         validate_compare_config(
             replace(pointer_config, parameters={**pointer_config.parameters, "cells": ["s0fx"]})
         )
+    for field in ("bc_epochs", "head_epochs"):
+        with pytest.raises(ValueError, match=rf"parameters\.{field}: expected positive integer"):
+            validate_compare_config(replace(pointer_config, parameters={**pointer_config.parameters, field: False}))
     mechanisms_config = load_compare_config(ROOT / "eval/configs/compare_mechanisms.yaml")
     with pytest.raises(ValueError, match="parameters.query_limit"):
         validate_compare_config(

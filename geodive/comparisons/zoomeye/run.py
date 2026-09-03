@@ -50,7 +50,14 @@ def _parameters(values: Mapping[str, Any]) -> ZoomEyeParameters:
 def _select_queries(
     rows: Sequence[Mapping[str, Any]], indices: Sequence[int],
 ) -> tuple[Mapping[str, Any], ...]:
-    by_index = {int(row["subset_index"]): row for row in rows}
+    by_index: dict[int, Mapping[str, Any]] = {}
+    for row in rows:
+        index = int(row["subset_index"])
+        if index in by_index:
+            raise ValueError(
+                f"manifest.subset_index: expected unique values, got duplicate {index}"
+            )
+        by_index[index] = row
     missing = [int(index) for index in indices if int(index) not in by_index]
     if missing:
         raise ValueError(f"parameters.query_indices: expected manifest members, got missing {missing}")

@@ -138,7 +138,9 @@ def _priorities(
             lower, upper = tree["offsets"][level : level + 2]
             additive[lower:upper] = value
         return scores + additive[None]
-    return scores
+    if arm == "cosine":
+        return scores
+    raise ValueError(f"arm: expected one of ['cosine', 'size_lift', 'oracle'], got {arm!r}")
 
 
 def _run_cell(

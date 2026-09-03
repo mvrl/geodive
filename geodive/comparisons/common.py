@@ -76,9 +76,14 @@ def summary_table(records: CanonicalRecords, k_values: Sequence[int]) -> dict[st
     rank = np.asarray(records.columns["rank"])
     reached = np.asarray(records.columns["reached"])
     output: dict[str, Any] = {}
+    if not len(arm_col):
+        raise ValueError("records: expected at least one comparison row, got 0")
     for arm_index, arm in enumerate(records.arms):
+        take_arm = arm_col == arm_index
+        if not take_arm.any():
+            raise ValueError(f"records.arm: expected rows for {arm!r}, got 0")
         output[arm] = {}
-        values = sorted(set(float(value) for value in budget[arm_col == arm_index]))
+        values = sorted(set(float(value) for value in budget[take_arm]))
         for pct in values:
             take = (arm_col == arm_index) & np.isclose(budget, pct, atol=1e-9, rtol=0.0)
             output[arm][budget_label(pct)] = retrieval_metrics(
