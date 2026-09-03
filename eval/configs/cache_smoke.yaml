@@ -1,24 +1,8 @@
+run_id: cache-image-smoke
+output: caches/smoke
+mode: image
 batch:
   size: 8
   workers: 0
-crop:
-  fill: normalization_mean
-  min_pixels: 4
-  padding: 0.15
 dataset: smoke
 encoder: results:train/image-smoke/released.ckpt
-mode: image
-ordering: gallery_then_query
-output: caches/smoke
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-run:
-  device: cpu
-  id: cache-image-smoke
-  seed: 0
-  workers: 0
-schema_version: 1
-source_cache: ''
-stage: cache

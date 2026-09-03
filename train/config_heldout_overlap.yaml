@@ -1,3 +1,9 @@
+run_id: train-image-heldout-overlap
+output: train/image-heldout-overlap
+profile: heldout_overlap
+task: image
+device: cuda
+workers: 8
 data:
   fill: normalization_mean
   min_pixels: 4
@@ -46,20 +52,6 @@ optimizer:
   name: adamw
   warmup_steps: 200
   weight_decay: 0.01
-output: train/image-heldout-overlap
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-profile: heldout_overlap
-run:
-  device: cuda
-  id: train-image-heldout-overlap
-  seed: 0
-  workers: 8
-schema_version: 1
-stage: train
-task: image
 trainer:
   accumulate_grad_batches: 2
   batch_size: 96

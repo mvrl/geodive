@@ -1,47 +1,14 @@
+run_id: descent-image
+output: descent/adaptive_maxsim.json
+mode: adaptive
+preset: image.adaptive_maxsim
+device: cuda
 arms:
 - sizeaware
 - direct_pinball
 baseline_arm: sizeaware
 budget_pcts: []
-cache: results:caches/image
-cap_frac: 0.6
-fit:
-  batch_pairs: 2048
-  epochs: 400
-  learning_rate: 0.001
-  max_descendants: 24
-  quantile: 0.99
-  seed_mode: labeled
-folds:
-  k: 3
-  seeds:
-  - 0
-  - 1
-  - 2
-  strict_nodes: true
-  val_frac: 0.2
 head_bundle: results:descent/budget_sweep.heads.pt
-k_values:
-- 1
-- 5
-- 10
-mode: adaptive
-n_boot: 1000
-output: descent/adaptive_maxsim.json
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: image.adaptive_maxsim
 record_mode: visited_csr
-run:
-  device: cuda
-  id: descent-image
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: descent
-stop_k: 1
-target_reach: 95.0
 tau_grid: []
 tau_source: results:descent/adaptive_fine.json

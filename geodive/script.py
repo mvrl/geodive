@@ -4,15 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections.abc import Callable, Mapping, Sequence
-from pathlib import Path
+from collections.abc import Callable, Sequence
 from typing import Any
 
-import yaml
+from geodive.config import ScriptConfig, config_to_dict, override_config
 
-from geodive.config import StageConfig, apply_overrides, config_to_dict, load_stage_config
-
-Executor = Callable[[StageConfig, str], Any]
+Loader = Callable[[str], ScriptConfig]
+Executor = Callable[[ScriptConfig, str], Any]
 
 
 def _parser(description: str, *, device: bool, seed: bool) -> argparse.ArgumentParser:
@@ -28,41 +26,28 @@ def _parser(description: str, *, device: bool, seed: bool) -> argparse.ArgumentP
     return parser
 
 
-def _selected_stage(path: Path, executors: Mapping[str, Executor]) -> str:
-    if len(executors) == 1:
-        return next(iter(executors))
-    try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as exc:
-        raise ValueError(f"config: expected readable YAML, got {path}") from exc
-    stage = raw.get("stage") if isinstance(raw, dict) else None
-    if stage not in executors:
-        raise ValueError(f"stage: expected one of {sorted(executors)}, got {stage!r}")
-    return str(stage)
-
-
 def run_script(
-    executors: Mapping[str, Executor],
+    loader: Loader,
+    executor: Executor,
     argv: Sequence[str] | None = None,
     *,
+    name: str,
     description: str,
     device: bool = False,
     seed: bool = False,
 ) -> int:
     """Resolve one config, print a dry run, or call its library runner."""
     args = _parser(description, device=device, seed=seed).parse_args(argv)
-    path = Path(args.config)
-    stage = _selected_stage(path, executors)
-    overrides = {
+    values = {
         "output": args.output,
         "device": getattr(args, "device", None),
-        "seed": getattr(args, "seed", None),
+        "run_seed": getattr(args, "seed", None),
     }
-    config = apply_overrides(load_stage_config(path, stage), overrides)
+    config = override_config(loader(args.config), values)
     mode = "replace" if args.overwrite else "error"
     if args.dry_run:
-        plan = {"stage": stage, "mode": mode, "config": config_to_dict(config)}
+        plan = {"script": name, "mode": mode, "config": config_to_dict(config)}
         print(json.dumps(plan, indent=2, sort_keys=True))
         return 0
-    executors[stage](config, mode)
+    executor(config, mode)
     return 0

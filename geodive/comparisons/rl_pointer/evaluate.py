@@ -50,7 +50,7 @@ def prepare(config: Any) -> PointerRequest:
     bundle = None if not source else read_head_bundle(
         source, expected_nodes=len(data.tree.nodes), expected_queries=len(data.arrays["query_emb"]),
     )
-    return PointerRequest(data, bundle, parameters, config.run.device, config.preset)
+    return PointerRequest(data, bundle, parameters, config.device, config.preset)
 
 
 def _training_rows(data: DescentData, query_ids: np.ndarray) -> dict[str, np.ndarray]:

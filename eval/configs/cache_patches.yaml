@@ -1,24 +1,8 @@
-batch:
-  size: 128
-  workers: 8
-crop:
-  fill: normalization_mean
-  min_pixels: 4
-  padding: 0.15
+run_id: cache-patches
+output: caches/image.patches
+mode: patch
+device: cuda
+workers: 8
 dataset: dense20k
 encoder: released/cropmid_final.sanitized.ckpt
-mode: patch
-ordering: gallery_then_query
-output: caches/image.patches
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-run:
-  device: cuda
-  id: cache-patches
-  seed: 0
-  workers: 8
-schema_version: 1
 source_cache: results:caches/image
-stage: cache

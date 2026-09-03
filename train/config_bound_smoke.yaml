@@ -1,3 +1,7 @@
+run_id: train-image-bound-smoke
+output: train/image-bound-smoke
+profile: smoke
+task: image
 data:
   fill: normalization_mean
   min_pixels: 4
@@ -46,20 +50,6 @@ optimizer:
   name: adamw
   warmup_steps: 2
   weight_decay: 0.01
-output: train/image-bound-smoke
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-profile: smoke
-run:
-  device: cpu
-  id: train-image-bound-smoke
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: train
-task: image
 trainer:
   accumulate_grad_batches: 1
   batch_size: 2

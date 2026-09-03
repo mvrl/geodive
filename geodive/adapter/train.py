@@ -16,7 +16,7 @@ from geodive.adapter.losses import (
     trapezoid_loss,
 )
 from geodive.adapter.model import AdapterModel
-from geodive.config import TrainConfig
+from geodive.train_config import TrainConfig
 
 
 def validate_train_config(config: TrainConfig) -> None:

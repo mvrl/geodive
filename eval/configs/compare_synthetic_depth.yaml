@@ -1,5 +1,7 @@
-arm_spec: synthetic_depth
+run_id: compare-mechanisms
 output: compare/mechanisms.paper.json
+preset: synthetic_depth.paper
+arm_spec: synthetic_depth
 parameters:
   budget_pcts:
   - 2.0
@@ -22,16 +24,3 @@ parameters:
   - 0
   - 1
   - 2
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: synthetic_depth.paper
-run:
-  device: cpu
-  id: compare-mechanisms
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: compare
-timed: false

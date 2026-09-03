@@ -1,34 +1,51 @@
-"""Resolve and validate named reranking presets."""
+"""Define and load typed reranking configurations."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
+
+from geodive.config import ScriptConfig, load_typed_config
+
+RERANK_DEFAULTS = {
+    "shortlist": 200,
+    "k_values": [1, 5, 10],
+    "n_boot": 1000,
+    "query_batch": 4,
+    "gallery_batch": 256,
+    "candidate_batch": 64,
+    "allow_tf32": False,
+    "reference_root": "data:references/rerank",
+}
+
+
+@dataclass(frozen=True, kw_only=True)
+class RerankConfig(ScriptConfig):
+    """Configure plain or MaxSim reranking."""
+
+    preset: str
+    candidate_universes: tuple[str, ...]
+    arms: tuple[str, ...]
+    shortlist: int
+    budget_pcts: tuple[float, ...]
+    records: str
+    adaptive_records: str
+    cache: str
+    patch_cache: str
+    k_values: tuple[int, ...]
+    n_boot: int
+    query_batch: int
+    gallery_batch: int
+    candidate_batch: int
+    allow_tf32: bool
+    reference_root: str
 
 
 def _error(message: str) -> ValueError:
     from geodive.config import ConfigError
 
     return ConfigError(message)
-
-
-def resolve_rerank_preset(raw: dict[str, Any]) -> dict[str, Any]:
-    """Replace the reranking preset catalog with its selected block."""
-    if raw.get("stage") != "rerank" or "presets" not in raw:
-        return raw
-    presets, selected = raw.get("presets"), raw.get("preset")
-    if not isinstance(presets, dict):
-        raise _error(f"presets: expected mapping, got {type(presets).__name__}")
-    if selected not in presets:
-        raise _error(f"preset: expected one of {sorted(presets)}, got {selected}")
-    block = presets[selected]
-    if not isinstance(block, dict):
-        raise _error(f"presets.{selected}: expected mapping, got {type(block).__name__}")
-    result = {key: value for key, value in raw.items() if key != "presets"}
-    overlap = sorted(set(result).intersection(block))
-    if overlap:
-        raise _error(f"presets.{selected}: expected unique resolved keys, got {overlap}")
-    result.update(block)
-    return result
 
 
 def validate_rerank_config(config: Any) -> None:
@@ -51,4 +68,11 @@ def validate_rerank_config(config: Any) -> None:
         raise _error(f"compute widths: expected positive values, got {widths}")
 
 
-__all__ = ["resolve_rerank_preset", "validate_rerank_config"]
+def load_rerank_config(path: str | Path) -> RerankConfig:
+    """Load and validate one reranking experiment."""
+    config = load_typed_config(path, RerankConfig, defaults=RERANK_DEFAULTS)
+    validate_rerank_config(config)
+    return config
+
+
+__all__ = ["RerankConfig", "load_rerank_config", "validate_rerank_config"]

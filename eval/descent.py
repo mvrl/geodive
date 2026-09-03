@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from geodive.descent_config import load_descent_config
 from geodive.descent_runner import execute
 from geodive.script import run_script
 
@@ -11,8 +12,8 @@ from geodive.script import run_script
 def main(argv: Sequence[str] | None = None) -> int:
     """Run descent from one YAML configuration."""
     return run_script(
-        {"descent": execute}, argv, description="Evaluate GeoDIVE descent.",
-        device=True,
+        load_descent_config, execute, argv, name="eval/descent.py",
+        description="Evaluate GeoDIVE descent.", device=True,
     )
 
 

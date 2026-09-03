@@ -46,7 +46,7 @@ def prepare(config: Any) -> CascadeRequest:
     queries = _load_array(parameters["cheap_queries"], len(data.arrays["query_emb"]), "cheap_queries")
     if gallery.shape[1] != queries.shape[1]:
         raise ValueError(f"cheap embeddings: expected equal widths, got {gallery.shape[1]} and {queries.shape[1]}")
-    return CascadeRequest(data, gallery, queries, parameters, config.run.device)
+    return CascadeRequest(data, gallery, queries, parameters, config.device)
 
 
 def cascade_visits(

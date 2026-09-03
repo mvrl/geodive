@@ -9,10 +9,17 @@ from typing import Any
 
 import numpy as np
 
-from geodive.config import ReportConfig
-from geodive.io import ArtifactInfo, atomic_write, portable_payload
+from geodive.io import ArtifactInfo, atomic_write, portable_payload, roots
+from geodive.report_config import ReportConfig
 from geodive.metrics import PIXEL_AREA_BUCKETS, POLICY_SIZE_BUCKETS
 from geodive.protocol import paired_site_bootstrap, site_bootstrap_ci
+from geodive.reports.numbers_gate import (
+    MECHANISM_PROFILE_SOURCES,
+    mechanism_profile_reference,
+    mechanism_source_path,
+    router_profile_reference,
+    router_record_key,
+)
 from geodive.reports.text import encoder_text_rows
 from geodive.tree import tree_from_metadata
 
@@ -35,7 +42,7 @@ def load_json(path: str | Path) -> dict[str, Any]:
 
 def source_paths(config: ReportConfig) -> dict[str, Path]:
     """Resolve configured inputs beneath the data root."""
-    root = config.paths.data_root
+    root = roots().data
     return {name: root / value for name, value in config.bundle_inputs.items()}
 
 
@@ -376,28 +383,11 @@ def _submitted_strata(paths: Mapping[str, Path]) -> dict[str, Any]:
 
 
 def _mechanism_rows(paths: Mapping[str, Path], profile: str) -> dict[str, Any]:
-    beam = load_json(paths["mechanism_beam"])["table"]["tdm"]
-    root = paths["mechanisms_submitted"]
-    rows = {f"beam_{width}": beam[str(width)] for width in (16, 64, 128, 512)}
-    for name, filename in (("greedy", "greedy_path.json"), ("attention", "attention_sampling.json"),
-                           ("levelsync", "levelsync_fixed_w512.json"),
-                           ("zoomsearch", "zoomsearch_transplant.json")):
-        source_root = paths["mechanisms"] if name == "levelsync" else root
-        data = load_json(source_root / filename)
-        arm = next(key for key in data["table"] if key != "sizeaware")
-        rows[name] = {"method": data["table"][arm], "reference": data["table"]["sizeaware"],
-                      "enc_pct": data["cost_accounting"]["avg_encode_pct"][arm]}
-    if profile == "camera_ready":
-        exact = load_json(paths["mechanism_exact_cap"])
-        if exact.get("reference_cap") != "exact":
-            raise ValueError(
-                f"mechanism_exact_cap.reference_cap: expected exact, got {exact.get('reference_cap')}"
-            )
-        for name in ("greedy", "attention", "levelsync", "zoomsearch"):
-            if name not in exact.get("rows", {}):
-                raise ValueError(f"mechanism_exact_cap.rows: expected {name}, got missing")
-            rows[name]["reference"] = exact["rows"][name]
-    return {"schema_version": 1, "profile": profile, "rows": rows}
+    references = {}
+    for source in MECHANISM_PROFILE_SOURCES[profile]:
+        references[source.source] = load_json(mechanism_source_path(source, paths))
+    resolved = mechanism_profile_reference(profile, references)
+    return {"schema_version": 1, **resolved}
 
 
 def _main_full(paths: Mapping[str, Path], config: ReportConfig) -> dict[str, Any]:
@@ -405,7 +395,11 @@ def _main_full(paths: Mapping[str, Path], config: ReportConfig) -> dict[str, Any
     n_nodes = 20608
     latency_forwards = n_nodes * basis.cascade_latency_ratio + basis.cascade_shortlist
     flop_forwards = n_nodes * basis.cascade_flops_ratio + basis.cascade_shortlist
-    router_records = load_records(paths["router_records"])
+    router_summary = load_json(paths["router_summary"])
+    router = router_profile_reference(
+        config.profile, router_summary, router_summary, load_json(paths["tdm_verification"]),
+    )
+    router_records = load_records(paths[router_record_key(config.profile, "cosine", 5.0)])
     record_metrics = {
         arm: {str(budget): _summary(router_records, arm, budget) for budget in POLICY_BUDGETS}
         for arm in ("cosine", "zoomeye_b00", "sizeaware", "oracle")
@@ -413,7 +407,7 @@ def _main_full(paths: Mapping[str, Path], config: ReportConfig) -> dict[str, Any
     late_mrr = {str(budget): _record_mrr(paths["rerank_maxsim_records"], "sizeaware", budget)
                 for budget in POLICY_BUDGETS}
     return {
-        "schema_version": 1, "router": load_json(paths["router_summary"])["table"],
+        "schema_version": 1, "router": router["table"],
         "budget": load_json(paths["budget_summary"])["table"],
         "adaptive": load_json(paths["adaptive_summary"])["table"],
         "adaptive_oracle": load_json(paths["adaptive_oracle"])["val_selected"],
@@ -421,7 +415,9 @@ def _main_full(paths: Mapping[str, Path], config: ReportConfig) -> dict[str, Any
         "record_metrics": record_metrics, "late_mrr": late_mrr,
         "adaptive_mrr": _record_mrr(paths["adaptive_records"], "sizeaware"),
         "adaptive_oracle_mrr": _record_mrr(paths["adaptive_oracle_records"], "oracle"),
-        "tdm_mrr": _record_mrr(paths["tdm_records"], "tdm", 10.0),
+        "tdm_mrr": _record_mrr(
+            paths[router_record_key(config.profile, "tdm", 10.0)], "tdm", 10.0,
+        ),
         "tdm": load_json(paths["tdm_verification"])["full_precision_cells"]["fixed"],
         "controls": {name: load_json(paths["main_controls"] / filename) for name, filename in
                      (("uniform", "subsample_cv.json"), ("coarse", "coarse_level_cv.json"),
@@ -499,9 +495,9 @@ def build_inputs(config: ReportConfig, mode: str) -> dict[str, ArtifactInfo]:
         "s_t9_mechanisms": _mechanism_rows(paths, config.profile), "s_t10_synthetic_depth": load_json(paths["synthetic_depth"]),
         "prose_controls": _prose_controls(paths),
     }
-    roots = {"data": config.paths.data_root, "results": config.paths.results_root,
-             "repo": Path(__file__).parents[2]}
-    return {name: atomic_write(output / f"{name}.json", portable_payload(value, roots),
+    path_roots = {"data": roots().data, "results": roots().results,
+                  "repo": Path(__file__).parents[2]}
+    return {name: atomic_write(output / f"{name}.json", portable_payload(value, path_roots),
                                kind="json", mode=mode)
             for name, value in payloads.items()}
 

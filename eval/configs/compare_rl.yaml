@@ -1,5 +1,7 @@
-arm_spec: rl_pointer
+run_id: compare-mechanisms
 output: compare/mechanisms.paper.json
+preset: rl_pointer.image_ninecell
+arm_spec: rl_pointer
 parameters:
   batch_size: 256
   bc_epochs: 30
@@ -39,16 +41,3 @@ parameters:
   use_tie_targets: true
   val_frac: 0.2
   weight_decay: 0.0001
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: rl_pointer.image_ninecell
-run:
-  device: cpu
-  id: compare-mechanisms
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: compare
-timed: false

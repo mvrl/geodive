@@ -6,9 +6,10 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from geodive.config import ReportConfig
-from geodive.io import ArtifactInfo, atomic_write, portable_path, sha256_file
+from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_file
+from geodive.report_config import ReportConfig
 from geodive.reports.aggregates import load_json, source_paths
+from geodive.reports.numbers_gate import mechanism_source_rows, router_source_rows
 
 PROSE_FIELDS = {
     "S-P1": {"mechanism_summary": (("table",),),
@@ -105,16 +106,22 @@ def build_provenance(config: ReportConfig, mode: str) -> ArtifactInfo:
         {"asset": "S-P4", "field": "continental_tile_counts",
          "reason": "source calculation is not in the published artifact bundle"},
     ]
-    payload = {"schema_version": 1, "profile": config.profile, "prose": assets,
-               "unresolved": unresolved, "camera_ready_flags": _camera_ready_flags(paths)}
-    roots = {
-        "data": config.paths.data_root,
-        "results": config.paths.results_root,
+    payload = {
+        "schema_version": 1, "profile": config.profile, "prose": assets,
+        "unresolved": unresolved, "camera_ready_flags": _camera_ready_flags(paths),
+        "profile_sources": {
+            "router": router_source_rows(config.profile),
+            "mechanisms": mechanism_source_rows(config.profile),
+        },
+    }
+    path_roots = {
+        "data": roots().data,
+        "results": roots().results,
         "repo": Path(__file__).parents[2],
     }
     for records in assets.values():
         for record in records:
-            record["path"] = portable_path(record["path"], roots)
+            record["path"] = portable_path(record["path"], path_roots)
     return atomic_write(Path(config.output) / config.provenance, payload, kind="json", mode=mode)
 
 

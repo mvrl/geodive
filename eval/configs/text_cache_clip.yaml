@@ -1,3 +1,9 @@
+run_id: cache-text
+output: caches/text_clip
+mode: text
+preset: text.clip
+device: cuda
+workers: 8
 batch_size: 128
 captions: data:captions/dense20k_v8.parquet
 category_column: sample_label
@@ -7,20 +13,6 @@ encoder:
   pretrained: openai
   type: open_clip
 max_queries: 12000
-mode: text
-output: caches/text_clip
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: text.clip
 query_id_column: inst_local_id
-run:
-  device: cuda
-  id: cache-text
-  seed: 0
-  workers: 8
 sampling_seed: 42
-schema_version: 1
 source_cache: results:caches/image_clip
-stage: cache

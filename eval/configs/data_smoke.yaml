@@ -1,3 +1,6 @@
+run_id: data-validate-smoke
+output: manifests/data-smoke.json
+mode: validate
 captions:
   context_roots: []
   example_ids: []
@@ -8,16 +11,3 @@ datasets:
   git10m_id: local-smoke
   git10m_revision: fixture
   instance_metadata: data:smoke/instances.npz
-mode: validate
-output: manifests/data-smoke.json
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-run:
-  device: cpu
-  id: data-validate-smoke
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: data

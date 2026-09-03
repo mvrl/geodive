@@ -10,34 +10,35 @@ from geodive.cache.patches import build_patch_cache
 from geodive.cache.schema import validate_bound_cache
 from geodive.cache.subset import build_cache_subset
 from geodive.cache.text import build_text_cache
-from geodive.config import CacheConfig
+from geodive.cache_config import CacheConfig
 from geodive.data.evalset import (
     build_dense20k_evalset,
     build_smoke_evalset,
     load_dense20k_imagery,
 )
 from geodive.text_config import TextCacheConfig, TextSubsetConfig
+from geodive.io import roots
 
 
 def _checkpoint_path(config: CacheConfig) -> Path:
     value = config.encoder
     if value.startswith("result:"):
-        return config.paths.results_root / value.removeprefix("result:")
+        return roots().results / value.removeprefix("result:")
     path = Path(value)
-    return path if path.is_absolute() else config.paths.checkpoint_root / path
+    return path if path.is_absolute() else roots().checkpoints / path
 
 
 def _source_cache(config: CacheConfig) -> Path:
     path = Path(config.source_cache)
-    return path if path.is_absolute() else config.paths.data_root / path
+    return path if path.is_absolute() else roots().data / path
 
 
 def _evalset(config: CacheConfig):
     if config.dataset == "smoke":
-        return build_smoke_evalset(config.run.seed)
+        return build_smoke_evalset(config.run_seed)
     if config.dataset != "dense20k":
         raise ValueError(f"dataset: expected dense20k or smoke, got {config.dataset!r}")
-    root = config.paths.data_root / "dense20k"
+    root = roots().data / "dense20k"
     imagery = load_dense20k_imagery(root / "imagery")
     return build_dense20k_evalset(
         imagery, root / "instances/inst_metadata.npz",
@@ -65,7 +66,7 @@ def execute(config: CacheConfig | TextCacheConfig | TextSubsetConfig, mode: str)
     if config.mode == "patch" and not config.source_cache:
         raise ValueError("source_cache: expected non-empty path for patch, got empty")
     evalset = _evalset(config)
-    encoder = CheckpointEncoder(str(_checkpoint_path(config)), device=config.run.device)
+    encoder = CheckpointEncoder(str(_checkpoint_path(config)), device=config.device)
     if config.mode == "image":
         build_image_cache(
             evalset, encoder, output, batch_size=config.batch.size,

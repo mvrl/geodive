@@ -10,11 +10,13 @@ from geodive.adapter.checkpoint import export_model_state
 from geodive.adapter.model import build_adapter_model, checkpoint_hparams
 from geodive.adapter.text_train import train_text_adapter
 from geodive.adapter.train import AdapterModule, validate_train_config
-from geodive.config import TrainConfig, config_to_dict
+from geodive.config import config_to_dict
 from geodive.data.instances import build_instance_datamodule, build_synthetic_datamodule
 from geodive.io import atomic_write
 from geodive.rng import reset_rngs
 from geodive.text_config import TextTrainConfig
+from geodive.train_config import TrainConfig
+from geodive.io import roots
 
 
 def _build_module(config: TrainConfig) -> AdapterModule:
@@ -45,12 +47,12 @@ def _build_module(config: TrainConfig) -> AdapterModule:
 
 def _build_data(config: TrainConfig, module: AdapterModule):
     if config.profile == "smoke":
-        return build_synthetic_datamodule(config.trainer.batch_size, config.run.seed)
+        return build_synthetic_datamodule(config.trainer.batch_size, config.run_seed)
     backbone = str(module.checkpoint_hparams["vision_config"]["model_name"])
     return build_instance_datamodule(
-        config.instances, config.paths.data_root, backbone=backbone,
+        config.instances, roots().data, backbone=backbone,
         crop_padding=config.data.padding, crop_min_pixels=config.data.min_pixels,
-        batch_size=config.trainer.batch_size, workers=config.run.workers,
+        batch_size=config.trainer.batch_size, workers=config.workers,
     )
 
 
@@ -60,7 +62,7 @@ def _trainer(config: TrainConfig, output: Path) -> pl.Trainer:
         monitor="val/loss", mode="min", save_top_k=1, save_last=True,
         auto_insert_metric_name=False,
     )
-    device = config.run.device
+    device = config.device
     accelerator = "gpu" if device == "cuda" else device
     return pl.Trainer(
         accelerator=accelerator, devices=1, max_epochs=config.trainer.epochs,
@@ -83,7 +85,7 @@ def execute(config: TrainConfig | TextTrainConfig, mode: str) -> None:
     resume = output / "training" / "last.ckpt" if mode == "resume" else None
     if resume is not None and not resume.is_file():
         raise ValueError(f"resume: expected checkpoint file, got {resume}")
-    reset_rngs(config.run.seed)
+    reset_rngs(config.run_seed)
     module = _build_module(config)
     data = _build_data(config, module)
     _trainer(config, output).fit(module, datamodule=data, ckpt_path=resume)

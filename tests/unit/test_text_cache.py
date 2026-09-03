@@ -12,7 +12,6 @@ import torch
 from geodive.bounds.targets import object_ancestor_gaps
 from geodive.cache.subset import build_cache_subset
 from geodive.cache.text import build_text_cache
-from geodive.config import PathsConfig, RunConfig
 from geodive.text_config import TextCacheConfig, TextEncoderOptions, TextSubsetConfig
 from geodive.tree import PyramidTree, subtree_members
 
@@ -29,9 +28,7 @@ class TinyTextEncoder:
 
 def _header(output: Path) -> dict:
     return {
-        "schema_version": 1, "stage": "cache",
-        "run": RunConfig("tiny", 0, "cpu", 0),
-        "paths": PathsConfig(output.parent, output.parent, output.parent),
+        "run_id": "tiny", "run_seed": 0, "device": "cpu", "workers": 0,
         "output": str(output),
     }
 

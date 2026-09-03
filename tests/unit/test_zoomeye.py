@@ -36,7 +36,7 @@ from geodive.comparisons.zoomeye.search import (
     confidence_weight,
     run_tiles4_search,
 )
-from geodive.config import CompareConfig, load_stage_config
+from geodive.compare_config import CompareConfig, load_compare_config
 from geodive.tree import PyramidTree, child_ids
 
 ROOT = Path(__file__).parents[2]
@@ -180,7 +180,7 @@ def test_manifest_writer_round_trips(tmp_path: Path) -> None:
 )
 def test_zoom_config_presets_are_registered(preset: str, engine: str) -> None:
     name = "compare_zoomeye_llava.yaml" if "llava" in preset else "compare_zoomeye_qwen3.yaml"
-    config = load_stage_config(ROOT / "eval/configs" / name, "compare")
+    config = load_compare_config(ROOT / "eval/configs" / name)
     assert isinstance(config, CompareConfig)
     parameters = _parameters(config.parameters)
     assert isinstance(parameters, ZoomEyeParameters)
@@ -192,12 +192,10 @@ def test_zoom_config_presets_are_registered(preset: str, engine: str) -> None:
 
 
 def test_run_manifest_keeps_required_counts(tmp_path: Path) -> None:
-    config = load_stage_config(
-        ROOT / "eval/configs/compare_zoomeye_llava.yaml", "compare",
-    )
+    config = load_compare_config(ROOT / "eval/configs/compare_zoomeye_llava.yaml")
     tree = PyramidTree(["10_0_0", "10_1_1"])
     request = ZoomEyeRequest(
-        config.preset, config.run.id, config.run.seed, _parameters(config.parameters),
+        config.preset, config.run_id, config.run_seed, _parameters(config.parameters),
         tree, {"ordered_gallery_sha256": "digest"}, (), {5.0: 2, 10.0: 2, 25.0: 2}, "test",
     )
     artifact = run_manifest(

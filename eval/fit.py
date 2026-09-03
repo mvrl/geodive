@@ -5,13 +5,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from geodive.bounds.runner import execute
+from geodive.fit_config import load_fit_config
 from geodive.script import run_script
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run head fitting from one YAML configuration."""
     return run_script(
-        {"fit": execute}, argv, description="Fit GeoDIVE bound heads.", device=True,
+        load_fit_config, execute, argv, name="eval/fit.py",
+        description="Fit GeoDIVE bound heads.", device=True,
     )
 
 

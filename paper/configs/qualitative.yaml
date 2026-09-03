@@ -1,3 +1,7 @@
+run_id: qualitative-export
+output: qualitative/cases
+mode: export
+workers: 4
 arm: sizeaware
 caps:
 - 1030
@@ -18,17 +22,4 @@ inputs:
 limit: 120
 min_pruned_size: 6
 min_tiles: 4
-mode: export
-output: qualitative/cases
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-run:
-  device: cpu
-  id: qualitative-export
-  seed: 0
-  workers: 4
-schema_version: 1
 seed: 0
-stage: qualitative

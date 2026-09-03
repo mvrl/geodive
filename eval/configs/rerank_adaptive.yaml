@@ -1,34 +1,15 @@
+run_id: rerank-paper
+output: rerank/adaptive.json
+preset: paper.adaptive
+device: cuda
 adaptive_records: results:descent/adaptive_maxsim.records.npz
-allow_tf32: false
 arms:
 - sizeaware
 - direct_pinball
 budget_pcts: []
 cache: results:caches/image
-candidate_batch: 64
 candidate_universes:
 - visited
-gallery_batch: 256
-k_values:
-- 1
-- 5
-- 10
-n_boot: 1000
-output: rerank/adaptive.json
 patch_cache: results:caches/image.patches
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: paper.adaptive
-query_batch: 4
 records: ''
 reference_root: ''
-run:
-  device: cuda
-  id: rerank-paper
-  seed: 0
-  workers: 0
-schema_version: 1
-shortlist: 200
-stage: rerank

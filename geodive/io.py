@@ -18,6 +18,26 @@ ARTIFACT_KINDS = {"bytes", "json", "npz", "parquet", "text", "torch"}
 
 
 @dataclass(frozen=True)
+class DeploymentRoots:
+    """Hold the three environment-defined deployment roots."""
+
+    data: Path
+    checkpoints: Path
+    results: Path
+
+
+def roots() -> DeploymentRoots:
+    """Resolve deployment roots from the process environment."""
+    value = os.environ.get("GEODIVE_DATA_ROOT", "").strip()
+    if not value:
+        raise ValueError("GEODIVE_DATA_ROOT: expected non-empty path, got unset")
+    data = Path(value)
+    checkpoints = Path(os.environ.get("GEODIVE_CKPT_ROOT") or data / "checkpoints")
+    results = Path(os.environ.get("GEODIVE_RESULTS_ROOT") or data / "results")
+    return DeploymentRoots(data, checkpoints, results)
+
+
+@dataclass(frozen=True)
 class ArtifactInfo:
     """Describe a validated artifact."""
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from geodive.config import ReportConfig
+from geodive.report_config import ReportConfig
 from geodive.text_config import TextReportConfig
 
 

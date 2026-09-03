@@ -6,13 +6,14 @@ from collections.abc import Sequence
 
 from geodive.adapter.runner import execute
 from geodive.script import run_script
+from geodive.train_config import load_train_config
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run adapter training from one YAML configuration."""
     return run_script(
-        {"train": execute}, argv, description="Train a GeoDIVE adapter.",
-        device=True, seed=True,
+        load_train_config, execute, argv, name="train/train.py",
+        description="Train a GeoDIVE adapter.", device=True, seed=True,
     )
 
 

@@ -9,7 +9,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from geodive.config import PathsConfig, RunConfig
 from geodive.reports.text import aggregate_rlp_text, ten_text_cells
 from geodive.text_config import TextReportConfig
 
@@ -30,8 +29,8 @@ EXPECTED_CELLS = {
 
 def _config(root: Path, output: Path, *, seeds=(0,), folds=(0,), queries=2) -> TextReportConfig:
     return TextReportConfig(
-        schema_version=1, stage="report", run=RunConfig("text-report", 0, "cpu", 0),
-        paths=PathsConfig(root, root, root), output=str(output), mode="rlp_text",
+        run_id="text-report", run_seed=0, device="cpu", workers=0,
+        output=str(output), mode="rlp_text",
         input_root=str(root), seeds=seeds, folds=folds, budget_pcts=(5.0,),
         expected_queries=queries,
     )

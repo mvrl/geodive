@@ -1,5 +1,8 @@
-arm_spec: rl_pointer
+run_id: compare-text
 output: compare/rlp_cells
+preset: rl_pointer.text_s74
+arm_spec: rl_pointer
+device: cuda
 parameters:
   batch_size: 256
   bc_epochs: 30
@@ -42,16 +45,3 @@ parameters:
   use_tie_targets: true
   val_frac: 0.2
   weight_decay: 0.0001
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: rl_pointer.text_s74
-run:
-  device: cuda
-  id: compare-text
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: compare
-timed: false

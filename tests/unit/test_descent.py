@@ -101,23 +101,16 @@ def test_descent_cli_writes_dotted_summary_and_records(tmp_path: Path) -> None:
     }
     write_bound_cache(cache, data.arrays, metadata, mode="error")
     raw = {
-        "schema_version": 1, "stage": "descent", "preset": "probe",
-        "run": {"id": "probe", "seed": 0, "device": "cpu", "workers": 0},
-        "paths": {"data_root": str(tmp_path / "data"), "checkpoint_root": "",
-                  "results_root": str(tmp_path / "results")},
-        "defaults": {
-            "stop_k": 1, "target_reach": 95.0, "cap_frac": 0.6,
-            "k_values": [1, 5, 10], "n_boot": 10,
-            "folds": {"k": 2, "seeds": [0], "val_frac": 0.2, "strict_nodes": True},
-            "fit": {"epochs": 0, "learning_rate": 0.001, "batch_pairs": 8,
-                    "max_descendants": 4, "quantile": 0.99, "seed_mode": "labeled"},
-            "cache": str(cache), "head_bundle": "",
-        },
-        "presets": {"probe": {
-            "output": "descent/probe.paper.json", "mode": "fixed", "arms": ["cosine"],
-            "budget_pcts": [40.0], "tau_grid": [], "tau_source": "",
-            "baseline_arm": "cosine", "record_mode": "scalar",
-        }},
+        "run_id": "probe", "preset": "probe",
+        "output": str(tmp_path / "results/descent/probe.paper.json"),
+        "stop_k": 1, "target_reach": 95.0, "cap_frac": 0.6,
+        "k_values": [1, 5, 10], "n_boot": 10,
+        "folds": {"k": 2, "seeds": [0], "val_frac": 0.2, "strict_nodes": True},
+        "fit": {"epochs": 0, "learning_rate": 0.001, "batch_pairs": 8,
+                "max_descendants": 4, "quantile": 0.99, "seed_mode": "labeled"},
+        "cache": str(cache), "head_bundle": "", "mode": "fixed",
+        "arms": ["cosine"], "budget_pcts": [40.0], "tau_grid": [],
+        "tau_source": "", "baseline_arm": "cosine", "record_mode": "scalar",
     }
     config = tmp_path / "descent.yaml"
     config.write_text(yaml.safe_dump(raw, sort_keys=False))
@@ -155,12 +148,10 @@ def test_adaptive_tau_grid_can_come_from_artifact(tmp_path: Path) -> None:
 
 
 def test_adaptive_summary_emits_reusable_tau_grid() -> None:
-    from geodive.config import load_stage_config
+    from geodive.descent_config import load_descent_config
 
     root = Path(__file__).parents[2]
-    config = load_stage_config(
-        root / "eval/configs/descent_adaptive.yaml", "descent",
-    )
+    config = load_descent_config(root / "eval/configs/descent_adaptive.yaml")
     result = type("Result", (), {
         "table": {}, "paired": {}, "selection": (), "fit": {},
     })()

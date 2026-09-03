@@ -75,7 +75,7 @@ def prepare(config: Any) -> ZoomEyeRequest:
         for pct in parameters.budget_pcts
     }
     return ZoomEyeRequest(
-        config.preset, config.run.id, config.run.seed, parameters, tree, header,
+        config.preset, config.run_id, config.run_seed, parameters, tree, header,
         queries, caps, str(info.metadata.get("dataset", "")),
     )
 

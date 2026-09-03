@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from geodive.config import ReportConfig
+from geodive.report_config import ReportConfig
 from geodive.io import ArtifactInfo, atomic_write
 from geodive.reports.aggregates import load_json
 

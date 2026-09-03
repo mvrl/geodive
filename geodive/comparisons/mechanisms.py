@@ -44,7 +44,7 @@ def prepare(config: Any) -> MechanismRequest:
     bundle = None if not source else read_head_bundle(
         source, expected_nodes=len(data.tree.nodes), expected_queries=len(data.arrays["query_emb"]),
     )
-    return MechanismRequest(data, bundle, parameters, config.run.device, config.preset)
+    return MechanismRequest(data, bundle, parameters, config.device, config.preset)
 
 
 def _train_rows(data: DescentData, fold: Fold) -> dict[str, np.ndarray]:
@@ -191,15 +191,15 @@ def _zoom_candidates(parameters: Mapping[str, Any]):
 
 def _levelsync_candidates(parameters: Mapping[str, Any]):
     configured = parameters["levelsync_topk"]
-    values = configured if isinstance(configured, Sequence) and not isinstance(configured, str) else [configured]
-    candidates = tuple({"topk": int(value)} for value in values)
-    if not candidates or any(candidate["topk"] <= 0 for candidate in candidates):
-        raise ValueError(f"levelsync_topk: expected positive values, got {configured}")
-    return candidates
+    if not isinstance(configured, int) or isinstance(configured, bool) or configured <= 0:
+        raise ValueError(f"levelsync_topk: expected positive integer, got {configured}")
+    return ({"topk": configured},)
 
 
 def _selection_candidates(name: str, parameters: Mapping[str, Any]):
-    return _levelsync_candidates(parameters) if name == "levelsync_topk" else _zoom_candidates(parameters)
+    if name != "zoomsearch":
+        raise ValueError(f"selection: expected zoomsearch, got {name}")
+    return _zoom_candidates(parameters)
 
 
 def _validation_matrices(request, fold, module):
@@ -246,7 +246,11 @@ def _fold_selections(request, fold, module, selections):
         cap = max(len(request.data.tree.index_view().roots) + 1, int(float(pct) * n_nodes / 100.0))
         key = f"s{fold.seed}f{fold.index}@{pct:g}"
         for name in selections:
-            selections[name][key] = _select_parameters(name, request, fold, cap, matrices)
+            selections[name][key] = (
+                _levelsync_candidates(request.parameters)[0]
+                if name == "levelsync_topk"
+                else _select_parameters(name, request, fold, cap, matrices)
+            )
 
 
 def _fold_rows(request, fold, matrices, arm_ids, rows, visits, selections) -> None:

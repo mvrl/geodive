@@ -80,7 +80,8 @@ def test_submitted_mechanism_baselines_come_from_their_source_rows(tmp_path: Pat
     canonical = {"5.0": {"R@10": 83.37}}
     (tmp_path / "router.json").write_text(json.dumps({"table": {"sizeaware": canonical}}))
     (tmp_path / "beam.json").write_text(json.dumps({"table": {"tdm": {
-        str(width): {"R@10": width} for width in (16, 64, 128, 512)
+        str(width): {"beam": {"R@10": width}, "bestfirst": {"R@10": width + 1}}
+        for width in (16, 64, 128, 512)
     }}}))
     for name, filename in (
         ("greedy", "greedy_path.json"),
@@ -89,16 +90,19 @@ def test_submitted_mechanism_baselines_come_from_their_source_rows(tmp_path: Pat
         ("zoomsearch", "zoomsearch_transplant.json"),
     ):
         root = mechanisms if name == "levelsync" else submitted
+        arm = {"greedy": "greedy_path", "attention": "attention_sampling",
+               "levelsync": "levelsync_topk", "zoomsearch": "zoomsearch_transplant"}[name]
         payload = {
-            "table": {name: {"5.0": {"R@10": 1.0}}, "sizeaware": {"5.0": {"R@10": -1.0}}},
-            "cost_accounting": {"avg_encode_pct": {name: 5.0}},
+            "table": {arm: {"5.0": {"R@10": 1.0}},
+                      "sizeaware": {"5.0": {"R@10": -1.0}}},
+            "cost_accounting": {"avg_encode_pct": {arm: 5.0}},
         }
         (root / filename).write_text(json.dumps(payload))
     paths = {
         "router_summary": tmp_path / "router.json",
         "mechanism_beam": tmp_path / "beam.json",
         "mechanisms_submitted": submitted,
-        "mechanisms": mechanisms,
+        "mechanisms_levelsync": mechanisms,
     }
     rows = _mechanism_rows(paths, "submitted")["rows"]
     assert all(rows[name]["reference"] == {"5.0": {"R@10": -1.0}} for name in (

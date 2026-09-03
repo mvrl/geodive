@@ -1,17 +1,9 @@
-mode: subset
-n_sites: 74
+run_id: cache-text
 output: caches/text_adapted_s74
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
+mode: subset
 preset: text.subset_s74
-run:
-  device: cuda
-  id: cache-text
-  seed: 0
-  workers: 8
-schema_version: 1
+device: cuda
+workers: 8
+n_sites: 74
 source_cache: results:caches/text_adapted
-stage: cache
 subset_seed: 0

@@ -9,7 +9,8 @@ import numpy as np
 from geodive.bounds.bundle import make_head_record, read_head_bundle, write_head_bundle
 from geodive.bounds.fit import FitOptions, fit_head
 from geodive.cache.image import load_bound_cache
-from geodive.config import FitConfig, config_to_dict
+from geodive.config import config_to_dict
+from geodive.fit_config import FitConfig
 from geodive.protocol import site_kfold
 from geodive.tree import subtree_members
 
@@ -86,7 +87,7 @@ def execute(config: FitConfig, mode: str) -> None:
                     head_name, arrays["node_emb"], arrays["query_emb"], rows,
                     fold.split.train_node_mask, members, base_seed=seed,
                     fold=fold.index, tree=tree, node_zoom=tree.index_view().zoom,
-                    options=options, device=config.run.device,
+                    options=options, device=config.device,
                 )
                 records.append(make_head_record(
                     head_name, seed, fold.index, module,

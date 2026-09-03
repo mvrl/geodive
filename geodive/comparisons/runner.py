@@ -6,7 +6,7 @@ from pathlib import Path
 
 from geodive.bounds.bundle import write_head_bundle
 from geodive.comparisons import get_arm_spec
-from geodive.config import CompareConfig
+from geodive.compare_config import CompareConfig
 from geodive.io import artifact_sibling, atomic_write
 from geodive.records import write_canonical_records
 from geodive.reports.numbers_gate import comparison_source_map
@@ -40,7 +40,7 @@ def execute(config: CompareConfig, mode: str) -> None:
     records_path = artifact_sibling(output, ".records.npz")
     write_canonical_records(records_path, result.records, mode=mode)
     artifacts = _write_artifacts(config, result, output, mode)
-    summary = {**result.summary, "run_id": config.run.id, "records": str(records_path),
+    summary = {**result.summary, "run_id": config.run_id, "records": str(records_path),
                "artifacts": artifacts, "arm_spec": {"name": spec.name,
                "seed_label": spec.seed_label, "cost_policy": spec.cost_policy},
                "source_map": comparison_source_map(config.preset)}

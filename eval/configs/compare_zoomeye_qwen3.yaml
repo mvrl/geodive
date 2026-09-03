@@ -1,7 +1,8 @@
-arm_spec: zoomeye
+run_id: compare-mechanisms
 output: compare/mechanisms.paper.json
+preset: zoomeye.qwen3_caption_first_tiles4
+arm_spec: zoomeye
 parameters:
-  api_key: EMPTY
   budget_pcts:
   - 5.0
   - 10.0
@@ -72,16 +73,3 @@ parameters:
   request_concurrency: 2
   tiles: 4
   timeout_seconds: 180.0
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: zoomeye.qwen3_caption_first_tiles4
-run:
-  device: cpu
-  id: compare-mechanisms
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: compare
-timed: false

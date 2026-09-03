@@ -1,8 +1,12 @@
-"""Define the typed option blocks of the data, train, and cache configurations."""
+"""Define and load typed training and checkpoint-export configurations."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Mapping
+
+from geodive.config import ScriptConfig, load_mapping, load_typed_config
 
 
 @dataclass(frozen=True)
@@ -113,6 +117,61 @@ class TrainerOptions:
     epochs: int
 
 
+@dataclass(frozen=True, kw_only=True)
+class TrainConfig(ScriptConfig):
+    """Configure image adapter training."""
+
+    task: str
+    profile: str
+    model: ModelOptions
+    loss: LossOptions
+    data: CropOptions
+    instances: InstanceOptions
+    optimizer: OptimizerOptions
+    trainer: TrainerOptions
+
+
+@dataclass(frozen=True, kw_only=True)
+class ExportCheckpointConfig(ScriptConfig):
+    """Configure slim checkpoint export."""
+
+    input: str
+    source_key_mapping: Mapping[str, str]
+    adapter_names: tuple[str, ...]
+
+
+def load_train_config(path: str | Path) -> ScriptConfig:
+    """Load an image or text training recipe."""
+    raw = load_mapping(path)
+    if raw.get("task") == "text":
+        from geodive.text_config import TextTrainConfig, validate_text_config
+
+        config = load_typed_config(path, TextTrainConfig)
+        validate_text_config(config)
+        return config
+    config = load_typed_config(path, TrainConfig)
+    if config.profile not in {"paper", "smoke", "heldout_overlap"}:
+        from geodive.config import ConfigError
+
+        raise ConfigError(f"profile: expected paper, smoke, or heldout_overlap, got {config.profile}")
+    return config
+
+
+def load_export_config(path: str | Path) -> ExportCheckpointConfig:
+    """Load one checkpoint export recipe."""
+    config = load_typed_config(path, ExportCheckpointConfig)
+    if len(config.adapter_names) != 1 or config.adapter_names[0] not in {
+        "shared", "gallery", "query",
+    }:
+        from geodive.config import ConfigError
+
+        raise ConfigError(
+            "adapter_names: expected one of shared, gallery, or query, "
+            f"got {list(config.adapter_names)!r}"
+        )
+    return config
+
+
 __all__ = [
-    "DatasetRefs", "CaptionOptions", "LoraOptions", "ModelOptions", "BoundLossOptions", "LossOptions", "CropOptions", "InstanceOptions", "OptimizerOptions", "TrainerOptions",
+    "DatasetRefs", "CaptionOptions", "LoraOptions", "ModelOptions", "BoundLossOptions", "LossOptions", "CropOptions", "InstanceOptions", "OptimizerOptions", "TrainerOptions", "TrainConfig", "ExportCheckpointConfig", "load_train_config", "load_export_config",
 ]

@@ -52,7 +52,9 @@ def _write_json(path: Path, value: dict) -> None:
     path.write_text(json.dumps(value), encoding="utf-8")
 
 
-def _current(path: Path, rank: np.ndarray, ranker: np.ndarray | None = None) -> None:
+def _current(
+    path: Path, rank: np.ndarray, ranker: np.ndarray | None = None, arm: str = "sizeaware",
+) -> None:
     count = len(rank)
     query = np.zeros(count) if ranker is not None else np.arange(count)
     columns = {"seed": np.zeros(count), "fold": np.zeros(count),
@@ -62,13 +64,15 @@ def _current(path: Path, rank: np.ndarray, ranker: np.ndarray | None = None) -> 
                "reached": np.ones(count), "rank": rank}
     if ranker is not None:
         columns["ranker"] = ranker
-    write_canonical_records(path, make_canonical_records(("sizeaware",), columns))
+    write_canonical_records(path, make_canonical_records((arm,), columns))
 
 
-def _reference(path: Path, rank: np.ndarray, ranker: np.ndarray | None = None) -> None:
+def _reference(
+    path: Path, rank: np.ndarray, ranker: np.ndarray | None = None, arm: str = "sizeaware",
+) -> None:
     count = len(rank)
     query = np.zeros(count) if ranker is not None else np.arange(count)
-    values = {"arms": np.asarray(["sizeaware"]), "seed": np.zeros(count),
+    values = {"arms": np.asarray([arm]), "seed": np.zeros(count),
               "query": query, "site": query, "arm": np.zeros(count),
               "pct": np.full(count, 5.0), "enc": np.full(count, 10),
               "reached": np.ones(count), "rank": rank}
@@ -137,10 +141,14 @@ def test_router_profiles_use_fixed_tdm_reference(
     assert round(fixed["R@5"], 1) == 56.5
     assert round(fixed["R@10"], 1) == 60.7
     assert submitted["table"]["cosine"] == router["table"]["cosine"]
-    assert ROUTER_PROFILE_SOURCES["submitted"][-1] == (
+    tdm_source = ROUTER_PROFILE_SOURCES["submitted"][-1]
+    assert (tdm_source.arm, tdm_source.budget, tdm_source.basis) == (
         "tdm", "25.0", "image.tdm_paper"
     )
-    assert ROUTER_PROFILE_SOURCES["camera_ready"] == (("*", "*", "actual_summary"),)
+    assert tdm_source.record_reference == (
+        "results_pull/tdm_fix_verify/run_ambient111.records.npz"
+    )
+    assert ROUTER_PROFILE_SOURCES["camera_ready"][0].cell_reference == "actual_summary"
     current = router_profile_reference("camera_ready", router, router, verification)
     assert current["table"] == router["table"]
     assert any(row["arm"] == "tdm" and row["budget"] == "10.0"
@@ -177,6 +185,28 @@ def test_ranker_is_part_of_record_identity(tmp_path: Path) -> None:
     result = compare_numbers(tmp_path / "actual.json", tmp_path / "actual.npz",
                              tmp_path / "reference.json", tmp_path / "reference.npz")
     assert result["status"] == "pass"
+
+
+def test_submitted_tdm_gate_uses_the_paper_record_reference(tmp_path: Path) -> None:
+    ranks = np.asarray([1, 2])
+    _current(tmp_path / "actual.npz", ranks, arm="tdm")
+    _reference(tmp_path / "router.npz", np.asarray([8, 9]), arm="tdm")
+    _reference(tmp_path / "tdm.npz", ranks, arm="tdm")
+    cell = {"reach": 100.0, "R@1": 50.0, "R@5": 100.0, "R@10": 100.0}
+    table = {"tdm": {"5.0": cell}}
+    _write_json(tmp_path / "actual.json", {"table": table})
+    _write_json(tmp_path / "router.json", {"table": table})
+    fixed = {str(budget): {
+        name: {"percent_float64": value} for name, value in cell.items()
+    } for budget in (5.0, 10.0, 25.0)}
+    _write_json(tmp_path / "tdm.json", {"full_precision_cells": {"fixed": fixed}})
+    result = compare_numbers(
+        tmp_path / "actual.json", tmp_path / "actual.npz",
+        tmp_path / "router.json", tmp_path / "router.npz", profile="submitted",
+        tdm_reference=tmp_path / "tdm.json", tdm_records=tmp_path / "tdm.npz",
+    )
+    assert result["status"] == "pass"
+    assert result["records"]["exact"] == 2
 
 
 def test_submitted_one_unit_boundary_reports_differing_count(tmp_path: Path) -> None:
@@ -230,7 +260,7 @@ def test_comparison_baselines_use_canonical_descent_sources() -> None:
 
 def test_mechanism_profiles_route_submitted_rows_to_artifacts() -> None:
     beam_path = "results_pull/tdm_adopt_v2/r2/beam/ambient111.json"
-    references = {beam_path: {"table": {"tdm": {
+    references = {"mechanism_beam": {"table": {"tdm": {
         str(width): {"beam": {"R@10": width}, "bestfirst": {"R@10": width + 1}}
         for width in (16, 64, 128, 512)
     }}}}
@@ -241,15 +271,26 @@ def test_mechanism_profiles_route_submitted_rows_to_artifacts() -> None:
         ("results_pull/mechanisms/zoomsearch_transplant.json", "zoomsearch_transplant"),
     )
     for index, (path, arm) in enumerate(rows):
-        references[path] = {"table": {arm: {"10.0": {"R@10": index}},
-                                               "sizeaware": {"10.0": {"R@10": index + 10}}}}
-    submitted = mechanism_profile_reference("submitted", {}, references)
-    assert submitted["rows"]["beam_64"]["method"]["R@10"] == 64
+        source_key = "mechanisms_levelsync" if "v3" in path else "mechanisms_submitted"
+        references[f"{source_key}/{Path(path).name}"] = {
+            "table": {arm: {"10.0": {"R@10": index}},
+                      "sizeaware": {"10.0": {"R@10": index + 10}}},
+            "cost_accounting": {"avg_encode_pct": {arm: 10.0}},
+        }
+    submitted = mechanism_profile_reference("submitted", references)
+    assert submitted["rows"]["beam_64"]["beam"]["R@10"] == 64
     assert submitted["rows"]["levelsync"]["reference"]["10.0"]["R@10"] == 12
     assert {row["basis"] for row in submitted["source_map"]} == {
         "legacy_cache", "missing_bound_sidecar", "missing_head_sidecar",
     }
-    current_rows = {"greedy": {"method": {"10.0": {"R@10": 4}}}}
-    current = mechanism_profile_reference("camera_ready", current_rows, {})
-    assert current["rows"] == current_rows
-    assert MECHANISM_PROFILE_SOURCES["camera_ready"][0][-1] == "current_cache"
+    references["mechanism_exact_cap"] = {"rows": {
+        name: {"method": {"10.0": {"R@10": index}},
+               "reference": {"10.0": {"R@10": index + 1}}, "enc_pct": 10.0}
+        for index, name in enumerate(("greedy", "attention", "levelsync", "zoomsearch"))
+    }}
+    current = mechanism_profile_reference("camera_ready", references)
+    assert current["rows"]["greedy"]["method"]["10.0"]["R@10"] == 0
+    non_beam = [source for source in MECHANISM_PROFILE_SOURCES["camera_ready"]
+                if not source.row.startswith("beam_")]
+    assert {source.basis for source in non_beam} == {"current_cache"}
+    assert {source.source_key for source in non_beam} == {"mechanism_exact_cap"}

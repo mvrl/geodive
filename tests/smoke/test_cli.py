@@ -41,11 +41,31 @@ MAINS = {
 }
 
 
+def _script(config_path: Path):
+    name = config_path.name
+    if config_path.parent.name == "train":
+        return export_main if name == "export.yaml" else train_main
+    if config_path.parent.parent.name == "paper":
+        return {
+            "figures.yaml": figures_main,
+            "qualitative.yaml": qualitative_main,
+            "verify.yaml": verify_main,
+        }.get(name, tables_main)
+    if name.startswith(("descent_", "text_descent_")):
+        return descent_main
+    if name.startswith(("rerank_", "text_rerank_")):
+        return rerank_main
+    if name.startswith(("compare_", "text_compare_")):
+        return compare_main
+    if name.startswith("fit_"):
+        return fit_main
+    return cache_main
+
+
 @pytest.mark.parametrize("config_path", SHIPPED_CONFIGS)
 def test_every_shipped_config_dry_runs_without_data(config_path: Path, capsys) -> None:
-    stage = yaml.safe_load(config_path.read_text(encoding="utf-8"))["stage"]
-    assert MAINS[stage](["--config", str(config_path), "--dry-run"]) == 0
-    assert f'"stage": "{stage}"' in capsys.readouterr().out
+    assert _script(config_path)(["--config", str(config_path), "--dry-run"]) == 0
+    assert '"script":' in capsys.readouterr().out
 
 
 def test_each_config_contains_one_experiment() -> None:

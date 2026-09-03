@@ -1,3 +1,5 @@
+run_id: figures-all
+output: figures/rendered
 asset_ids:
 - m_f1
 - m_f2
@@ -24,22 +26,10 @@ inputs:
   reference_root: results:report/paper_artifacts/reference_figures
   text: text_probe_dan
   unified: unified
-output: figures/rendered
 pareto_basis: submitted
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
 render_tolerances:
   raster_dpi: 120
   structural_minimum: 0.3
   value_absolute: 1.0e-06
-run:
-  device: cpu
-  id: figures-all
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: figures
 static_manifest: results:report/paper_artifacts/static_manifest.json
 static_root: figures/static

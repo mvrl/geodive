@@ -153,11 +153,7 @@ def test_export_checkpoint_cli_invokes_stage_wrapper(tmp_path: Path) -> None:
         },
     }, source)
     raw = {
-        "schema_version": 1, "stage": "export-checkpoint",
-        "run": {"id": "probe", "seed": 0, "device": "cpu", "workers": 0},
-        "paths": {"data_root": str(tmp_path), "checkpoint_root": "",
-                  "results_root": str(tmp_path / "results")},
-        "output": "checkpoints/released.ckpt", "input": str(source),
+        "run_id": "probe", "output": str(output), "input": str(source),
         "source_key_mapping": {}, "adapter_names": ["gallery"],
     }
     config = tmp_path / "export.yaml"

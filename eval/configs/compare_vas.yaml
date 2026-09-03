@@ -1,5 +1,7 @@
-arm_spec: vas
+run_id: compare-mechanisms
 output: compare/mechanisms.paper.json
+preset: vas.paper_fullgrid
+arm_spec: vas
 parameters:
   baseline_epochs: 400
   batch_queries: 16
@@ -33,16 +35,4 @@ parameters:
   - 2
   train_horizon: 64
   val_frac: 0.2
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: vas.paper_fullgrid
-run:
-  device: cpu
-  id: compare-mechanisms
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: compare
 timed: true

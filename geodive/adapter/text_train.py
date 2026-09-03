@@ -42,7 +42,7 @@ def _caption_frame(config: TextTrainConfig) -> tuple[pd.DataFrame, dict[str, int
     frame["dataset_row"] = frame["anchor_tile_id"].map(lambda tile: row_of.get(str(tile), -1))
     frame = frame[frame["dataset_row"] >= 0].reset_index(drop=True)
     if len(frame) > config.data.max_captions:
-        frame = frame.sample(config.data.max_captions, random_state=config.run.seed).reset_index(drop=True)
+        frame = frame.sample(config.data.max_captions, random_state=config.run_seed).reset_index(drop=True)
     if frame.empty:
         raise ValueError(f"captions: expected usable training rows, got {config.data.captions}")
     return frame, row_of
@@ -52,7 +52,7 @@ def _split_regions(config: TextTrainConfig, frame: pd.DataFrame) -> tuple[pd.Dat
     regions = sorted(frame["region_id"].unique().tolist())
     if config.data.validation_regions >= len(regions):
         raise ValueError(f"validation_regions: expected less than {len(regions)}, got {config.data.validation_regions}")
-    np.random.default_rng(config.run.seed).shuffle(regions)
+    np.random.default_rng(config.run_seed).shuffle(regions)
     validation = set(regions[: config.data.validation_regions])
     return frame[~frame["region_id"].isin(validation)].copy(), frame[frame["region_id"].isin(validation)].copy()
 
@@ -152,8 +152,8 @@ def train_text_adapter(config: TextTrainConfig, mode: str) -> ArtifactInfo:
         return validate_artifact(output, "torch")
     if output.exists() and mode == "error":
         raise FileExistsError(f"path: expected absent for mode error, got {output}")
-    torch.manual_seed(config.run.seed); rng = np.random.default_rng(config.run.seed)
-    built = build_encoder(config.encoder.as_mapping(), device=config.run.device)
+    torch.manual_seed(config.run_seed); rng = np.random.default_rng(config.run_seed)
+    built = build_encoder(config.encoder.as_mapping(), device=config.device)
     if not isinstance(built, OpenClipEncoder):
         raise ValueError(f"encoder: expected OpenClipEncoder, got {type(built).__name__}")
     frame, row_of = _caption_frame(config)

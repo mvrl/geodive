@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from geodive.config import ReportConfig, VerifyConfig, load_stage_config
+from geodive.report_config import ReportConfig, VerifyConfig, load_report_config
 
 
 def execute(config, mode: str) -> None:
     if not isinstance(config, VerifyConfig):
         raise NotImplementedError(f"verify config: expected verify schema, got {type(config).__name__}")
-    report = load_stage_config(config.report_config, "report")
+    report = load_report_config(config.report_config)
     if not isinstance(report, ReportConfig):
         raise ValueError(f"report config: expected report schema, got {type(report).__name__}")
     if report.profile != config.profile:

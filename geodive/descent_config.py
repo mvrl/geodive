@@ -1,9 +1,28 @@
-"""Define descent fit options and resolve named descent presets."""
+"""Define and load typed descent configurations."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
+
+from geodive.config import ScriptConfig, load_typed_config
+from geodive.fit_config import FoldOptions
+
+DESCENT_DEFAULTS = {
+    "stop_k": 1,
+    "target_reach": 95.0,
+    "cap_frac": 0.6,
+    "k_values": [1, 5, 10],
+    "n_boot": 1000,
+    "folds": {"k": 3, "seeds": [0, 1, 2], "val_frac": 0.2, "strict_nodes": True},
+    "fit": {
+        "epochs": 400, "learning_rate": 0.001, "batch_pairs": 2048,
+        "max_descendants": 24, "quantile": 0.99, "seed_mode": "labeled",
+    },
+    "cache": "results:caches/image",
+    "head_bundle": "",
+}
 
 
 @dataclass(frozen=True)
@@ -18,35 +37,33 @@ class DescentFitOptions:
     seed_mode: str
 
 
+@dataclass(frozen=True, kw_only=True)
+class DescentConfig(ScriptConfig):
+    """Configure fixed-budget or adaptive descent."""
+
+    preset: str
+    mode: str
+    arms: tuple[str, ...]
+    budget_pcts: tuple[float, ...]
+    tau_grid: tuple[float, ...]
+    tau_source: str
+    stop_k: int
+    target_reach: float
+    cap_frac: float
+    k_values: tuple[int, ...]
+    n_boot: int
+    baseline_arm: str
+    folds: FoldOptions
+    fit: DescentFitOptions
+    cache: str
+    head_bundle: str
+    record_mode: str
+
+
 def _error(message: str) -> ValueError:
     from geodive.config import ConfigError
 
     return ConfigError(message)
-
-
-def resolve_descent_preset(raw: dict[str, Any]) -> dict[str, Any]:
-    """Replace the descent preset catalog with its selected complete block."""
-    if raw.get("stage") != "descent" or "presets" not in raw:
-        return raw
-    presets = raw.get("presets")
-    selected = raw.get("preset")
-    if not isinstance(presets, dict):
-        raise _error(f"presets: expected mapping, got {type(presets).__name__}")
-    if selected not in presets:
-        raise _error(f"preset: expected one of {sorted(presets)}, got {selected}")
-    defaults = raw.get("defaults", {})
-    if not isinstance(defaults, dict):
-        raise _error(f"defaults: expected mapping, got {type(defaults).__name__}")
-    block = presets[selected]
-    if not isinstance(block, dict):
-        raise _error(f"presets.{selected}: expected mapping, got {type(block).__name__}")
-    result = {key: value for key, value in raw.items() if key not in {"defaults", "presets"}}
-    overlap = sorted(set(result).intersection(defaults))
-    if overlap:
-        raise _error(f"defaults: expected unique resolved keys, got {overlap}")
-    result.update(defaults)
-    result.update(block)
-    return result
 
 
 def validate_descent_config(config: Any) -> None:
@@ -80,4 +97,14 @@ def validate_descent_config(config: Any) -> None:
         raise _error(f"arms: expected tdm-only base seed mode, got {list(config.arms)}")
 
 
-__all__ = ["DescentFitOptions", "resolve_descent_preset", "validate_descent_config"]
+def load_descent_config(path: str | Path) -> DescentConfig:
+    """Load and validate one descent experiment."""
+    config = load_typed_config(path, DescentConfig, defaults=DESCENT_DEFAULTS)
+    validate_descent_config(config)
+    return config
+
+
+__all__ = [
+    "DescentConfig", "DescentFitOptions", "load_descent_config",
+    "validate_descent_config",
+]

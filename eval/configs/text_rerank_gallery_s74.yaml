@@ -1,5 +1,8 @@
+run_id: rerank-text
+output: rerank/gallery_s74_ext.json
+preset: text.gallery_s74_ext
+device: cuda
 adaptive_records: ''
-allow_tf32: false
 arms:
 - cosine
 - direct_pinball
@@ -14,31 +17,13 @@ budget_pcts:
 - 40.0
 - 50.0
 cache: results:caches/text_adapted_s74
-candidate_batch: 64
 candidate_universes:
 - visited
-gallery_batch: 256
 k_values:
 - 1
 - 5
 - 10
 - 50
-n_boot: 1000
-output: rerank/gallery_s74_ext.json
 patch_cache: ''
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: text.gallery_s74_ext
-query_batch: 4
 records: results:descent/gallery_s74_ext.records.npz
 reference_root: ''
-run:
-  device: cuda
-  id: rerank-text
-  seed: 0
-  workers: 0
-schema_version: 1
-shortlist: 200
-stage: rerank

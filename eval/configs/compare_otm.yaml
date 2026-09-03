@@ -1,5 +1,7 @@
-arm_spec: otm
+run_id: compare-mechanisms
 output: compare/mechanisms.paper.json
+preset: otm.image_fullgrid
+arm_spec: otm
 parameters:
   baseline_head_bundle: ''
   batch_pairs: 2048
@@ -31,16 +33,4 @@ parameters:
   - 1
   - 2
   val_frac: 0.2
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: otm.image_fullgrid
-run:
-  device: cpu
-  id: compare-mechanisms
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: compare
 timed: true

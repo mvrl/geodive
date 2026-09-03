@@ -1,5 +1,7 @@
-arm_spec: mechanisms
+run_id: compare-mechanisms
 output: compare/mechanisms.paper.json
+preset: mechanisms.admissibility
+arm_spec: mechanisms
 parameters:
   cache: results:caches/image
   head_bundle: ''
@@ -10,16 +12,3 @@ parameters:
   - 1
   - 2
   val_frac: 0.2
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: mechanisms.admissibility
-run:
-  device: cpu
-  id: compare-mechanisms
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: compare
-timed: false

@@ -7,9 +7,12 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from geodive.config import ReportConfig
-from geodive.io import ArtifactInfo, atomic_write, portable_path, sha256_file
+from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_file
+from geodive.report_config import ReportConfig
 from geodive.reports.aggregates import load_json, source_paths
+from geodive.reports.numbers_gate import (
+    MECHANISM_PROFILE_SOURCES, ROUTER_PROFILE_SOURCES,
+)
 
 FIGURES = ("M-F1", "M-F2", "M-F3", "M-F4", "M-F5", "S-F1", "S-F2", "S-F3", "S-F4")
 FIGURE_INPUT = {"M-F3": "m_f3_pareto", "M-F4": "m_f4_qualitative",
@@ -40,18 +43,14 @@ DIRECTORY_SOURCES = {
     ),
     "main_controls": ("subsample_cv.json", "coarse_level_cv.json", "cascade_cv.json"),
     "zoomeye": ("ranking_harmonized.json", "ranking_harmonized_completion16_r2.json"),
-    "mechanisms": ("levelsync_fixed_w512.json",),
-    "mechanisms_submitted": (
-        "greedy_path.json", "attention_sampling.json", "zoomsearch_transplant.json",
-    ),
 }
 REPO_ROOT = Path(__file__).parents[2]
 
 
 def _roots(config: ReportConfig) -> dict[str, Path]:
     return {
-        "data": config.paths.data_root,
-        "results": config.paths.results_root,
+        "data": roots().data,
+        "results": roots().results,
         "repo": REPO_ROOT,
     }
 
@@ -224,17 +223,33 @@ def _producer(asset: str) -> dict[str, str]:
 
 
 def _external_inputs(paths: Mapping[str, Path]) -> list[dict[str, Any]]:
+    mechanism_patterns = {}
+    for sources in MECHANISM_PROFILE_SOURCES.values():
+        for source in sources:
+            if source.filename:
+                mechanism_patterns.setdefault(source.source_key, set()).add(source.filename)
+    directory_sources = {
+        **DIRECTORY_SOURCES,
+        **{key: tuple(sorted(values)) for key, values in mechanism_patterns.items()},
+    }
+    profile_keys = {
+        profile: {
+            *(source.source_key for source in MECHANISM_PROFILE_SOURCES[profile]),
+            *(source.cell_key for source in ROUTER_PROFILE_SOURCES[profile]),
+            *(source.record_key for source in ROUTER_PROFILE_SOURCES[profile]),
+        }
+        for profile in ("submitted", "camera_ready")
+    }
     rows = []
     for name, path in paths.items():
         candidates = []
-        if name in DIRECTORY_SOURCES:
-            for pattern in DIRECTORY_SOURCES[name]:
+        if name in directory_sources:
+            for pattern in directory_sources[name]:
                 candidates.extend(sorted(path.glob(pattern)))
         else:
             candidates.append(path)
-        required_profiles = ["camera_ready"] if name == "mechanism_exact_cap" else [
-            "submitted", "camera_ready"
-        ]
+        mapped = [profile for profile, keys in profile_keys.items() if name in keys]
+        required_profiles = mapped or ["submitted", "camera_ready"]
         for candidate in candidates:
             available = candidate.is_file()
             rows.append({"name": name, "path": str(candidate), "available": available,

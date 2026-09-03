@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from geodive.config import DataConfig
-from geodive.io import atomic_write, sha256_file
+from geodive.cache_config import DataConfig
+from geodive.io import atomic_write, roots, sha256_file
 
 
 def execute(config: DataConfig, mode: str) -> None:
@@ -15,14 +15,14 @@ def execute(config: DataConfig, mode: str) -> None:
     if not metadata.is_file():
         raise ValueError(f"datasets.instance_metadata: expected file, got {metadata}")
     try:
-        relative_metadata = metadata.relative_to(config.paths.data_root)
+        relative_metadata = metadata.relative_to(roots().data)
     except ValueError as exc:
         raise ValueError(
             f"datasets.instance_metadata: expected path under data_root, got {metadata}"
         ) from exc
     payload = {
         "schema_version": 1,
-        "run_id": config.run.id,
+        "run_id": config.run_id,
         "dataset": {
             "git10m": {"id": config.datasets.git10m_id, "revision": config.datasets.git10m_revision},
             "dense20k": {"id": config.datasets.dense20k_id, "revision": config.datasets.dense20k_revision},

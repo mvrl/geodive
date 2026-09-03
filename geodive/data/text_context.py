@@ -109,7 +109,7 @@ def _landcover_arrays(config: TextContextConfig, tile_ids: list[str]) -> tuple[n
         return histograms, valid_fraction, file_counts
     _world_cover_index(config.landcover_root)
     payloads = [(tile_id, config.landcover_root, config.max_cells) for tile_id in tile_ids]
-    with ProcessPoolExecutor(max_workers=config.run.workers) as pool:
+    with ProcessPoolExecutor(max_workers=config.workers) as pool:
         for index, (histogram, fraction, count) in enumerate(pool.map(_world_cover_histogram, payloads, chunksize=64)):
             histograms[index], valid_fraction[index], file_counts[index] = histogram, fraction, min(count, 127)
     return histograms, valid_fraction, file_counts

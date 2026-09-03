@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
-from geodive.config import OptimizerOptions, StageConfig, TrainerOptions
+from geodive.config import ScriptConfig
+from geodive.train_config import OptimizerOptions, TrainerOptions
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,7 @@ class CaptionShardOptions:
 
 
 @dataclass(frozen=True, kw_only=True)
-class CaptionDataConfig(StageConfig):
+class CaptionDataConfig(ScriptConfig):
     """Configure caption-corpus generation."""
 
     preset: str
@@ -58,7 +59,7 @@ class CaptionDataConfig(StageConfig):
 
 
 @dataclass(frozen=True, kw_only=True)
-class CaptionMergeConfig(StageConfig):
+class CaptionMergeConfig(ScriptConfig):
     """Configure deterministic caption-shard merging."""
 
     preset: str
@@ -68,7 +69,7 @@ class CaptionMergeConfig(StageConfig):
 
 
 @dataclass(frozen=True, kw_only=True)
-class TextContextConfig(StageConfig):
+class TextContextConfig(ScriptConfig):
     """Configure settlement and land-cover context construction."""
 
     preset: str
@@ -81,7 +82,7 @@ class TextContextConfig(StageConfig):
 
 
 @dataclass(frozen=True, kw_only=True)
-class CaptionExampleConfig(StageConfig):
+class CaptionExampleConfig(ScriptConfig):
     """Configure the caption-example renderer."""
 
     preset: str
@@ -140,7 +141,7 @@ class TextDataOptions:
 
 
 @dataclass(frozen=True, kw_only=True)
-class TextTrainConfig(StageConfig):
+class TextTrainConfig(ScriptConfig):
     """Configure aligned image and text tower adaptation."""
 
     task: str
@@ -152,7 +153,7 @@ class TextTrainConfig(StageConfig):
 
 
 @dataclass(frozen=True, kw_only=True)
-class TextCacheConfig(StageConfig):
+class TextCacheConfig(ScriptConfig):
     """Configure caption-query encoding over an image gallery cache."""
 
     preset: str
@@ -168,7 +169,7 @@ class TextCacheConfig(StageConfig):
 
 
 @dataclass(frozen=True, kw_only=True)
-class TextSubsetConfig(StageConfig):
+class TextSubsetConfig(ScriptConfig):
     """Configure a complete-site text cache subset."""
 
     preset: str
@@ -179,7 +180,7 @@ class TextSubsetConfig(StageConfig):
 
 
 @dataclass(frozen=True, kw_only=True)
-class TextReportConfig(StageConfig):
+class TextReportConfig(ScriptConfig):
     """Configure text-result aggregation."""
 
     mode: str
@@ -198,45 +199,12 @@ _DATA_TYPES = {
 }
 
 
-def resolve_text_preset(raw: dict[str, Any]) -> dict[str, Any]:
-    """Replace a text preset catalog with its selected block."""
-    if raw.get("stage") not in {"data", "cache", "compare"} or "presets" not in raw:
-        return raw
-    presets, selected = raw.get("presets"), raw.get("preset")
-    if not isinstance(presets, dict) or selected not in presets:
-        choices = sorted(presets) if isinstance(presets, dict) else []
-        raise _error(f"preset: expected one of {choices}, got {selected}")
-    block = presets[selected]
-    if not isinstance(block, dict):
-        raise _error(f"presets.{selected}: expected mapping, got {type(block).__name__}")
-    result = {key: value for key, value in raw.items() if key != "presets"}
-    overlap = sorted(set(result).intersection(block))
-    if overlap:
-        raise _error(f"presets.{selected}: expected unique resolved keys, got {overlap}")
-    result.update(block)
-    return result
-
-
-def build_text_stage_config(
-    raw: dict[str, Any], stage: str, builder: Callable[[type, Any, str], Any]
-) -> StageConfig | None:
-    """Build a specialized text schema when the resolved config selects one."""
-    config_type = None
-    if stage == "data":
-        config_type = _DATA_TYPES.get(raw.get("mode"))
-    elif stage == "train" and raw.get("task") == "text":
-        config_type = TextTrainConfig
-    elif stage == "cache" and raw.get("mode") == "text":
-        config_type = TextCacheConfig
-    elif stage == "cache" and raw.get("mode") == "subset" and "n_sites" in raw:
-        config_type = TextSubsetConfig
-    elif stage == "report" and raw.get("mode") == "rlp_text":
-        config_type = TextReportConfig
+def text_data_type(mode: str) -> type[ScriptConfig]:
+    """Return the typed configuration used by one text-data mode."""
+    config_type = _DATA_TYPES.get(mode)
     if config_type is None:
-        return None
-    config = builder(config_type, raw, "config")
-    validate_text_config(config)
-    return config
+        raise _error(f"mode: expected text data mode, got {mode!r}")
+    return config_type
 
 
 def _error(message: str) -> ValueError:
@@ -250,7 +218,7 @@ def _positive(field: str, value: int | float) -> None:
         raise _error(f"{field}: expected positive value, got {value}")
 
 
-def validate_text_config(config: StageConfig) -> None:
+def validate_text_config(config: ScriptConfig) -> None:
     """Validate text-only combinations without loading artifacts."""
     if isinstance(config, CaptionDataConfig):
         _positive("shard.count", config.shard.count)
@@ -293,6 +261,5 @@ def validate_text_config(config: StageConfig) -> None:
 __all__ = [
     "CaptionDataConfig", "CaptionExampleConfig", "CaptionMergeConfig",
     "TextCacheConfig", "TextContextConfig", "TextReportConfig", "TextSubsetConfig",
-    "TextTrainConfig", "build_text_stage_config",
-    "resolve_text_preset", "validate_text_config",
+    "TextTrainConfig", "text_data_type", "validate_text_config",
 ]

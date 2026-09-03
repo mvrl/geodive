@@ -31,7 +31,7 @@ def prepare(config: Any) -> TDMRequest:
     if source:
         bundle = read_head_bundle(source, expected_nodes=len(data.tree.nodes),
                                   expected_queries=len(data.arrays["query_emb"]))
-    return TDMRequest(data, bundle, parameters, config.run.device)
+    return TDMRequest(data, bundle, parameters, config.device)
 
 
 def _options(request: TDMRequest) -> RunnerOptions:

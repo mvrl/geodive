@@ -91,7 +91,7 @@ def build_text_cache(
         node_embeddings = np.asarray(archive["node_emb"], dtype=np.float32)
     node_ids = tuple(str(value) for value in source.metadata["node_ids"])
     frame = _caption_rows(config, node_ids)
-    text_encoder = encoder or build_encoder(config.encoder.as_mapping(), device=config.run.device)
+    text_encoder = encoder or build_encoder(config.encoder.as_mapping(), device=config.device)
     query_embeddings = _encode_queries(text_encoder, frame["caption"].tolist(), config.batch_size)
     if query_embeddings.shape[1] != node_embeddings.shape[1]:
         raise ValueError(f"query_emb: expected width {node_embeddings.shape[1]}, got {query_embeddings.shape[1]}")

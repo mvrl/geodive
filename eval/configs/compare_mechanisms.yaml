@@ -1,5 +1,7 @@
-arm_spec: mechanisms
+run_id: compare-mechanisms
 output: compare/mechanisms.paper.json
+preset: mechanisms.paper
+arm_spec: mechanisms
 parameters:
   attention_level: 1
   attention_temperature: 0.1
@@ -20,17 +22,7 @@ parameters:
   - 1
   - 5
   - 10
-  levelsync_topk:
-  - 1
-  - 2
-  - 4
-  - 8
-  - 16
-  - 32
-  - 64
-  - 128
-  - 256
-  - 512
+  levelsync_topk: 512
   n_boot: 1000
   query_limit: null
   seeds:
@@ -49,16 +41,3 @@ parameters:
   - 0.6
   - 0.7
   - 0.8
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: mechanisms.paper
-run:
-  device: cpu
-  id: compare-mechanisms
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: compare
-timed: false

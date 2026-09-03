@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 from geodive.adapter.checkpoint import export_checkpoint
-from geodive.config import ExportCheckpointConfig, StageConfig
+from geodive.train_config import ExportCheckpointConfig
 
 
-def execute(config: StageConfig, mode: str) -> None:
-    if not isinstance(config, ExportCheckpointConfig):
-        raise ValueError(f"config: expected ExportCheckpointConfig, got {type(config).__name__}")
+def execute(config: ExportCheckpointConfig, mode: str) -> None:
     artifact = export_checkpoint(
         config.input,
         config.output,

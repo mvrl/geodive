@@ -1,19 +1,12 @@
+run_id: data-text
+output: context/context_labels_v8.npz
+mode: context
+preset: text.context
+device: cuda
+workers: 44
+run_seed: 42
 landcover_root: data:context_rasters/worldcover
 max_cells: 256
-mode: context
-output: context/context_labels_v8.npz
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: text.context
-run:
-  device: cuda
-  id: data-text
-  seed: 42
-  workers: 44
-schema_version: 1
 settlement_raster: data:context_rasters/ghs_smod/GHS_SMOD_E2020_GLOBE_R2023A_54009_1000_V2_0.tif
 skip_landcover: false
-stage: data
 tile_ids: data:git10m-instances/all_tiles.parquet

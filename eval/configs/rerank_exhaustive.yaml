@@ -1,33 +1,14 @@
+run_id: rerank-paper
+output: rerank/exhaustive.json
+preset: paper.exhaustive
+device: cuda
 adaptive_records: ''
-allow_tf32: false
 arms: []
 budget_pcts: []
 cache: results:caches/image
-candidate_batch: 64
 candidate_universes:
 - cosine_top_200
 - full_gallery
-gallery_batch: 256
-k_values:
-- 1
-- 5
-- 10
-n_boot: 1000
-output: rerank/exhaustive.json
 patch_cache: results:caches/image.patches
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: paper.exhaustive
-query_batch: 4
 records: ''
 reference_root: ''
-run:
-  device: cuda
-  id: rerank-paper
-  seed: 0
-  workers: 0
-schema_version: 1
-shortlist: 200
-stage: rerank

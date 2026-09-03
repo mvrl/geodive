@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 from pathlib import Path
 
 from geodive.io import resolve_portable_path
@@ -60,3 +61,18 @@ def test_published_json_contains_no_machine_paths() -> None:
         text = path.read_text(encoding="utf-8")
         assert "/" + "Users/" not in text
         assert "/" + "projects/" not in text
+
+
+def test_tracked_files_contain_no_machine_paths() -> None:
+    """Keep checkout-specific roots out of every tracked text file."""
+    result = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+        cwd=ROOT, check=True, capture_output=True,
+    )
+    for relative in result.stdout.decode("utf-8").split("\0"):
+        path = ROOT / relative
+        if not relative or not path.is_file():
+            continue
+        payload = path.read_bytes()
+        assert b"/" + b"Users/" not in payload, relative
+        assert b"/" + b"projects/" not in payload, relative

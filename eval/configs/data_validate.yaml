@@ -1,3 +1,7 @@
+run_id: data-validate
+output: manifests/data.json
+mode: validate
+workers: 4
 captions:
   context_roots:
   - data:git10m/context
@@ -11,16 +15,3 @@ datasets:
   git10m_id: dcher95/git10m
   git10m_revision: pinned
   instance_metadata: data:git10m/instances/inst_metadata.npz
-mode: validate
-output: manifests/data.json
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-run:
-  device: cpu
-  id: data-validate
-  seed: 0
-  workers: 4
-schema_version: 1
-stage: data

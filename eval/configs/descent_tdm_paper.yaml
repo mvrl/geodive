@@ -1,3 +1,8 @@
+run_id: descent-image
+output: descent/tdm_paper.json
+mode: fixed
+preset: image.tdm_paper
+device: cuda
 arms:
 - tdm
 baseline_arm: tdm
@@ -5,45 +10,8 @@ budget_pcts:
 - 5.0
 - 10.0
 - 25.0
-cache: results:caches/image
-cap_frac: 0.6
 fit:
-  batch_pairs: 2048
-  epochs: 400
-  learning_rate: 0.001
-  max_descendants: 24
-  quantile: 0.99
   seed_mode: base
-folds:
-  k: 3
-  seeds:
-  - 0
-  - 1
-  - 2
-  strict_nodes: true
-  val_frac: 0.2
-head_bundle: ''
-k_values:
-- 1
-- 5
-- 10
-mode: fixed
-n_boot: 1000
-output: descent/tdm_paper.json
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: image.tdm_paper
 record_mode: scalar
-run:
-  device: cuda
-  id: descent-image
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: descent
-stop_k: 1
-target_reach: 95.0
 tau_grid: []
 tau_source: ''

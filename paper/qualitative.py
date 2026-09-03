@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from geodive.qualitative_config import load_qualitative_config
 from geodive.reports.qualitative import execute
 from geodive.script import run_script
 
@@ -11,7 +12,7 @@ from geodive.script import run_script
 def main(argv: Sequence[str] | None = None) -> int:
     """Process qualitative cases from one YAML configuration."""
     return run_script(
-        {"qualitative": execute}, argv,
+        load_qualitative_config, execute, argv, name="paper/qualitative.py",
         description="Process GeoDIVE qualitative cases.",
     )
 

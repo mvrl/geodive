@@ -1,5 +1,7 @@
-arm_spec: systems
+run_id: compare-mechanisms
 output: compare/mechanisms.paper.json
+preset: systems.paper
+arm_spec: systems
 parameters:
   ann_query_seconds: data:references/systems/ann_query_seconds.json
   budgets:
@@ -12,16 +14,3 @@ parameters:
   records: results:compare/mechanisms.paper.records.npz
   repeats: 5
   warmup: 1
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: systems.paper
-run:
-  device: cpu
-  id: compare-mechanisms
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: compare
-timed: false

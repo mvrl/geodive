@@ -14,7 +14,7 @@ from figures.paper import qualitative_traversal, rerank_frontier
 
 from geodive.figure_compare import compare_pdfs
 from geodive.figure_config import FigureConfig
-from geodive.io import atomic_write
+from geodive.io import atomic_write, roots
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 FILENAMES = {
@@ -27,7 +27,7 @@ FILENAMES = {
 
 def _result_path(config: FigureConfig, value: str) -> Path:
     path = Path(value)
-    return path if path.is_absolute() else config.paths.results_root / path
+    return path if path.is_absolute() else roots().results / path
 
 
 def _repo_path(value: str) -> Path:

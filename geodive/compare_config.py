@@ -1,10 +1,14 @@
-"""Resolve and validate fixed comparison preset blocks."""
+"""Define and load typed comparison configurations."""
 
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
+
+from geodive.config import ScriptConfig, load_typed_config
 
 
 LLAVA_MODEL = "llava-hf/llava-onevision-qwen2-7b-ov-hf"
@@ -70,30 +74,20 @@ class ZoomEyeParameters:
     k_values: tuple[int, ...]
 
 
+@dataclass(frozen=True, kw_only=True)
+class CompareConfig(ScriptConfig):
+    """Configure one registered comparison experiment."""
+
+    arm_spec: str
+    preset: str
+    timed: bool
+    parameters: Mapping[str, Any]
+
+
 def _error(message: str) -> ValueError:
     from geodive.config import ConfigError
 
     return ConfigError(message)
-
-
-def resolve_compare_preset(raw: dict[str, Any]) -> dict[str, Any]:
-    """Replace the comparison catalog with its selected complete block."""
-    if raw.get("stage") != "compare" or "presets" not in raw:
-        return raw
-    presets, selected = raw.get("presets"), raw.get("preset")
-    if not isinstance(presets, dict):
-        raise _error(f"presets: expected mapping, got {type(presets).__name__}")
-    if selected not in presets:
-        raise _error(f"preset: expected one of {sorted(presets)}, got {selected}")
-    block = presets[selected]
-    if not isinstance(block, dict):
-        raise _error(f"presets.{selected}: expected mapping, got {type(block).__name__}")
-    result = {key: value for key, value in raw.items() if key != "presets"}
-    overlap = sorted(set(result).intersection(block))
-    if overlap:
-        raise _error(f"presets.{selected}: expected unique resolved keys, got {overlap}")
-    result.update(block)
-    return result
 
 
 def _validate_zoomeye(config: Any) -> None:
@@ -153,8 +147,27 @@ def validate_compare_config(config: Any) -> None:
         raise _error(f"timed: expected false for {config.arm_spec}, got true")
 
 
+def _runtime_values(raw: dict[str, Any]) -> dict[str, Any]:
+    if not str(raw.get("preset", "")).startswith("zoomeye."):
+        return raw
+    result = dict(raw)
+    parameters = dict(result.get("parameters", {}))
+    parameters["api_key"] = os.environ.get("VLLM_API_KEY", "EMPTY")
+    result["parameters"] = parameters
+    return result
+
+
+def load_compare_config(path: str | Path) -> CompareConfig:
+    """Load and validate one comparison experiment."""
+    config = load_typed_config(
+        path, CompareConfig, defaults={"timed": False}, transform=_runtime_values,
+    )
+    validate_compare_config(config)
+    return config
+
+
 __all__ = [
     "LLAVA_MODEL", "LLAVA_REVISION", "QWEN3_MODEL", "QWEN3_REVISION",
-    "ZOOMEYE_ENGINES", "ZoomEyeParameters", "resolve_compare_preset",
-    "validate_compare_config",
+    "ZOOMEYE_ENGINES", "CompareConfig", "ZoomEyeParameters",
+    "load_compare_config", "validate_compare_config",
 ]

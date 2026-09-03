@@ -9,20 +9,20 @@ import numpy as np
 import torch
 
 from geodive.cache.schema import validate_bound_cache
-from geodive.config import RerankConfig
+from geodive.rerank_config import RerankConfig
 from geodive.io import artifact_sibling, atomic_write
 from geodive.maxsim import load_patch_cache
 from geodive.metrics import retrieval_summary_schema
 from geodive.protocol import node_root_index
 from geodive.records import read_visited_records, write_canonical_records
 from geodive.rerank import evaluate_maxsim_universes, evaluate_visited
-from geodive.reports.rerank_gate import compare_rerank_references
+from geodive.reports.numbers_gate import compare_rerank_references
 from geodive.search import cosine_matrices
 from geodive.tree import PyramidTree, tree_from_metadata
 
 
 def _cache_inputs(config: RerankConfig):
-    if config.run.device.startswith("cuda"):
+    if config.device.startswith("cuda"):
         torch.backends.cuda.matmul.allow_tf32 = config.allow_tf32
     info = validate_bound_cache(config.cache)
     with np.load(info.stem.with_suffix(".npz"), allow_pickle=False) as archive:
@@ -30,7 +30,7 @@ def _cache_inputs(config: RerankConfig):
     tree = tree_from_metadata(info.metadata)
     patches = load_patch_cache(config.patch_cache, info) if config.patch_cache else None
     cosine = cosine_matrices(
-        arrays["query_emb"], arrays["node_emb"], device=config.run.device, batch_size=256,
+        arrays["query_emb"], arrays["node_emb"], device=config.device, batch_size=256,
     )
     return info, arrays, tree, patches, cosine
 
@@ -46,7 +46,7 @@ def _visited_result(config: RerankConfig, arrays, tree, patches, cosine, path: s
         source, cosine, arrays["gt"], patches,
         budget_pcts=config.budget_pcts if fixed else (), n_nodes=len(arrays["node_emb"]),
         n_roots=len(tree.index_view().roots), arms=arms, shortlist=config.shortlist,
-        k_values=config.k_values, n_boot=config.n_boot, device=config.run.device,
+        k_values=config.k_values, n_boot=config.n_boot, device=config.device,
         candidate_batch=config.candidate_batch,
     )
 
@@ -62,7 +62,7 @@ def _universe_result(config: RerankConfig, arrays, tree, patches, cosine):
     return evaluate_maxsim_universes(
         arrays["query_emb"], arrays["node_emb"], arrays["gt"], sites, patches, requested,
         cosine=cosine, shortlist=config.shortlist, k_values=config.k_values,
-        device=config.run.device, query_batch=config.query_batch,
+        device=config.device, query_batch=config.query_batch,
         gallery_batch=config.gallery_batch, candidate_batch=config.candidate_batch,
         n_boot=config.n_boot,
     )
@@ -76,7 +76,7 @@ def _summary(config: RerankConfig, info, patches, fixed, adaptive, universes, ar
         metrics["adaptive"] = adaptive.table
     return {
         "schema_version": 1,
-        "run_id": config.run.id,
+        "run_id": config.run_id,
         "method": "rerank",
         "dataset": info.metadata.get("dataset"),
         "config": {

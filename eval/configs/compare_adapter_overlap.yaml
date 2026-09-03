@@ -1,5 +1,7 @@
-arm_spec: adapter_overlap
+run_id: compare-mechanisms
 output: compare/mechanisms.paper.json
+preset: adapter_overlap.paper
+arm_spec: adapter_overlap
 parameters:
   arms:
   - sizeaware
@@ -15,16 +17,3 @@ parameters:
   - 5
   - 10
   n_boot: 1000
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-preset: adapter_overlap.paper
-run:
-  device: cpu
-  id: compare-mechanisms
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: compare
-timed: false

@@ -1,3 +1,6 @@
+run_id: report-bundle
+output: report/paper_artifacts
+profile: submitted
 bundle_inputs:
   ablation_text: results_pull/text_probe_dan/ablation_text_s74.json
   adapter_pool: results_pull/adapter_pool/git10m_dense20k_answer_footprint_heldout.json
@@ -26,7 +29,6 @@ bundle_inputs:
   mechanism_exact_cap: results_pull/camera_ready/s_t9_exact_cap.json
   mechanism_records: results_pull/unified/mechanism_arms.records.npz
   mechanism_summary: results_pull/unified/mechanism_arms.json
-  mechanisms: results_pull/mechanisms_v3
   mechanisms_submitted: results_pull/mechanisms
   n_counterfactual: results_pull/unified/n_counterfactual.json
   overlap: results_pull/crop_v3/leave64_ancestor_overlap_sensitivity.json
@@ -55,6 +57,7 @@ bundle_inputs:
   text_results: results_pull/text_probe_dan
   training_recipe: results_pull/seed_variance/resolved_training_recipe.json
   zoomeye: results_pull/zoomeye_system
+  mechanisms_levelsync: results_pull/mechanisms_v3
 costs:
   cascade_flops_ratio: 0.13696994683363825
   cascade_latency_ratio: 0.208
@@ -77,19 +80,6 @@ inline_ledgers:
 - s_t9
 - s_t10
 manifest: manifest.json
-output: report/paper_artifacts
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-profile: submitted
 provenance: PROVENANCE.json
 publish_policy: replace
 reference_tables: reference_tables
-run:
-  device: cpu
-  id: report-bundle
-  seed: 0
-  workers: 0
-schema_version: 1
-stage: report

@@ -1,34 +1,8 @@
+run_id: fit-all-smoke
+output: heads/image-all-smoke.pt
 cache: results:caches/smoke
 epochs: 0
-folds:
-  k: 3
-  seeds:
-  - 0
-  - 1
-  - 2
-  strict_nodes: true
-  val_frac: 0.2
 head_spec: image.all
-loss:
-  kind: default
-  quantile: 0.99
-optimizer:
-  learning_rate: 0.001
-  name: adam
-  warmup_steps: 0
-  weight_decay: 0.0
-output: heads/image-all-smoke.pt
-paths:
-  data_root: ${GEODIVE_DATA_ROOT}
-  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
-  results_root: ${GEODIVE_RESULTS_ROOT:-}
-run:
-  device: cpu
-  id: fit-all-smoke
-  seed: 0
-  workers: 0
 sample_sizes:
   descendants: 5
   positives: 8
-schema_version: 1
-stage: fit

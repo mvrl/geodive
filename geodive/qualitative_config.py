@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from geodive.config import ConfigError, StageConfig
+from pathlib import Path
+
+from geodive.config import ConfigError, ScriptConfig, load_typed_config
 
 
 @dataclass(frozen=True)
@@ -21,7 +23,7 @@ class QualitativeInputs:
 
 
 @dataclass(frozen=True, kw_only=True)
-class QualitativeConfig(StageConfig):
+class QualitativeConfig(ScriptConfig):
     """Configure deterministic case mining or image export."""
 
     mode: str
@@ -52,4 +54,12 @@ def validate_qualitative_config(config: QualitativeConfig) -> None:
         raise ConfigError(f"min_pruned_size: expected non-negative integer, got {config.min_pruned_size}")
 
 
-__all__ = ["QualitativeConfig", "QualitativeInputs", "validate_qualitative_config"]
+def load_qualitative_config(path: str | Path) -> QualitativeConfig:
+    """Load one qualitative-case recipe."""
+    return load_typed_config(path, QualitativeConfig)
+
+
+__all__ = [
+    "QualitativeConfig", "QualitativeInputs", "load_qualitative_config",
+    "validate_qualitative_config",
+]

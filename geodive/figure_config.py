@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from geodive.config import ConfigError, StageConfig
+from pathlib import Path
+
+from geodive.config import ConfigError, ScriptConfig, load_typed_config
 
 FIGURE_ASSETS = {
     "m_f1", "m_f2", "m_f3", "m_f4", "m_f5", "s_f1", "s_f2", "s_f3", "s_f4",
@@ -39,7 +41,7 @@ class RenderTolerances:
 
 
 @dataclass(frozen=True, kw_only=True)
-class FigureConfig(StageConfig):
+class FigureConfig(ScriptConfig):
     """Configure generated and static paper-figure rendering."""
 
     asset_ids: tuple[str, ...]
@@ -75,6 +77,12 @@ def validate_figure_config(config: FigureConfig) -> None:
         raise ConfigError(f"render_tolerances.raster_dpi: expected positive integer, got {tolerance.raster_dpi}")
 
 
+def load_figure_config(path: str | Path) -> FigureConfig:
+    """Load one publication-figure recipe."""
+    return load_typed_config(path, FigureConfig)
+
+
 __all__ = [
-    "FIGURE_ASSETS", "FigureConfig", "FigureInputs", "RenderTolerances", "validate_figure_config",
+    "FIGURE_ASSETS", "FigureConfig", "FigureInputs", "RenderTolerances",
+    "load_figure_config", "validate_figure_config",
 ]

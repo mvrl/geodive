@@ -60,7 +60,7 @@ def prepare(config: Any) -> OTMRequest:
     bundle = None if not source else read_head_bundle(
         source, expected_nodes=len(data.tree.nodes), expected_queries=len(data.arrays["query_emb"]),
     )
-    return OTMRequest(data, bundle, parameters, config.run.device, config.preset, config.timed)
+    return OTMRequest(data, bundle, parameters, config.device, config.preset, config.timed)
 
 
 def mine_onpolicy_from_matrices(

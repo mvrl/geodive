@@ -243,7 +243,7 @@ def greedy_rollout(
 def prepare(config: Any) -> VASRequest:
     """Load the cache for the selected VAS preset."""
     return VASRequest(load_descent_data(config.parameters["cache"]), config.parameters,
-                      config.run.device, config.timed)
+                      config.device, config.timed)
 
 
 def _training_rows(data: DescentData, fold: Fold) -> dict[str, np.ndarray]:

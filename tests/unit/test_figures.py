@@ -10,9 +10,9 @@ import pytest
 
 from figures.paper import corpus_map, money_traversal, order_stats, pareto_pair
 from figures.paper import qualitative_traversal, rerank_frontier
-from geodive.config import ConfigError, load_stage_config
+from geodive.config import ConfigError
 from geodive.figure_compare import compare_pdfs
-from geodive.figure_config import FigureConfig
+from geodive.figure_config import FigureConfig, load_figure_config
 from geodive.qualitative.export_cases import export_case_pack
 
 ROOT = Path(__file__).parents[2]
@@ -42,7 +42,7 @@ def _roots(reference_root: Path) -> dict[str, Path]:
 
 
 def test_figure_config_uses_external_schema() -> None:
-    config = load_stage_config(ROOT / "paper/configs/figures.yaml", "figures")
+    config = load_figure_config(ROOT / "paper/configs/figures.yaml")
     assert isinstance(config, FigureConfig)
     assert config.pareto_basis == "submitted"
     assert config.inputs.unified == "unified"
@@ -53,7 +53,7 @@ def test_figure_config_rejects_unknown_asset(tmp_path: Path) -> None:
     path = tmp_path / "figures.yaml"
     path.write_text(text)
     with pytest.raises(ConfigError, match="registered figure ids"):
-        load_stage_config(path, "figures")
+        load_figure_config(path)
 
 
 def test_corpus_map_values_match_frozen_source_output() -> None:

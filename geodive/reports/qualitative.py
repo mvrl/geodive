@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from geodive.io import atomic_write
+from geodive.io import atomic_write, roots
 from geodive.qualitative.export_cases import export_case_pack
 from geodive.qualitative.mine import mine_transition_cases
 from geodive.qualitative_config import QualitativeConfig
@@ -19,7 +19,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 def _result_path(config: QualitativeConfig, value: str) -> Path:
     path = Path(value)
-    return path if path.is_absolute() else config.paths.results_root / path
+    return path if path.is_absolute() else roots().results / path
 
 
 def _mine(config: QualitativeConfig, mode: str) -> None:

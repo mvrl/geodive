@@ -12,14 +12,16 @@ from typing import Any
 
 import numpy as np
 
-from geodive.config import ReportConfig, VerifyConfig, config_to_dict
+from geodive.config import config_to_dict
 from geodive.io import (
     ArtifactInfo,
     atomic_write,
     portable_path,
     resolve_portable_path,
+    roots,
     sha256_file,
 )
+from geodive.report_config import ReportConfig, VerifyConfig
 from geodive.reports.aggregates import load_json, load_records, source_paths
 from geodive.reports.tables import non_comment_text
 
@@ -30,8 +32,9 @@ def _check(name: str, status: str, **details: Any) -> dict[str, Any]:
 
 def _identities(report: ReportConfig) -> dict[str, Any]:
     manifest = load_json(Path(report.output) / report.manifest)
-    roots = {"data": report.paths.data_root, "results": report.paths.results_root,
-             "repo": Path(__file__).parents[2]}
+    deployed = roots()
+    path_roots = {"data": deployed.data, "results": deployed.results,
+                  "repo": Path(__file__).parents[2]}
     failures, checked = [], 0
     if len(manifest.get("assets", {})) != 33:
         failures.append(f"asset count {len(manifest.get('assets', {}))}")
@@ -39,7 +42,7 @@ def _identities(report: ReportConfig) -> dict[str, Any]:
         failures.append(f"profile expected {report.profile}, got {manifest.get('profile')}")
     for asset, entry in manifest.get("assets", {}).items():
         for artifact in entry.get("artifacts", []):
-            path = resolve_portable_path(artifact["path"], roots)
+            path = resolve_portable_path(artifact["path"], path_roots)
             checked += 1
             if not path.is_file():
                 failures.append(f"{asset}: missing {path}")
@@ -47,7 +50,7 @@ def _identities(report: ReportConfig) -> dict[str, Any]:
                 failures.append(f"{asset}: identity mismatch {path}")
     for source in manifest.get("external_inputs", []):
         required = report.profile in source.get("required_profiles", [])
-        path = resolve_portable_path(source["path"], roots)
+        path = resolve_portable_path(source["path"], path_roots)
         if not path.is_file():
             if required:
                 failures.append(f"external input missing {path}")
@@ -67,9 +70,11 @@ def _cache(report: ReportConfig) -> dict[str, Any]:
     expected = {"node_emb": [20608, 1024], "query_emb": [5000, 1024],
                 "gt": [5000], "size_fracs": [5000], "gap": [15365]}
     failures = {key: shapes.get(key) for key, shape in expected.items() if shapes.get(key) != shape}
-    roots = {"data": report.paths.data_root, "results": report.paths.results_root,
-             "repo": Path(__file__).parents[2]}
-    return _check("cache", "pass" if not failures else "fail", path=portable_path(path, roots),
+    deployed = roots()
+    path_roots = {"data": deployed.data, "results": deployed.results,
+                  "repo": Path(__file__).parents[2]}
+    return _check("cache", "pass" if not failures else "fail",
+                  path=portable_path(path, path_roots),
                   expected=expected, failures=failures)
 
 
@@ -87,7 +92,7 @@ def _determinism(report: ReportConfig) -> dict[str, Any]:
                     mismatches.append(f"{arm}.{budget}.{field}")
     valid = pointer["pointer"] and all(value == 1000 for value in boots) and not mismatches
     return _check("determinism", "pass" if valid else "fail", bootstrap_draws=sorted(set(boots)),
-                  seed=report.run.seed, pointer_cells=pointer["pointer"] and 9,
+                  seed=report.run_seed, pointer_cells=pointer["pointer"] and 9,
                   paired_reference_mismatches=mismatches)
 
 
@@ -257,7 +262,7 @@ def _camera_flags(report: ReportConfig) -> dict[str, Any]:
     unavailable = [row["field"] for row in flags if not row.get("available", False)]
     ready = report.profile != "camera_ready" or not unavailable
     passed = (len(flags) == 7 and len(set(fields)) == len(fields) and
-              Path("docs/CAMERA_READY.md").is_file() and ready)
+              Path("README.md").is_file() and ready)
     return _check("camera_ready_flags", "pass" if passed else "fail",
                   active_profile=report.profile, flags=flags, unavailable=unavailable)
 

@@ -32,7 +32,7 @@ def _parameters(config: Any) -> Mapping[str, Any]:
 def prepare(config: Any) -> BaselineRequest:
     """Load the validated cache for both baseline controls."""
     parameters = _parameters(config)
-    return BaselineRequest(load_descent_data(parameters["cache"]), parameters, config.run.device)
+    return BaselineRequest(load_descent_data(parameters["cache"]), parameters, config.device)
 
 
 def stratified_indices(levels: np.ndarray, count: int, rng: np.random.Generator) -> np.ndarray:
