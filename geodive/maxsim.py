@@ -119,7 +119,10 @@ def _candidate_ranks(
         for start in range(0, candidates.shape[1], candidate_batch):
             chunk = candidates[:, start : start + candidate_batch]
             scores = _maxsim_kernel(query_tensor, _gather(gallery, chunk, device))
-            greater += (scores > target_scores[:, None]).sum(dim=1, dtype=torch.int64)
+            competitors = torch.as_tensor(chunk != targets[:, None], device=device)
+            greater += ((scores > target_scores[:, None]) & competitors).sum(
+                dim=1, dtype=torch.int64,
+            )
     ranks = np.full(len(query_tensor), int(sentinel), dtype=np.int64)
     ranks[active] = greater.cpu().numpy()[active] + 1
     return ranks
@@ -153,7 +156,11 @@ def full_gallery_maxsim_ranks(
                 shared = _to_tensor(gallery_patches[left:right], selected)
                 candidates = shared[None, :].expand(stop - start, -1, -1, -1)
                 scores = _maxsim_kernel(query, candidates)
-                greater += (scores > target_scores[:, None]).sum(dim=1, dtype=torch.int64)
+                indices = torch.arange(left, right, device=selected)[None, :]
+                competitors = indices != torch.as_tensor(target[:, None], device=selected)
+                greater += ((scores > target_scores[:, None]) & competitors).sum(
+                    dim=1, dtype=torch.int64,
+                )
             output[start:stop] = greater.cpu().numpy() + 1
     return output
 
