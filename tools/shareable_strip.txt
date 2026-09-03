@@ -13,3 +13,6 @@ paper/artifacts/reference_tables
 
 # Development-only tree builder.
 tools
+
+# Contributor notes for the development branch.
+CLAUDE.md
