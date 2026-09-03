@@ -8,7 +8,7 @@ import torch
 
 from geodive.comparisons.vas import (
     VASPolicy, VASRequest, budget_plan, build_action_space, evaluate, greedy_rollout,
-    reinforce_batch_update, reward_for_actions,
+    reinforce_batch_update,
 )
 from geodive.tree import PyramidTree
 
@@ -25,9 +25,6 @@ def test_target_rewards_and_all_node_budget_accounting() -> None:
     space, _, retrieval, targets = _fixture()
     assert space.nodes.tolist() == list(range(6))
     assert budget_plan(6, 6, [0.5, 2.0 / 3.0]) == ((3, 4), (50.0, 66.7))
-    np.testing.assert_array_equal(reward_for_actions(retrieval, targets, [2, 1], "target"), [1, 0])
-    with pytest.raises(ValueError, match="reward_kind: expected target or similarity"):
-        reward_for_actions(retrieval, targets, [2, 1], "dense")
 
 
 def test_rollout_is_unique_and_policy_update_has_signal() -> None:
@@ -45,6 +42,11 @@ def test_rollout_is_unique_and_policy_update_has_signal() -> None:
     )
     assert np.isfinite(metrics["loss"])
     assert metrics["grad_norm"] > 0
+    with pytest.raises(ValueError, match="reward_kind: expected target or similarity"):
+        reinforce_batch_update(
+            policy, optimizer, query, retrieval, targets, space, steps=1,
+            reward_kind="dense", gamma=0.01, device="cpu",
+        )
 
 
 def test_timed_preset_preserves_record_identity(comparison_data) -> None:
@@ -52,7 +54,7 @@ def test_timed_preset_preserves_record_identity(comparison_data) -> None:
                   "k_values": [1], "epochs": 1, "baseline_epochs": 1, "reward": "target",
                   "learning_rate": 0.001, "gamma": 0.01, "key_dim": 4, "hidden": 8,
                   "batch_queries": 2, "query_batch": 1, "train_horizon": 2,
-                  "n_boot": 10, "query_limit": 2}
+                  "query_limit": 2}
     timed = evaluate(VASRequest(comparison_data, parameters, "cpu", True))
     plain = evaluate(VASRequest(comparison_data, parameters, "cpu", False))
     assert timed.records.arms == ("vas_flat_leaf", "sizeaware")

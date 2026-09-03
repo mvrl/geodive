@@ -59,6 +59,11 @@ def prepare(config: Any) -> OTMRequest:
     bundle = None if not source else read_head_bundle(
         source, expected_nodes=len(data.tree.nodes), expected_queries=len(data.arrays["query_emb"]),
     )
+    if bundle is not None and bundle.cache_identity.get("identity") != data.identity:
+        raise ValueError(
+            f"baseline_head_bundle.cache_identity: expected {data.identity}, "
+            f"got {bundle.cache_identity.get('identity')}"
+        )
     return OTMRequest(data, bundle, parameters, config.device, config.preset, config.timed)
 
 
@@ -162,7 +167,11 @@ def _aligned_bound(module, queries, nodes, sizes, zoom):
 
 
 def _warm_arm(preset: str) -> str:
-    return "sizeaware" if preset == "otm.image_sizeaware_control" else "direct_pinball"
+    if preset == "otm.image_sizeaware_control":
+        return "sizeaware"
+    if preset in {"otm.image_fullgrid", "otm.text_s74"}:
+        return "direct_pinball"
+    raise ValueError(f"preset: expected OTM preset, got {preset}")
 
 
 def _training_rows(data: DescentData, fold: Fold) -> dict[str, np.ndarray]:
@@ -175,7 +184,15 @@ def _training_rows(data: DescentData, fold: Fold) -> dict[str, np.ndarray]:
 
 def _warm_module(request: OTMRequest, fold: Fold, arm: str, members):
     if request.bundle is not None:
-        return restore_head(request.bundle.select(arm, fold.seed, fold.index), device=request.device), {"loaded": True}
+        record = request.bundle.select(arm, fold.seed, fold.index)
+        for name in ("train_q", "val_q", "test_q"):
+            actual = np.asarray(getattr(record, name), dtype=np.int64)
+            expected = np.asarray(getattr(fold.split, name), dtype=np.int64)
+            if not np.array_equal(actual, expected):
+                raise ValueError(
+                    f"head.{name}: expected fold {fold.index} partition, got mismatch"
+                )
+        return restore_head(record, device=request.device), {"loaded": True}
     parameters = request.parameters
     options = FitOptions(
         epochs=int(parameters["epochs"]), learning_rate=float(parameters["learning_rate"]),
@@ -211,11 +228,6 @@ def _score(module, request: OTMRequest, queries: np.ndarray) -> tuple[np.ndarray
             priority[row] = value.cpu().numpy()
         elapsed = time.perf_counter() - start
     return priority, np.asarray(cosine, np.float32), elapsed
-
-
-def _limits(values: np.ndarray, limit: int | None) -> np.ndarray:
-    array = np.asarray(values, dtype=np.int64)
-    return array if limit is None else array[: int(limit)]
 
 
 def _evaluate_batch(rows, visits, request, fold, queries, module, arm_index, pcts, timings):
@@ -309,8 +321,11 @@ def _support_jaccard(left: OnPolicyBatch, right: OnPolicyBatch) -> float:
 
 def _run_fold(request, fold, rows, visits, arms, members, fit, checkpoints, timings):
     parameters, data = request.parameters, request.data
-    train_q = _limits(fold.split.train_q, parameters["query_limit"])
-    test_q = _limits(fold.split.test_q, parameters["query_limit"])
+    train_q = np.asarray(fold.split.train_q, dtype=np.int64)
+    test_q = np.asarray(fold.split.test_q, dtype=np.int64)
+    if parameters["query_limit"] is not None:
+        train_q = train_q[: int(parameters["query_limit"])]
+        test_q = test_q[: int(parameters["query_limit"])]
     warm_arm = _warm_arm(request.preset)
     module, warm_fit = _warm_module(request, fold, warm_arm, members)
     fit.setdefault("otm_r0", []).append({"seed": fold.seed, "fold": fold.index, **warm_fit})

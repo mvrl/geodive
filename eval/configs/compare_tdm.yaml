@@ -1,5 +1,5 @@
 run_id: compare-mechanisms
-output: compare/mechanisms.paper.json
+output: compare/tdm.paper.json
 preset: tdm.paper
 arm_spec: tdm
 parameters:

@@ -1,5 +1,5 @@
 run_id: compare-mechanisms
-output: compare/mechanisms.paper.json
+output: compare/vas.paper_fullgrid.json
 preset: vas.paper_fullgrid
 arm_spec: vas
 parameters:
@@ -25,7 +25,6 @@ parameters:
   - 10
   key_dim: 32
   learning_rate: 0.0003
-  n_boot: 1000
   query_batch: 128
   query_limit: null
   reward: target

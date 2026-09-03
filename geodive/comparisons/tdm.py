@@ -31,6 +31,11 @@ def prepare(config: Any) -> TDMRequest:
     if source:
         bundle = read_head_bundle(source, expected_nodes=len(data.tree.nodes),
                                   expected_queries=len(data.arrays["query_emb"]))
+        if bundle.cache_identity.get("identity") != data.identity:
+            raise ValueError(
+                f"head_bundle.cache_identity: expected {data.identity}, "
+                f"got {bundle.cache_identity.get('identity')}"
+            )
     return TDMRequest(data, bundle, parameters, config.device)
 
 

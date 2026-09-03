@@ -1,5 +1,5 @@
 run_id: compare-mechanisms
-output: compare/mechanisms.paper.json
+output: compare/synthetic_depth.paper.json
 preset: synthetic_depth.paper
 arm_spec: synthetic_depth
 parameters:

@@ -1,0 +1,20 @@
+{
+  "otm": {
+    "cell_digest": "7a042d5f335e9f50b0e7fe8b2f46959e33b2952bb6b34afe7e03f46045f6d924",
+    "metric_cells": 96,
+    "record_cells": 96,
+    "rows": 480000
+  },
+  "tdm": {
+    "cell_digest": "650ede0bfda9a8387eb53e3db692da961629d6df4455c80d979106b0f5ce95f1",
+    "metric_cells": 16,
+    "record_cells": 12,
+    "rows": 60000
+  },
+  "vas": {
+    "cell_digest": "e1fa21499dfca982451c0916faa5cd2e4f5d7ceac839653b1cbf25d767e7a7f3",
+    "metric_cells": 32,
+    "record_cells": 24,
+    "rows": 120000
+  }
+}

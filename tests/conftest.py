@@ -49,6 +49,8 @@ _REFERENCE_LOCATIONS = MappingProxyType(
             "unified/router_all_arms.records.npz"
         ),
         "tdm_verification": Path("results_pull/tdm_fix_verify/verification.json"),
+        "otm_records": Path("results_pull/policy_fullgrid/otm_fullgrid.records.npz"),
+        "vas_records": Path("results_pull/policy_fullgrid/vas_fullgrid.records.npz"),
     }
 )
 
@@ -125,6 +127,18 @@ def router_records(reference_root: Path) -> Path:
 def tdm_verification(reference_root: Path) -> Path:
     """Return the fixed-trainer TDM verification summary path."""
     return _reference_file(reference_root, "tdm_verification")
+
+
+@pytest.fixture(scope="session")
+def otm_records(reference_root: Path) -> Path:
+    """Return the full OTM comparison records."""
+    return _reference_file(reference_root, "otm_records")
+
+
+@pytest.fixture(scope="session")
+def vas_records(reference_root: Path) -> Path:
+    """Return the full VAS comparison records."""
+    return _reference_file(reference_root, "vas_records")
 
 
 @pytest.fixture(autouse=True)

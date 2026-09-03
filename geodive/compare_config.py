@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from geodive.config import ScriptConfig, load_typed_config
+from geodive.config import ConfigError, ScriptConfig, load_typed_config
 
 
 LLAVA_MODEL = "llava-hf/llava-onevision-qwen2-7b-ov-hf"
@@ -23,14 +23,14 @@ ZOOMEYE_ENGINES = {
 _REQUIRED = {
     "baselines.paper": {"cache", "seeds", "k", "val_frac", "draw_seed", "budget_pcts", "depth_levels", "k_values"},
     "tdm.paper": {"cache", "head_bundle", "seeds", "k", "val_frac", "budget_pcts", "k_values", "n_boot", "epochs", "learning_rate", "batch_pairs", "max_descendants", "query_limit"},
-    "mechanisms.paper": {"cache", "head_bundle", "seeds", "k", "val_frac", "budget_pcts", "k_values", "n_boot", "beam_widths", "attention_temperature", "attention_level", "levelsync_topk", "zoom_thresholds", "zoom_depth_biases", "zoom_max_branches", "epochs", "query_limit"},
+    "mechanisms.paper": {"cache", "head_bundle", "seeds", "k", "val_frac", "budget_pcts", "k_values", "beam_widths", "attention_temperature", "attention_level", "levelsync_topk", "zoom_thresholds", "zoom_depth_biases", "zoom_max_branches", "epochs", "query_limit"},
     "mechanisms.admissibility": {"cache", "head_bundle", "seeds", "k", "val_frac", "query_limit"},
-    "otm.image_fullgrid": {"cache", "baseline_head_bundle", "seeds", "k", "val_frac", "rounds", "budget_fracs", "k_values", "epochs", "onpolicy_epochs", "quantile", "learning_rate", "batch_pairs", "max_descendants", "query_batch", "n_boot", "query_limit"},
-    "otm.image_sizeaware_control": {"cache", "baseline_head_bundle", "seeds", "k", "val_frac", "rounds", "budget_fracs", "k_values", "epochs", "onpolicy_epochs", "quantile", "learning_rate", "batch_pairs", "max_descendants", "query_batch", "n_boot", "query_limit"},
-    "otm.text_s74": {"cache", "baseline_head_bundle", "seeds", "k", "val_frac", "rounds", "budget_fracs", "k_values", "epochs", "onpolicy_epochs", "quantile", "learning_rate", "batch_pairs", "max_descendants", "query_batch", "n_boot", "query_limit"},
-    "vas.paper_fullgrid": {"cache", "seeds", "k", "val_frac", "budget_fracs", "k_values", "epochs", "baseline_epochs", "reward", "learning_rate", "gamma", "key_dim", "hidden", "batch_queries", "query_batch", "train_horizon", "n_boot", "query_limit"},
-    "rl_pointer.image_ninecell": {"cache", "head_bundle", "cells", "seeds", "k", "val_frac", "policy_val_frac", "head_epochs", "budget_pcts", "k_values", "hidden", "dropout", "bc_epochs", "patience", "batch_size", "microbatch_states", "learning_rate", "weight_decay", "use_tie_targets", "query_limit"},
-    "rl_pointer.text_s74": {"cache", "head_bundle", "cells", "seeds", "k", "val_frac", "policy_val_frac", "head_epochs", "budget_pcts", "k_values", "hidden", "dropout", "bc_epochs", "patience", "batch_size", "microbatch_states", "learning_rate", "weight_decay", "use_tie_targets", "query_limit"},
+    "otm.image_fullgrid": {"cache", "baseline_head_bundle", "seeds", "k", "val_frac", "rounds", "budget_fracs", "k_values", "epochs", "onpolicy_epochs", "quantile", "learning_rate", "batch_pairs", "max_descendants", "query_batch", "query_limit"},
+    "otm.image_sizeaware_control": {"cache", "baseline_head_bundle", "seeds", "k", "val_frac", "rounds", "budget_fracs", "k_values", "epochs", "onpolicy_epochs", "quantile", "learning_rate", "batch_pairs", "max_descendants", "query_batch", "query_limit"},
+    "otm.text_s74": {"cache", "baseline_head_bundle", "seeds", "k", "val_frac", "rounds", "budget_fracs", "k_values", "epochs", "onpolicy_epochs", "quantile", "learning_rate", "batch_pairs", "max_descendants", "query_batch", "query_limit"},
+    "vas.paper_fullgrid": {"cache", "seeds", "k", "val_frac", "budget_fracs", "k_values", "epochs", "baseline_epochs", "reward", "learning_rate", "gamma", "key_dim", "hidden", "batch_queries", "query_batch", "train_horizon", "query_limit"},
+    "rl_pointer.image_ninecell": {"cache", "head_bundle", "cells", "seeds", "k", "val_frac", "policy_val_frac", "head_epochs", "k_values", "hidden", "dropout", "bc_epochs", "patience", "batch_size", "microbatch_states", "learning_rate", "weight_decay", "use_tie_targets", "query_limit"},
+    "rl_pointer.text_s74": {"cache", "head_bundle", "cells", "seeds", "k", "val_frac", "policy_val_frac", "head_epochs", "k_values", "hidden", "dropout", "bc_epochs", "patience", "batch_size", "microbatch_states", "learning_rate", "weight_decay", "use_tie_targets", "query_limit"},
     "cascade.paper": {"cache", "cheap_gallery", "cheap_queries", "shortlists", "cheap_flops", "backbone_flops", "seeds", "k", "val_frac", "k_values", "latency_ratio"},
     "systems.paper": {"cache", "records", "latency_measurement", "ann_query_seconds", "warmup", "repeats", "budgets", "query_limit"},
     "adapter_overlap.paper": {"canonical_records", "heldout_records", "heldout_pool", "arms", "budget_pcts", "k_values", "n_boot"},
@@ -84,12 +84,6 @@ class CompareConfig(ScriptConfig):
     parameters: Mapping[str, Any]
 
 
-def _error(message: str) -> ValueError:
-    from geodive.config import ConfigError
-
-    return ConfigError(message)
-
-
 def _validate_zoomeye(config: Any) -> None:
     values = config.parameters
     parameters = ZoomEyeParameters(
@@ -105,46 +99,72 @@ def _validate_zoomeye(config: Any) -> None:
         k_values=tuple(int(value) for value in values["k_values"]),
     )
     if parameters.kind != "zoomeye":
-        raise _error(f"parameters.kind: expected zoomeye, got {parameters.kind!r}")
+        raise ConfigError(f"parameters.kind: expected zoomeye, got {parameters.kind!r}")
     revision = ZOOMEYE_ENGINES.get(parameters.engine)
     if revision is None:
-        raise _error(f"parameters.engine: expected registered ZoomEye engine, got {parameters.engine!r}")
+        raise ConfigError(f"parameters.engine: expected registered ZoomEye engine, got {parameters.engine!r}")
     if parameters.model_revision != revision:
-        raise _error(f"parameters.model_revision: expected {revision}, got {parameters.model_revision}")
+        raise ConfigError(f"parameters.model_revision: expected {revision}, got {parameters.model_revision}")
     if not parameters.query_indices or len(parameters.query_indices) != len(set(parameters.query_indices)):
-        raise _error(f"parameters.query_indices: expected unique non-empty values, got {parameters.query_indices}")
+        raise ConfigError(f"parameters.query_indices: expected unique non-empty values, got {parameters.query_indices}")
     if any(index < 0 for index in parameters.query_indices):
-        raise _error(f"parameters.query_indices: expected non-negative values, got {parameters.query_indices}")
+        raise ConfigError(f"parameters.query_indices: expected non-negative values, got {parameters.query_indices}")
     if parameters.budget_pcts != (5.0, 10.0, 25.0):
-        raise _error(f"parameters.budget_pcts: expected [5, 10, 25], got {parameters.budget_pcts}")
+        raise ConfigError(f"parameters.budget_pcts: expected [5, 10, 25], got {parameters.budget_pcts}")
     if parameters.tiles != 4:
-        raise _error(f"parameters.tiles: expected 4, got {parameters.tiles}")
+        raise ConfigError(f"parameters.tiles: expected 4, got {parameters.tiles}")
     if parameters.k_values != (1, 5, 10):
-        raise _error(f"parameters.k_values: expected [1, 5, 10], got {parameters.k_values}")
+        raise ConfigError(f"parameters.k_values: expected [1, 5, 10], got {parameters.k_values}")
     for field in ("query_concurrency", "request_concurrency"):
         value = getattr(parameters, field)
         if value <= 0:
-            raise _error(f"parameters.{field}: expected positive integer, got {value}")
+            raise ConfigError(f"parameters.{field}: expected positive integer, got {value}")
     if parameters.timeout_seconds <= 0:
-        raise _error(f"parameters.timeout_seconds: expected positive value, got {parameters.timeout_seconds}")
+        raise ConfigError(f"parameters.timeout_seconds: expected positive value, got {parameters.timeout_seconds}")
+
+
+def _validate_parameters(config: Any) -> None:
+    parameters = config.parameters
+    limit = parameters.get("query_limit")
+    if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit <= 0):
+        raise ConfigError(f"parameters.query_limit: expected positive integer or null, got {limit}")
+    if config.preset == "vas.paper_fullgrid" and parameters["reward"] not in {"target", "similarity"}:
+        raise ConfigError(
+            f"parameters.reward: expected target or similarity, got {parameters['reward']!r}"
+        )
+    if config.preset == "mechanisms.paper":
+        width = parameters["levelsync_topk"]
+        if not isinstance(width, int) or isinstance(width, bool) or width <= 0:
+            raise ConfigError(f"parameters.levelsync_topk: expected positive integer, got {width}")
+    if config.preset.startswith("rl_pointer."):
+        cells = tuple(str(value) for value in parameters["cells"])
+        expected = {
+            f"s{int(seed)}f{fold}"
+            for seed in parameters["seeds"] for fold in range(int(parameters["k"]))
+        }
+        if not cells or len(cells) != len(set(cells)) or not set(cells) <= expected:
+            raise ConfigError(
+                f"parameters.cells: expected unique configured seed-fold cells, got {cells}"
+            )
 
 
 def validate_compare_config(config: Any) -> None:
     """Validate selected preset identity, complete parameters, and timing support."""
     if config.preset not in _REQUIRED:
-        raise _error(f"preset: expected registered preset, got {config.preset}")
+        raise ConfigError(f"preset: expected registered preset, got {config.preset}")
     expected_arm = _ARM_NAMES[config.preset]
     if config.arm_spec != expected_arm:
-        raise _error(f"arm_spec: expected {expected_arm}, got {config.arm_spec}")
+        raise ConfigError(f"arm_spec: expected {expected_arm}, got {config.arm_spec}")
     if not isinstance(config.parameters, Mapping):
-        raise _error(f"parameters: expected mapping, got {type(config.parameters).__name__}")
+        raise ConfigError(f"parameters: expected mapping, got {type(config.parameters).__name__}")
     actual, required = set(config.parameters), _REQUIRED[config.preset]
     if actual != required:
-        raise _error(f"parameters: expected keys {sorted(required)}, got {sorted(actual)}")
+        raise ConfigError(f"parameters: expected keys {sorted(required)}, got {sorted(actual)}")
+    _validate_parameters(config)
     if config.preset.startswith("zoomeye."):
         _validate_zoomeye(config)
     if config.timed and config.arm_spec not in {"otm", "vas"}:
-        raise _error(f"timed: expected false for {config.arm_spec}, got true")
+        raise ConfigError(f"timed: expected false for {config.arm_spec}, got true")
 
 
 def _runtime_values(raw: dict[str, Any]) -> dict[str, Any]:

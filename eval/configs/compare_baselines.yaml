@@ -1,5 +1,5 @@
 run_id: compare-mechanisms
-output: compare/mechanisms.paper.json
+output: compare/baselines.paper.json
 preset: baselines.paper
 arm_spec: baselines
 parameters:

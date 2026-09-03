@@ -11,7 +11,7 @@ import numpy as np
 from geodive.bounds.targets import padded_members, subtree_member_rows
 from geodive.comparisons.common import ArmSpec, canonical_records, comparison_output, empty_rows
 from geodive.descent import DescentData, load_descent_data
-from geodive.protocol import site_kfold
+from geodive.protocol import node_root_index, site_kfold
 
 
 def sampled_target_gaps(
@@ -120,12 +120,13 @@ def evaluate(request: SampledTargetRequest):
     parameters, data = request.parameters, request.data; rows = empty_rows(); cells = {}
     arms = tuple(f"sample_seed_{seed}" for seed in parameters["sensitivity_seeds"])
     ancestors, queries = np.asarray(data.arrays["anc_idx"]), np.asarray(data.arrays["query_idx"])
+    roots = node_root_index(data.tree)
     for arm, seed in enumerate(parameters["sensitivity_seeds"]):
         gaps, sizes = _one_seed(request, int(seed)); cells[str(seed)] = summarize(gaps, sizes, parameters["max_descendants"])
         for index, gap in enumerate(gaps):
             query, ancestor = int(queries[index]), int(ancestors[index])
             rows["seed"].append(seed); rows["fold"].append(-1); rows["query"].append(query)
-            rows["site"].append(int(data.tree.index_view().roots[0])); rows["arm"].append(arm)
+            rows["site"].append(int(roots[ancestor])); rows["arm"].append(arm)
             rows["budget_pct"].append(100.0); rows["requested_cap"].append(parameters["max_descendants"])
             rows["realized_cap"].append(min(int(sizes[index]), parameters["max_descendants"]))
             rows["reached"].append(int(gap == 0.0)); rows["rank"].append(1 if gap == 0.0 else 2)

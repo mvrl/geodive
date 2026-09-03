@@ -23,7 +23,6 @@ parameters:
   - 5
   - 10
   levelsync_topk: 512
-  n_boot: 1000
   query_limit: null
   seeds:
   - 0

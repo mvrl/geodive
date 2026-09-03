@@ -1,5 +1,5 @@
 run_id: compare-mechanisms
-output: compare/mechanisms.paper.json
+output: compare/zoomeye.qwen3_caption_first_tiles4.json
 preset: zoomeye.qwen3_caption_first_tiles4
 arm_spec: zoomeye
 parameters:

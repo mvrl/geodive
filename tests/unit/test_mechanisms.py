@@ -11,7 +11,7 @@ import pytest
 from geodive.comparisons import baselines
 from geodive.bounds.bundle import read_head_bundle, restore_head
 from geodive.comparisons.mechanisms import (
-    MechanismRequest, _levelsync_candidates, _matrix, admissibility_statistics, evaluate,
+    MechanismRequest, _matrix, admissibility_statistics, evaluate,
 )
 from geodive.descent import load_descent_data
 
@@ -27,7 +27,7 @@ def test_admissibility_statistics_report_coverage_and_slack() -> None:
 
 def test_mechanism_smoke_emits_sidecar_and_exact_cap_references(comparison_data) -> None:
     parameters = {"head_bundle": "", "seeds": [0], "k": 2, "val_frac": 0.2,
-                  "budget_pcts": [40.0], "k_values": [1], "n_boot": 10,
+                  "budget_pcts": [40.0], "k_values": [1],
                   "beam_widths": [1], "attention_temperature": 0.1, "attention_level": 1,
                   "levelsync_topk": 1, "zoom_thresholds": [0.5],
                   "zoom_depth_biases": [0.3], "zoom_max_branches": 2,
@@ -41,13 +41,8 @@ def test_mechanism_smoke_emits_sidecar_and_exact_cap_references(comparison_data)
     assert "sizeaware" in output.records.arms
     assert "sizeaware" in output.summary["metrics"]["table"]
     assert any(arm.endswith("_bestfirst") for arm in output.records.arms)
-    assert {row["topk"] for row in output.summary["details"]["levelsync_selection"].values()} == {1}
-
-
-def test_levelsync_candidates_use_the_fixed_paper_width() -> None:
-    assert _levelsync_candidates({"levelsync_topk": 512}) == ({"topk": 512},)
-    with pytest.raises(ValueError, match="positive integer"):
-        _levelsync_candidates({"levelsync_topk": [128, 256, 512]})
+    assert output.summary["details"]["levelsync_topk"] == 1
+    assert "levelsync_selection" not in output.summary["details"]
 
 
 @pytest.mark.reference

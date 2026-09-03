@@ -1,5 +1,5 @@
 run_id: compare-mechanisms
-output: compare/mechanisms.paper.json
+output: compare/systems.paper.json
 preset: systems.paper
 arm_spec: systems
 parameters:

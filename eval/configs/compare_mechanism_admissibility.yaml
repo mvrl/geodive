@@ -1,5 +1,5 @@
 run_id: compare-mechanisms
-output: compare/mechanisms.paper.json
+output: compare/mechanisms.admissibility.json
 preset: mechanisms.admissibility
 arm_spec: mechanisms
 parameters:

@@ -75,7 +75,7 @@ def _score(left: np.ndarray, right: np.ndarray, device: str) -> np.ndarray:
 
 
 def evaluate(request: CascadeRequest):
-    """Evaluate every fixed shortlist across site-fold test partitions."""
+    """Emit deterministic outcomes per fold cell for paired downstream comparisons."""
     data, parameters = request.data, request.parameters
     arms = tuple(f"cascade_k{value}" for value in parameters["shortlists"])
     rows, visits = empty_rows(), []

@@ -1,5 +1,5 @@
 run_id: compare-mechanisms
-output: compare/mechanisms.paper.json
+output: compare/adapter_overlap.paper.json
 preset: adapter_overlap.paper
 arm_spec: adapter_overlap
 parameters:

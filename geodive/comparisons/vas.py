@@ -21,7 +21,7 @@ from geodive.comparisons.common import (
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
 from geodive.search import bestfirst_order, cosine_matrices
-from geodive.tree import subtree_sizes
+from geodive.tree import parse_tile_id, subtree_sizes
 
 
 @dataclass(frozen=True)
@@ -49,12 +49,10 @@ class VASRequest:
 
 def _tile_center(tile: str) -> tuple[float, float]:
     parts = str(tile).split("_")
-    if len(parts) != 3:
+    parsed = parse_tile_id(tile)
+    if len(parts) != 3 or parsed is None:
         raise ValueError(f"tile: expected z_x_y, got {tile!r}")
-    try:
-        zoom, x, y = map(int, parts)
-    except ValueError as exc:
-        raise ValueError(f"tile: expected z_x_y, got {tile!r}") from exc
+    zoom, x, y = parsed
     scale = float(2**zoom)
     return (x + 0.5) / scale, (y + 0.5) / scale
 
@@ -81,21 +79,6 @@ def budget_plan(n_nodes: int, n_actions: int, fractions: Sequence[float]) -> tup
     if budgets[-1] > n_actions:
         raise ValueError(f"budget: expected at most {n_actions}, got {budgets[-1]}")
     return budgets, tuple(round(100.0 * value / n_nodes, 1) for value in budgets)
-
-
-def reward_for_actions(
-    retrieval: np.ndarray, targets: Sequence[int], actions: Sequence[int], reward_kind: str,
-) -> np.ndarray:
-    """Return target or selected-similarity rewards."""
-    matrix = np.asarray(retrieval, np.float32)
-    target, action = np.asarray(targets, np.int64), np.asarray(actions, np.int64)
-    if matrix.ndim != 2 or target.shape != (len(matrix),) or action.shape != (len(matrix),):
-        raise ValueError(f"inputs: expected [B,N], [B], [B], got {matrix.shape}, {target.shape}, {action.shape}")
-    if reward_kind == "target":
-        return (target == action).astype(np.float32)
-    if reward_kind == "similarity":
-        return matrix[np.arange(len(matrix)), action]
-    raise ValueError(f"reward_kind: expected target or similarity, got {reward_kind}")
 
 
 class VASPolicy(nn.Module):
@@ -138,7 +121,11 @@ def _update_state(state, outcome, position):
 
 def _reward(retrieval, targets, actions, kind):
     rows = torch.arange(len(actions), device=actions.device)
-    return (actions == targets).float() if kind == "target" else retrieval[rows, actions]
+    if kind == "target":
+        return (actions == targets).float()
+    if kind == "similarity":
+        return retrieval[rows, actions]
+    raise ValueError(f"reward_kind: expected target or similarity, got {kind}")
 
 
 def reinforce_batch_update(
@@ -264,11 +251,6 @@ def _baseline(request: VASRequest, fold: Fold, members):
     )
 
 
-def _limit(values: np.ndarray, limit: int | None) -> np.ndarray:
-    array = np.asarray(values, dtype=np.int64)
-    return array if limit is None else array[: int(limit)]
-
-
 def _batched_rollout(policy, request, retrieval, targets, queries, space, budget):
     parameters = request.parameters
     choices, seconds = [], []
@@ -289,7 +271,11 @@ def _batched_rollout(policy, request, retrieval, targets, queries, space, budget
 
 def _run_fold(request, fold, retrieval, rows, visits, fit, checkpoints, members, full_space):
     data, parameters = request.data, request.parameters
-    train_q, test_q = _limit(fold.split.train_q, parameters["query_limit"]), _limit(fold.split.test_q, parameters["query_limit"])
+    train_q = np.asarray(fold.split.train_q, dtype=np.int64)
+    test_q = np.asarray(fold.split.test_q, dtype=np.int64)
+    if parameters["query_limit"] is not None:
+        train_q = train_q[: int(parameters["query_limit"])]
+        test_q = test_q[: int(parameters["query_limit"])]
     train_space = build_action_space(data.tree, fold.split.train_node_mask)
     torch.manual_seed(fold.seed * 1000 + fold.index)
     policy = VASPolicy(data.arrays["query_emb"].shape[1], parameters["key_dim"], parameters["hidden"])
@@ -347,5 +333,5 @@ PRESETS = (ArmSpec("vas.paper_fullgrid", "fit_seed", "flat_action", prepare, eva
 
 __all__ = [
     "ActionSpace", "PRESETS", "VASPolicy", "budget_plan", "build_action_space",
-    "greedy_rollout", "reinforce_batch_update", "reward_for_actions", "train_policy",
+    "greedy_rollout", "reinforce_batch_update", "train_policy",
 ]

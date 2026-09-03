@@ -1,5 +1,5 @@
 run_id: compare-mechanisms
-output: compare/mechanisms.paper.json
+output: compare/otm.image_fullgrid.json
 preset: otm.image_fullgrid
 arm_spec: otm
 parameters:
@@ -22,7 +22,6 @@ parameters:
   - 10
   learning_rate: 0.001
   max_descendants: 24
-  n_boot: 1000
   onpolicy_epochs: 150
   quantile: 0.99
   query_batch: 128

@@ -6,10 +6,6 @@ device: cuda
 parameters:
   batch_size: 256
   bc_epochs: 30
-  budget_pcts:
-  - 5.0
-  - 10.0
-  - 25.0
   cache: results:caches/text_adapted_s74
   cells:
   - s0f0

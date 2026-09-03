@@ -29,6 +29,35 @@ SHIPPED_CONFIGS = sorted([
     *(ROOT / "train").glob("*.yaml"),
     *(ROOT / "paper/configs").glob("*.yaml"),
 ])
+_COMPARISON_OUTPUTS = {
+    "configs/compare.yaml::adapter_overlap.paper": "adapter_overlap.paper.json",
+    "configs/compare.yaml::baselines.paper": "baselines.paper.json",
+    "configs/compare.yaml::cascade.paper": "cascade.paper.json",
+    "configs/compare.yaml::mechanisms.admissibility": "mechanisms.admissibility.json",
+    "configs/compare.yaml::otm.image_fullgrid": "otm.image_fullgrid.json",
+    "configs/compare.yaml::otm.image_sizeaware_control": "otm.image_sizeaware_control.json",
+    "configs/compare.yaml::rl_pointer.image_ninecell": "rl_pointer.image_ninecell.json",
+    "configs/compare.yaml::sampled_target_bias.paper": "sampled_target_bias.paper.json",
+    "configs/compare.yaml::synthetic_depth.paper": "synthetic_depth.paper.json",
+    "configs/compare.yaml::systems.paper": "systems.paper.json",
+    "configs/compare.yaml::tdm.paper": "tdm.paper.json",
+    "configs/compare.yaml::vas.paper_fullgrid": "vas.paper_fullgrid.json",
+    "configs/compare.yaml::zoomeye.llava_caption_first_tiles4": "zoomeye.llava_caption_first_tiles4.json",
+    "configs/compare.yaml::zoomeye.qwen3_caption_first_tiles4": "zoomeye.qwen3_caption_first_tiles4.json",
+}
+_NO_BOOTSTRAP = {
+    "configs/compare.yaml::mechanisms.paper",
+    "configs/compare.yaml::otm.image_fullgrid",
+    "configs/compare.yaml::otm.image_sizeaware_control",
+    "configs/compare.yaml::otm.text_s74",
+    "configs/compare.yaml::vas.paper_fullgrid",
+    "configs/compare_text.yaml::otm.text_s74",
+}
+_FIXED_POINTER_BUDGETS = {
+    "configs/compare.yaml::rl_pointer.image_ninecell",
+    "configs/compare.yaml::rl_pointer.text_s74",
+    "configs/compare_text.yaml::rl_pointer.text_s74",
+}
 
 
 def _loader(path: Path):
@@ -52,6 +81,16 @@ def _loader(path: Path):
     return load_cache_config
 
 
+def _comparison_shape(expected: dict, old_name: str) -> None:
+    output = _COMPARISON_OUTPUTS.get(old_name)
+    if output is not None:
+        expected["output"] = str(Path("/tmp/geodive-data/results/compare") / output)
+    if old_name in _NO_BOOTSTRAP:
+        expected["parameters"].pop("n_boot")
+    if old_name in _FIXED_POINTER_BUDGETS:
+        expected["parameters"].pop("budget_pcts")
+
+
 def _new_shape(value: dict, old_name: str) -> dict:
     expected = json.loads(json.dumps(value))
     run = expected.pop("run")
@@ -62,6 +101,7 @@ def _new_shape(value: dict, old_name: str) -> dict:
         "run_id": run["id"], "run_seed": run["seed"],
         "device": run["device"], "workers": run["workers"],
     })
+    _comparison_shape(expected, old_name)
     if old_name == "configs/verify.yaml::default":
         expected["report_config"] = "paper/configs/tables.yaml"
         expected["references"]["source_root"] = "geodive"
