@@ -1,0 +1,15 @@
+# Development tests and fixtures.
+tests/fixtures
+tests/integration
+tests/smoke
+tests/unit
+tests/conftest.py
+tests/module_size_allowlist.txt
+
+# Publication gate references.
+paper/artifacts/reference_figures
+paper/artifacts/reference_ledgers
+paper/artifacts/reference_tables
+
+# Development-only tree builder.
+tools
