@@ -200,11 +200,10 @@ def validate_bound_cache(
     return BoundCacheInfo(stem_path, _identity(metadata, modality), modality, shapes, dtypes, metadata)
 
 
-def _patch_metadata(stem: Path) -> dict[str, Any]:
+def _patch_metadata(stem: Path) -> dict[str, Any] | None:
+    """Read the optional patch sidecar, absent for caches built before it existed."""
     path = artifact_sibling(stem, ".patch.json")
-    if not path.is_file():
-        raise ValueError(f"patch metadata: expected sidecar file, got {path}")
-    return _load_metadata(path)
+    return _load_metadata(path) if path.is_file() else None
 
 
 def validate_patch_cache(
@@ -235,14 +234,18 @@ def validate_patch_cache(
     if expected_patches is not None and gallery.shape[1] != expected_patches:
         raise ValueError(f"patch count: expected {expected_patches}, got {gallery.shape[1]}")
     metadata = _patch_metadata(stem_path)
-    modality = str(metadata.get("modality", ""))
-    if modality != "image_patches":
-        raise ValueError(f"modality: expected image_patches, got {modality!r}")
-    recorded_identity = metadata.get("bound_identity")
-    if recorded_identity != bound_cache.identity:
-        raise ValueError(f"bound_identity: expected {bound_cache.identity}, got {recorded_identity}")
-    if expected_source is not None and metadata.get("source") != expected_source:
-        raise ValueError(f"source: expected {expected_source!r}, got {metadata.get('source')!r}")
+    modality = "image_patches"
+    if metadata is not None:
+        modality = str(metadata.get("modality", ""))
+        if modality != "image_patches":
+            raise ValueError(f"modality: expected image_patches, got {modality!r}")
+        recorded_identity = metadata.get("bound_identity")
+        if recorded_identity != bound_cache.identity:
+            raise ValueError(f"bound_identity: expected {bound_cache.identity}, got {recorded_identity}")
+        if expected_source is not None and metadata.get("source") != expected_source:
+            raise ValueError(f"source: expected {expected_source!r}, got {metadata.get('source')!r}")
+    elif expected_source is not None:
+        raise ValueError(f"source: expected {expected_source!r}, got no sidecar")
     return PatchCacheInfo(
         stem_path,
         tuple(gallery.shape),
@@ -250,7 +253,7 @@ def validate_patch_cache(
         str(gallery.dtype),
         modality,
         bound_cache.identity,
-        metadata,
+        metadata or {},
     )
 
 

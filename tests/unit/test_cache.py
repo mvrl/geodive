@@ -159,3 +159,18 @@ def test_dotted_patch_cache_stem_round_trips_through_writer_and_loader(
     assert loaded.info.query_shape == (2, 3, 2)
     np.testing.assert_array_equal(loaded.gallery, np.ones((2, 3, 2)))
     np.testing.assert_array_equal(loaded.query, np.full((2, 3, 2), 2.0))
+
+
+def test_patch_cache_without_a_sidecar_validates(tmp_path: Path) -> None:
+    """A patch pair produced before the sidecar existed must still load."""
+    bound_stem = tmp_path / "bound"
+    patch_stem = tmp_path / "bound.patches"
+    _write_bound_cache(bound_stem)
+    bound = validate_bound_cache(bound_stem)
+    np.save(str(patch_stem) + ".gallery.npy", np.zeros((3, 4, 2), np.float16))
+    np.save(str(patch_stem) + ".query.npy", np.zeros((2, 4, 2), np.float16))
+    assert not Path(str(patch_stem) + ".patch.json").exists()
+    patches = validate_patch_cache(patch_stem, bound)
+    assert patches.gallery_shape == (3, 4, 2)
+    with pytest.raises(ValueError, match="source: expected"):
+        validate_patch_cache(patch_stem, bound, expected_source="anything")
