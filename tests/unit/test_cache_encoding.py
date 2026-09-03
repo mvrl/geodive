@@ -120,3 +120,56 @@ def test_the_cache_runner_reads_the_dataset_directory_the_config_names(tmp_path,
         _evalset(_config("my_tiles"))
     with pytest.raises(ValueError, match=str(tmp_path / "dense20k")):
         _evalset(_config("dense20k"))
+
+
+def test_a_dataset_directory_in_the_documented_layout_loads(tmp_path, monkeypatch) -> None:
+    """The layout the README publishes is enough to evaluate somebody's own tiles."""
+    from datasets import Dataset, Features, Image as HFImage, Value
+    from PIL import Image
+
+    from geodive.cache.runner import _evalset
+    from geodive.cache_config import BatchOptions, CacheConfig
+    from geodive.train_config import CropOptions
+
+    locations, sites = [], []
+    for site in range(3):
+        anchor = 100 + site
+        locations.append(f"10_{anchor}_{anchor}")
+        sites.append(f"s{site}")
+        for dx in range(2):
+            for dy in range(2):
+                locations.append(f"11_{2 * anchor + dx}_{2 * anchor + dy}")
+                sites.append(f"s{site}")
+    dataset = tmp_path / "my_tiles"
+    (dataset / "instances").mkdir(parents=True)
+    Dataset.from_dict(
+        {
+            "location": locations, "site_id": sites,
+            "image": [Image.new("RGB", (32, 32), (index, 0, 0)) for index in range(len(locations))],
+        },
+        features=Features({
+            "location": Value("string"), "site_id": Value("string"), "image": HFImage(),
+        }),
+    ).save_to_disk(str(dataset / "imagery"))
+    np.savez(
+        dataset / "instances/inst_metadata.npz",
+        pixel_area_at_anchor=np.asarray([400] * 4),
+        anchor_zoom=np.asarray([11] * 4),
+        anchor_x=np.asarray([200, 201, 202, 203]),
+        anchor_y=np.asarray([200, 201, 202, 203]),
+        bbox_px=np.asarray([[4, 4, 28, 28]] * 4, dtype=np.float32),
+    )
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path))
+    monkeypatch.setenv("GEODIVE_CKPT_ROOT", str(tmp_path / "ckpt"))
+    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(tmp_path / "results"))
+    evalset = _evalset(CacheConfig(
+        run_id="cache-image", output="caches/image", device="cpu", run_seed=0,
+        mode="image", encoder="released/example.ckpt", dataset="my_tiles",
+        crop=CropOptions(padding=0.15, min_pixels=4), ordering="source",
+        batch=BatchOptions(size=8, workers=0), source_cache="caches/image",
+    ))
+    assert evalset.name == "my_tiles"
+    assert [query.target_id for query in evalset.queries] == [
+        "11_200_200", "11_201_201", "11_202_202", "11_203_203",
+    ]
+    assert evalset.gallery_ids == sorted(locations)
