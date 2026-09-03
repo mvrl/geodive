@@ -1,0 +1,28 @@
+{
+  "sampler_seed": 104031676,
+  "stream": "oracle-demo",
+  "trace": {
+    "used_before_start": 1,
+    "used_before_stop": 125,
+    "n_nodes": 500,
+    "n_roots": 1,
+    "per_bin": 4
+  },
+  "queries": [
+    {
+      "query": 0,
+      "derived_seed": 1400891116,
+      "sampled_state_indices": [2, 4, 6, 9, 25, 27, 44, 46, 60, 72, 84, 120]
+    },
+    {
+      "query": 1,
+      "derived_seed": 67544050,
+      "sampled_state_indices": [1, 15, 20, 23, 30, 33, 41, 45, 55, 79, 92, 99]
+    },
+    {
+      "query": 7,
+      "derived_seed": 2234807693,
+      "sampled_state_indices": [10, 14, 17, 22, 40, 42, 44, 47, 55, 68, 81, 111]
+    }
+  ]
+}

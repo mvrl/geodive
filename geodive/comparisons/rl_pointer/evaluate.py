@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -18,11 +17,13 @@ from geodive.comparisons.common import (
     ArmSpec, append_visit, canonical_records, comparison_output, empty_rows,
 )
 from geodive.comparisons.rl_pointer.features import (
-    BUDGET_PCTS, FeatureBuilder, SearchEnvironment, TreeSpec,
+    BUDGET_PCTS, FeatureBuilder, SearchEnvironment, TreeSpec, derived_seed,
 )
 from geodive.comparisons.rl_pointer.model import PointwiseControl, PointerPolicy
 from geodive.comparisons.rl_pointer.train import (
-    FeatureBank, build_demonstrations, fit_training_scaler, train_pointer_and_control,
+    CANONICAL_TARGET_RULE, TIE_PREVALENCE_THRESHOLD, UNIFORM_TARGET_RULE,
+    FeatureBank, build_oracle_demonstrations, fit_training_scaler, tie_statistics,
+    train_pointer_and_control,
 )
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
@@ -37,12 +38,6 @@ class PointerRequest:
     parameters: Mapping[str, Any]
     device: str
     preset: str
-
-
-def derived_seed(base_seed: int, fold: int, stream: str) -> int:
-    """Derive a stable stream seed from one cell identity."""
-    payload = f"rl-pointer|{int(base_seed)}|{int(fold)}|{stream}".encode("ascii")
-    return int.from_bytes(hashlib.sha256(payload).digest()[:4], "little")
 
 
 def prepare(config: Any) -> PointerRequest:
@@ -123,12 +118,16 @@ def _rung_head(request: PointerRequest, fold: Fold, train_q: np.ndarray, members
 
 
 def _feature_bank(request: PointerRequest, module, tree: TreeSpec, query_ids: np.ndarray) -> FeatureBank:
-    data = request.data; nodes = np.asarray(data.arrays["node_emb"])[tree.node_ids]
-    queries = np.asarray(data.arrays["query_emb"])[query_ids]
-    cosine = queries @ nodes.T
+    data = request.data
+    nodes = np.asarray(data.arrays["node_emb"])[tree.node_ids].astype(np.float32, copy=False)
+    queries = np.asarray(data.arrays["query_emb"])[query_ids].astype(np.float32, copy=False)
+    with torch.no_grad():
+        node_tensor = torch.as_tensor(nodes, device=request.device)
+        query_tensor = torch.as_tensor(queries, device=request.device)
+        cosine = (query_tensor @ node_tensor.T).cpu().numpy().astype(np.float32)
     indices = np.arange(len(queries), dtype=np.int64)
     mu, sigma, _ = rung_matrices(module, nodes, queries, indices, device=request.device)
-    return FeatureBank(cosine.astype(np.float32), np.asarray(mu, np.float32), np.asarray(sigma, np.float32))
+    return FeatureBank(cosine, np.asarray(mu, np.float32), np.asarray(sigma, np.float32))
 
 
 def _rollout_pointer(policy, tree, bank, row, builder, scaler, pct, device):
@@ -175,17 +174,18 @@ def _append_test_rows(rows, visits, request, fold, tree, bank, queries, policy, 
                 global_visit = tree.node_ids[selected]
                 append_visit(rows, seed=fold.seed, fold=fold.index, query=int(query), site=site, arm=arm,
                              budget_pct=float(pct), requested_cap=cap, visited=global_visit,
-                             retrieval=request.data.arrays["query_emb"][query] @ request.data.arrays["node_emb"].T,
+                             retrieval=bank.cosine[local],
                              target=int(targets[query])); visits.append(global_visit)
 
 
-def _checkpoint_cell(module, policy, control, scaler, train_q, val_q, test_q):
+def _checkpoint_cell(module, policy, control, scaler, train_q, val_q, test_q, ties):
     return {"variance_head": {key: value.detach().cpu() for key, value in module.state_dict().items()},
             "pointer": {key: value.detach().cpu() for key, value in policy.state_dict().items()},
             "pointwise": {key: value.detach().cpu() for key, value in control.state_dict().items()},
             "scaler": {"node_mean": scaler.node_mean, "node_scale": scaler.node_scale,
                        "state_mean": scaler.state_mean, "state_scale": scaler.state_scale},
-            "splits": {"train_q": train_q, "val_q": val_q, "test_q": test_q}}
+            "splits": {"train_q": train_q, "val_q": val_q, "test_q": test_q},
+            "exact_vstar_ties": dict(ties)}
 
 
 def _selected_cell(parameters: Mapping[str, Any], seed: int, fold: int) -> bool:
@@ -208,19 +208,31 @@ def _run_cell(request, fold, full_tree, members, rows, visits, fits, checkpoints
     train_tree = full_tree.induced_subforest(fold.split.train_node_mask); train_builder = FeatureBuilder(train_tree)
     module, head_fit = _rung_head(request, fold, train_q, members)
     train_bank, val_bank = _feature_bank(request, module, train_tree, train_q), _feature_bank(request, module, train_tree, val_q)
-    train_examples = build_demonstrations(train_tree, train_bank, seed=streams["state_sampler"])
+    _, train_examples = build_oracle_demonstrations(
+        train_tree, train_bank, seed=streams["state_sampler"],
+    )
     val_seed = derived_seed(streams["state_sampler"], fold.index, "val")
-    val_examples = build_demonstrations(train_tree, val_bank, seed=val_seed)
-    scaler = fit_training_scaler(train_examples, train_bank, train_builder)
+    val_oracle, val_examples = build_oracle_demonstrations(
+        train_tree, val_bank, seed=val_seed,
+    )
+    scaler, clip_rates = fit_training_scaler(train_examples, train_bank, train_builder)
+    ties = tie_statistics(train_examples)
     policy, control, policy_fit = train_pointer_and_control(
-        train_examples, val_examples, train_bank, val_bank, train_builder, scaler,
-        parameters=parameters, device=request.device, seeds=streams,
+        train_examples, val_examples, train_bank, val_bank, val_oracle,
+        train_builder, scaler, parameters=parameters, device=request.device,
+        seeds=streams, ties=ties,
     )
     test_bank = _feature_bank(request, module, full_tree, test_q)
     _append_test_rows(rows, visits, request, fold, full_tree, test_bank, test_q,
                       policy, control, FeatureBuilder(full_tree), scaler)
-    key = f"s{fold.seed}f{fold.index}"; fits[key] = {"head": head_fit, **policy_fit}
-    checkpoints[key] = _checkpoint_cell(module, policy, control, scaler, train_q, val_q, test_q)
+    key = f"s{fold.seed}f{fold.index}"
+    fits[key] = {
+        "head": head_fit, "exact_vstar_ties": ties,
+        "feature_clip_rates": clip_rates, **policy_fit,
+    }
+    checkpoints[key] = _checkpoint_cell(
+        module, policy, control, scaler, train_q, val_q, test_q, ties,
+    )
 
 
 def evaluate(request: PointerRequest):
@@ -237,8 +249,17 @@ def evaluate(request: PointerRequest):
     records = canonical_records(("rl_pointer_bc", "rl_pointer_ctrl"), rows, visits)
     checkpoint = {"schema_version": 1, "models": {"pointer": "PointerPolicy", "control": "PointwiseControl"},
                   "cells": checkpoints}
-    details = {"training": "behavior_cloning", "reinforce": False, "cells": list(parameters["cells"]),
-               "feature_widths": {"node": 9, "state": 29, "pointwise": 7}}
+    details = {
+        "training": "behavior_cloning", "reinforce": False,
+        "cells": list(parameters["cells"]),
+        "feature_widths": {"node": 9, "state": 29, "pointwise": 7},
+        "tie_target_protocol": {
+            "source": "measured_train_exact_vstar_tie_prevalence",
+            "threshold": TIE_PREVALENCE_THRESHOLD,
+            "below_or_equal_threshold": CANONICAL_TARGET_RULE,
+            "above_threshold": UNIFORM_TARGET_RULE,
+        },
+    }
     return comparison_output(records, preset=request.preset, dataset=str(data.metadata.get("dataset", "")),
                              k_values=parameters["k_values"], fit=fits, details=details,
                              artifacts={"checkpoint": ("torch", checkpoint)})
