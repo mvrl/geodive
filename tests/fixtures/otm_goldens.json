@@ -1,0 +1,86 @@
+{
+  "platform_fingerprint": {
+    "blas": "accelerate",
+    "lapack": "accelerate",
+    "machine": "arm64",
+    "system": "Darwin",
+    "torch_threads": 4,
+    "torch_version": "2.5.1"
+  },
+  "real_cache": {
+    "mine128": {
+      "nodes_sha256": "1115233da586bd2278868cf98683bb218067f461e689dcf9cdb304ef842fd8eb",
+      "targets_sha256": "663bb835b85a09267683055f32930815a7ec3e02aa2d1044441097c3049859be",
+      "weight_sha256": "a40ba1abad1627b2e3462e4b7bbd6f5a779e253bde900702d64d022fe6dfe8b3"
+    },
+    "warm_fit": {
+      "metrics": {
+        "loss": 0.0011829318245872855,
+        "mean_target_gap": 0.1407715529203415,
+        "n_internal": 2584,
+        "valid_pct": 0.9890950322151184
+      },
+      "state_sha256": "7a8c0c21389815db8b40caf99bc68c66a9c71f38a78f5bd23708861d1b847bcb"
+    }
+  },
+  "scorer": {
+    "priority": [
+      [1.877295970916748, 0.9001716375350952, 1.4502952098846436],
+      [0.254355251789093, 1.6031970977783203, 1.2055391073226929]
+    ],
+    "retrieval": [
+      [0.800000011920929, 0.20000000298023224, 0.64000004529953],
+      [-0.30000001192092896, 0.8999999761581421, 0.5399999618530273]
+    ]
+  },
+  "updates": [
+    {
+      "metrics": {
+        "loss": 0.048647306859493256,
+        "loss_first": 0.11238045245409012,
+        "mean_target_gap": 0.6474999785423279,
+        "n_pairs": 6,
+        "n_queries": 2,
+        "replay_pairs": 0,
+        "support_mix_ratio": 0.0,
+        "valid_pct": 0.875,
+        "weighted_pairs": 8.0,
+        "weighting_scheme": "traj_count"
+      },
+      "round": 1,
+      "state_sha256": "bac1e09ee0713a5373dc1a61511001ea73237c669284c7843e95c354c870e9eb"
+    },
+    {
+      "metrics": {
+        "loss": 0.08656194806098938,
+        "loss_first": 0.0033277925103902817,
+        "mean_target_gap": 0.6699999570846558,
+        "n_pairs": 6,
+        "n_queries": 2,
+        "replay_pairs": 0,
+        "support_mix_ratio": 0.0,
+        "valid_pct": 0.75,
+        "weighted_pairs": 8.0,
+        "weighting_scheme": "traj_count"
+      },
+      "round": 2,
+      "state_sha256": "83d2e15234dbff4902380fdb2bd9b87d54f8d3e04c468fffc34b694c726d655d"
+    },
+    {
+      "metrics": {
+        "loss": 0.11630351841449738,
+        "loss_first": 0.0038241215515881777,
+        "mean_target_gap": 0.7699999809265137,
+        "n_pairs": 6,
+        "n_queries": 2,
+        "replay_pairs": 0,
+        "support_mix_ratio": 0.0,
+        "valid_pct": 0.625,
+        "weighted_pairs": 8.0,
+        "weighting_scheme": "traj_count"
+      },
+      "round": 3,
+      "state_sha256": "ba4402b705c3f438b55d6dc7a0393431b14d7db4ad5d21ebd03649f96e9a2d22"
+    }
+  ]
+}

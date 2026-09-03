@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -13,14 +12,14 @@ import torch
 
 from geodive.bounds.bundle import HeadBundle, read_head_bundle, restore_head
 from geodive.bounds.fit import FitOptions, fit_head
-from geodive.bounds.heads import HeadScorer, SizeAwareBound
-from geodive.bounds.targets import oracle_priority, subtree_member_rows
+from geodive.bounds.heads import SizeAwareBound
+from geodive.bounds.targets import subtree_member_rows
 from geodive.comparisons.common import (
     ArmSpec, append_visit, canonical_records, comparison_output, empty_rows,
 )
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
-from geodive.search import bestfirst_order, cosine_matrices
+from geodive.search import bestfirst_order
 from geodive.tree import subtree_sizes
 
 
@@ -130,7 +129,7 @@ def train_onpolicy(
     optimizer = torch.optim.Adam(module.parameters(), lr=float(learning_rate))
     probability = np.asarray(visits.position_weight, dtype=np.float64)
     probability /= probability.sum()
-    first, final = None, 0.0
+    first, final, mean_gap, valid = None, 0.0, 0.0, 0.0
     for _ in range(int(epochs)):
         query_row = rng.integers(0, len(visits.query_idx), int(batch_pairs))
         position = rng.choice(visits.nodes.shape[1], int(batch_pairs), p=probability)
@@ -142,10 +141,18 @@ def train_onpolicy(
         loss = (float(quantile) * torch.relu(residual) + (1.0 - float(quantile)) * torch.relu(-residual)).mean()
         optimizer.zero_grad(); loss.backward(); optimizer.step()
         final = float(loss.detach().cpu())
+        mean_gap = float((target - (queries[query_id] * nodes[node_id]).sum(-1)).mean().cpu())
+        valid = float((bound >= target).float().mean().detach().cpu())
         first = final if first is None else first
     module.eval()
-    return module, {"loss_first": float(first), "loss": final, "n_pairs": visits.n_pairs,
-                    "n_queries": len(visits.query_idx), "weighting": "trajectory_count"}
+    return module, {
+        "loss": final, "mean_target_gap": mean_gap, "valid_pct": valid,
+        "loss_first": float(first), "n_queries": len(visits.query_idx),
+        "n_pairs": visits.n_pairs,
+        "weighted_pairs": float(len(visits.query_idx) * visits.position_weight.sum()),
+        "weighting_scheme": "traj_count", "support_mix_ratio": 0.0,
+        "replay_pairs": 0,
+    }
 
 
 def _aligned_bound(module, queries, nodes, sizes, zoom):
@@ -173,7 +180,7 @@ def _warm_module(request: OTMRequest, fold: Fold, arm: str, members):
     options = FitOptions(
         epochs=int(parameters["epochs"]), learning_rate=float(parameters["learning_rate"]),
         batch_pairs=int(parameters["batch_pairs"]), max_descendants=int(parameters["max_descendants"]),
-        quantile=float(parameters["quantile"]),
+        quantile=float(parameters["quantile"]), seed_override=fold.seed,
     )
     return fit_head(
         arm, request.data.arrays["node_emb"], request.data.arrays["query_emb"],
@@ -185,15 +192,25 @@ def _warm_module(request: OTMRequest, fold: Fold, arm: str, members):
 
 
 def _score(module, request: OTMRequest, queries: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
-    data, start = request.data, time.perf_counter()
-    scorer = HeadScorer(
-        module, data.arrays["node_emb"], subtree_size=subtree_sizes(data.tree).astype(np.float32),
-        node_zoom=data.tree.index_view().zoom.astype(np.float32), device=request.device, optimized=True,
-    )
-    priority, _ = scorer.matrices(data.arrays["query_emb"][queries])
-    elapsed = time.perf_counter() - start
-    cosine = cosine_matrices(data.arrays["query_emb"][queries], data.arrays["node_emb"], device=request.device)
-    return np.asarray(priority, np.float32), cosine, elapsed
+    data, selected = request.data, torch.device(request.device)
+    node = torch.as_tensor(np.asarray(data.arrays["node_emb"], np.float32), device=selected)
+    query = torch.as_tensor(np.asarray(data.arrays["query_emb"][queries], np.float32), device=selected)
+    size = torch.as_tensor(subtree_sizes(data.tree).astype(np.float32), device=selected)
+    module = module.eval().to(selected)
+    with torch.no_grad():
+        cosine = (query @ node.T).cpu().numpy()
+        start = time.perf_counter()
+        priority = np.empty((len(query), len(node)), dtype=np.float32)
+        for row in range(len(query)):
+            if isinstance(module, SizeAwareBound):
+                value = module.bound_all(query[row], node, size)
+            else:
+                expanded = query[row].unsqueeze(0).expand(len(node), -1)
+                residual = module.sp(module.head(torch.cat([expanded, node], -1))).squeeze(-1)
+                value = node @ query[row] + residual
+            priority[row] = value.cpu().numpy()
+        elapsed = time.perf_counter() - start
+    return priority, np.asarray(cosine, np.float32), elapsed
 
 
 def _limits(values: np.ndarray, limit: int | None) -> np.ndarray:
@@ -201,25 +218,35 @@ def _limits(values: np.ndarray, limit: int | None) -> np.ndarray:
     return array if limit is None else array[: int(limit)]
 
 
-def _evaluate_arm(rows, visits, request, fold, queries, module, arm_index, pcts, timings):
+def _evaluate_batch(rows, visits, request, fold, queries, module, arm_index, pcts, timings):
     priority, cosine, scorer_seconds = _score(module, request, queries)
     roots, children = request.data.tree.index_view().roots, request.data.tree.index_view().children
     targets, n_nodes = np.asarray(request.data.arrays["gt"]), len(request.data.tree.nodes)
     for local, query in enumerate(queries):
-        start = time.perf_counter()
         caps = _budgets(n_nodes, pcts, len(roots))
-        order = bestfirst_order(roots, children, priority[local], max(caps))
-        selection_seconds = time.perf_counter() - start
         target = int(targets[query]); site = int(fold.split.node_root[target])
         for pct, cap in zip(pcts, caps):
-            visit = order[:cap]
+            start = time.perf_counter()
+            visit = bestfirst_order(roots, children, priority[local], cap)
+            selection_seconds = time.perf_counter() - start
             append_visit(rows, seed=fold.seed, fold=fold.index, query=int(query), site=site,
-                         arm=arm_index, budget_pct=100.0 * cap / n_nodes, requested_cap=cap,
+                         arm=arm_index, budget_pct=round(100.0 * cap / n_nodes, 1), requested_cap=cap,
                          visited=visit, retrieval=cosine[local], target=target)
             visits.append(visit)
             if request.timed:
                 timings["scorer_seconds"].append(scorer_seconds / max(len(queries), 1))
                 timings["selection_seconds"].append(selection_seconds)
+
+
+def _evaluate_arm(rows, visits, request, fold, queries, module, arm_index, pcts, timings):
+    step = int(request.parameters["query_batch"])
+    if step <= 0:
+        raise ValueError(f"query_batch: expected positive integer, got {step}")
+    for start in range(0, len(queries), step):
+        current = queries[start : start + step]
+        _evaluate_batch(
+            rows, visits, request, fold, current, module, arm_index, pcts, timings,
+        )
 
 
 def _budgets(n_nodes: int, fractions: Sequence[float], n_roots: int) -> tuple[int, ...]:
@@ -235,6 +262,51 @@ def _training_forest(data: DescentData, fold: Fold):
     return roots, children, int(mask.sum())
 
 
+def _mine_onpolicy(request, module, queries, roots, children, budgets):
+    qidx, maximum = np.asarray(queries, dtype=np.int64), max(budgets)
+    nodes = np.empty((len(qidx), maximum), dtype=np.int32)
+    targets = np.empty((len(qidx), maximum), dtype=np.float32)
+    weight = None
+    step = int(request.parameters["query_batch"])
+    if step <= 0:
+        raise ValueError(f"query_batch: expected positive integer, got {step}")
+    for start in range(0, len(qidx), step):
+        stop, current = min(start + step, len(qidx)), qidx[start : start + step]
+        priority, cosine, _ = _score(module, request, current)
+        mined = mine_onpolicy_from_matrices(
+            current, priority, cosine, roots, children, budgets,
+        )
+        nodes[start:stop], targets[start:stop] = mined.nodes, mined.targets
+        weight = mined.position_weight
+    if weight is None:
+        raise ValueError("queries: expected non-empty on-policy split, got empty")
+    return OnPolicyBatch(qidx, nodes, targets, weight, tuple(budgets))
+
+
+def _update_seed(fold: Fold, round_index: int) -> int:
+    return int(fold.seed) * 1000 + int(fold.index) * 100 + int(round_index)
+
+
+def _support_stats(batch: OnPolicyBatch, children, n_train: int) -> dict[str, float | int]:
+    unique = int(np.unique(batch.nodes).size)
+    leaf = np.asarray([not len(row) for row in children], dtype=np.float32)
+    return {
+        "support_unique_nodes": unique,
+        "support_unique_node_pct": 100.0 * unique / max(int(n_train), 1),
+        "support_leaf_pair_pct": 100.0 * float(leaf[batch.nodes].mean()),
+    }
+
+
+def _support_jaccard(left: OnPolicyBatch, right: OnPolicyBatch) -> float:
+    if not np.array_equal(left.query_idx, right.query_idx):
+        raise ValueError("query_idx: expected matching on-policy rows, got different values")
+    overlap = []
+    for first, second in zip(left.nodes, right.nodes):
+        first_set, second_set = set(map(int, first)), set(map(int, second))
+        overlap.append(len(first_set & second_set) / len(first_set | second_set))
+    return float(np.mean(overlap))
+
+
 def _run_fold(request, fold, rows, visits, arms, members, fit, checkpoints, timings):
     parameters, data = request.parameters, request.data
     train_q = _limits(fold.split.train_q, parameters["query_limit"])
@@ -246,21 +318,28 @@ def _run_fold(request, fold, rows, visits, arms, members, fit, checkpoints, timi
     _evaluate_arm(rows, visits, request, fold, test_q, module, 0, pcts, timings)
     train_roots, train_children, n_train = _training_forest(data, fold)
     budgets = _budgets(n_train, pcts, len(train_roots))
+    previous = None
     for round_index in range(1, int(parameters["rounds"]) + 1):
-        priority, cosine, _ = _score(module, request, train_q)
-        batch = mine_onpolicy_from_matrices(
-            train_q, priority, cosine, train_roots, train_children, budgets,
+        batch = _mine_onpolicy(
+            request, module, train_q, train_roots, train_children, budgets,
         )
         module, metrics = train_onpolicy(
             module, data.arrays["node_emb"], data.arrays["query_emb"], batch,
             node_sizes=subtree_sizes(data.tree), node_zoom=data.tree.index_view().zoom,
             epochs=parameters["onpolicy_epochs"], learning_rate=parameters["learning_rate"],
             batch_pairs=parameters["batch_pairs"], quantile=parameters["quantile"],
-            device=request.device, seed=fold.seed * 1000 + fold.index + round_index,
+            device=request.device, seed=_update_seed(fold, round_index),
         )
+        metrics.update(_support_stats(batch, train_children, n_train))
+        if previous is not None:
+            metrics["support_jaccard_prev"] = _support_jaccard(previous, batch)
+        if round_index == 1 and "loss" in warm_fit:
+            metrics.update({"warm_loss": warm_fit["loss"],
+                            "warm_valid_pct": warm_fit["valid_pct"]})
         arm = f"otm_r{round_index}"
         fit.setdefault(arm, []).append({"seed": fold.seed, "fold": fold.index, **metrics})
         _evaluate_arm(rows, visits, request, fold, test_q, module, arms.index(arm), pcts, timings)
+        previous = batch
     checkpoints[f"s{fold.seed}f{fold.index}"] = {
         "architecture": warm_arm, "hparams": dict(module.hparams),
         "state_dict": {key: value.detach().cpu() for key, value in module.state_dict().items()},
@@ -283,7 +362,8 @@ def evaluate(request: OTMRequest):
             _run_fold(request, fold, rows, visits, arms, members, fit, checkpoints, timings)
     records = canonical_records(arms, rows, visits)
     details = {"rounds": parameters["rounds"], "mining_policy": "updating",
-               "target": "exact_subtree_max", "timed": request.timed,
+               "target": "exact_subtree_max", "fit_seed": "outer",
+               "update_seed": "outer_fold_round", "timed": request.timed,
                "timing_identity_columns": list(empty_rows())}
     artifacts = {"checkpoint": ("torch", {"schema_version": 1, "cells": checkpoints})}
     return comparison_output(records, preset=request.preset, dataset=str(data.metadata.get("dataset", "")),
