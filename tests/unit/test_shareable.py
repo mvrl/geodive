@@ -69,3 +69,18 @@ def test_stripped_tree_imports_and_every_script_dry_runs(tmp_path: Path) -> None
         [sys.executable, "-m", "pytest", "-q", "tests/test_smoke.py"],
         cwd=target, env=environment, check=True, capture_output=True, text=True,
     )
+
+
+def test_untracked_files_never_enter_the_shareable_tree(tmp_path) -> None:
+    """An untracked working-tree file must not be copied into the shareable tree."""
+    leak = ROOT / "untracked_local_note.txt"
+    leak.write_text("local material\n", encoding="ascii")
+    target = tmp_path / "shareable"
+    try:
+        subprocess.run(
+            [sys.executable, str(ROOT / "tools/make_shareable.py"), str(target)],
+            check=True, capture_output=True,
+        )
+        assert not (target / leak.name).exists()
+    finally:
+        leak.unlink(missing_ok=True)

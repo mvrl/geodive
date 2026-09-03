@@ -6,10 +6,10 @@ tests/unit
 tests/conftest.py
 tests/module_size_allowlist.txt
 
-# Publication gate references.
-paper/artifacts/reference_figures
+# Publication gate references. The reference tables and figures stay, so a user can
+# compare their own regenerated tables and figures against the published ones; the
+# ledgers are development-only.
 paper/artifacts/reference_ledgers
-paper/artifacts/reference_tables
 
 # Development-only tree builder.
 tools

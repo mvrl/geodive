@@ -41,7 +41,7 @@ def strip_paths(root: Path = ROOT) -> tuple[Path, ...]:
 
 def _source_files(root: Path) -> tuple[Path, ...]:
     result = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+        ["git", "ls-files", "--cached", "-z"],
         cwd=root, check=True, capture_output=True,
     )
     return tuple(Path(value) for value in result.stdout.decode("utf-8").split("\0") if value)
