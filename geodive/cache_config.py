@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from geodive.config import ConfigError, ScriptConfig, load_mapping, load_typed_config
 from geodive.train_config import CropOptions, DatasetRefs
@@ -45,6 +45,19 @@ class CacheConfig(ScriptConfig):
     source_cache: str
 
 
+def _validate_dataset(value: str) -> None:
+    """Reject a dataset that does not name one directory below the data root.
+
+    The name is joined to the data root, so anything that could climb out of it
+    or address another location has to fail here rather than at open time.
+    """
+    if value == "smoke":
+        return
+    parts = PurePosixPath(value).parts
+    if not value or len(parts) != 1 or parts[0] in {".", ".."} or PurePosixPath(value).is_absolute():
+        raise ConfigError(f"dataset: expected smoke or one directory name, got {value!r}")
+
+
 def load_cache_config(path: str | Path) -> ScriptConfig:
     """Load one data, image-cache, or text-cache recipe."""
     raw = load_mapping(path)
@@ -70,6 +83,8 @@ def load_cache_config(path: str | Path) -> ScriptConfig:
     config = load_typed_config(path, config_type, defaults=defaults)
     if isinstance(config, CacheConfig) and config.mode not in {"image", "patch"}:
         raise ConfigError(f"mode: expected image or patch, got {config.mode}")
+    if isinstance(config, CacheConfig):
+        _validate_dataset(config.dataset)
     return config
 
 

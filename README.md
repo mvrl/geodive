@@ -42,12 +42,19 @@ Every pipeline Python entry point accepts `--config`, `--output`, `--overwrite`,
 | `git10m/instances/inst_metadata.npz` | data | Training object rows with source tile, pixel box, and zoom fields. |
 | `git10m/location_to_indices.pkl` | data | A mapping from each tile id to exactly one imagery row. |
 | `git10m/spatial_split.json` | data | The released held-out split. |
-| `dense20k/imagery` | data | Evaluation rows with `location`, `site_id`, and `image` columns. |
-| `dense20k/instances/inst_metadata.npz` | data | Evaluation targets, boxes, size fractions, and categories. |
-| `dense20k/instances/tag_vocab.pt` | data | Optional category vocabulary. |
+| `<dataset>/imagery` | data | Evaluation rows with `location`, `site_id`, and `image` columns. |
+| `<dataset>/instances/inst_metadata.npz` | data | Evaluation targets, boxes, size fractions, and categories. |
+| `<dataset>/instances/tag_vocab.pt` | data | Optional category vocabulary. |
 | `released/cropmid_final.sanitized.ckpt` | checkpoint | The released adapter, or another checkpoint named by the selected config. |
 | `caches/` | results | Image, text, and patch caches written by `eval/cache.py`. |
 | `descent/`, `rerank/`, `compare/` | results | Stage outputs named by each config's `output`. |
+
+`<dataset>` is the `dataset` key of the cache recipe, so evaluating your own tiles
+means placing them in a sibling directory under the data root with the three entries
+above and naming it there. The paper configs name `dense20k`. Each cache records the
+dataset it was built from and refuses to resume against a different one. The training
+paths above are likewise ordinary config keys, so training on other imagery needs no
+code change. `smoke` is reserved for the synthetic evalset.
 
 Tile ids must use `zoom_x_y`. The parent of `z_x_y` is `(z-1)_(x>>1)_(y>>1)`. Values prefixed with `data:`, `results:`, or `checkpoint:` resolve below the matching root.
 

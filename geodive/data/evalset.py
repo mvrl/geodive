@@ -188,9 +188,13 @@ def build_dense20k_evalset(
     num_queries: int | None = 5000, seed: int = 42, min_pixel_area: int = 300,
     crop_padding: float = 0.15, min_pad_px: int = 4,
     crop_fill_value: Sequence[float] = (0.430, 0.411, 0.296),
-    gallery_size: int | None = None,
+    gallery_size: int | None = None, name: str = "dense20k",
 ) -> Dense20KEvalSet:
-    """Build the paper query sample and complete-site gallery ordering."""
+    """Build the paper query sample and complete-site gallery ordering.
+
+    ``name`` identifies the source dataset and is recorded in every cache built
+    from this evalset, so a cache cannot be resumed against a different one.
+    """
     locations, site_ids = list(imagery["location"]), list(imagery["site_id"])
     tile_to_row = {str(tile): index for index, tile in enumerate(locations)}
     members: dict[str, list[str]] = {}
@@ -206,7 +210,7 @@ def build_dense20k_evalset(
     return Dense20KEvalSet(
         gallery, [tile_to_row[tile] for tile in gallery], queries,
         lambda row: image_to_rgb(imagery[int(row)]["image"]), tile_to_row,
-        crop_padding, min_pad_px, crop_fill_value,
+        crop_padding, min_pad_px, crop_fill_value, name,
     )
 
 

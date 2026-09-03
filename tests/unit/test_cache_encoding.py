@@ -82,3 +82,41 @@ def test_image_cache_resume_binds_encoder_and_every_crop_setting(tmp_path) -> No
     changed.name = "fixture:weights-b"
     with pytest.raises(ValueError, match="cache identity"):
         build_image_cache(evalset, changed, stem, mode="resume")
+
+
+def test_a_cache_records_its_dataset_and_refuses_to_resume_against_another(tmp_path) -> None:
+    """Opening the dataset to any directory must not let two datasets share a cache."""
+    evalset = _evalset()
+    evalset.name = "my_tiles"
+    stem = tmp_path / "cache"
+    info = build_image_cache(evalset, _Encoder(), stem, batch_size=2, workers=0)
+    assert info.metadata["dataset"] == "my_tiles"
+
+    build_image_cache(evalset, _Encoder(), stem, batch_size=2, workers=0, mode="resume")
+    evalset.name = "other_tiles"
+    with pytest.raises(ValueError, match="cache identity"):
+        build_image_cache(evalset, _Encoder(), stem, mode="resume")
+
+
+def test_the_cache_runner_reads_the_dataset_directory_the_config_names(tmp_path, monkeypatch) -> None:
+    """The configured dataset selects the directory, not a fixed dense20k path."""
+    from geodive.cache.runner import _evalset
+    from geodive.cache_config import BatchOptions, CacheConfig
+    from geodive.train_config import CropOptions
+
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path))
+    monkeypatch.setenv("GEODIVE_CKPT_ROOT", str(tmp_path / "ckpt"))
+    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(tmp_path / "results"))
+
+    def _config(dataset: str) -> CacheConfig:
+        return CacheConfig(
+            run_id="cache-image", output="caches/image", device="cpu", run_seed=0,
+            mode="image", encoder="released/example.ckpt", dataset=dataset,
+            crop=CropOptions(padding=0.15, min_pixels=4), ordering="source",
+            batch=BatchOptions(size=8, workers=0), source_cache="caches/image",
+        )
+
+    with pytest.raises(ValueError, match=str(tmp_path / "my_tiles")):
+        _evalset(_config("my_tiles"))
+    with pytest.raises(ValueError, match=str(tmp_path / "dense20k")):
+        _evalset(_config("dense20k"))

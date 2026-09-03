@@ -236,3 +236,33 @@ def test_removed_text_data_modes_fail_at_config_boundary(tmp_path: Path) -> None
     path.write_text("run_id: captions\noutput: captions/out\nmode: captions\n", encoding="utf-8")
     with pytest.raises(ConfigError, match="expected executable cache or validation mode"):
         load_cache_config(path)
+
+
+@pytest.mark.parametrize("value", ["../secrets", "/etc", "a/b", "..", ".", ""])
+def test_a_dataset_may_not_escape_the_data_root(tmp_path: Path, value: str) -> None:
+    """The dataset names one directory below the data root and nothing else."""
+    from geodive.cache_config import load_cache_config
+
+    recipe = tmp_path / "cache.yaml"
+    recipe.write_text(
+        "run_id: cache-image\noutput: caches/image\nmode: image\ndevice: cpu\n"
+        "batch:\n  size: 8\n  workers: 0\n"
+        f"dataset: {value!r}\nencoder: released/example.ckpt\n",
+        encoding="ascii",
+    )
+    with pytest.raises(ConfigError, match="dataset"):
+        load_cache_config(recipe)
+
+
+def test_a_dataset_directory_other_than_dense20k_is_accepted(tmp_path: Path) -> None:
+    """A caller may cache their own tiles from a sibling dataset directory."""
+    from geodive.cache_config import load_cache_config
+
+    recipe = tmp_path / "cache.yaml"
+    recipe.write_text(
+        "run_id: cache-image\noutput: caches/image\nmode: image\ndevice: cpu\n"
+        "batch:\n  size: 8\n  workers: 0\n"
+        "dataset: my_tiles\nencoder: released/example.ckpt\n",
+        encoding="ascii",
+    )
+    assert load_cache_config(recipe).dataset == "my_tiles"

@@ -45,16 +45,24 @@ def _source_cache(config: CacheConfig) -> Path:
 
 
 def _evalset(config: CacheConfig):
+    """Build the evalset for one dataset directory below the data root.
+
+    Any name other than ``smoke`` is a directory holding the evaluation layout
+    the README documents, so a caller may cache their own tiles. The name is
+    recorded in the cache, which is what stops one dataset's cache from being
+    resumed against another.
+    """
     if config.dataset == "smoke":
         return build_smoke_evalset(config.run_seed)
-    if config.dataset != "dense20k":
-        raise ValueError(f"dataset: expected dense20k or smoke, got {config.dataset!r}")
-    root = roots().data / "dense20k"
+    root = roots().data / config.dataset
+    if not root.is_dir():
+        raise ValueError(f"dataset: expected a directory below the data root, got {root}")
     imagery = load_dense20k_imagery(root / "imagery")
     return build_dense20k_evalset(
         imagery, root / "instances/inst_metadata.npz",
         tag_vocab=root / "instances/tag_vocab.pt",
         crop_padding=config.crop.padding, min_pad_px=config.crop.min_pixels,
+        name=config.dataset,
     )
 
 
