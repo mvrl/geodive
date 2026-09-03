@@ -9,9 +9,9 @@ paths:
   data_root: ${GEODIVE_DATA_ROOT}
   checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
   results_root: ${GEODIVE_RESULTS_ROOT:-}
-output: ${GEODIVE_DATA_ROOT}/caches/smoke_patches
+output: caches/smoke.patches
 mode: patch
-encoder: result:train/image-smoke/released.ckpt
+encoder: results:train/image-smoke/released.ckpt
 dataset: smoke
 crop:
   padding: 0.15
@@ -21,4 +21,4 @@ ordering: gallery_then_query
 batch:
   size: 8
   workers: 0
-source_cache: caches/smoke
+source_cache: results:caches/smoke

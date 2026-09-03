@@ -18,19 +18,19 @@ _REFERENCE_LOCATIONS = MappingProxyType(
     {
         "bound_cache_stem": Path("results/bound_cache/cropmid_final_dense20k"),
         "router_head_bundle": Path(
-            "results_pull/unified_2026-08-28/router_all_arms.heads.pt"
+            "unified/router_all_arms.heads.pt"
         ),
         "budget_head_bundle": Path(
-            "results_pull/unified_2026-08-28/budget_sweep.heads.pt"
+            "unified/budget_sweep.heads.pt"
         ),
         "mechanism_head_bundle": Path(
-            "results_pull/unified_2026-08-28/mechanism_arms.heads.pt"
+            "unified/mechanism_arms.heads.pt"
         ),
         "router_summary": Path(
-            "results_pull/unified_2026-08-28/router_all_arms.json"
+            "unified/router_all_arms.json"
         ),
         "router_records": Path(
-            "results_pull/unified_2026-08-28/router_all_arms.records.npz"
+            "unified/router_all_arms.records.npz"
         ),
         "tdm_verification": Path("results_pull/tdm_fix_verify/verification.json"),
     }
@@ -38,7 +38,16 @@ _REFERENCE_LOCATIONS = MappingProxyType(
 
 
 def _reference_file(reference_root: Path, name: str) -> Path:
-    path = reference_root / _REFERENCE_LOCATIONS[name]
+    relative = _REFERENCE_LOCATIONS[name]
+    path = reference_root / relative
+    if relative.parts[0] == "unified":
+        direct = reference_root / "results_pull" / relative
+        candidates = [direct] if direct.is_file() else sorted(
+            (reference_root / "results_pull").glob(f"unified_*/{relative.name}")
+        )
+        if len(candidates) != 1:
+            pytest.skip(f"GEODIVE_REFERENCE_ROOT unified artifact is ambiguous: {relative.name}")
+        path = candidates[0]
     if not path.is_file():
         pytest.skip(f"GEODIVE_REFERENCE_ROOT artifact is missing: {path}")
     return path

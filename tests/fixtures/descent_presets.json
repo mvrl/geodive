@@ -22,7 +22,7 @@
       15.0,
       25.0
     ],
-    "cache": "/data/caches/image",
+    "cache": "/results/caches/image",
     "cap_frac": 0.6,
     "fit": {
       "epochs": 400,
@@ -86,7 +86,7 @@
       40.0,
       60.0
     ],
-    "cache": "/data/caches/image",
+    "cache": "/results/caches/image",
     "cap_frac": 0.6,
     "fit": {
       "epochs": 400,
@@ -127,7 +127,7 @@
     ],
     "baseline_arm": "cosine",
     "budget_pcts": [],
-    "cache": "/data/caches/image",
+    "cache": "/results/caches/image",
     "cap_frac": 0.6,
     "fit": {
       "epochs": 400,
@@ -192,7 +192,7 @@
     ],
     "baseline_arm": "sizeaware",
     "budget_pcts": [],
-    "cache": "/data/caches/image",
+    "cache": "/results/caches/image",
     "cap_frac": 0.6,
     "fit": {
       "epochs": 400,
@@ -212,7 +212,7 @@
       "val_frac": 0.2,
       "strict_nodes": true
     },
-    "head_bundle": "/data/heads/budget_sweep.pt",
+    "head_bundle": "/results/descent/budget_sweep.heads.pt",
     "k_values": [
       1,
       5,
@@ -224,7 +224,7 @@
     "stop_k": 1,
     "target_reach": 95.0,
     "tau_grid": [],
-    "tau_source": "/data/references/rerank/adaptive_fine.json"
+    "tau_source": "/results/descent/adaptive_fine.json"
   },
   "image.mechanism_arms": {
     "arms": [
@@ -242,7 +242,7 @@
       15.0,
       25.0
     ],
-    "cache": "/data/caches/image",
+    "cache": "/results/caches/image",
     "cap_frac": 0.6,
     "fit": {
       "epochs": 400,
@@ -290,7 +290,7 @@
       15.0,
       25.0
     ],
-    "cache": "/data/caches/image",
+    "cache": "/results/caches/image",
     "cap_frac": 0.6,
     "fit": {
       "epochs": 400,
@@ -334,7 +334,7 @@
       10.0,
       25.0
     ],
-    "cache": "/data/caches/image",
+    "cache": "/results/caches/image",
     "cap_frac": 0.6,
     "fit": {
       "epochs": 400,

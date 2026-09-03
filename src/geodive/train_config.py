@@ -76,6 +76,25 @@ class CropOptions:
 
 
 @dataclass(frozen=True)
+class InstanceOptions:
+    """Configure Git-10M instance metadata and split inputs."""
+
+    imagery: str
+    metadata: str
+    location_index: str
+    spatial_split: str
+    spatial_split_key: str
+    target_mode: str
+    min_pixel_area: int
+    min_anchor_zoom: int
+    max_anchor_zoom: int
+    val_ratio: float
+    split_seed: int
+    max_train_samples: int | None
+    max_val_samples: int | None
+
+
+@dataclass(frozen=True)
 class OptimizerOptions:
     """Configure an optimizer recipe."""
 
@@ -95,5 +114,5 @@ class TrainerOptions:
 
 
 __all__ = [
-    "DatasetRefs", "CaptionOptions", "LoraOptions", "ModelOptions", "BoundLossOptions", "LossOptions", "CropOptions", "OptimizerOptions", "TrainerOptions",
+    "DatasetRefs", "CaptionOptions", "LoraOptions", "ModelOptions", "BoundLossOptions", "LossOptions", "CropOptions", "InstanceOptions", "OptimizerOptions", "TrainerOptions",
 ]

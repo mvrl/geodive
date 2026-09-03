@@ -19,7 +19,7 @@ from geodive.rng import fit_seed, seed_fit
         (2147483647, 17, "text_s74", 6690577758460725091),
     ],
 )
-def test_fit_seed_matches_frozen_old_literals(base_seed: int, fold: int, label: str, expected: int) -> None:
+def test_fit_seed_matches_frozen_source_literals(base_seed: int, fold: int, label: str, expected: int) -> None:
     assert fit_seed(base_seed, fold, label) == expected
 
 

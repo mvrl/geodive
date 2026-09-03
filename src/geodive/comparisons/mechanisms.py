@@ -1,4 +1,4 @@
-"""Evaluate maintained traversal mechanisms and admissibility diagnostics."""
+"""Evaluate registered traversal mechanisms and admissibility diagnostics."""
 
 from __future__ import annotations
 
@@ -196,12 +196,26 @@ def _select_zoomsearch(request, fold, module, cap):
 
 
 def _arm_names(parameters: Mapping[str, Any]) -> tuple[str, ...]:
-    names = []
+    names = ["sizeaware"]
     for width in parameters["beam_widths"]:
         names.extend((f"beam_w{width}", f"beam_w{width}_bestfirst"))
     for name in ("attention_sampling", "greedy_path", "levelsync_topk", "zoomsearch"):
         names.extend((name, f"{name}_bestfirst"))
     return tuple(names)
+
+
+def _append_sizeaware(rows, visits, request, fold, query, pct, cap, priority, cosine, arm_id):
+    target = int(request.data.arrays["gt"][query])
+    visit = bestfirst_order(
+        request.data.tree.index_view().roots,
+        request.data.tree.index_view().children, priority, cap,
+    )
+    append_visit(
+        rows, seed=fold.seed, fold=fold.index, query=int(query),
+        site=int(fold.split.node_root[target]), arm=arm_id, budget_pct=float(pct),
+        requested_cap=cap, visited=visit, retrieval=cosine, target=target,
+    )
+    visits.append(visit)
 
 
 def _evaluate_mechanisms(request: MechanismRequest):
@@ -226,6 +240,10 @@ def _evaluate_mechanisms(request: MechanismRequest):
             for local, query in enumerate(eval_queries):
                 for pct in parameters["budget_pcts"]:
                     cap = max(len(data.tree.index_view().roots) + 1, int(float(pct) * len(data.tree.nodes) / 100.0))
+                    _append_sizeaware(
+                        rows, visits, request, fold, query, pct, cap, size[local],
+                        cosine[local], arm_ids["sizeaware"],
+                    )
                     selection_key = f"s{seed}f{fold.index}@{pct:g}"
                     if selection_key not in selections:
                         selections[selection_key] = _select_zoomsearch(request, fold, size_module, cap)

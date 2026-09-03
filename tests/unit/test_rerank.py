@@ -9,12 +9,13 @@ import numpy as np
 import pytest
 import yaml
 
-from geodive.cache.schema import PatchCacheInfo
+from geodive.cache.schema import PatchCacheInfo, validate_bound_cache
 from geodive.cli import main
 from geodive.descent import load_descent_data
 from geodive.maxsim import PatchCache
 from geodive.records import make_canonical_records, read_visited_records, write_canonical_records
 from geodive.rerank import (
+    evaluate_visited,
     expand_budget_prefixes,
     reranked_records,
     rescore_plain,
@@ -87,6 +88,16 @@ def test_plain_and_maxsim_share_one_visited_cohort() -> None:
     assert table["sizeaware"]["100.0"]["paired_maxsim_vs_plain"]["R@1"]["n_boot"] == 10
 
 
+def test_plain_text_rerank_does_not_require_patch_tokens() -> None:
+    result = evaluate_visited(
+        _records(), _cosine(), [0, 7], None, n_nodes=8, n_roots=2,
+        arms=("sizeaware",), n_boot=10,
+    )
+    assert result.records.arms == ("sizeaware_plain",)
+    assert result.scores.maxsim_rank is None
+    assert "maxsim" not in result.table["sizeaware"]["50.0"]
+
+
 def _write_bound_cache(stem: Path) -> None:
     nodes = _cosine().T.copy()
     queries = np.eye(2, dtype=np.float32)
@@ -112,13 +123,17 @@ def test_rerank_stage_writes_same_cohort_outputs(
 ) -> None:
     data_root = tmp_path / "data"
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(data_root))
-    cache_stem = data_root / "caches/image"
-    patch_stem = data_root / "caches/patches"
+    cache_stem = data_root / "results/caches/image"
+    patch_stem = data_root / "results/caches/image.patches"
     _write_bound_cache(cache_stem)
     patch_stem.parent.mkdir(parents=True, exist_ok=True)
     np.save(patch_stem.with_suffix(".gallery.npy"), _patches().gallery)
     np.save(patch_stem.with_suffix(".query.npy"), _patches().query)
-    records_path = data_root / "records/router_visited.records.npz"
+    identity = validate_bound_cache(cache_stem).identity
+    patch_stem.with_suffix(".patch.json").write_text(json.dumps({
+        "modality": "image_patches", "bound_identity": identity,
+    }), encoding="utf-8")
+    records_path = data_root / "results/descent/router_all_arms.records.npz"
     records_path.parent.mkdir(parents=True)
     source = _records()
     selected = np.asarray([1, 3])
@@ -134,6 +149,9 @@ def test_rerank_stage_writes_same_cohort_outputs(
     output = data_root / "results/rerank/visited.json"
     summary = json.loads(output.read_text(encoding="utf-8"))
     assert summary["artifacts"]["patch_count"] == 1
+    assert summary["metric_schema"] == {
+        "MRR_decimals": 3, "miss_policy": "zero", "unit": "percentage_points",
+    }
     assert summary["metrics"]["fixed"]["sizeaware"]["100.0"]["identical_visited_cohort"]
     assert output.with_suffix(".records.npz").is_file()
 

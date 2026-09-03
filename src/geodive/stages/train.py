@@ -9,12 +9,14 @@ import lightning.pytorch as pl
 
 from geodive.adapter.checkpoint import export_model_state
 from geodive.adapter.model import build_adapter_model, checkpoint_hparams
+from geodive.adapter.text_train import train_text_adapter
 from geodive.adapter.train import AdapterModule, validate_train_config
 from geodive.config import TrainConfig, config_to_dict
 from geodive.data.instances import build_instance_datamodule, build_synthetic_datamodule
 from geodive.io import atomic_write
 from geodive.rng import reset_rngs
 from geodive.stages import validate_or_raise
+from geodive.text_config import TextTrainConfig
 
 
 def _build_module(config: TrainConfig) -> AdapterModule:
@@ -71,7 +73,10 @@ def _trainer(config: TrainConfig, output: Path) -> pl.Trainer:
     )
 
 
-def _execute(config: TrainConfig, mode: str) -> None:
+def _execute(config: TrainConfig | TextTrainConfig, mode: str) -> None:
+    if isinstance(config, TextTrainConfig):
+        train_text_adapter(config, mode)
+        return
     validate_train_config(config)
     output = Path(config.output)
     released = output / "released.ckpt"
@@ -92,5 +97,5 @@ def _execute(config: TrainConfig, mode: str) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    """Train and export one image adapter."""
+    """Train and export one image or text adapter."""
     return validate_or_raise("train", args, _execute)

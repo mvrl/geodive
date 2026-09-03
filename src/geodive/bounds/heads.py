@@ -1,4 +1,4 @@
-"""Provide maintained bound heads and one matrix-scoring contract."""
+"""Provide registered bound heads and one matrix-scoring contract."""
 
 from __future__ import annotations
 
@@ -229,7 +229,7 @@ def _optimized_rung_outputs(
 
 
 class HeadScorer:
-    """Produce priority and cosine matrices for every maintained head."""
+    """Produce priority and cosine matrices for every registered head."""
 
     def __init__(
         self,
@@ -287,7 +287,7 @@ class HeadScorer:
             return _optimized_scalar_priority(
                 self.module, queries, self.nodes, cosine, structural
             )
-        raise TypeError(f"module: expected maintained head, got {type(self.module).__name__}")
+        raise TypeError(f"module: expected registered head, got {type(self.module).__name__}")
 
     def _plain(
         self, queries: torch.Tensor, cosine: torch.Tensor,
@@ -310,7 +310,7 @@ class HeadScorer:
                 output[index] = self.module.bound_all(query, self.nodes)
             else:
                 raise TypeError(
-                    f"module: expected maintained head, got {type(self.module).__name__}"
+                    f"module: expected registered head, got {type(self.module).__name__}"
                 )
         return output
 

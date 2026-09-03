@@ -14,7 +14,7 @@ from geodive.qualitative.mine import mine_transition_cases
 from geodive.qualitative_config import QualitativeConfig
 from geodive.records import read_visited_records
 from geodive.stages import validate_or_raise
-from geodive.tree import PyramidTree
+from geodive.tree import tree_from_metadata
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 
@@ -34,7 +34,7 @@ def _mine(config: QualitativeConfig, mode: str) -> None:
         targets = np.asarray(archive["gt"])
     records = read_visited_records(_result_path(config, config.inputs.records))
     result = mine_transition_cases(
-        records, PyramidTree(metadata["node_ids"]), targets, arm=config.arm, seed=config.seed,
+        records, tree_from_metadata(metadata), targets, arm=config.arm, seed=config.seed,
         caps=config.caps, limit=config.limit, min_tiles=config.min_tiles,
         min_pruned_size=config.min_pruned_size, case_ids=config.case_ids,
     )

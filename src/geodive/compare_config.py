@@ -114,7 +114,7 @@ def _validate_zoomeye(config: Any) -> None:
         raise _error(f"parameters.kind: expected zoomeye, got {parameters.kind!r}")
     revision = ZOOMEYE_ENGINES.get(parameters.engine)
     if revision is None:
-        raise _error(f"parameters.engine: expected maintained ZoomEye engine, got {parameters.engine!r}")
+        raise _error(f"parameters.engine: expected registered ZoomEye engine, got {parameters.engine!r}")
     if parameters.model_revision != revision:
         raise _error(f"parameters.model_revision: expected {revision}, got {parameters.model_revision}")
     if not parameters.query_indices or len(parameters.query_indices) != len(set(parameters.query_indices)):
@@ -138,7 +138,7 @@ def _validate_zoomeye(config: Any) -> None:
 def validate_compare_config(config: Any) -> None:
     """Validate selected preset identity, complete parameters, and timing support."""
     if config.preset not in _REQUIRED:
-        raise _error(f"preset: expected maintained preset, got {config.preset}")
+        raise _error(f"preset: expected registered preset, got {config.preset}")
     expected_arm = _ARM_NAMES[config.preset]
     if config.arm_spec != expected_arm:
         raise _error(f"arm_spec: expected {expected_arm}, got {config.arm_spec}")

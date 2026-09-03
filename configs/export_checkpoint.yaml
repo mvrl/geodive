@@ -11,7 +11,7 @@ paths:
   results_root: ${GEODIVE_RESULTS_ROOT:-}
 output: checkpoints/released.ckpt
 input: ${GEODIVE_DATA_ROOT}/checkpoints/training.ckpt
-old_key_mapping:
+source_key_mapping:
   "model.vision_encoder.vision_encoder.": "backbone."
   "model.vision_encoder.projection.": "projection."
 adapter_names: [gallery]

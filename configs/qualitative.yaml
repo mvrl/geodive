@@ -19,13 +19,13 @@ limit: 120
 min_tiles: 4
 min_pruned_size: 6
 inputs:
-  records: ${GEODIVE_QUAL_RECORDS:-unified/router_all_arms_visited_v3.records.npz}
-  cache_metadata: ../results/bound_cache/cropmid_final_dense20k.json
-  elite: qual_elite/elite_transitions.json
-  winners: qual_wins_bulk/wins_summary.json
-  traversals: ${GEODIVE_QUAL_TRAVERSALS:-qual_cases/traversals.json}
+  records: ${GEODIVE_QUAL_RECORDS:-results:descent/router_all_arms.records.npz}
+  cache_metadata: results:caches/image.json
+  elite: data:references/qualitative/elite_transitions.json
+  winners: data:references/qualitative/wins_summary.json
+  traversals: ${GEODIVE_QUAL_TRAVERSALS:-data:references/qualitative/traversals.json}
   tiles:
-    - qual_wins_bulk/tiles
-    - "${GEODIVE_QUAL_CASE_TILES:-qual_cases/tiles}"
-    - qual_elite/tiles
-  cases: paper_artifacts/inputs/m_f4_qualitative.json
+    - data:references/qualitative/winner_tiles
+    - "${GEODIVE_QUAL_CASE_TILES:-data:references/qualitative/case_tiles}"
+    - data:references/qualitative/elite_tiles
+  cases: results:report/paper_artifacts/inputs/m_f4_qualitative.json

@@ -1,4 +1,4 @@
-"""Test bound and patch cache schemas against legacy and synthetic files."""
+"""Test bound and patch cache schemas against external and synthetic files."""
 
 from __future__ import annotations
 
@@ -70,7 +70,10 @@ def test_patch_cache_checks_identity_shape_crop_and_source(tmp_path: Path) -> No
     np.save(patch_stem.with_suffix(".gallery.npy"), np.zeros((3, 4, 2), np.float16))
     np.save(patch_stem.with_suffix(".query.npy"), np.zeros((2, 4, 2), np.float16))
     patch_stem.with_suffix(".patch.json").write_text(
-        json.dumps({"bound_identity": bound.identity, "source": "fixture"})
+        json.dumps({
+            "modality": "image_patches", "bound_identity": bound.identity,
+            "source": "fixture",
+        })
     )
     patches = validate_patch_cache(
         patch_stem,
@@ -82,3 +85,13 @@ def test_patch_cache_checks_identity_shape_crop_and_source(tmp_path: Path) -> No
     assert patches.query_shape == (2, 4, 2)
     with pytest.raises(ValueError, match="source"):
         validate_patch_cache(patch_stem, bound, expected_source="other")
+
+
+def test_bound_cache_rejects_unsupported_link_mode(tmp_path: Path) -> None:
+    stem = tmp_path / "bound"
+    _write_bound_cache(stem)
+    metadata = json.loads(stem.with_suffix(".json").read_text())
+    metadata["link_mode"] = "nearest"
+    stem.with_suffix(".json").write_text(json.dumps(metadata))
+    with pytest.raises(ValueError, match="link_mode"):
+        validate_bound_cache(stem)

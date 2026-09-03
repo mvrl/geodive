@@ -12,16 +12,16 @@ paths:
 output: figures/rendered
 asset_ids: [m_f1, m_f2, m_f3, m_f4, m_f5, s_f1, s_f2, s_f3, s_f4]
 pareto_basis: submitted
-input_manifest: paper_artifacts/manifest.json
+input_manifest: results:report/paper_artifacts/manifest.json
 static_root: figures/static
-static_manifest: paper_artifacts/static_manifest.json
+static_manifest: results:report/paper_artifacts/static_manifest.json
 inputs:
   unified: ${GEODIVE_FIGURE_UNIFIED:-unified}
   crop: crop_v3
   policy: policy_fullgrid
   text: text_probe_dan
   qualitative: qualitative/cases
-  money_manifest: paper_artifacts/inputs/s_f4_money_traversal.json
+  money_manifest: results:report/paper_artifacts/inputs/s_f4_money_traversal.json
   money_cases: ${GEODIVE_FIGURE_MONEY_CASES:-qual_cases}
   money_winners: qual_wins_bulk
   money_tiles:
@@ -29,7 +29,7 @@ inputs:
     - "${GEODIVE_FIGURE_MONEY_CASES:-qual_cases}/tiles"
   corpus_git: figures/data/git10m_lazy__w0_nodes.csv
   corpus_dense: figures/data/costcurve__dense20k_forest_nodes.csv
-  reference_root: paper_artifacts/reference_figures
+  reference_root: results:report/paper_artifacts/reference_figures
 render_tolerances:
   value_absolute: 0.000001
   structural_minimum: 0.30

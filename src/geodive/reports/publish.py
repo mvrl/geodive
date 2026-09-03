@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from geodive.config import ReportConfig
-from geodive.io import ArtifactInfo, atomic_write, sha256_file
+from geodive.io import ArtifactInfo, atomic_write, portable_path, sha256_file
 from geodive.reports.aggregates import load_json, source_paths
 
 FIGURES = ("M-F1", "M-F2", "M-F3", "M-F4", "M-F5", "S-F1", "S-F2", "S-F3", "S-F4")
@@ -45,6 +45,15 @@ DIRECTORY_SOURCES = {
         "greedy_path.json", "attention_sampling.json", "zoomsearch_transplant.json",
     ),
 }
+REPO_ROOT = Path(__file__).parents[3]
+
+
+def _roots(config: ReportConfig) -> dict[str, Path]:
+    return {
+        "data": config.paths.data_root,
+        "results": config.paths.results_root,
+        "repo": REPO_ROOT,
+    }
 
 
 def _flatten(value: Any, prefix: str = "") -> dict[str, Any]:
@@ -274,6 +283,12 @@ def build_manifest(config: ReportConfig, mode: str) -> ArtifactInfo:
                "consumers": {name: [asset for asset, input_name in TABLE_INPUT.items()
                                       if input_name == name] for name in TABLE_INPUT.values()},
                "external_inputs": _external_inputs(paths)}
+    roots = _roots(config)
+    for entry in payload["assets"].values():
+        for artifact in entry["artifacts"]:
+            artifact["path"] = portable_path(artifact["path"], roots)
+    for source in payload["external_inputs"]:
+        source["path"] = portable_path(source["path"], roots)
     return atomic_write(root / config.manifest, payload, kind="json", mode=mode)
 
 

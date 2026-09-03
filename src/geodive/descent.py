@@ -19,12 +19,12 @@ from geodive.bounds.heads import HeadScorer, M1cModule, RungModule, rung_matrice
 from geodive.bounds.registry import HEAD_SPECS
 from geodive.bounds.targets import oracle_priority, subtree_member_rows
 from geodive.cache.schema import validate_bound_cache
-from geodive.costs import CapAccounting, budget_fraction_to_cap
-from geodive.metrics import mean_reciprocal_rank
+from geodive.costs import CapAccounting, budget_fraction_to_cap, budget_label
+from geodive.metrics import retrieval_metrics
 from geodive.protocol import Fold, paired_site_bootstrap, site_kfold
 from geodive.records import CanonicalRecords, make_canonical_records
 from geodive.search import adaptive_order, bestfirst_order, cosine_matrices, plain_rank
-from geodive.tree import PyramidTree, subtree_sizes
+from geodive.tree import PyramidTree, subtree_sizes, tree_from_metadata
 
 ZOOMEYE_BIASES = {f"zoomeye_b{value:02d}": value / 10.0 for value in range(0, 11, 2)}
 VARIANCE_KAPPAS = (-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0)
@@ -87,7 +87,7 @@ def load_descent_data(stem: str | Path) -> DescentData:
     info = validate_bound_cache(stem)
     with np.load(info.stem.with_suffix(".npz"), allow_pickle=False) as archive:
         arrays = {key: np.asarray(archive[key]) for key in archive.files}
-    tree = PyramidTree(info.metadata["node_ids"])
+    tree = tree_from_metadata(info.metadata)
     return DescentData(arrays, info.metadata, tree, info.identity)
 
 
@@ -98,7 +98,7 @@ def _known_arm(arm: str) -> bool:
 def _validate_options(options: RunnerOptions) -> None:
     unknown = sorted(arm for arm in options.arms if not _known_arm(arm))
     if unknown:
-        raise ValueError(f"arms: expected maintained names, got {unknown}")
+        raise ValueError(f"arms: expected registered names, got {unknown}")
     if options.mode not in {"fixed", "adaptive"}:
         raise ValueError(f"mode: expected fixed or adaptive, got {options.mode}")
     if not options.arms or len(set(options.arms)) != len(options.arms):
@@ -354,19 +354,10 @@ def _adaptive_records(
             visits.append(visited)
 
 
-def _budget_label(value: float) -> str:
-    return f"{value:.1f}" if math.isclose(value * 10.0, round(value * 10.0), abs_tol=1e-9) else f"{value:.2f}".rstrip("0")
-
-
 def _summary_cell(records: CanonicalRecords, mask: np.ndarray, k_values: Sequence[int]) -> dict[str, Any]:
     rank = np.asarray(records.columns["rank"])[mask]
     reached = np.asarray(records.columns["reached"])[mask].astype(np.bool_)
-    return {
-        "reach": round(100.0 * float(reached.mean()), 2),
-        **{f"R@{k}": round(100.0 * float((reached & (rank <= k)).mean()), 2) for k in k_values},
-        "MRR": round(100.0 * mean_reciprocal_rank(np.where(reached, rank, 0)), 3),
-        "n": int(mask.sum()),
-    }
+    return retrieval_metrics(reached, rank, k_values).summary()
 
 
 def _fixed_table(records: CanonicalRecords, options: RunnerOptions) -> dict[str, Any]:
@@ -376,7 +367,7 @@ def _fixed_table(records: CanonicalRecords, options: RunnerOptions) -> dict[str,
         table[arm] = {}
         for pct in sorted(options.budget_pcts):
             mask = (arm_col == arm_index) & np.isclose(budget, pct, rtol=0.0, atol=1e-9)
-            table[arm][_budget_label(pct)] = _summary_cell(records, mask, options.k_values)
+            table[arm][budget_label(pct)] = _summary_cell(records, mask, options.k_values)
     return table
 
 
@@ -419,18 +410,14 @@ def _paired_cell(
 ) -> dict[str, Any]:
     rank, reached = np.asarray(records.columns["rank"]), np.asarray(records.columns["reached"])
     site = np.asarray(records.columns["site"])[left]
-    left_reached, right_reached = reached[left].astype(bool), reached[right].astype(bool)
-    pairs = {"reach": (left_reached, right_reached, 100.0)}
-    pairs.update({
-        f"R@{k}": (left_reached & (rank[left] <= k), right_reached & (rank[right] <= k), 100.0)
-        for k in options.k_values
-    })
-    left_mrr = np.where(left_reached, 1.0 / np.maximum(rank[left], 1), 0.0)
-    right_mrr = np.where(right_reached, 1.0 / np.maximum(rank[right], 1), 0.0)
-    pairs["MRR"] = (left_mrr, right_mrr, 100.0)
+    left_values = retrieval_metrics(reached[left], rank[left], options.k_values).vectors
+    right_values = retrieval_metrics(reached[right], rank[right], options.k_values).vectors
     return {
-        name: paired_site_bootstrap(site, a, b, n_boot=options.n_boot, seed=0, scale=scale).as_dict()
-        for name, (a, b, scale) in pairs.items()
+        name: paired_site_bootstrap(
+            site, left_values[name], right_values[name], n_boot=options.n_boot,
+            seed=0, scale=100.0,
+        ).as_dict()
+        for name in left_values
     }
 
 
@@ -444,7 +431,7 @@ def _paired_summary(records: CanonicalRecords, options: RunnerOptions) -> dict[s
         cells = {}
         for budget in budgets:
             left, right = _aligned_masks(records, arm_index, baseline, budget)
-            cells["adaptive" if budget is None else _budget_label(budget)] = _paired_cell(
+            cells["adaptive" if budget is None else budget_label(budget)] = _paired_cell(
                 records, left, right, options,
             )
         output[arm] = cells if options.mode == "fixed" else cells["adaptive"]

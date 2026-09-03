@@ -23,12 +23,12 @@
           "18": 1004
         },
         "heldout_train_ids": 233994,
-        "instances_npz": "/projects/bdbk/hiqbal/boundeo_data/git10m-instances/inst_metadata.npz",
+        "instances_npz": "unresolved:inst_metadata.npz",
         "output_key": "train_caption_ids_heldout_dense20k_answer_footprints",
         "rule": "drop a Git-10M training object iff its anchor target tile is equal to, an ancestor of, or a descendant of any Dense20K eval-query answer tile",
         "schema": "boundeo_git10m_dense20k_answer_footprint_heldout_v1",
         "source_key": "train_caption_ids",
-        "source_split": "/projects/bdbk/hiqbal/boundeo_data/git10m-instances/spatial_split.json",
+        "source_split": "unresolved:spatial_split.json",
         "source_split_sha256": "8f8c41d09067c54b0498a5194523e27fb74255af0af4d6e4d2599b16472ab248",
         "source_train_ids": 234058,
         "unique_eval_target_tiles": 2980
@@ -2725,9 +2725,9 @@
           "git10m_hf_data_dir": "lcybuaa/Git-10M",
           "git10m_repo_or_path": "lcybuaa/Git-10M",
           "git10m_split": "train",
-          "global_instances_root": "/projects/bdbk/hiqbal/boundeo_data/git10m-instances",
+          "global_instances_root": "unresolved:git10m-instances",
           "image_size": 224,
-          "location_to_indices_path": "/projects/bdbk/hiqbal/boundeo_data/git10m_location_to_indices.pkl",
+          "location_to_indices_path": "unresolved:git10m_location_to_indices.pkl",
           "mask_source": "none",
           "max_anchor_zoom": 18,
           "max_train_samples": null,
@@ -2739,7 +2739,7 @@
           "return_instance_masks": false,
           "sources_to_keep": null,
           "spatial_split_key": "train_caption_ids",
-          "spatial_split_path": "/projects/bdbk/hiqbal/boundeo_data/git10m-instances/spatial_split.json",
+          "spatial_split_path": "unresolved:spatial_split.json",
           "split_seed": 43,
           "target_mode": "anchor",
           "val_ratio": 0.1
@@ -2806,7 +2806,7 @@
         },
         "paths": {
           "checkpoint_dir": "checkpoints",
-          "checkpoint_root_dir": "/projects/bdbk/hiqbal/boundeo_danbase/checkpoints/crop_retrain_seed_variance"
+          "checkpoint_root_dir": "unresolved:crop_retrain_seed_variance"
         },
         "sampling": {
           "augment_descendants": true,

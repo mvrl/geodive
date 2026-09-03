@@ -10,6 +10,7 @@ from geodive.cache.image import build_image_cache
 from geodive.cache.patches import build_patch_cache
 from geodive.cache.schema import validate_bound_cache
 from geodive.cache.subset import build_cache_subset
+from geodive.cache.text import build_text_cache
 from geodive.config import CacheConfig
 from geodive.data.evalset import (
     build_dense20k_evalset,
@@ -17,7 +18,7 @@ from geodive.data.evalset import (
     load_dense20k_imagery,
 )
 from geodive.stages import validate_or_raise
-from geodive.text_config import TextSubsetConfig
+from geodive.text_config import TextCacheConfig, TextSubsetConfig
 
 
 def _checkpoint_path(config: CacheConfig) -> Path:
@@ -47,7 +48,10 @@ def _evalset(config: CacheConfig):
     )
 
 
-def _execute(config: CacheConfig, mode: str) -> None:
+def _execute(config: CacheConfig | TextCacheConfig | TextSubsetConfig, mode: str) -> None:
+    if isinstance(config, TextCacheConfig):
+        build_text_cache(config, mode)
+        return
     if config.mode == "subset":
         if not isinstance(config, TextSubsetConfig):
             raise ValueError(f"mode: expected n_sites and subset_seed for subset, got {type(config).__name__}")

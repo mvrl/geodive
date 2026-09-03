@@ -36,11 +36,13 @@ def validate_rerank_config(config: Any) -> None:
     allowed = {"visited", "cosine_top_200", "full_gallery"}
     unknown = sorted(set(config.candidate_universes).difference(allowed))
     if not config.candidate_universes or unknown:
-        raise _error(f"candidate_universes: expected maintained names, got {unknown or 'empty'}")
+        raise _error(f"candidate_universes: expected registered names, got {unknown or 'empty'}")
     if len(set(config.candidate_universes)) != len(config.candidate_universes):
         raise _error(f"candidate_universes: expected unique names, got {config.candidate_universes}")
     if "visited" in config.candidate_universes and not (config.records or config.adaptive_records):
         raise _error("records: expected fixed or adaptive visited source, got neither")
+    if any(value != "visited" for value in config.candidate_universes) and not config.patch_cache:
+        raise _error("patch_cache: expected cache for MaxSim universes, got empty")
     if config.records and (not config.arms or not config.budget_pcts):
         raise _error("fixed replay: expected arms and budgets, got empty values")
     widths = (config.shortlist, config.n_boot, config.query_batch,

@@ -167,7 +167,7 @@ def _run_cell(
 
 
 def run_experiment(parameters: Mapping[str, Any]):
-    """Run the complete seeded experiment and return records plus legacy cells."""
+    """Run the complete seeded experiment and return records plus reference cells."""
     arms = ("cosine", "size_lift", "oracle")
     rows, calibration, cells = empty_rows(), {}, {}
     for depth in parameters["depths"]:
@@ -186,10 +186,10 @@ def run_experiment(parameters: Mapping[str, Any]):
                 key = f"{depth}/{arm}/{seed}"
                 cells[key] = _run_cell(tree, embedding, queries, tree_ids, leaf_ids, arm, lifts,
                                        parameters["budget_pcts"], rows, arm_index, int(seed))
-    return canonical_records(arms, rows), _legacy_result(parameters, calibration, cells, arms)
+    return canonical_records(arms, rows), _reference_result(parameters, calibration, cells, arms)
 
 
-def _legacy_result(parameters, calibration, cells, arms):
+def _reference_result(parameters, calibration, cells, arms):
     meta = {"d_dim": parameters["dim"], "n_trees": parameters["n_trees"],
             "depths": list(parameters["depths"]), "rho_parent_child": parameters["rho"],
             "q_mix": parameters["query_mix"], "n_queries": parameters["n_queries"],

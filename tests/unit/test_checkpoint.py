@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import torch
 import torch.nn as nn
+import yaml
 
 from geodive.adapter.checkpoint import (
     CheckpointSpec,
@@ -17,6 +18,7 @@ from geodive.adapter.checkpoint import (
 )
 from geodive.adapter.encoders import CheckpointModel
 from geodive.adapter.lora import inject
+from geodive.cli import main
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -83,12 +85,12 @@ def test_single_adapter_lora_keys_load_strictly_after_mapping() -> None:
         "embed_dim": 3,
     }
     source = CheckpointModel(hparams, backbone=FixtureAdapterBackbone())
-    legacy = {
+    source = {
         "model.vision_encoder.vision_encoder." + key.removeprefix("backbone."): value
         for key, value in source.state_dict().items()
     }
     target = CheckpointModel(hparams, backbone=FixtureAdapterBackbone())
-    target.load_state_dict(map_state_dict(legacy), strict=True)
+    target.load_state_dict(map_state_dict(source), strict=True)
     assert "backbone.q_proj.lora_A" in target.state_dict()
 
 
@@ -126,7 +128,7 @@ def test_exported_dense_forward_matches_unmerged_lora(tmp_path: Path) -> None:
         source,
     )
     export_checkpoint(source, output, adapter_names=["gallery"])
-    released = torch.load(output, map_location="cpu", weights_only=False)
+    released = torch.load(output, map_location="cpu", weights_only=True)
     dense = TinyModule().eval()
     dense.load_state_dict(released["state_dict"], strict=True)
     torch.testing.assert_close(dense(inputs), expected, rtol=0.0, atol=1e-6)
@@ -137,3 +139,28 @@ def test_exported_dense_forward_matches_unmerged_lora(tmp_path: Path) -> None:
         "query_encoder",
         "adapter_names",
     }
+
+
+def test_export_checkpoint_cli_invokes_stage_wrapper(tmp_path: Path) -> None:
+    source = tmp_path / "source.ckpt"
+    output = tmp_path / "results/checkpoints/released.ckpt"
+    torch.save({
+        "state_dict": {"model.vision_encoder.vision_encoder.weight": torch.ones(1)},
+        "hyper_parameters": {
+            "vision_config": {"model_name": "smoke", "model_type": "dinov3",
+                              "input_channels": 3},
+            "embed_dim": 1,
+        },
+    }, source)
+    raw = {
+        "schema_version": 1, "stage": "export-checkpoint",
+        "run": {"id": "probe", "seed": 0, "device": "cpu", "workers": 0},
+        "paths": {"data_root": str(tmp_path), "checkpoint_root": "",
+                  "results_root": str(tmp_path / "results")},
+        "output": "checkpoints/released.ckpt", "input": str(source),
+        "source_key_mapping": {}, "adapter_names": ["gallery"],
+    }
+    config = tmp_path / "export.yaml"
+    config.write_text(yaml.safe_dump(raw, sort_keys=False))
+    assert main(["export-checkpoint", "--config", str(config)]) == 0
+    assert output.is_file()

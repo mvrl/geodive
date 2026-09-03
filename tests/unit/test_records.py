@@ -1,4 +1,4 @@
-"""Test canonical records, legacy adapters, CSR visits, and atomic modes."""
+"""Test canonical records, external adapters, CSR visits, and atomic modes."""
 
 from __future__ import annotations
 
@@ -8,13 +8,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from geodive.io import atomic_write, sha256_file, validate_artifact
+from geodive.io import artifact_sibling, atomic_write, sha256_file, validate_artifact
 from geodive.records import (
     CanonicalRecord,
     CapValue,
     join_on_seed_query,
     pack_visits,
-    read_legacy_npz,
+    read_external_npz,
     read_visited_records,
 )
 
@@ -54,7 +54,7 @@ def test_csr_round_trip() -> None:
     assert packed.unpack() == visits
 
 
-def test_visited_reader_normalizes_legacy_csr_without_unpacking(tmp_path: Path) -> None:
+def test_visited_reader_normalizes_external_csr_without_unpacking(tmp_path: Path) -> None:
     arrays = _base_arrays()
     arrays.update(pct=np.asarray([5.0, 10.0]), rank=np.asarray([2, 4], dtype=np.int32))
     csr = pack_visits(((0, 4), (1, 2, 3)))
@@ -63,6 +63,7 @@ def test_visited_reader_normalizes_legacy_csr_without_unpacking(tmp_path: Path) 
     records = read_visited_records(path)
     assert records.arms == ("cosine", "sizeaware")
     assert records.columns["realized_cap"].tolist() == [2, 3]
+    assert records.columns["requested_cap"].tolist() == [-1, -1]
     assert records.visits is not None
     row = records.visits.row(1, 2)
     assert row.tolist() == [1, 2]
@@ -78,7 +79,7 @@ def test_reads_distributional_descent_schema(tmp_path: Path) -> None:
     csr = pack_visits(((0, 4), (1, 2, 3)))
     path = tmp_path / "distributional.npz"
     np.savez_compressed(path, **arrays, visited_nodes=csr.nodes, visited_offsets=csr.offsets)
-    views = read_legacy_npz(path)
+    views = read_external_npz(path)
     assert [view.source_schema for view in views] == ["distributional_descent"] * 2
     assert views[0].record.method == "cosine"
     assert views[0].record.visits == (0, 4)
@@ -99,7 +100,7 @@ def test_reads_budget_sweep_schema(tmp_path: Path) -> None:
     )
     path = tmp_path / "budget.npz"
     np.savez_compressed(path, **arrays)
-    views = read_legacy_npz(path)
+    views = read_external_npz(path)
     assert views[0].source_schema == "budget_sweep"
     assert views[0].record.requested_cap == CapValue(count=50, percent=5.0)
     assert views[1].record.metrics["exhaustive_cosine_rank"] == 4
@@ -114,7 +115,7 @@ def test_reads_cv_adaptive_schema(tmp_path: Path) -> None:
     )
     path = tmp_path / "adaptive.npz"
     np.savez_compressed(path, **arrays)
-    views = read_legacy_npz(path)
+    views = read_external_npz(path)
     assert views[0].source_schema == "cv_adaptive"
     assert views[0].record.realized_cap == CapValue(count=23)
     assert views[1].aliases["enc"] == 31
@@ -136,7 +137,7 @@ def test_reads_adaptive_maxsim_schema(tmp_path: Path) -> None:
     )
     path = tmp_path / "adaptive_maxsim.npz"
     np.savez_compressed(path, **arrays, stop_ks=np.asarray([1, 5], dtype=np.int16))
-    views = read_legacy_npz(path)
+    views = read_external_npz(path)
     assert views[0].source_schema == "adaptive_maxsim"
     assert views[0].record.metrics["plain_rank"] == 2
     assert views[1].aliases["stop_k"] == 5
@@ -175,3 +176,11 @@ def test_atomic_writer_supports_npz_and_text(tmp_path: Path) -> None:
     with np.load(npz_path, allow_pickle=False) as archive:
         assert archive["x"].tolist() == [0, 1, 2]
     assert text_path.read_text() == "hello\n"
+
+
+def test_artifact_sibling_preserves_dotted_summary_stem(tmp_path: Path) -> None:
+    summary = tmp_path / "mechanisms.paper.json"
+    assert artifact_sibling(summary, ".records.npz") == (
+        tmp_path / "mechanisms.paper.records.npz"
+    )
+    assert artifact_sibling(summary, ".heads.pt") == tmp_path / "mechanisms.paper.heads.pt"

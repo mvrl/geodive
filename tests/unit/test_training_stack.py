@@ -1,4 +1,4 @@
-"""Verify frozen old-code parity and adapter checkpoint behavior."""
+"""Verify frozen source parity and adapter checkpoint behavior."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def _load(name: str) -> dict:
     return json.loads((FIXTURES / name).read_text())
 
 
-def test_infonce_duplicate_mask_is_bit_exact_to_old_lightning() -> None:
+def test_infonce_duplicate_mask_is_bit_exact_to_source_lightning() -> None:
     expected = _load("old_infonce.json")
     result = one_way_infonce(
         torch.tensor(expected["queries"]), torch.tensor(expected["tiles"]),
@@ -66,7 +66,7 @@ def test_infonce_duplicate_mask_is_bit_exact_to_old_lightning() -> None:
     assert result["accuracy"].item() == expected["accuracy"]
 
 
-def test_lora_adapter_forward_is_bit_exact_to_old_boundclip() -> None:
+def test_lora_adapter_forward_is_bit_exact_to_source_boundclip() -> None:
     expected = _load("old_lora_forward.json")
     hparams = checkpoint_hparams(
         backbone="geodive/tiny-patch16", embed_dim=3,

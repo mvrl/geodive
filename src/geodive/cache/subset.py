@@ -10,7 +10,7 @@ import numpy as np
 from geodive.cache.schema import BOUND_ARRAYS, BoundCacheInfo, validate_bound_cache
 from geodive.io import atomic_write
 from geodive.text_config import TextSubsetConfig
-from geodive.tree import PyramidTree, subtree_members
+from geodive.tree import PyramidTree, subtree_members, tree_from_metadata
 
 
 def _selected_nodes(tree: PyramidTree, n_sites: int, seed: int) -> tuple[np.ndarray, int]:
@@ -75,7 +75,7 @@ def build_cache_subset(config: TextSubsetConfig, mode: str) -> BoundCacheInfo:
     source = validate_bound_cache(config.source_cache)
     with np.load(source.stem.with_suffix(".npz"), allow_pickle=False) as archive:
         source_arrays = {key: np.asarray(archive[key]) for key in BOUND_ARRAYS}
-    tree = PyramidTree(source.metadata["node_ids"])
+    tree = tree_from_metadata(source.metadata)
     nodes, total_sites = _selected_nodes(tree, config.n_sites, config.subset_seed)
     arrays, queries = _subset_arrays(source_arrays, nodes)
     metadata = _subset_metadata(source, arrays, nodes, queries, config, total_sites)

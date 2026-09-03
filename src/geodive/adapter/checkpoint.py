@@ -1,4 +1,4 @@
-"""Load legacy checkpoints and export slim checkpoints with merged adapters."""
+"""Load source checkpoints and export slim checkpoints with merged adapters."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from typing import Any
 import torch
 
 from geodive.adapter.lora import validate_lora_config
-from geodive.io import ArtifactInfo, atomic_write
+from geodive.io import ArtifactInfo, atomic_write, load_torch_artifact
 
-LEGACY_STATE_KEY_MAP = {
+SOURCE_STATE_KEY_MAP = {
     "model.vision_encoder.vision_encoder.": "backbone.",
     "model.vision_encoder.projection.": "projection.",
 }
@@ -35,7 +35,7 @@ class CheckpointSpec:
 
     @classmethod
     def from_hparams(cls, hparams: Mapping[str, Any]) -> "CheckpointSpec":
-        """Normalize released and lean hyperparameters into the slim contract."""
+        """Normalize checkpoint hyperparameters into the runtime contract."""
         if not isinstance(hparams, Mapping):
             raise ValueError(f"hyper_parameters: expected mapping, got {type(hparams).__name__}")
         vision = hparams.get("vision_config")
@@ -94,7 +94,7 @@ def load_checkpoint_payload(path: str | Path) -> dict[str, Any]:
     source = Path(path)
     if not source.is_file():
         raise ValueError(f"checkpoint: expected file, got {source}")
-    payload = torch.load(source, map_location="cpu", mmap=True, weights_only=False)
+    payload = load_torch_artifact(source)
     if not isinstance(payload, dict):
         raise ValueError(f"checkpoint: expected mapping, got {type(payload).__name__}")
     if not isinstance(payload.get("state_dict"), Mapping):
@@ -105,13 +105,15 @@ def load_checkpoint_payload(path: str | Path) -> dict[str, Any]:
 
 
 def map_state_key(key: str, mapping: Mapping[str, str] | None = None) -> str:
-    """Map one legacy state key by the longest explicit prefix."""
-    rules = dict(LEGACY_STATE_KEY_MAP)
+    """Map one source state key by the longest explicit prefix."""
+    rules = dict(SOURCE_STATE_KEY_MAP)
     if mapping:
         rules.update(mapping)
-    for old, new in sorted(rules.items(), key=lambda item: len(item[0]), reverse=True):
-        if key.startswith(old):
-            return new + key[len(old) :]
+    for source_prefix, target_prefix in sorted(
+        rules.items(), key=lambda item: len(item[0]), reverse=True
+    ):
+        if key.startswith(source_prefix):
+            return target_prefix + key[len(source_prefix) :]
     return key
 
 
@@ -119,10 +121,10 @@ def map_state_dict(
     state_dict: Mapping[str, torch.Tensor],
     mapping: Mapping[str, str] | None = None,
 ) -> OrderedDict[str, torch.Tensor]:
-    """Apply the explicit legacy-key map while rejecting collisions."""
+    """Apply the explicit source-key map while rejecting collisions."""
     mapped: OrderedDict[str, torch.Tensor] = OrderedDict()
-    for old_key, value in state_dict.items():
-        new_key = map_state_key(old_key, mapping)
+    for source_key, value in state_dict.items():
+        new_key = map_state_key(source_key, mapping)
         if new_key in mapped:
             raise ValueError(f"state_dict: expected unique mapped key, got {new_key!r}")
         mapped[new_key] = value
@@ -225,7 +227,7 @@ def export_checkpoint(
     input_path: str | Path,
     output_path: str | Path,
     *,
-    old_key_mapping: Mapping[str, str] | None = None,
+    source_key_mapping: Mapping[str, str] | None = None,
     adapter_names: Sequence[str] = ("gallery",),
     mode: str = "error",
 ) -> ArtifactInfo:
@@ -236,7 +238,7 @@ def export_checkpoint(
     hparams = payload["hyper_parameters"]
     merged, _ = merge_lora_state_dict(payload["state_dict"], hparams, adapter=adapter_names[0])
     output = {
-        "state_dict": map_state_dict(merged, old_key_mapping),
+        "state_dict": map_state_dict(merged, source_key_mapping),
         "hyper_parameters": slim_hparams(hparams),
     }
     return atomic_write(output_path, output, kind="torch", mode=mode)
@@ -244,7 +246,7 @@ def export_checkpoint(
 
 __all__ = [
     "CheckpointSpec",
-    "LEGACY_STATE_KEY_MAP",
+    "SOURCE_STATE_KEY_MAP",
     "export_checkpoint",
     "export_model_state",
     "load_checkpoint_payload",

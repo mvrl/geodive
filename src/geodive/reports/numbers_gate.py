@@ -41,8 +41,26 @@ ROUTER_PROFILE_SOURCES = MappingProxyType({
         ("tdm", "10.0", "image.tdm_paper"),
         ("tdm", "25.0", "image.tdm_paper"),
     ),
-    "camera_ready": (("*", "*", "lean_summary"),),
+    "camera_ready": (("*", "*", "actual_summary"),),
 })
+
+COMPARISON_SOURCE_MAP = MappingProxyType({
+    "otm.image_fullgrid": ("sizeaware", "descent/budget_sweep.json"),
+    "otm.image_sizeaware_control": ("sizeaware", "descent/router_all_arms.json"),
+    "vas.paper_fullgrid": ("sizeaware", "descent/budget_sweep.json"),
+    "rl_pointer.image_ninecell": ("sizeaware", "descent/router_all_arms.json"),
+    "mechanisms.paper": ("sizeaware", "descent/router_all_arms.json"),
+    "otm.text_s74": ("sizeaware", "descent/gallery_s74_ext.json"),
+    "rl_pointer.text_s74": ("sizeaware", "descent/gallery_s74_ext.json"),
+})
+
+
+def comparison_source_map(preset: str) -> list[dict[str, str]]:
+    """Return the canonical baseline source for a comparison table."""
+    if preset not in COMPARISON_SOURCE_MAP:
+        return []
+    arm, source = COMPARISON_SOURCE_MAP[preset]
+    return [{"arm": arm, "source": source}]
 
 
 def _decode_arms(values: np.ndarray) -> np.ndarray:
@@ -107,12 +125,12 @@ def _record_index(records: ComparableRecords) -> dict[tuple[int, int, str, float
     return output
 
 
-def _record_gate(lean: ComparableRecords, reference: ComparableRecords) -> dict[str, Any]:
+def _record_gate(actual: ComparableRecords, reference: ComparableRecords) -> dict[str, Any]:
     reference_index = _record_index(reference)
     exact, reach_matches, rank_matches, cap_matches, mismatch_count = 0, 0, 0, 0, 0
     mismatches, missing, groups = [], [], {}
-    for index in range(len(lean.arm)):
-        key = _record_key(lean, index)
+    for index in range(len(actual.arm)):
+        key = _record_key(actual, index)
         group = (key[2], key[3], key[4])
         counts = groups.setdefault(group, {"total": 0, "differing": 0})
         counts["total"] += 1
@@ -121,9 +139,9 @@ def _record_gate(lean: ComparableRecords, reference: ComparableRecords) -> dict[
             counts["differing"] += 1
             continue
         other = reference_index[key]
-        reach_ok = int(lean.reached[index]) == int(reference.reached[other])
-        rank_ok = int(lean.rank[index]) == int(reference.rank[other])
-        cap_ok = int(reference.realized_cap[other]) < 0 or int(lean.realized_cap[index]) == int(reference.realized_cap[other])
+        reach_ok = int(actual.reached[index]) == int(reference.reached[other])
+        rank_ok = int(actual.rank[index]) == int(reference.rank[other])
+        cap_ok = int(reference.realized_cap[other]) < 0 or int(actual.realized_cap[index]) == int(reference.realized_cap[other])
         reach_matches += int(reach_ok)
         rank_matches += int(rank_ok)
         cap_matches += int(cap_ok)
@@ -134,21 +152,21 @@ def _record_gate(lean: ComparableRecords, reference: ComparableRecords) -> dict[
             if len(mismatches) < 100:
                 mismatches.append({
                     "key": list(key),
-                    "lean": {"reached": int(lean.reached[index]), "rank": int(lean.rank[index]), "cap": int(lean.realized_cap[index])},
+                    "actual": {"reached": int(actual.reached[index]), "rank": int(actual.rank[index]), "cap": int(actual.realized_cap[index])},
                     "reference": {"reached": int(reference.reached[other]), "rank": int(reference.rank[other]), "cap": int(reference.realized_cap[other])},
                 })
-    compared = len(lean.arm) - len(missing)
+    compared = len(actual.arm) - len(missing)
     by_cell = {"|".join(map(str, key)): value for key, value in groups.items()}
     eligible = bool(mismatch_count) and not missing and all(
         cell["differing"] / cell["total"] <= 0.0001 for cell in groups.values()
     )
     return {
-        "expected": len(lean.arm), "compared": compared, "exact": exact,
+        "expected": len(actual.arm), "compared": compared, "exact": exact,
         "reach_matches": reach_matches, "rank_matches": rank_matches,
         "cap_matches": cap_matches, "missing": missing, "mismatch_count": mismatch_count,
         "mismatch_examples": mismatches,
         "by_cell": by_cell, "boundary_eligible": eligible,
-        "status": "pass" if exact == len(lean.arm) and not missing and not mismatch_count else "fail",
+        "status": "pass" if exact == len(actual.arm) and not missing and not mismatch_count else "fail",
     }
 
 
@@ -200,12 +218,12 @@ def _boundary_count(records: Mapping[str, Any], key: tuple[str, str]) -> Mapping
 
 
 def _cell_gate(
-    lean: Mapping[str, Any], reference: Mapping[str, Any], decimals: int,
+    actual: Mapping[str, Any], reference: Mapping[str, Any], decimals: int,
     records: Mapping[str, Any] | None = None, allow_boundary: bool = False,
 ) -> dict[str, Any]:
-    lean_cells, reference_cells = _cells(_table(lean)), _cells(_table(reference))
+    actual_cells, reference_cells = _cells(_table(actual)), _cells(_table(reference))
     compared, matches, mismatches, boundaries = 0, 0, [], []
-    for key, cell in lean_cells.items():
+    for key, cell in actual_cells.items():
         reference_cell = reference_cells.get(key)
         metrics = [name for name in ("reach", "R@1", "R@5", "R@10") if name in cell]
         for metric in metrics:
@@ -223,7 +241,7 @@ def _cell_gate(
                             count["differing"] / count["total"] <= 0.0001 and
                             math.isclose(delta, unit, abs_tol=unit * 1e-6))
                 row = {"arm": key[0], "budget": key[1], "metric": metric,
-                       "lean": cell[metric], "reference": expected, **count}
+                       "actual": cell[metric], "reference": expected, **count}
                 (boundaries if eligible else mismatches).append(row)
     passed = matches + len(boundaries) == compared
     return {"compared": compared, "matches": matches, "boundary_matches": boundaries,
@@ -281,7 +299,7 @@ def _cell_movements(
 
 def router_profile_reference(
     profile: str,
-    lean_summary: Mapping[str, Any],
+    actual_summary: Mapping[str, Any],
     router_summary: Mapping[str, Any],
     tdm_verification: Mapping[str, Any],
     *,
@@ -291,7 +309,7 @@ def router_profile_reference(
     if profile not in ROUTER_PROFILE_SOURCES:
         raise ValueError(f"profile: expected submitted or camera_ready, got {profile!r}")
     submitted = _submitted_table(router_summary, tdm_verification)
-    selected = submitted if profile == "submitted" else deepcopy(dict(_table(lean_summary)))
+    selected = submitted if profile == "submitted" else deepcopy(dict(_table(actual_summary)))
     source_map = [
         {"arm": arm, "budget": budget, "source": source}
         for arm, budget, source in ROUTER_PROFILE_SOURCES[profile]
@@ -301,7 +319,7 @@ def router_profile_reference(
         "table": selected,
         "source_map": source_map,
         "differences_from_submitted": _cell_movements(
-            _table(lean_summary), submitted, display_decimals
+            _table(actual_summary), submitted, display_decimals
         ),
     }
 
@@ -312,44 +330,44 @@ def _selection(summary: Mapping[str, Any]) -> Sequence[Mapping[str, Any]]:
     return value if isinstance(value, Sequence) else []
 
 
-def _selection_gate(lean: Mapping[str, Any], reference: Mapping[str, Any]) -> dict[str, Any]:
+def _selection_gate(actual: Mapping[str, Any], reference: Mapping[str, Any]) -> dict[str, Any]:
     def indexed(summary):
         return {(int(row["seed"]), int(row["fold"]), str(row["arm"])): row for row in _selection(summary)}
 
-    left, right, mismatches = indexed(lean), indexed(reference), []
+    left, right, mismatches = indexed(actual), indexed(reference), []
     for key, row in left.items():
         expected = right.get(key)
         expected_tau = None if expected is None else expected.get("tau", expected.get("margin"))
         if expected_tau is None or not math.isclose(float(row["tau"]), float(expected_tau), abs_tol=1e-12):
-            mismatches.append({"key": list(key), "lean": row["tau"], "reference": expected_tau})
+            mismatches.append({"key": list(key), "actual": row["tau"], "reference": expected_tau})
     return {"compared": len(left), "matches": len(left) - len(mismatches),
             "mismatches": mismatches, "status": "pass" if not mismatches else "fail"}
 
 
 def compare_numbers(
-    lean_summary: str | Path, lean_records: str | Path,
+    actual_summary: str | Path, actual_records: str | Path,
     reference_summary: str | Path, reference_records: str | Path, *,
     output: str | Path | None = None, display_decimals: int = 2,
     profile: str | None = None, tdm_reference: str | Path | None = None,
 ) -> dict[str, Any]:
     """Compare exact record endpoints and display-precision table cells."""
-    lean_json, reference_json = _load_json(lean_summary), _load_json(reference_summary)
-    records = _record_gate(_current_records(lean_records), _reference_records(reference_records))
+    actual_json, reference_json = _load_json(actual_summary), _load_json(reference_summary)
+    records = _record_gate(_current_records(actual_records), _reference_records(reference_records))
     profile_result = None
     cell_reference, selection_reference = reference_json, reference_json
     if profile is not None:
         if tdm_reference is None:
             raise ValueError("tdm_reference: expected submitted verification JSON, got None")
         profile_result = router_profile_reference(
-            profile, lean_json, reference_json, _load_json(tdm_reference),
+            profile, actual_json, reference_json, _load_json(tdm_reference),
             display_decimals=display_decimals,
         )
         cell_reference = {"table": profile_result["table"]}
         if profile == "camera_ready":
-            selection_reference = lean_json
-    cells = _cell_gate(lean_json, cell_reference, display_decimals, records,
+            selection_reference = actual_json
+    cells = _cell_gate(actual_json, cell_reference, display_decimals, records,
                        allow_boundary=profile == "submitted")
-    selection = _selection_gate(lean_json, selection_reference)
+    selection = _selection_gate(actual_json, selection_reference)
     records_ok = records["status"] == "pass" or (
         profile == "submitted" and records["boundary_eligible"] and
         bool(cells["boundary_matches"]) and cells["status"] == "pass"
@@ -380,10 +398,10 @@ def _head_index(records: Sequence[HeadRecord]) -> dict[tuple[int, int, str], Hea
 
 
 def compare_head_records(
-    lean: Sequence[HeadRecord], reference_bundle: str | Path, arms: Sequence[str],
+    actual: Sequence[HeadRecord], reference_bundle: str | Path, arms: Sequence[str],
 ) -> dict[str, Any]:
     """Compare fitted states to a bundle tensor by tensor."""
-    left = _head_index([record for record in lean if record.arm in arms])
+    left = _head_index([record for record in actual if record.arm in arms])
     right_bundle = read_head_bundle(reference_bundle)
     right = _head_index([record for record in right_bundle.heads if record.arm in arms])
     cells, overall_exact, overall_max = [], True, 0.0
@@ -439,10 +457,10 @@ def _rerank_universe_checks(rows, metrics, reference_root: Path) -> None:
         "full_gallery": "exhaustive_maxsim",
         "cosine_top_200": "warm_cosine_top200_then_maxsim",
     }
-    for current, old in mapping.items():
+    for current, source_key in mapping.items():
         _rerank_value_checks(
             rows, f"universes.{current}", metrics.get(current, {}),
-            reference.get(old, {}), ("R@1", "R@5", "R@10"),
+            reference.get(source_key, {}), ("R@1", "R@5", "R@10"),
         )
 
 
@@ -528,6 +546,7 @@ def compare_rerank_references(summary: Mapping[str, Any], reference_root: str | 
 
 
 __all__ = [
-    "ComparableRecords", "ROUTER_PROFILE_SOURCES", "compare_head_records",
-    "compare_numbers", "compare_rerank_references", "router_profile_reference",
+    "COMPARISON_SOURCE_MAP", "ComparableRecords", "ROUTER_PROFILE_SOURCES",
+    "compare_head_records", "compare_numbers", "compare_rerank_references",
+    "comparison_source_map", "router_profile_reference",
 ]

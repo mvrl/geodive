@@ -222,7 +222,7 @@ def build_dense20k_evalset(
 
 
 def cached_evalset_identity(stem: str | Path) -> EvalSetIdentity:
-    """Read identity fields available in a legacy bound cache."""
+    """Read identity fields available in an external bound cache."""
     import json
 
     source = Path(stem)

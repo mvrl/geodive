@@ -9,9 +9,9 @@ paths:
   data_root: ${GEODIVE_DATA_ROOT}
   checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
   results_root: ${GEODIVE_RESULTS_ROOT:-}
-output: ${GEODIVE_DATA_ROOT}/caches/smoke
+output: caches/smoke
 mode: image
-encoder: result:train/image-smoke/released.ckpt
+encoder: results:train/image-smoke/released.ckpt
 dataset: smoke
 crop:
   padding: 0.15

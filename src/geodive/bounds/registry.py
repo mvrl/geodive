@@ -1,4 +1,4 @@
-"""Define the flat immutable registry of maintained bound heads."""
+"""Define the flat immutable registry of supported bound heads."""
 
 from __future__ import annotations
 
@@ -91,7 +91,7 @@ def _head(
 
 
 _PINBALL = _loss("pinball", quantile=0.99)
-_TRAPEZOID = _loss("trapezoid", margin=0.05, lambda_tight=0.5, quantile=0.9)
+_TRAPEZOID = _loss("trapezoid", margin=0.05, lambda_tight=0.5)
 _TWO_NEGATIVES = MappingProxyType({"n_neg": 2})
 _TDM_FIT = MappingProxyType({
     "neg_mode": "level", "n_neg": 4, "lambda_heap": 0.0, "n_heap": 512,
@@ -153,7 +153,6 @@ _SPECS = (
 )
 
 HEAD_SPECS = MappingProxyType({spec.name: spec for spec in _SPECS})
-PRIMARY_HEAD_NAMES = tuple(spec.name for spec in _SPECS[:7])
 
 
 def get_head_spec(name: str) -> HeadSpec:
@@ -173,6 +172,5 @@ __all__ = [
     "HEAD_SPECS",
     "HeadSpec",
     "LossSpec",
-    "PRIMARY_HEAD_NAMES",
     "get_head_spec",
 ]

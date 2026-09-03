@@ -1,4 +1,4 @@
-"""Run the maintained tree-deep model comparison arm."""
+"""Run the registered tree-deep model comparison arm."""
 
 from __future__ import annotations
 

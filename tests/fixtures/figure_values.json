@@ -7,7 +7,7 @@
     "pareto_submitted": "bb2c54ab6cb26673bf23b19008f857ab607a12fa9d3b754e0d1f9d30c8b2abf9",
     "rerank_frontier": "ad4393cd52c447219d5b8c1ae4506231fe3f7ee7decdaf88be5ec1e872f6ff96"
   },
-  "legacy_literals": {
+  "source_literals": {
     "corpus_map": {
       "chosen_tree": "169",
       "dense_tile_count": 20608,

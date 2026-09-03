@@ -1,4 +1,4 @@
-"""Run the two maintained ZoomEye presets through the comparison registry."""
+"""Run the two registered ZoomEye presets through the comparison registry."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from geodive.comparisons.zoomeye.images import ImageRepository
 from geodive.comparisons.zoomeye.manifest import load_manifest, sha256_json
 from geodive.comparisons.zoomeye.preflight import run_preflight
 from geodive.comparisons.zoomeye.search import EnginePolicy, arm_name, run_tiles4_search
-from geodive.tree import PyramidTree
+from geodive.tree import tree_from_metadata
 
 
 @dataclass(frozen=True)
@@ -61,7 +61,7 @@ def prepare(config: Any) -> ZoomEyeRequest:
     """Load and align the bound cache and explicit manifest cohort."""
     parameters = _parameters(config.parameters)
     info = validate_bound_cache(parameters.cache)
-    tree = PyramidTree(info.metadata["node_ids"])
+    tree = tree_from_metadata(info.metadata)
     header, manifest_rows = load_manifest(parameters.manifest)
     gallery_hash = sha256_json(list(tree.nodes))
     if header["ordered_gallery_sha256"] != gallery_hash:

@@ -100,6 +100,13 @@ def budget_fraction_to_cap(percent: float, n_nodes: int, n_roots: int) -> CapAcc
     return CapAccounting(float(percent), int(cap), int(cap), int(n_nodes), int(n_roots))
 
 
+def budget_label(value: float) -> str:
+    """Return a stable decimal key for one requested percentage."""
+    if math.isclose(value * 10.0, round(value * 10.0), abs_tol=1e-9):
+        return f"{value:.1f}"
+    return f"{value:.2f}".rstrip("0")
+
+
 def cost_from_caps(caps: CapAccounting, basis: CostBasis) -> CostEstimate:
     """Convert requested and realized caps to seconds and TFLOPs."""
     seconds_per_tile = basis.forward_ms_per_tile / MILLISECONDS_PER_SECOND

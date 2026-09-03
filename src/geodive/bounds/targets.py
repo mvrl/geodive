@@ -10,7 +10,7 @@ import torch
 from geodive.tree import PyramidTree, parse_tile_id, subtree_members
 
 
-def _padded_members(
+def padded_members(
     members: Sequence[Sequence[int]],
     train_node_mask: np.ndarray,
     max_descendants: int,
@@ -143,10 +143,10 @@ def subtree_member_rows(tree: PyramidTree) -> tuple[np.ndarray, ...]:
 
 
 __all__ = [
-    "_padded_members",
     "exact_descendant_maxima",
     "object_ancestor_gaps",
     "oracle_priority",
+    "padded_members",
     "sampled_subtree_max_targets",
     "subtree_member_rows",
 ]

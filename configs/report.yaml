@@ -9,7 +9,7 @@ paths:
   data_root: ${GEODIVE_DATA_ROOT}
   checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
   results_root: ${GEODIVE_RESULTS_ROOT:-}
-output: paper_artifacts
+output: report/paper_artifacts
 profile: submitted
 bundle_inputs:
   bound_cache: results/bound_cache/cropmid_final_dense20k.npz

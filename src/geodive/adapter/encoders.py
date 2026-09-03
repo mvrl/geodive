@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Protocol
@@ -23,6 +24,14 @@ SATELLITE_STD = [0.213, 0.156, 0.143]
 CLIP_MEAN = [0.48145466, 0.4578275, 0.40821073]
 CLIP_STD = [0.26862954, 0.26130258, 0.27577711]
 ROLES = {"gallery", "query"}
+
+
+@dataclass(frozen=True)
+class EncoderRegistryEntry:
+    """Bind one encoder factory to its exact normalization catalog."""
+
+    factory: type
+    normalizations: Mapping[str, tuple[list[float], list[float]]]
 
 
 class ImageEncoder(Protocol):
@@ -61,17 +70,11 @@ def configure_gpu_math(device: str | torch.device) -> None:
 
 
 def get_normalization(backbone_name: str) -> tuple[list[float], list[float]]:
-    """Return the training normalization for a supported backbone family."""
-    name = str(backbone_name or "").lower()
-    if name == "geodive/tiny-patch16":
-        return IMAGENET_MEAN, IMAGENET_STD
-    if "sat493m" in name:
-        return SATELLITE_MEAN, SATELLITE_STD
-    if "dinov3" in name or "dinov2" in name:
-        return IMAGENET_MEAN, IMAGENET_STD
-    if "clip" in name or name.startswith("vit-"):
-        return CLIP_MEAN, CLIP_STD
-    raise ValueError(f"backbone_name: expected DINO or CLIP family, got {backbone_name!r}")
+    """Return the exact normalization registered for a supported backbone."""
+    for entry in ENCODER_REGISTRY.values():
+        if backbone_name in entry.normalizations:
+            return entry.normalizations[backbone_name]
+    raise ValueError(f"backbone_name: expected registered model name, got {backbone_name!r}")
 
 
 def _build_transform(image_size: int, backbone_name: str):
@@ -166,7 +169,8 @@ class CheckpointModel(nn.Module):
 
     def _inject_adapters(self) -> None:
         config = self.spec.lora
-        assert config is not None
+        if config is None:
+            raise ValueError("lora: expected configured adapter, got none")
         for adapter in self.spec.adapter_names:
             inject(
                 self.backbone,
@@ -408,11 +412,26 @@ class OpenClipEncoder:
         return F.normalize(self.model.encode_text(tokens).float(), dim=-1)
 
 
-ENCODER_REGISTRY: dict[str, type] = {
-    "checkpoint": CheckpointEncoder,
-    "dinov2": Dinov2Encoder,
-    "dinov3": Dinov3Encoder,
-    "open_clip": OpenClipEncoder,
+ENCODER_REGISTRY: dict[str, EncoderRegistryEntry] = {
+    "checkpoint": EncoderRegistryEntry(CheckpointEncoder, {
+        "geodive/tiny-patch16": (IMAGENET_MEAN, IMAGENET_STD),
+        "dinov3_sat_vitl16": (SATELLITE_MEAN, SATELLITE_STD),
+        "facebook/dinov3-vitl16-pretrain-sat493m": (SATELLITE_MEAN, SATELLITE_STD),
+        "facebook/dinov3-vitl16-pretrain-lvd1689m": (IMAGENET_MEAN, IMAGENET_STD),
+    }),
+    "dinov2": EncoderRegistryEntry(Dinov2Encoder, {
+        "dinov2_vitl14": (IMAGENET_MEAN, IMAGENET_STD),
+        "facebook/dinov2-large": (IMAGENET_MEAN, IMAGENET_STD),
+    }),
+    "dinov3": EncoderRegistryEntry(Dinov3Encoder, {
+        "facebook/dinov3-vitl16-pretrain-sat493m": (SATELLITE_MEAN, SATELLITE_STD),
+        "facebook/dinov3-vitl16-pretrain-lvd1689m": (IMAGENET_MEAN, IMAGENET_STD),
+    }),
+    "open_clip": EncoderRegistryEntry(OpenClipEncoder, {
+        "ViT-B-32": (CLIP_MEAN, CLIP_STD),
+        "ViT-L-14": (CLIP_MEAN, CLIP_STD),
+        "ViT-SO400M-14-SigLIP2": (CLIP_MEAN, CLIP_STD),
+    }),
 }
 
 
@@ -424,8 +443,9 @@ def build_encoder(spec: Mapping[str, Any], device: str | torch.device | None = N
     encoder_type = values.pop("type", None)
     if encoder_type not in ENCODER_REGISTRY:
         raise ValueError(f"encoder.type: expected one of {sorted(ENCODER_REGISTRY)!r}, got {encoder_type!r}")
-    configured_device = device if device is not None else values.pop("device", None)
-    return ENCODER_REGISTRY[encoder_type](device=configured_device, **values)
+    configured = values.pop("device", None)
+    configured_device = device if device is not None else configured
+    return ENCODER_REGISTRY[encoder_type].factory(device=configured_device, **values)
 
 
 __all__ = [
@@ -436,6 +456,7 @@ __all__ = [
     "Dinov2Encoder",
     "Dinov3Encoder",
     "ENCODER_REGISTRY",
+    "EncoderRegistryEntry",
     "IMAGENET_MEAN",
     "IMAGENET_STD",
     "ImageEncoder",

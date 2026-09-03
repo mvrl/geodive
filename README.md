@@ -21,19 +21,19 @@ uv sync --locked --all-extras --group dev
 Each command validates one typed YAML schema. `--dry-run` prints the resolved plan without loading data or models, and `--preset NAME` selects a named preset before validation.
 
 ```bash
-uv run --locked geodive data --config configs/data.yaml --dry-run
-uv run --locked geodive train --config configs/train.yaml --dry-run
-uv run --locked geodive export-checkpoint --config configs/export_checkpoint.yaml --dry-run
-uv run --locked geodive cache --config configs/cache.yaml --dry-run
-uv run --locked geodive fit --config configs/fit.yaml --dry-run
-uv run --locked geodive descent --config configs/descent.yaml --dry-run
-uv run --locked geodive descent --config configs/descent.yaml --preset image.tdm_paper --dry-run
-uv run --locked geodive rerank --config configs/rerank.yaml --dry-run
-uv run --locked geodive compare --config configs/compare.yaml --dry-run
-uv run --locked geodive qualitative --config configs/qualitative.yaml --dry-run
-uv run --locked geodive report --config configs/report.yaml --dry-run
-uv run --locked geodive figures --config configs/figures.yaml --dry-run
-uv run --locked geodive verify --config configs/verify.yaml --dry-run
+uv run --locked --no-sync geodive data --config configs/data.yaml --dry-run
+uv run --locked --no-sync geodive train --config configs/train.yaml --dry-run
+uv run --locked --no-sync geodive export-checkpoint --config configs/export_checkpoint.yaml --dry-run
+uv run --locked --no-sync geodive cache --config configs/cache.yaml --dry-run
+uv run --locked --no-sync geodive fit --config configs/fit.yaml --dry-run
+uv run --locked --no-sync geodive descent --config configs/descent.yaml --dry-run
+uv run --locked --no-sync geodive descent --config configs/descent.yaml --preset image.tdm_paper --dry-run
+uv run --locked --no-sync geodive rerank --config configs/rerank.yaml --dry-run
+uv run --locked --no-sync geodive compare --config configs/compare.yaml --dry-run
+uv run --locked --no-sync geodive qualitative --config configs/qualitative.yaml --dry-run
+uv run --locked --no-sync geodive report --config configs/report.yaml --dry-run
+uv run --locked --no-sync geodive figures --config configs/figures.yaml --dry-run
+uv run --locked --no-sync geodive verify --config configs/verify.yaml --dry-run
 ```
 
 The pipeline flows from data preparation through training, checkpoint export, caching, fitting, descent, reranking, comparison, qualitative export, reporting, figure rendering, and verification. Large datasets, caches, checkpoints, and records remain outside the repository.
@@ -45,22 +45,24 @@ The default report and verification profile is `submitted`. It reproduces the su
 Run the portable suite without external reference artifacts:
 
 ```bash
-uv run --locked pytest -q
+uv run --locked --no-sync pytest -q
 ```
 
 Run only the optional reference-artifact checks with:
 
 ```bash
-GEODIVE_REFERENCE_ROOT=/path/to/reference uv run --locked pytest -q -m reference
+GEODIVE_REFERENCE_ROOT=/path/to/reference uv run --locked --no-sync pytest -q -m reference
 ```
 
-The reference root must contain `results/bound_cache/cropmid_final_dense20k.{npz,json}` and the required router, budget, and mechanism artifacts under `results_pull/unified_2026-08-28/`.
+The reference root must contain `results/bound_cache/cropmid_final_dense20k.{npz,json}` and one complete router, budget, and mechanism bundle under `results_pull/unified/` or `results_pull/unified_*/`.
+
+The portable suite checks schemas, algorithms, and synthetic stage execution. Paper-number validation is available only when the external reference artifacts are supplied.
 
 ## Package map
 
 - `src/geodive/config.py`: strict stage schemas and environment-rooted paths.
 - `src/geodive/io.py`: atomic artifacts, hashes, and validation.
-- `src/geodive/records.py`: canonical records and legacy NPZ adapters.
+- `src/geodive/records.py`: canonical records and external NPZ adapters.
 - `src/geodive/protocol.py`: site folds and site-block bootstrap.
 - `src/geodive/costs.py`: budget and compute-cost accounting.
 - `src/geodive/rng.py`: deterministic fit seeds and reset hooks.

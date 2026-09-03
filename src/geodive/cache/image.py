@@ -15,7 +15,7 @@ from geodive.bounds.targets import object_ancestor_gaps
 from geodive.cache.schema import BoundCacheInfo, validate_bound_cache
 from geodive.data.evalset import Dense20KEvalSet
 from geodive.io import atomic_write
-from geodive.tree import PyramidTree
+from geodive.tree import PyramidTree, tree_from_metadata
 
 
 class _GalleryRows(Dataset):
@@ -157,7 +157,7 @@ def write_bound_cache(
     stem: str | Path, arrays: Mapping[str, np.ndarray], metadata: Mapping[str, Any],
     *, mode: str,
 ) -> BoundCacheInfo:
-    """Atomically write and validate a legacy-compatible cache pair."""
+    """Atomically write and validate a compatible cache pair."""
     target = Path(stem)
     resumed = _preflight_pair(target, mode)
     if resumed is not None:
@@ -217,7 +217,7 @@ def load_bound_cache(
     with np.load(source.with_suffix(".npz"), allow_pickle=False) as archive:
         arrays = {key: np.asarray(archive[key]) for key in archive.files}
     metadata = json.loads(source.with_suffix(".json").read_text(encoding="utf-8"))
-    tree = PyramidTree(metadata["node_ids"], link_mode=metadata.get("link_mode", "exact"))
+    tree = tree_from_metadata(metadata)
     return arrays, metadata, tree, info
 
 

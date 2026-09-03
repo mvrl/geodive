@@ -8,7 +8,7 @@
             "M-F1"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_figures/m_f1.pdf",
+          "path": "results:paper_artifacts/reference_figures/m_f1.pdf",
           "sha256": "b80676599d3638d97ae08898ee337203dabf80a06d12b2bdefec878918c97b2d"
         }
       ],
@@ -25,7 +25,7 @@
             "M-F2"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_figures/m_f2.pdf",
+          "path": "results:paper_artifacts/reference_figures/m_f2.pdf",
           "sha256": "5647c89bb1a8069c9ec8639200390577596a94d40f7858e17aeb0a487b320eb1"
         }
       ],
@@ -42,7 +42,7 @@
             "M-F3"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_figures/m_f3.pdf",
+          "path": "results:paper_artifacts/reference_figures/m_f3.pdf",
           "sha256": "b1d01165c6fb7906f67b2d4eb521f0c94d5e1db3a803edcdf240dc6e90c40d0d"
         },
         {
@@ -51,7 +51,7 @@
             "M-F3"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/m_f3_pareto.json",
+          "path": "results:paper_artifacts/inputs/m_f3_pareto.json",
           "sha256": "13b8de48b0fa18380182034aefba85e9716d6511b73f6486bcb106510b8b2604"
         }
       ],
@@ -68,7 +68,7 @@
             "M-F4"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_figures/m_f4.pdf",
+          "path": "results:paper_artifacts/reference_figures/m_f4.pdf",
           "sha256": "d4798eae8af657717638c8bfc2c305cc6d5e272a5c284e9ee6a23863c17c8c85"
         },
         {
@@ -77,7 +77,7 @@
             "M-F4"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/m_f4_qualitative.json",
+          "path": "results:paper_artifacts/inputs/m_f4_qualitative.json",
           "sha256": "31e847c96a687d6ccf325ed00d62db32e41c585228a600bcbe12a68a91c08a80"
         }
       ],
@@ -94,7 +94,7 @@
             "M-F5"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_figures/m_f5.pdf",
+          "path": "results:paper_artifacts/reference_figures/m_f5.pdf",
           "sha256": "e5db2aaf798e416ee752c5c922d8731ae4130573bd575558b470891542eeac1a"
         },
         {
@@ -103,7 +103,7 @@
             "M-F5"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/m_f5_rerank.json",
+          "path": "results:paper_artifacts/inputs/m_f5_rerank.json",
           "sha256": "1086cff34ba12aaa9b078fbe5fcb5229f34a070e5c5f61b0d3d36d16271e09be"
         }
       ],
@@ -120,7 +120,7 @@
             "M-T1"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/m_t1_ablation.json",
+          "path": "results:paper_artifacts/inputs/m_t1_ablation.json",
           "sha256": "d8f826a13585d359ed6320b37b8a03e8eb379db53d96d2dfc9cfbf3280f8a3d9"
         },
         {
@@ -129,7 +129,7 @@
             "M-T1"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/tables/tab_ablation_joint.tex",
+          "path": "results:paper_artifacts/tables/tab_ablation_joint.tex",
           "sha256": "4796e515b128d5eba2685018d852cbfef099d95116617ff87ce6ac0d4846d60b"
         }
       ],
@@ -146,7 +146,7 @@
             "M-T2"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/m_t2_rerank.json",
+          "path": "results:paper_artifacts/inputs/m_t2_rerank.json",
           "sha256": "1086cff34ba12aaa9b078fbe5fcb5229f34a070e5c5f61b0d3d36d16271e09be"
         },
         {
@@ -155,7 +155,7 @@
             "M-T2"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/tables/tab_rerank.tex",
+          "path": "results:paper_artifacts/tables/tab_rerank.tex",
           "sha256": "d8360828995d1f7434d630f4d407d283ddf52a5179b9ff0b30cc0a198eea11f4"
         }
       ],
@@ -172,7 +172,7 @@
             "M-T3"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/m_t3_size_strata.json",
+          "path": "results:paper_artifacts/inputs/m_t3_size_strata.json",
           "sha256": "47b07af44ccc67e850f002b85fe7bb2d28a15a1819d10de7375843eb6c2f07aa"
         },
         {
@@ -181,7 +181,7 @@
             "M-T3"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/ledgers/m_t3.json",
+          "path": "results:paper_artifacts/ledgers/m_t3.json",
           "sha256": "b381d088a6260d4db6db25824808ff46f2bcf076aa49306e0c9fa57513ed8e70"
         },
         {
@@ -190,7 +190,7 @@
             "M-T3"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_ledgers/m_t3.json",
+          "path": "results:paper_artifacts/reference_ledgers/m_t3.json",
           "sha256": "b381d088a6260d4db6db25824808ff46f2bcf076aa49306e0c9fa57513ed8e70"
         }
       ],
@@ -207,7 +207,7 @@
             "S-F1"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_figures/s_f1.pdf",
+          "path": "results:paper_artifacts/reference_figures/s_f1.pdf",
           "sha256": "11693740c0c4d63143d2293ef6fd68742cd28c187b73ce8d5e34d03ea25db9ed"
         }
       ],
@@ -224,7 +224,7 @@
             "S-F2"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_figures/s_f2.pdf",
+          "path": "results:paper_artifacts/reference_figures/s_f2.pdf",
           "sha256": "dca65d12cbb19c5bd4534ab1958ba035a689f322c3885a06e40f96664f67c4bf"
         }
       ],
@@ -241,7 +241,7 @@
             "S-F3"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_figures/s_f3.pdf",
+          "path": "results:paper_artifacts/reference_figures/s_f3.pdf",
           "sha256": "5e14763701ed4b2c4fa6149f29852c7de0a503120c2af93bc1f2a5d484d989d5"
         },
         {
@@ -250,7 +250,7 @@
             "S-F3"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_f3_order_stats.json",
+          "path": "results:paper_artifacts/inputs/s_f3_order_stats.json",
           "sha256": "5086a345321f6e85c610b6504a8fbd026c484f0873a279ad6f68cc6d7a903a46"
         }
       ],
@@ -267,7 +267,7 @@
             "S-F4"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_figures/s_f4.pdf",
+          "path": "results:paper_artifacts/reference_figures/s_f4.pdf",
           "sha256": "61a5b649549ad895cac6a8e34640bf4c8042e7d7205f387e8c1df88be51decd6"
         },
         {
@@ -276,7 +276,7 @@
             "S-F4"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_f4_money_traversal.json",
+          "path": "results:paper_artifacts/inputs/s_f4_money_traversal.json",
           "sha256": "0aca1a31a6c0a815bf3422f0d3a3e5b2c188432e5deeb2cbfbcc41d999d93538"
         }
       ],
@@ -288,22 +288,22 @@
     "S-P1": {
       "artifacts": [
         {
-          "bytes": 217451,
+          "bytes": 216765,
           "consumers": [
             "S-P1"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/PROVENANCE.json",
-          "sha256": "22d6985a6eab0a61ea18b1fea0fe01bfdf776a1c1f6a404c200b85e4392c647e"
+          "path": "results:paper_artifacts/PROVENANCE.json",
+          "sha256": "2f4d18e44ea2686983ebefbe761e3c22193870559b5d8e6e7e05d6e5cb50127d"
         },
         {
-          "bytes": 77457,
+          "bytes": 77247,
           "consumers": [
             "S-P1"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/prose_controls.json",
-          "sha256": "88c081576352b5d635a7353b27531abf7b9236846e96a4b624d5f4d913ec9434"
+          "path": "results:paper_artifacts/inputs/prose_controls.json",
+          "sha256": "3dba9fac49d87e943dbb919ee48bfc7533f9b7c0ec31a2b1aac836fec1d19471"
         }
       ],
       "producer": {
@@ -314,22 +314,22 @@
     "S-P2": {
       "artifacts": [
         {
-          "bytes": 217451,
+          "bytes": 216765,
           "consumers": [
             "S-P2"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/PROVENANCE.json",
-          "sha256": "22d6985a6eab0a61ea18b1fea0fe01bfdf776a1c1f6a404c200b85e4392c647e"
+          "path": "results:paper_artifacts/PROVENANCE.json",
+          "sha256": "2f4d18e44ea2686983ebefbe761e3c22193870559b5d8e6e7e05d6e5cb50127d"
         },
         {
-          "bytes": 77457,
+          "bytes": 77247,
           "consumers": [
             "S-P2"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/prose_controls.json",
-          "sha256": "88c081576352b5d635a7353b27531abf7b9236846e96a4b624d5f4d913ec9434"
+          "path": "results:paper_artifacts/inputs/prose_controls.json",
+          "sha256": "3dba9fac49d87e943dbb919ee48bfc7533f9b7c0ec31a2b1aac836fec1d19471"
         }
       ],
       "producer": {
@@ -340,22 +340,22 @@
     "S-P3": {
       "artifacts": [
         {
-          "bytes": 217451,
+          "bytes": 216765,
           "consumers": [
             "S-P3"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/PROVENANCE.json",
-          "sha256": "22d6985a6eab0a61ea18b1fea0fe01bfdf776a1c1f6a404c200b85e4392c647e"
+          "path": "results:paper_artifacts/PROVENANCE.json",
+          "sha256": "2f4d18e44ea2686983ebefbe761e3c22193870559b5d8e6e7e05d6e5cb50127d"
         },
         {
-          "bytes": 77457,
+          "bytes": 77247,
           "consumers": [
             "S-P3"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/prose_controls.json",
-          "sha256": "88c081576352b5d635a7353b27531abf7b9236846e96a4b624d5f4d913ec9434"
+          "path": "results:paper_artifacts/inputs/prose_controls.json",
+          "sha256": "3dba9fac49d87e943dbb919ee48bfc7533f9b7c0ec31a2b1aac836fec1d19471"
         }
       ],
       "producer": {
@@ -366,22 +366,22 @@
     "S-P4": {
       "artifacts": [
         {
-          "bytes": 217451,
+          "bytes": 216765,
           "consumers": [
             "S-P4"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/PROVENANCE.json",
-          "sha256": "22d6985a6eab0a61ea18b1fea0fe01bfdf776a1c1f6a404c200b85e4392c647e"
+          "path": "results:paper_artifacts/PROVENANCE.json",
+          "sha256": "2f4d18e44ea2686983ebefbe761e3c22193870559b5d8e6e7e05d6e5cb50127d"
         },
         {
-          "bytes": 77457,
+          "bytes": 77247,
           "consumers": [
             "S-P4"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/prose_controls.json",
-          "sha256": "88c081576352b5d635a7353b27531abf7b9236846e96a4b624d5f4d913ec9434"
+          "path": "results:paper_artifacts/inputs/prose_controls.json",
+          "sha256": "3dba9fac49d87e943dbb919ee48bfc7533f9b7c0ec31a2b1aac836fec1d19471"
         }
       ],
       "producer": {
@@ -392,22 +392,22 @@
     "S-P5": {
       "artifacts": [
         {
-          "bytes": 217451,
+          "bytes": 216765,
           "consumers": [
             "S-P5"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/PROVENANCE.json",
-          "sha256": "22d6985a6eab0a61ea18b1fea0fe01bfdf776a1c1f6a404c200b85e4392c647e"
+          "path": "results:paper_artifacts/PROVENANCE.json",
+          "sha256": "2f4d18e44ea2686983ebefbe761e3c22193870559b5d8e6e7e05d6e5cb50127d"
         },
         {
-          "bytes": 77457,
+          "bytes": 77247,
           "consumers": [
             "S-P5"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/prose_controls.json",
-          "sha256": "88c081576352b5d635a7353b27531abf7b9236846e96a4b624d5f4d913ec9434"
+          "path": "results:paper_artifacts/inputs/prose_controls.json",
+          "sha256": "3dba9fac49d87e943dbb919ee48bfc7533f9b7c0ec31a2b1aac836fec1d19471"
         }
       ],
       "producer": {
@@ -418,22 +418,22 @@
     "S-P6": {
       "artifacts": [
         {
-          "bytes": 217451,
+          "bytes": 216765,
           "consumers": [
             "S-P6"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/PROVENANCE.json",
-          "sha256": "22d6985a6eab0a61ea18b1fea0fe01bfdf776a1c1f6a404c200b85e4392c647e"
+          "path": "results:paper_artifacts/PROVENANCE.json",
+          "sha256": "2f4d18e44ea2686983ebefbe761e3c22193870559b5d8e6e7e05d6e5cb50127d"
         },
         {
-          "bytes": 77457,
+          "bytes": 77247,
           "consumers": [
             "S-P6"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/prose_controls.json",
-          "sha256": "88c081576352b5d635a7353b27531abf7b9236846e96a4b624d5f4d913ec9434"
+          "path": "results:paper_artifacts/inputs/prose_controls.json",
+          "sha256": "3dba9fac49d87e943dbb919ee48bfc7533f9b7c0ec31a2b1aac836fec1d19471"
         }
       ],
       "producer": {
@@ -449,7 +449,7 @@
             "S-T1"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_t1_text_grid.json",
+          "path": "results:paper_artifacts/inputs/s_t1_text_grid.json",
           "sha256": "d613b487238c2705cffb4cd041abbc4f9615adf46f96e45270db2c7c37877a7f"
         },
         {
@@ -458,7 +458,7 @@
             "S-T1"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/ledgers/s_t1.json",
+          "path": "results:paper_artifacts/ledgers/s_t1.json",
           "sha256": "fe29f422410787b01b6bcd40b7ad05b54ba23f3b99301ce9b0536d530f2c5d13"
         },
         {
@@ -467,7 +467,7 @@
             "S-T1"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_ledgers/s_t1.json",
+          "path": "results:paper_artifacts/reference_ledgers/s_t1.json",
           "sha256": "fe29f422410787b01b6bcd40b7ad05b54ba23f3b99301ce9b0536d530f2c5d13"
         }
       ],
@@ -484,7 +484,7 @@
             "S-T10"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_t10_synthetic_depth.json",
+          "path": "results:paper_artifacts/inputs/s_t10_synthetic_depth.json",
           "sha256": "2464043d4a6ecee128f6f97d59348dcc6d874794bc54b0f39d538609fc824444"
         },
         {
@@ -493,7 +493,7 @@
             "S-T10"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/ledgers/s_t10.json",
+          "path": "results:paper_artifacts/ledgers/s_t10.json",
           "sha256": "575d8370ad511a75352ffd5249cab3ad7004dd51e318fe59e3662b4b60841979"
         },
         {
@@ -502,7 +502,7 @@
             "S-T10"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_ledgers/s_t10.json",
+          "path": "results:paper_artifacts/reference_ledgers/s_t10.json",
           "sha256": "575d8370ad511a75352ffd5249cab3ad7004dd51e318fe59e3662b4b60841979"
         }
       ],
@@ -519,7 +519,7 @@
             "S-T2"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_t2_text_encoders.json",
+          "path": "results:paper_artifacts/inputs/s_t2_text_encoders.json",
           "sha256": "8b80e88849c1cf9afbc5ea0c7b26d90cf8e0ed88ffd41a942cf8e841628cafce"
         },
         {
@@ -528,7 +528,7 @@
             "S-T2"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/tables/supp_tab_text_encoders.tex",
+          "path": "results:paper_artifacts/tables/supp_tab_text_encoders.tex",
           "sha256": "5ddd210e2626eb0244ba8fcc3f45815440b1f0894c118bf39c02eb9e49571eb9"
         }
       ],
@@ -545,7 +545,7 @@
             "S-T3"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_t3_image_encoders.json",
+          "path": "results:paper_artifacts/inputs/s_t3_image_encoders.json",
           "sha256": "6ac3af64104c44159614179000c9cae1c6cd0dcbc8e043404230ff11df414a0f"
         },
         {
@@ -554,7 +554,7 @@
             "S-T3"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/tables/supp_tab_encoders.tex",
+          "path": "results:paper_artifacts/tables/supp_tab_encoders.tex",
           "sha256": "d1a4cfc4220d07588b6c964af947471060a14a262ed23a45f852bf3ca42cf82f"
         }
       ],
@@ -571,7 +571,7 @@
             "S-T4"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_t4_strata.json",
+          "path": "results:paper_artifacts/inputs/s_t4_strata.json",
           "sha256": "038c84b8ef94fa524a82e4b4d9ac9836153843c8b6136b67d64f085f8356114b"
         },
         {
@@ -580,7 +580,7 @@
             "S-T4"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/tables/supp_tab_strata.tex",
+          "path": "results:paper_artifacts/tables/supp_tab_strata.tex",
           "sha256": "4d3145a89168c998c2bc19a5605e656cd573beb6d3809d3831f97cf42cf522db"
         }
       ],
@@ -597,7 +597,7 @@
             "S-T5"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_t5_main_full.json",
+          "path": "results:paper_artifacts/inputs/s_t5_main_full.json",
           "sha256": "f933159dec3061ff5d32b9325f6d61822335d2d6afdc0194d89c970621b044dc"
         },
         {
@@ -606,7 +606,7 @@
             "S-T5"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/tables/supp_tab_main_full.tex",
+          "path": "results:paper_artifacts/tables/supp_tab_main_full.tex",
           "sha256": "56d06c0bbf0f2c5c0be571c9086d54a55fbb3bf8c1bccad2dcd10f38fec0b252"
         }
       ],
@@ -623,7 +623,7 @@
             "S-T6"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_t6_blom.json",
+          "path": "results:paper_artifacts/inputs/s_t6_blom.json",
           "sha256": "5086a345321f6e85c610b6504a8fbd026c484f0873a279ad6f68cc6d7a903a46"
         },
         {
@@ -632,7 +632,7 @@
             "S-T6"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/ledgers/s_t6.json",
+          "path": "results:paper_artifacts/ledgers/s_t6.json",
           "sha256": "14dd010ffd3d6d0e66bcee0a7bfba494984892d9200aa3a27224d3e6ef4fac53"
         },
         {
@@ -641,7 +641,7 @@
             "S-T6"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_ledgers/s_t6.json",
+          "path": "results:paper_artifacts/reference_ledgers/s_t6.json",
           "sha256": "14dd010ffd3d6d0e66bcee0a7bfba494984892d9200aa3a27224d3e6ef4fac53"
         }
       ],
@@ -658,7 +658,7 @@
             "S-T7"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_t7_zoomeye.json",
+          "path": "results:paper_artifacts/inputs/s_t7_zoomeye.json",
           "sha256": "f25e2d40d97130bd648c4d0b5e1d05546711007d9ac291c9f1482aa66e5bf97b"
         },
         {
@@ -667,7 +667,7 @@
             "S-T7"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/ledgers/s_t7.json",
+          "path": "results:paper_artifacts/ledgers/s_t7.json",
           "sha256": "f2d18ab66543c252ea53ed875decda727dcc8f38eece05386141115793beb8b9"
         },
         {
@@ -676,7 +676,7 @@
             "S-T7"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_ledgers/s_t7.json",
+          "path": "results:paper_artifacts/reference_ledgers/s_t7.json",
           "sha256": "f2d18ab66543c252ea53ed875decda727dcc8f38eece05386141115793beb8b9"
         }
       ],
@@ -693,7 +693,7 @@
             "S-T8"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_t8_policies.json",
+          "path": "results:paper_artifacts/inputs/s_t8_policies.json",
           "sha256": "53a81c768b07978308a6660a09d47f3aaea506d3f8610f51124021095653cf37"
         },
         {
@@ -702,7 +702,7 @@
             "S-T8"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/ledgers/s_t8.json",
+          "path": "results:paper_artifacts/ledgers/s_t8.json",
           "sha256": "012c02c070cd09009ae61fa1c791eecaf70c276bd48e71acbf5af89cd27aaadf"
         },
         {
@@ -711,7 +711,7 @@
             "S-T8"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_ledgers/s_t8.json",
+          "path": "results:paper_artifacts/reference_ledgers/s_t8.json",
           "sha256": "012c02c070cd09009ae61fa1c791eecaf70c276bd48e71acbf5af89cd27aaadf"
         }
       ],
@@ -728,7 +728,7 @@
             "S-T9"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_t9_mechanisms.json",
+          "path": "results:paper_artifacts/inputs/s_t9_mechanisms.json",
           "sha256": "aa4c1c3b215e073bd6c2bf47ae1216b5962a9674380b43df8a3c77a1d979f878"
         },
         {
@@ -737,7 +737,7 @@
             "S-T9"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/ledgers/s_t9.json",
+          "path": "results:paper_artifacts/ledgers/s_t9.json",
           "sha256": "df9ae3b415fead4a390ea9603a2840ac714adbda5b4406244169654a6a509c72"
         },
         {
@@ -746,7 +746,7 @@
             "S-T9"
           ],
           "external": false,
-          "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/reference_ledgers/s_t9.json",
+          "path": "results:paper_artifacts/reference_ledgers/s_t9.json",
           "sha256": "df9ae3b415fead4a390ea9603a2840ac714adbda5b4406244169654a6a509c72"
         }
       ],
@@ -763,7 +763,7 @@
             "U-1"
           ],
           "external": true,
-          "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/seed_variance/resolved_training_recipe.json",
+          "path": "data:results_pull/seed_variance/resolved_training_recipe.json",
           "sha256": "ce03fc8458ed9f69d2afbfb2ff3ddb8500c87dd959bf43b73be30cd7b62241ae"
         }
       ],
@@ -780,7 +780,7 @@
             "U-2"
           ],
           "external": true,
-          "path": "/Users/hamzaiqbal/grad/boundeo_dan/results/bound_cache/cropmid_final_dense20k.npz",
+          "path": "data:results/bound_cache/cropmid_final_dense20k.npz",
           "sha256": "71e4946901f29281a60413146ed3bc62bf1c95fe1bcbd8227d59bc223724330f"
         }
       ],
@@ -797,7 +797,7 @@
             "U-3"
           ],
           "external": true,
-          "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/gallery_s74_ext.json",
+          "path": "data:results_pull/text_probe_dan/gallery_s74_ext.json",
           "sha256": "6d0d69cb72593bdd7a10cfbe03d95384f526e8039059e4bf263a676e00af0654"
         }
       ],
@@ -814,7 +814,7 @@
             "U-4"
           ],
           "external": true,
-          "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/mechanism_arms.records.npz",
+          "path": "data:results_pull/unified_2026-08-28/mechanism_arms.records.npz",
           "sha256": "182a1f8cdc7c53854dda152ce064b236905eecb118b58f04f332eb55c47bd17a"
         }
       ],
@@ -831,7 +831,7 @@
             "U-5"
           ],
           "external": true,
-          "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/router_all_arms.records.npz",
+          "path": "data:results_pull/unified_2026-08-28/router_all_arms.records.npz",
           "sha256": "e9855e449d1b1b844b0fb2fa11ef2df9479e31b633b32882c0a653dd0ae2fd73"
         },
         {
@@ -840,7 +840,7 @@
             "U-5"
           ],
           "external": true,
-          "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/budget_sweep.records.npz",
+          "path": "data:results_pull/unified_2026-08-28/budget_sweep.records.npz",
           "sha256": "1f783e7644e1efae1698896ab534f493bfa5bbf347d15a30cd3e0c437e515c63"
         },
         {
@@ -849,7 +849,7 @@
             "U-5"
           ],
           "external": true,
-          "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/adaptive_fine.records.npz",
+          "path": "data:results_pull/unified_2026-08-28/adaptive_fine.records.npz",
           "sha256": "8ab6d586ddce8970f5e2ba3735c990982e2d9298fd295abe3fbae56aa9558cea"
         }
       ],
@@ -909,7 +909,7 @@
         "verify"
       ],
       "name": "bound_cache",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results/bound_cache/cropmid_final_dense20k.npz",
+      "path": "data:results/bound_cache/cropmid_final_dense20k.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -924,7 +924,7 @@
         "verify"
       ],
       "name": "router_summary",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/router_all_arms.json",
+      "path": "data:results_pull/unified_2026-08-28/router_all_arms.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -939,7 +939,7 @@
         "verify"
       ],
       "name": "router_records",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/router_all_arms.records.npz",
+      "path": "data:results_pull/unified_2026-08-28/router_all_arms.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -954,7 +954,7 @@
         "verify"
       ],
       "name": "router_visited",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/router_all_arms_visited.records.npz",
+      "path": "data:results_pull/unified_2026-08-28/router_all_arms_visited.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -969,7 +969,7 @@
         "verify"
       ],
       "name": "budget_summary",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/budget_sweep.json",
+      "path": "data:results_pull/unified_2026-08-28/budget_sweep.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -984,7 +984,7 @@
         "verify"
       ],
       "name": "budget_records",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/budget_sweep.records.npz",
+      "path": "data:results_pull/unified_2026-08-28/budget_sweep.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -999,7 +999,7 @@
         "verify"
       ],
       "name": "adaptive_summary",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/adaptive_fine.json",
+      "path": "data:results_pull/unified_2026-08-28/adaptive_fine.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1014,7 +1014,7 @@
         "verify"
       ],
       "name": "adaptive_records",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/adaptive_fine.records.npz",
+      "path": "data:results_pull/unified_2026-08-28/adaptive_fine.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1029,7 +1029,7 @@
         "verify"
       ],
       "name": "adaptive_maxsim",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/adaptive_maxsim.json",
+      "path": "data:results_pull/unified_2026-08-28/adaptive_maxsim.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1044,7 +1044,7 @@
         "verify"
       ],
       "name": "adaptive_oracle",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/adaptive_oracle.json",
+      "path": "data:results_pull/unified_2026-08-28/adaptive_oracle.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1059,7 +1059,7 @@
         "verify"
       ],
       "name": "adaptive_oracle_records",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/adaptive_oracle.records.npz",
+      "path": "data:results_pull/unified_2026-08-28/adaptive_oracle.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1074,7 +1074,7 @@
         "verify"
       ],
       "name": "mechanism_summary",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/mechanism_arms.json",
+      "path": "data:results_pull/unified_2026-08-28/mechanism_arms.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1089,7 +1089,7 @@
         "verify"
       ],
       "name": "mechanism_records",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/mechanism_arms.records.npz",
+      "path": "data:results_pull/unified_2026-08-28/mechanism_arms.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1104,7 +1104,7 @@
         "verify"
       ],
       "name": "head_decomposition",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/head_decomposition.json",
+      "path": "data:results_pull/unified_2026-08-28/head_decomposition.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1119,7 +1119,7 @@
         "verify"
       ],
       "name": "n_counterfactual",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/n_counterfactual.json",
+      "path": "data:results_pull/unified_2026-08-28/n_counterfactual.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1134,7 +1134,7 @@
         "verify"
       ],
       "name": "direct_l2_control",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/direct_l2_control.json",
+      "path": "data:results_pull/unified_2026-08-28/direct_l2_control.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1149,7 +1149,7 @@
         "verify"
       ],
       "name": "rerank_canonical",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/rerank_canonical.json",
+      "path": "data:results_pull/unified_2026-08-28/rerank_canonical.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1164,7 +1164,7 @@
         "verify"
       ],
       "name": "rerank_maxsim",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/rerank_maxsim.json",
+      "path": "data:results_pull/unified_2026-08-28/rerank_maxsim.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1179,7 +1179,7 @@
         "verify"
       ],
       "name": "rerank_maxsim_records",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/rerank_maxsim.records.npz",
+      "path": "data:results_pull/unified_2026-08-28/rerank_maxsim.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1194,7 +1194,7 @@
         "verify"
       ],
       "name": "rerank_plain",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/rerank_plain.json",
+      "path": "data:results_pull/unified_2026-08-28/rerank_plain.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1209,7 +1209,7 @@
         "verify"
       ],
       "name": "exhaustive_maxsim",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/exhaustive_maxsim.json",
+      "path": "data:results_pull/crop_v3/exhaustive_maxsim.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1224,7 +1224,7 @@
         "verify"
       ],
       "name": "policy_pairs",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/policies_paired_vs_unified_ref.json",
+      "path": "data:results_pull/unified_2026-08-28/policies_paired_vs_unified_ref.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1239,7 +1239,7 @@
         "verify"
       ],
       "name": "policy_otm",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/policy_fullgrid/otm_fullgrid.records.npz",
+      "path": "data:results_pull/policy_fullgrid/otm_fullgrid.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1254,7 +1254,7 @@
         "verify"
       ],
       "name": "policy_vas",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/policy_fullgrid/vas_fullgrid.records.npz",
+      "path": "data:results_pull/policy_fullgrid/vas_fullgrid.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1269,7 +1269,7 @@
         "verify"
       ],
       "name": "policy_otm_timing",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/policy_timing_native/otm_timed.json",
+      "path": "data:results_pull/policy_timing_native/otm_timed.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1284,7 +1284,7 @@
         "verify"
       ],
       "name": "policy_vas_timing",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/policy_timing_native/vas_timed.json",
+      "path": "data:results_pull/policy_timing_native/vas_timed.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1299,7 +1299,7 @@
         "verify"
       ],
       "name": "rl_pointer",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/rl_pointer_v4/cell_s0_f0.records.npz",
+      "path": "data:results_pull/rl_pointer_v4/cell_s0_f0.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1314,7 +1314,7 @@
         "verify"
       ],
       "name": "rl_pointer",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/rl_pointer_v4/cell_s0_f1.records.npz",
+      "path": "data:results_pull/rl_pointer_v4/cell_s0_f1.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1329,7 +1329,7 @@
         "verify"
       ],
       "name": "rl_pointer",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/rl_pointer_v4/cell_s0_f2.records.npz",
+      "path": "data:results_pull/rl_pointer_v4/cell_s0_f2.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1344,7 +1344,7 @@
         "verify"
       ],
       "name": "rl_pointer",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/rl_pointer_v4/cell_s1_f0.records.npz",
+      "path": "data:results_pull/rl_pointer_v4/cell_s1_f0.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1359,7 +1359,7 @@
         "verify"
       ],
       "name": "rl_pointer",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/rl_pointer_v4/cell_s1_f1.records.npz",
+      "path": "data:results_pull/rl_pointer_v4/cell_s1_f1.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1374,7 +1374,7 @@
         "verify"
       ],
       "name": "rl_pointer",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/rl_pointer_v4/cell_s1_f2.records.npz",
+      "path": "data:results_pull/rl_pointer_v4/cell_s1_f2.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1389,7 +1389,7 @@
         "verify"
       ],
       "name": "rl_pointer",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/rl_pointer_v4/cell_s2_f0.records.npz",
+      "path": "data:results_pull/rl_pointer_v4/cell_s2_f0.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1404,7 +1404,7 @@
         "verify"
       ],
       "name": "rl_pointer",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/rl_pointer_v4/cell_s2_f1.records.npz",
+      "path": "data:results_pull/rl_pointer_v4/cell_s2_f1.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1419,7 +1419,7 @@
         "verify"
       ],
       "name": "rl_pointer",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/rl_pointer_v4/cell_s2_f2.records.npz",
+      "path": "data:results_pull/rl_pointer_v4/cell_s2_f2.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1434,7 +1434,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/gallery_s74_ext.json",
+      "path": "data:results_pull/text_probe_dan/gallery_s74_ext.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1449,7 +1449,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/tower_clip_vitl14_s74.json",
+      "path": "data:results_pull/text_probe_dan/tower_clip_vitl14_s74.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1464,7 +1464,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/tower_openclip_vitl14_s74.json",
+      "path": "data:results_pull/text_probe_dan/tower_openclip_vitl14_s74.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1479,7 +1479,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/tower_remoteclip_vitl14_s74.json",
+      "path": "data:results_pull/text_probe_dan/tower_remoteclip_vitl14_s74.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1494,7 +1494,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/tower_georsclip_vitl14_s74.json",
+      "path": "data:results_pull/text_probe_dan/tower_georsclip_vitl14_s74.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1509,7 +1509,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/siglip2_s74.json",
+      "path": "data:results_pull/text_probe_dan/siglip2_s74.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1524,7 +1524,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/rlp_cells/s0f0.records.npz",
+      "path": "data:results_pull/text_probe_dan/rlp_cells/s0f0.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1539,7 +1539,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/rlp_cells/s0f1.records.npz",
+      "path": "data:results_pull/text_probe_dan/rlp_cells/s0f1.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1554,7 +1554,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/rlp_cells/s0f2.records.npz",
+      "path": "data:results_pull/text_probe_dan/rlp_cells/s0f2.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1569,7 +1569,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/rlp_cells/s1f0.records.npz",
+      "path": "data:results_pull/text_probe_dan/rlp_cells/s1f0.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1584,7 +1584,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/rlp_cells/s1f1.records.npz",
+      "path": "data:results_pull/text_probe_dan/rlp_cells/s1f1.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1599,7 +1599,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/rlp_cells/s1f2.records.npz",
+      "path": "data:results_pull/text_probe_dan/rlp_cells/s1f2.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1614,7 +1614,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/rlp_cells/s2f0.records.npz",
+      "path": "data:results_pull/text_probe_dan/rlp_cells/s2f0.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1629,7 +1629,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/rlp_cells/s2f1.records.npz",
+      "path": "data:results_pull/text_probe_dan/rlp_cells/s2f1.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1644,7 +1644,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/rlp_cells/s2f2.records.npz",
+      "path": "data:results_pull/text_probe_dan/rlp_cells/s2f2.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1659,7 +1659,7 @@
         "verify"
       ],
       "name": "tdm_verification",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/tdm_fix_verify/verification.json",
+      "path": "data:results_pull/tdm_fix_verify/verification.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1674,7 +1674,7 @@
         "verify"
       ],
       "name": "tdm_records",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/tdm_fix_verify/run_ambient111.records.npz",
+      "path": "data:results_pull/tdm_fix_verify/run_ambient111.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1689,7 +1689,7 @@
         "verify"
       ],
       "name": "strata_submitted_size",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v2/gain_by_size.json",
+      "path": "data:results_pull/crop_v2/gain_by_size.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1704,7 +1704,7 @@
         "verify"
       ],
       "name": "strata_submitted_depth",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v2/gain_by_depth_full.json",
+      "path": "data:results_pull/crop_v2/gain_by_depth_full.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1719,7 +1719,7 @@
         "verify"
       ],
       "name": "strata_camera_size",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/gain_by_size.json",
+      "path": "data:results_pull/crop_v3/gain_by_size.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1734,7 +1734,7 @@
         "verify"
       ],
       "name": "strata_camera_depth",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/gain_by_depth_full.json",
+      "path": "data:results_pull/crop_v3/gain_by_depth_full.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1749,7 +1749,7 @@
         "verify"
       ],
       "name": "encoders",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/enc_frozen_dinov3.json",
+      "path": "data:results_pull/crop_v3/enc_frozen_dinov3.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1764,7 +1764,7 @@
         "verify"
       ],
       "name": "encoders",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/enc_georsclip_vitl14.json",
+      "path": "data:results_pull/crop_v3/enc_georsclip_vitl14.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1779,7 +1779,7 @@
         "verify"
       ],
       "name": "encoders",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/enc_remoteclip_vitl14.json",
+      "path": "data:results_pull/crop_v3/enc_remoteclip_vitl14.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1794,7 +1794,7 @@
         "verify"
       ],
       "name": "encoders",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/enc_dinov2_vitl14.json",
+      "path": "data:results_pull/crop_v3/enc_dinov2_vitl14.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1809,7 +1809,7 @@
         "verify"
       ],
       "name": "encoders",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/enc_clip_vitb32.json",
+      "path": "data:results_pull/crop_v3/enc_clip_vitb32.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1824,7 +1824,7 @@
         "verify"
       ],
       "name": "ablation_text",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/text_probe_dan/ablation_text_s74.json",
+      "path": "data:results_pull/text_probe_dan/ablation_text_s74.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1839,7 +1839,7 @@
         "verify"
       ],
       "name": "main_controls",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/subsample_cv.json",
+      "path": "data:results_pull/crop_v3/subsample_cv.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1854,7 +1854,7 @@
         "verify"
       ],
       "name": "main_controls",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/coarse_level_cv.json",
+      "path": "data:results_pull/crop_v3/coarse_level_cv.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1869,7 +1869,7 @@
         "verify"
       ],
       "name": "main_controls",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/cascade_cv.json",
+      "path": "data:results_pull/crop_v3/cascade_cv.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1884,7 +1884,7 @@
         "verify"
       ],
       "name": "blom",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/true_blom_calibration.json",
+      "path": "data:results_pull/crop_v3/true_blom_calibration.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1899,7 +1899,7 @@
         "verify"
       ],
       "name": "blom_gaps",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/lift_q99_reference.json",
+      "path": "data:results_pull/crop_v3/lift_q99_reference.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1914,7 +1914,7 @@
         "verify"
       ],
       "name": "zoomeye",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/zoomeye_system/ranking_harmonized.json",
+      "path": "data:results_pull/zoomeye_system/ranking_harmonized.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1929,7 +1929,7 @@
         "verify"
       ],
       "name": "zoomeye",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/zoomeye_system/ranking_harmonized_completion16_r2.json",
+      "path": "data:results_pull/zoomeye_system/ranking_harmonized_completion16_r2.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1944,7 +1944,7 @@
         "verify"
       ],
       "name": "mechanisms",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/mechanisms_v3/levelsync_fixed_w512.json",
+      "path": "data:results_pull/mechanisms_v3/levelsync_fixed_w512.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1959,7 +1959,7 @@
         "verify"
       ],
       "name": "mechanisms_submitted",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/mechanisms/greedy_path.json",
+      "path": "data:results_pull/mechanisms/greedy_path.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1974,7 +1974,7 @@
         "verify"
       ],
       "name": "mechanisms_submitted",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/mechanisms/attention_sampling.json",
+      "path": "data:results_pull/mechanisms/attention_sampling.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1989,7 +1989,7 @@
         "verify"
       ],
       "name": "mechanisms_submitted",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/mechanisms/zoomsearch_transplant.json",
+      "path": "data:results_pull/mechanisms/zoomsearch_transplant.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2004,7 +2004,7 @@
         "verify"
       ],
       "name": "mechanism_exact_cap",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/camera_ready/s_t9_exact_cap.json",
+      "path": "data:results_pull/camera_ready/s_t9_exact_cap.json",
       "required_profiles": [
         "camera_ready"
       ],
@@ -2018,7 +2018,7 @@
         "verify"
       ],
       "name": "mechanism_beam",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/tdm_adopt_v2/r2/beam/ambient111.json",
+      "path": "data:results_pull/tdm_adopt_v2/r2/beam/ambient111.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2033,7 +2033,7 @@
         "verify"
       ],
       "name": "synthetic_depth",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/figures/dev/D10_synthetic_depth/synthetic_depth_v1.json",
+      "path": "data:figures/dev/D10_synthetic_depth/synthetic_depth_v1.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2048,7 +2048,7 @@
         "verify"
       ],
       "name": "bound_admissibility",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/bound_admissibility_v3.json",
+      "path": "data:results_pull/crop_v3/bound_admissibility_v3.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2063,7 +2063,7 @@
         "verify"
       ],
       "name": "adaptive_stopk",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/adaptive_stopk_sweep.json",
+      "path": "data:results_pull/crop_v3/adaptive_stopk_sweep.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2078,7 +2078,7 @@
         "verify"
       ],
       "name": "closure",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/closure_check/full_budget_closure.json",
+      "path": "data:results_pull/closure_check/full_budget_closure.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2093,7 +2093,7 @@
         "verify"
       ],
       "name": "sampled_target",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/value_targets/sampled_target_bias.json",
+      "path": "data:results_pull/value_targets/sampled_target_bias.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2108,7 +2108,7 @@
         "verify"
       ],
       "name": "overlap",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/leave64_ancestor_overlap_sensitivity.json",
+      "path": "data:results_pull/crop_v3/leave64_ancestor_overlap_sensitivity.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2123,7 +2123,7 @@
         "verify"
       ],
       "name": "adapter_pool",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/adapter_pool/git10m_dense20k_answer_footprint_heldout.json",
+      "path": "data:results_pull/adapter_pool/git10m_dense20k_answer_footprint_heldout.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2138,7 +2138,7 @@
         "verify"
       ],
       "name": "embargo_comparison",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/embargo_control/family_f_matched_comparison.json",
+      "path": "data:results_pull/embargo_control/family_f_matched_comparison.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2153,7 +2153,7 @@
         "verify"
       ],
       "name": "seed_variance",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/seed_variance/three_way_comparison.json",
+      "path": "data:results_pull/seed_variance/three_way_comparison.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2168,7 +2168,7 @@
         "verify"
       ],
       "name": "training_recipe",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/seed_variance/resolved_training_recipe.json",
+      "path": "data:results_pull/seed_variance/resolved_training_recipe.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2183,7 +2183,7 @@
         "verify"
       ],
       "name": "latency",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/latency_measured.json",
+      "path": "data:results_pull/crop_v3/latency_measured.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2198,7 +2198,7 @@
         "verify"
       ],
       "name": "ann",
-      "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/ann_query_seconds.json",
+      "path": "data:results_pull/crop_v3/ann_query_seconds.json",
       "required_profiles": [
         "submitted",
         "camera_ready"

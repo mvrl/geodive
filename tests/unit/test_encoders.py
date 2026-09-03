@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 import torch
 import torch.nn as nn
 from PIL import Image
@@ -15,14 +16,14 @@ from PIL import Image
 from geodive.adapter.encoders import (
     CLIP_MEAN,
     CLIP_STD,
-    ENCODER_REGISTRY,
     IMAGENET_MEAN,
     IMAGENET_STD,
     SATELLITE_MEAN,
     SATELLITE_STD,
     CheckpointEncoder,
     CheckpointModel,
-    OpenClipEncoder,
+    EncoderRegistryEntry,
+    build_encoder,
     configure_gpu_math,
     get_normalization,
 )
@@ -68,11 +69,6 @@ def _synthetic_tile() -> np.ndarray:
     ).astype(np.uint8)
 
 
-def test_registry_has_only_paper_encoder_families() -> None:
-    assert set(ENCODER_REGISTRY) == {"checkpoint", "dinov2", "dinov3", "open_clip"}
-    assert callable(OpenClipEncoder.encode_text)
-
-
 def test_normalization_constants_are_exact() -> None:
     assert get_normalization("facebook/dinov3-vitl16-pretrain-sat493m") == (
         SATELLITE_MEAN,
@@ -83,6 +79,24 @@ def test_normalization_constants_are_exact() -> None:
         IMAGENET_STD,
     )
     assert get_normalization("ViT-B-32") == (CLIP_MEAN, CLIP_STD)
+    assert get_normalization("dinov3_sat_vitl16") == (SATELLITE_MEAN, SATELLITE_STD)
+
+
+def test_normalization_rejects_unregistered_substrings() -> None:
+    with pytest.raises(ValueError, match="registered model name"):
+        get_normalization("unregistered-sat493m-model")
+
+
+def test_build_encoder_device_override_consumes_config_value(monkeypatch) -> None:
+    class Probe:
+        def __init__(self, *, device=None) -> None:
+            self.device = device
+
+    from geodive.adapter.encoders import ENCODER_REGISTRY
+
+    monkeypatch.setitem(ENCODER_REGISTRY, "probe", EncoderRegistryEntry(Probe, {}))
+    encoder = build_encoder({"type": "probe", "device": "cpu"}, device="mps")
+    assert encoder.device == "mps"
 
 
 def test_checkpoint_encoder_preserves_the_role_seam() -> None:
@@ -102,7 +116,7 @@ def test_checkpoint_encoder_preserves_the_role_seam() -> None:
     torch.testing.assert_close(query, -expected)
 
 
-def test_released_preprocess_and_forward_match_old_golden() -> None:
+def test_released_preprocess_and_forward_match_source_golden() -> None:
     expected = json.loads((FIXTURES / "encode_goldens.json").read_text())
     hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
     crop = crop_with_padding(

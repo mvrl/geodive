@@ -8,7 +8,8 @@ from typing import Any
 
 import numpy as np
 
-from geodive.metrics import mean_reciprocal_rank
+from geodive.costs import budget_label
+from geodive.metrics import retrieval_metrics
 from geodive.records import CanonicalRecords, make_canonical_records
 from geodive.search import plain_rank
 
@@ -68,10 +69,6 @@ def canonical_records(
     return make_canonical_records(arms, rows, visits)
 
 
-def _budget_key(value: float) -> str:
-    return f"{value:.2f}".rstrip("0").rstrip(".")
-
-
 def summary_table(records: CanonicalRecords, k_values: Sequence[int]) -> dict[str, Any]:
     """Aggregate canonical comparison records by arm and requested percentage."""
     arm_col = np.asarray(records.columns["arm"])
@@ -84,12 +81,9 @@ def summary_table(records: CanonicalRecords, k_values: Sequence[int]) -> dict[st
         values = sorted(set(float(value) for value in budget[arm_col == arm_index]))
         for pct in values:
             take = (arm_col == arm_index) & np.isclose(budget, pct, atol=1e-9, rtol=0.0)
-            output[arm][_budget_key(pct)] = {
-                "reach": round(100.0 * float(reached[take].mean()), 2),
-                **{f"R@{k}": round(100.0 * float((rank[take] <= k).mean()), 2) for k in k_values},
-                "MRR": round(mean_reciprocal_rank(rank[take]), 6),
-                "n": int(take.sum()),
-            }
+            output[arm][budget_label(pct)] = retrieval_metrics(
+                reached[take], rank[take], k_values,
+            ).summary()
     return output
 
 

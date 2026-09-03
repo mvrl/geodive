@@ -20,7 +20,7 @@ from geodive.bounds.heads import (
     logit_matrix,
     rung_matrices,
 )
-from geodive.bounds.registry import HEAD_SPECS, PRIMARY_HEAD_NAMES, get_head_spec
+from geodive.bounds.registry import HEAD_SPECS, get_head_spec
 from geodive.rng import fit_seed
 from geodive.tree import PyramidTree, subtree_members
 
@@ -65,10 +65,6 @@ def _synthetic_fit_inputs():
 
 
 def test_flat_registry_and_explicit_bound_aliases() -> None:
-    assert PRIMARY_HEAD_NAMES == (
-        "sizeaware", "zoomaware", "direct_pinball", "direct_l2",
-        "direct_trapezoid", "variance_fixedk", "tdm",
-    )
     assert "bound" not in HEAD_SPECS
     assert get_head_spec("cv_adaptive.bound").default_loss.name == "pinball"
     assert get_head_spec("cv_descent.bound").default_loss.name == "trapezoid"
@@ -114,7 +110,7 @@ def test_scalar_head_math_matches_frozen_reference(seed, module, golden) -> None
     np.testing.assert_allclose(priority, expected[golden], atol=1e-6, rtol=0)
 
 
-def test_rung_and_tdm_compatibility_functions_match_old_forward() -> None:
+def test_rung_and_tdm_compatibility_functions_match_source_forward() -> None:
     nodes, queries, _, _ = _head_inputs()
     torch.manual_seed(14)
     rung = RungModule(4, hidden=5)

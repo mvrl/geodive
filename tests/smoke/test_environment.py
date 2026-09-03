@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib
+import subprocess
+import sys
 
 import pytest
 
@@ -34,13 +36,11 @@ import pytest
         "geodive.config",
         "geodive.costs",
         "geodive.io",
-        "geodive.logging",
         "geodive.protocol",
         "geodive.records",
         "geodive.rng",
         "geodive.metrics",
         "geodive.search",
-        "geodive.timing",
         "geodive.tree",
         "geodive.data.crops",
         "geodive.data.caption_prompt",
@@ -53,10 +53,30 @@ import pytest
         "numpy",
         "yaml",
         "torch",
-        "aiohttp",
-        "matplotlib",
-        "faiss",
     ],
 )
 def test_locked_imports(module: str) -> None:
     assert importlib.import_module(module) is not None
+
+
+@pytest.mark.parametrize("module", ["aiohttp", "matplotlib", "faiss", "open_clip"])
+def test_optional_imports_when_installed(module: str) -> None:
+    pytest.importorskip(module)
+
+
+def test_cli_import_does_not_require_figure_extra() -> None:
+    code = """
+import importlib.abc
+import sys
+
+class BlockFigures(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path, target=None):
+        if fullname == "matplotlib" or fullname.startswith("matplotlib."):
+            raise ImportError("blocked optional figure dependency")
+        return None
+
+sys.meta_path.insert(0, BlockFigures())
+import geodive.cli
+"""
+    result = subprocess.run([sys.executable, "-c", code], check=False, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

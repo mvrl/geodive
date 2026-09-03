@@ -179,45 +179,6 @@ class TextSubsetConfig(StageConfig):
 
 
 @dataclass(frozen=True, kw_only=True)
-class TextOtmConfig(StageConfig):
-    """Configure the text on-policy tree-model comparison."""
-
-    arm_spec: str
-    preset: str
-    timed: bool
-    cache: str
-    budget_pcts: tuple[float, ...]
-    k_values: tuple[int, ...]
-    folds: int
-    seeds: tuple[int, ...]
-    rounds: int
-    warm_epochs: int
-    onpolicy_epochs: int
-    learning_rate: float
-    quantile: float
-    mining: str
-    weighting: str
-    support_mix: float
-    evaluate_round_zero: bool
-
-
-@dataclass(frozen=True, kw_only=True)
-class TextRlConfig(StageConfig):
-    """Configure behavior-cloning pointer cells for text retrieval."""
-
-    arm_spec: str
-    preset: str
-    timed: bool
-    cache: str
-    budget_pcts: tuple[float, ...]
-    k_values: tuple[int, ...]
-    seeds: tuple[int, ...]
-    folds: tuple[int, ...]
-    policy_validation_fraction: float
-    reinforcement_epochs: int
-
-
-@dataclass(frozen=True, kw_only=True)
 class TextReportConfig(StageConfig):
     """Configure text-result aggregation."""
 
@@ -269,10 +230,6 @@ def build_text_stage_config(
         config_type = TextCacheConfig
     elif stage == "cache" and raw.get("mode") == "subset" and "n_sites" in raw:
         config_type = TextSubsetConfig
-    elif stage == "compare" and "parameters" not in raw and raw.get("preset") == "otm.text_s74":
-        config_type = TextOtmConfig
-    elif stage == "compare" and "parameters" not in raw and raw.get("preset") == "rl_pointer.text_s74":
-        config_type = TextRlConfig
     elif stage == "report" and raw.get("mode") == "rlp_text":
         config_type = TextReportConfig
     if config_type is None:
@@ -331,15 +288,11 @@ def validate_text_config(config: StageConfig) -> None:
         _positive("n_sites", config.n_sites)
         if config.subset_seed != 0:
             raise _error(f"subset_seed: expected 0, got {config.subset_seed}")
-    if isinstance(config, TextOtmConfig) and config.quantile != 0.9:
-        raise _error(f"quantile: expected 0.9, got {config.quantile}")
-    if isinstance(config, TextRlConfig) and config.reinforcement_epochs != 0:
-        raise _error(f"reinforcement_epochs: expected 0 for BC-only cells, got {config.reinforcement_epochs}")
 
 
 __all__ = [
     "CaptionDataConfig", "CaptionExampleConfig", "CaptionMergeConfig",
-    "TextCacheConfig", "TextContextConfig", "TextOtmConfig", "TextReportConfig",
-    "TextRlConfig", "TextSubsetConfig", "TextTrainConfig", "build_text_stage_config",
+    "TextCacheConfig", "TextContextConfig", "TextReportConfig", "TextSubsetConfig",
+    "TextTrainConfig", "build_text_stage_config",
     "resolve_text_preset", "validate_text_config",
 ]

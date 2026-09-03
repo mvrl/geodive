@@ -17,27 +17,27 @@ presets:
     arms: [sizeaware, cosine, direct_pinball, oracle]
     shortlist: 200
     budget_pcts: [1.5, 2.0, 3.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 15.0, 25.0, 40.0, 60.0]
-    records: ${GEODIVE_DATA_ROOT}/records/budget_sweep.records.npz
-    adaptive_records: ${GEODIVE_DATA_ROOT}/records/adaptive_maxsim.records.npz
-    cache: ${GEODIVE_DATA_ROOT}/caches/image
-    patch_cache: ${GEODIVE_DATA_ROOT}/caches/patches
+    records: results:descent/budget_sweep.records.npz
+    adaptive_records: results:descent/adaptive_maxsim.records.npz
+    cache: results:caches/image
+    patch_cache: results:caches/image.patches
     k_values: [1, 5, 10]
     n_boot: 1000
     query_batch: 4
     gallery_batch: 256
     candidate_batch: 64
     allow_tf32: false
-    reference_root: ${GEODIVE_DATA_ROOT}/references/rerank
+    reference_root: data:references/rerank
   paper.visited:
     output: rerank/visited.json
     candidate_universes: [visited]
     arms: [sizeaware]
     shortlist: 200
     budget_pcts: [5.0, 10.0, 15.0, 25.0]
-    records: ${GEODIVE_DATA_ROOT}/records/router_visited.records.npz
+    records: results:descent/router_all_arms.records.npz
     adaptive_records: ''
-    cache: ${GEODIVE_DATA_ROOT}/caches/image
-    patch_cache: ${GEODIVE_DATA_ROOT}/caches/patches
+    cache: results:caches/image
+    patch_cache: results:caches/image.patches
     k_values: [1, 5, 10]
     n_boot: 1000
     query_batch: 4
@@ -52,9 +52,9 @@ presets:
     shortlist: 200
     budget_pcts: []
     records: ''
-    adaptive_records: ${GEODIVE_DATA_ROOT}/records/adaptive_maxsim.records.npz
-    cache: ${GEODIVE_DATA_ROOT}/caches/image
-    patch_cache: ${GEODIVE_DATA_ROOT}/caches/patches
+    adaptive_records: results:descent/adaptive_maxsim.records.npz
+    cache: results:caches/image
+    patch_cache: results:caches/image.patches
     k_values: [1, 5, 10]
     n_boot: 1000
     query_batch: 4
@@ -70,8 +70,8 @@ presets:
     budget_pcts: []
     records: ''
     adaptive_records: ''
-    cache: ${GEODIVE_DATA_ROOT}/caches/image
-    patch_cache: ${GEODIVE_DATA_ROOT}/caches/patches
+    cache: results:caches/image
+    patch_cache: results:caches/image.patches
     k_values: [1, 5, 10]
     n_boot: 1000
     query_batch: 4

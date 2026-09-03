@@ -9,7 +9,7 @@ paths:
   data_root: ${GEODIVE_DATA_ROOT}
   checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
   results_root: ${GEODIVE_RESULTS_ROOT:-}
-output: ${GEODIVE_DATA_ROOT}/checkpoints/text/georsclip_git10m.pt
+output: train/text/georsclip_git10m.pt
 task: text
 encoder:
   type: open_clip
@@ -21,7 +21,7 @@ lora:
   alpha: 32.0
   targets: [q_proj, k_proj, v_proj, out_proj, c_fc, c_proj]
 data:
-  captions: ${GEODIVE_DATA_ROOT}/captions/git10m_v8.parquet
+  captions: results:captions/git10m_v8.parquet
   tiles: ${GEODIVE_DATA_ROOT}/git10m-instances/all_tiles.parquet
   dataset: ${GEODIVE_DATA_ROOT}/git10m_arrow_cache
   image_size: 224

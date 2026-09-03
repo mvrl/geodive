@@ -16,7 +16,7 @@ from geodive.tree import PyramidTree, TreeIndexView
 
 
 class SearchRule(str, Enum):
-    """Name the maintained traversal rules."""
+    """Name the registered traversal rules."""
 
     BEST_FIRST = "best_first"
     BEAM = "beam"
@@ -491,7 +491,7 @@ _STRATEGIES: dict[SearchRule, type] = {
 
 
 def build_search(name: str | SearchRule = SearchRule.BEST_FIRST, **config) -> SearchStrategy:
-    """Construct a maintained strategy from its stable rule name."""
+    """Construct a registered strategy from its stable rule name."""
     try:
         rule = name if isinstance(name, SearchRule) else SearchRule(str(name).lower())
     except ValueError as exc:

@@ -1,4 +1,4 @@
-"""Validate patch caches and score the three maintained MaxSim universes."""
+"""Validate patch caches and score the three supported MaxSim universes."""
 
 from __future__ import annotations
 

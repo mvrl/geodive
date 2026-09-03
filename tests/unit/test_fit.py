@@ -13,12 +13,12 @@ import pytest
 import torch
 
 from geodive.bounds.bundle import read_head_bundle, restore_head
-from geodive.bounds.fit import FitOptions, fit_head
+from geodive.bounds.fit import FitOptions, _selected_loss, fit_head
 from geodive.bounds.registry import get_head_spec
 from geodive.bounds.targets import (
-    _padded_members,
     exact_descendant_maxima,
     object_ancestor_gaps,
+    padded_members,
     sampled_subtree_max_targets,
 )
 from geodive.rng import fit_seed
@@ -117,38 +117,47 @@ def _load_real_fit_inputs(bound_cache_stem: Path):
 
 @pytest.fixture(scope="module")
 def real_fits(bound_cache_stem: Path):
-    torch.set_num_threads(4)
-    arrays, tree, fold, rows = _load_real_fit_inputs(bound_cache_stem)
-    members = subtree_members(tree)
-    options = FitOptions(epochs=400)
-    fitted = {}
-    for name in HEAD_NAMES:
-        fitted[name] = tuple(
-            fit_head(
-                name, arrays["node_emb"], arrays["query_emb"], rows,
-                fold.split.train_node_mask, members, base_seed=0, fold=fold.index,
-                tree=tree, node_zoom=tree.index_view().zoom, options=options,
-                device="cpu",
+    threads = torch.get_num_threads()
+    try:
+        torch.set_num_threads(4)
+        arrays, tree, fold, rows = _load_real_fit_inputs(bound_cache_stem)
+        members = subtree_members(tree)
+        options = FitOptions(epochs=400)
+        fitted = {}
+        for name in HEAD_NAMES:
+            fitted[name] = tuple(
+                fit_head(
+                    name, arrays["node_emb"], arrays["query_emb"], rows,
+                    fold.split.train_node_mask, members, base_seed=0, fold=fold.index,
+                    tree=tree, node_zoom=tree.index_view().zoom, options=options,
+                    device="cpu",
+                )
+                for _ in range(2)
             )
-            for _ in range(2)
-        )
-    return fitted
+        yield fitted
+    finally:
+        torch.set_num_threads(threads)
 
 
 @pytest.fixture(scope="module")
-def real_tdm_base_fits(reference_root: Path):
-    torch.set_num_threads(4)
-    arrays, tree, fold, rows = _load_real_fit_inputs(reference_root)
-    options = FitOptions(epochs=400, seed_override=0)
-    return tuple(
-        fit_head(
-            "tdm", arrays["node_emb"], arrays["query_emb"], rows,
-            fold.split.train_node_mask, subtree_members(tree), base_seed=0,
-            fold=fold.index, tree=tree, node_zoom=tree.index_view().zoom,
-            options=options, device="cpu",
+def real_tdm_base_fits(bound_cache_stem: Path):
+    threads = torch.get_num_threads()
+    try:
+        torch.set_num_threads(4)
+        arrays, tree, fold, rows = _load_real_fit_inputs(bound_cache_stem)
+        options = FitOptions(epochs=400, seed_override=0)
+        fitted = tuple(
+            fit_head(
+                "tdm", arrays["node_emb"], arrays["query_emb"], rows,
+                fold.split.train_node_mask, subtree_members(tree), base_seed=0,
+                fold=fold.index, tree=tree, node_zoom=tree.index_view().zoom,
+                options=options, device="cpu",
+            )
+            for _ in range(2)
         )
-        for _ in range(2)
-    )
+        yield fitted
+    finally:
+        torch.set_num_threads(threads)
 
 
 def _tiny_fit():
@@ -172,7 +181,7 @@ def test_padded_and_sampled_targets_preserve_member_order() -> None:
         np.asarray([0, 1, 2]), np.asarray([1]), np.asarray([2]),
         np.asarray([3, 4]), np.asarray([4]),
     )
-    internal, padded, node_to_row = _padded_members(
+    internal, padded, node_to_row = padded_members(
         members, np.ones(5, dtype=np.bool_), 3, np.random.default_rng(2)
     )
     np.testing.assert_array_equal(internal, [0, 3])
@@ -214,19 +223,13 @@ def test_real_cache_fits_match_frozen_cpu_references(real_fits, name) -> None:
     )
 
 
-def test_cross_platform_fit_uses_metric_tolerance(monkeypatch) -> None:
-    first, second = _tiny_fit(), _tiny_fit()
-    reference_fingerprint = _platform_fingerprint()
-    expected_metrics = dict(first[1])
-    expected_metrics["loss"] += CROSS_PLATFORM_METRIC_ATOL / 2
-    expected = {
-        "final_metrics": expected_metrics,
-        "state_sha256": "cross-platform-sentinel",
-        "tensor_sha256": {},
-    }
-    monkeypatch.setattr(platform, "machine", lambda: "other-machine")
-    with pytest.warns(pytest.PytestWarning, match="machine: expected"):
-        _assert_portable_fit(first, second, expected, reference_fingerprint)
+def test_quantile_override_only_changes_pinball_loss() -> None:
+    pinball = _selected_loss(get_head_spec("direct_pinball"), FitOptions(quantile=0.7))
+    trapezoid = _selected_loss(get_head_spec("direct_trapezoid"), FitOptions(quantile=0.7))
+    assert pinball == ("pinball", {"quantile": 0.7})
+    assert trapezoid == (
+        "trapezoid", {"margin": 0.05, "lambda_tight": 0.5},
+    )
 
 
 @pytest.mark.reference
@@ -250,7 +253,7 @@ def test_stored_sizeaware_bundle_matches_cpu_fit_claims(
 
 
 @pytest.mark.reference
-def test_corrected_tdm_fit_matches_frozen_old_path(real_fits) -> None:
+def test_corrected_tdm_fit_matches_frozen_source_path(real_fits) -> None:
     fixture = json.loads((FIXTURES / "head_fit_goldens.json").read_text())
     expected = fixture["tdm"]
     assert dict(get_head_spec("tdm").fit_kwargs) == expected["fit_kwargs"]
@@ -260,7 +263,7 @@ def test_corrected_tdm_fit_matches_frozen_old_path(real_fits) -> None:
 
 
 @pytest.mark.reference
-def test_tdm_base_seed_fit_matches_frozen_old_path(real_tdm_base_fits) -> None:
+def test_tdm_base_seed_fit_matches_frozen_source_path(real_tdm_base_fits) -> None:
     fixture = json.loads((FIXTURES / "head_fit_goldens.json").read_text())
     expected = fixture["tdm_base_seed"]
     assert expected["fit_seed"] == 0

@@ -12,9 +12,9 @@ paths:
   results_root: ${GEODIVE_RESULTS_ROOT:-}
 presets:
   text.gallery_s74_ext:
-    output: text/gallery_s74_ext.json
+    output: descent/gallery_s74_ext.json
     mode: fixed
-    arms: [cosine, tdm, direct_pinball, direct_trapezoid, sizeaware, dist_evt, dist_offset, dist_mu_only, zoomeye_b00, zoomeye_b04, zoomeye_b08, oracle]
+    arms: [cosine, direct_pinball, sizeaware, oracle]
     budget_pcts: [2.0, 5.0, 10.0, 15.0, 25.0, 40.0, 50.0]
     tau_grid: []
     tau_source: ""
@@ -26,11 +26,11 @@ presets:
     baseline_arm: sizeaware
     folds: {k: 3, seeds: [0, 1, 2], val_frac: 0.2, strict_nodes: true}
     fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99, seed_mode: labeled}
-    cache: ${GEODIVE_DATA_ROOT}/caches/text_adapted_s74
+    cache: results:caches/text_adapted_s74
     head_bundle: ""
-    record_mode: scalar
+    record_mode: visited_csr
   text.ablation_s74:
-    output: text/ablation_s74.json
+    output: descent/ablation_s74.json
     mode: fixed
     arms: [cosine, variance_fixedk, zoomaware, direct_pinball, zoomeye_b00, zoomeye_b04, sizeaware, oracle]
     budget_pcts: [5.0, 10.0, 25.0]
@@ -44,11 +44,11 @@ presets:
     baseline_arm: sizeaware
     folds: {k: 3, seeds: [0, 1, 2], val_frac: 0.2, strict_nodes: true}
     fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99, seed_mode: labeled}
-    cache: ${GEODIVE_DATA_ROOT}/caches/text_adapted_s74
+    cache: results:caches/text_adapted_s74
     head_bundle: ""
     record_mode: scalar
   text.adaptive_s74:
-    output: text/adaptive_s74.json
+    output: descent/adaptive_s74.json
     mode: adaptive
     arms: [cosine, cv_adaptive.bound, sizeaware]
     budget_pcts: []
@@ -62,11 +62,11 @@ presets:
     baseline_arm: cosine
     folds: {k: 3, seeds: [0, 1, 2], val_frac: 0.2, strict_nodes: true}
     fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99, seed_mode: labeled}
-    cache: ${GEODIVE_DATA_ROOT}/caches/text_adapted_s74
+    cache: results:caches/text_adapted_s74
     head_bundle: ""
     record_mode: scalar
   text.tower_s74:
-    output: text/tower_s74.json
+    output: descent/tower_s74.json
     mode: fixed
     arms: [cosine, direct_pinball, sizeaware, oracle]
     budget_pcts: [5.0, 10.0, 25.0]
@@ -80,6 +80,6 @@ presets:
     baseline_arm: sizeaware
     folds: {k: 3, seeds: [0, 1, 2], val_frac: 0.2, strict_nodes: true}
     fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99, seed_mode: labeled}
-    cache: ${GEODIVE_DATA_ROOT}/caches/text_adapted_s74
+    cache: results:caches/text_adapted_s74
     head_bundle: ""
     record_mode: scalar

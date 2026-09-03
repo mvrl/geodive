@@ -30,28 +30,29 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     assert main(["cache", "--config", str(ROOT / "configs/cache_patches_smoke.yaml")]) == 0
     assert main(["fit", "--config", str(ROOT / "configs/fit_smoke.yaml")]) == 0
     assert main(["fit", "--config", str(ROOT / "configs/fit_all_smoke.yaml")]) == 0
-    arrays, metadata_json, tree, bound = load_bound_cache(data_root / "caches/smoke")
+    result_root = data_root / "results"
+    arrays, metadata_json, tree, bound = load_bound_cache(result_root / "caches/smoke")
     assert arrays["node_emb"].shape == (30, 16)
     assert arrays["query_emb"].shape == (24, 16)
     assert metadata_json["query_ids"] == list(range(24))
     patches = validate_patch_cache(
-        data_root / "caches/smoke_patches", bound, expected_patches=196,
+        result_root / "caches/smoke.patches", bound, expected_patches=196,
     )
     assert patches.gallery_shape == (30, 196, 16)
     bundle = read_head_bundle(
-        data_root / "results/heads/sizeaware-smoke.pt",
+        result_root / "heads/sizeaware-smoke.pt",
         expected_nodes=30, expected_queries=24,
     )
     assert len(bundle.heads) == 9
-    all_heads = read_head_bundle(data_root / "results/heads/image-all-smoke.pt")
+    all_heads = read_head_bundle(result_root / "heads/image-all-smoke.pt")
     assert len(all_heads.heads) == 72
     assert len({record.arm for record in all_heads.heads}) == 8
-    assert (data_root / "results/train/image-bound-smoke/released.ckpt").is_file()
+    assert (result_root / "train/image-bound-smoke/released.ckpt").is_file()
     subset = data_root / "caches/subset"
     subset_config = TextSubsetConfig(
         schema_version=1, stage="cache", run=RunConfig("smoke", 0, "cpu", 0),
         paths=PathsConfig(data_root, data_root, data_root), output=str(subset),
-        preset="smoke", mode="subset", source_cache=str(data_root / "caches/smoke"),
+        preset="smoke", mode="subset", source_cache=str(result_root / "caches/smoke"),
         n_sites=1, subset_seed=0,
     )
     build_cache_subset(subset_config, "error")

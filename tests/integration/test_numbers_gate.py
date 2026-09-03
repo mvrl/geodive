@@ -12,8 +12,10 @@ from geodive.bounds.bundle import read_head_bundle
 from geodive.bounds.fit import FitOptions
 from geodive.descent import RunnerOptions, load_descent_data, run_descent
 from geodive.io import atomic_write
+from geodive.metrics import retrieval_metrics
 from geodive.records import make_canonical_records, write_canonical_records
 from geodive.reports.numbers_gate import (
+    COMPARISON_SOURCE_MAP,
     ROUTER_PROFILE_SOURCES,
     compare_numbers,
     router_profile_reference,
@@ -28,8 +30,8 @@ def _synthetic_files(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
         "tau": [np.nan, np.nan],
     }
     records = make_canonical_records(("cosine",), columns)
-    lean_records, reference_records = tmp_path / "lean.npz", tmp_path / "reference.npz"
-    write_canonical_records(lean_records, records)
+    actual_records, reference_records = tmp_path / "actual.npz", tmp_path / "reference.npz"
+    write_canonical_records(actual_records, records)
     np.savez_compressed(
         reference_records, arms=np.asarray(["cosine"]), seed=np.asarray([0, 0]),
         query=np.asarray([3, 4]), site=np.asarray([1, 1]), arm=np.asarray([0, 0]),
@@ -38,10 +40,10 @@ def _synthetic_files(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     )
     table = {"cosine": {"5.0": {"reach": 50.0, "R@1": 0.0,
                                     "R@5": 50.0, "R@10": 50.0}}}
-    lean_summary, reference_summary = tmp_path / "lean.json", tmp_path / "reference.json"
-    atomic_write(lean_summary, {"metrics": {"table": table, "selection": []}}, kind="json")
+    actual_summary, reference_summary = tmp_path / "actual.json", tmp_path / "reference.json"
+    atomic_write(actual_summary, {"metrics": {"table": table, "selection": []}}, kind="json")
     atomic_write(reference_summary, {"table": table, "selection": []}, kind="json")
-    return lean_summary, lean_records, reference_summary, reference_records
+    return actual_summary, actual_records, reference_summary, reference_records
 
 
 def _write_json(path: Path, value: dict) -> None:
@@ -136,38 +138,58 @@ def test_router_profiles_use_fixed_tdm_reference(
     assert ROUTER_PROFILE_SOURCES["submitted"][-1] == (
         "tdm", "25.0", "image.tdm_paper"
     )
-    assert ROUTER_PROFILE_SOURCES["camera_ready"] == (("*", "*", "lean_summary"),)
+    assert ROUTER_PROFILE_SOURCES["camera_ready"] == (("*", "*", "actual_summary"),)
     current = router_profile_reference("camera_ready", router, router, verification)
     assert current["table"] == router["table"]
     assert any(row["arm"] == "tdm" and row["budget"] == "10.0"
                for row in current["differences_from_submitted"])
 
 
+@pytest.mark.reference
+def test_router_reference_cells_are_unchanged_by_shared_miss_masking(
+    router_summary: Path, router_records: Path,
+) -> None:
+    reference = json.loads(router_summary.read_text())["table"]
+    with np.load(router_records, allow_pickle=False) as archive:
+        arms = tuple(str(value) for value in archive["arms"])
+        arm_ids = np.asarray(archive["arm"])
+        budgets = np.asarray(archive["pct"])
+        reached = np.asarray(archive["reached"]).astype(bool)
+        ranks = np.asarray(archive["rank"])
+    assert np.all(ranks[~reached] > 10)
+    for arm_id, arm in enumerate(arms):
+        for budget, cell in reference[arm].items():
+            take = (arm_ids == arm_id) & np.isclose(budgets, float(budget))
+            actual = retrieval_metrics(reached[take], ranks[take], (1, 5, 10)).summary()
+            for metric in ("reach", "R@1", "R@5", "R@10"):
+                assert actual[metric] == round(float(cell[metric]), 2)
+
+
 def test_ranker_is_part_of_record_identity(tmp_path: Path) -> None:
     rank = np.asarray([1, 2])
     ranker = np.asarray(["plain", "maxsim"])
-    _current(tmp_path / "lean.npz", rank, ranker)
-    _reference(tmp_path / "old.npz", rank, ranker)
+    _current(tmp_path / "actual.npz", rank, ranker)
+    _reference(tmp_path / "reference.npz", rank, ranker)
     summary = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}}}}
-    _write_json(tmp_path / "lean.json", summary); _write_json(tmp_path / "old.json", summary)
-    result = compare_numbers(tmp_path / "lean.json", tmp_path / "lean.npz",
-                             tmp_path / "old.json", tmp_path / "old.npz")
+    _write_json(tmp_path / "actual.json", summary); _write_json(tmp_path / "reference.json", summary)
+    result = compare_numbers(tmp_path / "actual.json", tmp_path / "actual.npz",
+                             tmp_path / "reference.json", tmp_path / "reference.npz")
     assert result["status"] == "pass"
 
 
 def test_submitted_one_unit_boundary_reports_differing_count(tmp_path: Path) -> None:
     count = 10_000
-    lean_rank, old_rank = np.full(count, 10), np.full(count, 10)
-    old_rank[-1] = 11
-    _current(tmp_path / "lean.npz", lean_rank); _reference(tmp_path / "old.npz", old_rank)
-    lean = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}}}}
-    old = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 99.99}},
+    actual_rank, reference_rank = np.full(count, 10), np.full(count, 10)
+    reference_rank[-1] = 11
+    _current(tmp_path / "actual.npz", actual_rank); _reference(tmp_path / "reference.npz", reference_rank)
+    actual = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}}}}
+    reference = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 99.99}},
                      "tdm": {key: {} for key in ("5.0", "10.0", "25.0")}}}
     fixed = {key: {"reach": {"percent_float64": 0.0}} for key in ("5.0", "10.0", "25.0")}
-    _write_json(tmp_path / "lean.json", lean); _write_json(tmp_path / "old.json", old)
+    _write_json(tmp_path / "actual.json", actual); _write_json(tmp_path / "reference.json", reference)
     _write_json(tmp_path / "tdm.json", {"full_precision_cells": {"fixed": fixed}})
-    result = compare_numbers(tmp_path / "lean.json", tmp_path / "lean.npz",
-                             tmp_path / "old.json", tmp_path / "old.npz", profile="submitted",
+    result = compare_numbers(tmp_path / "actual.json", tmp_path / "actual.npz",
+                             tmp_path / "reference.json", tmp_path / "reference.npz", profile="submitted",
                              tdm_reference=tmp_path / "tdm.json")
     assert result["status"] == "pass"
     assert result["cells"]["boundary_matches"][0]["differing"] == 1
@@ -175,19 +197,30 @@ def test_submitted_one_unit_boundary_reports_differing_count(tmp_path: Path) -> 
 
 def test_submitted_boundary_rejects_excess_record_drift(tmp_path: Path) -> None:
     count = 10_000
-    lean_rank, old_rank = np.full(count, 10), np.full(count, 10)
-    old_rank[-2:] = 11
-    _current(tmp_path / "lean.npz", lean_rank); _reference(tmp_path / "old.npz", old_rank)
-    lean = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}}}}
-    old = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 99.99}},
+    actual_rank, reference_rank = np.full(count, 10), np.full(count, 10)
+    reference_rank[-2:] = 11
+    _current(tmp_path / "actual.npz", actual_rank); _reference(tmp_path / "reference.npz", reference_rank)
+    actual = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}}}}
+    reference = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 99.99}},
                      "tdm": {key: {} for key in ("5.0", "10.0", "25.0")}}}
     fixed = {key: {"reach": {"percent_float64": 0.0}} for key in ("5.0", "10.0", "25.0")}
-    _write_json(tmp_path / "lean.json", lean); _write_json(tmp_path / "old.json", old)
+    _write_json(tmp_path / "actual.json", actual); _write_json(tmp_path / "reference.json", reference)
     _write_json(tmp_path / "tdm.json", {"full_precision_cells": {"fixed": fixed}})
-    result = compare_numbers(tmp_path / "lean.json", tmp_path / "lean.npz",
-                             tmp_path / "old.json", tmp_path / "old.npz", profile="submitted",
+    result = compare_numbers(tmp_path / "actual.json", tmp_path / "actual.npz",
+                             tmp_path / "reference.json", tmp_path / "reference.npz", profile="submitted",
                              tdm_reference=tmp_path / "tdm.json")
     assert result["status"] == "fail"
     assert result["records"]["by_cell"]["sizeaware|5.0|"] == {
         "total": count, "differing": 2,
     }
+
+
+def test_comparison_baselines_use_canonical_descent_sources() -> None:
+    assert set(COMPARISON_SOURCE_MAP) == {
+        "otm.image_fullgrid", "otm.image_sizeaware_control", "vas.paper_fullgrid",
+        "rl_pointer.image_ninecell", "mechanisms.paper", "otm.text_s74",
+        "rl_pointer.text_s74",
+    }
+    for arm, source in COMPARISON_SOURCE_MAP.values():
+        assert arm == "sizeaware"
+        assert source.startswith("descent/")

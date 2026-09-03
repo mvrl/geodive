@@ -187,6 +187,14 @@ def deepest_first_order(tree: PyramidTree) -> np.ndarray:
     return tree.index_view().deepest_first
 
 
+def tree_from_metadata(metadata: Mapping[str, object]) -> PyramidTree:
+    """Build a tree using the link mode declared by cache metadata."""
+    nodes = metadata.get("node_ids")
+    if not isinstance(nodes, (list, tuple)):
+        raise ValueError(f"node_ids: expected sequence, got {type(nodes).__name__}")
+    return PyramidTree(nodes, link_mode=str(metadata.get("link_mode", "exact")))
+
+
 def subtree_members(tree: PyramidTree) -> tuple[np.ndarray, ...]:
     """Return every node's subtree membership including the node itself."""
     view = tree.index_view()
@@ -218,4 +226,5 @@ __all__ = [
     "parse_tile_id",
     "subtree_members",
     "subtree_sizes",
+    "tree_from_metadata",
 ]

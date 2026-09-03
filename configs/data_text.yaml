@@ -12,11 +12,11 @@ paths:
   results_root: ${GEODIVE_RESULTS_ROOT:-}
 presets:
   text.captions:
-    output: ${GEODIVE_DATA_ROOT}/captions/v8_shards
+    output: captions/v8_shards
     mode: captions
     sample_manifest: ${GEODIVE_DATA_ROOT}/git10m-instances/caption_manifest.json
     instance_metadata: ${GEODIVE_DATA_ROOT}/git10m-instances/inst_metadata.npz
-    context: ${GEODIVE_DATA_ROOT}/git10m-instances/context_labels_v8.npz
+    context: results:context/context_labels_v8.npz
     tiles: ${GEODIVE_DATA_ROOT}/git10m-instances/all_tiles.parquet
     dataset: ${GEODIVE_DATA_ROOT}/git10m_arrow_cache
     tag_vocab: ${GEODIVE_DATA_ROOT}/git10m-instances/tag_vocab.pt
@@ -35,12 +35,12 @@ presets:
       min_padding_pixels: 16
     shard: {count: 1, index: 0, chunk_size: 200}
   text.caption_merge:
-    output: ${GEODIVE_DATA_ROOT}/captions/git10m_v8.parquet
+    output: captions/git10m_v8.parquet
     mode: caption_merge
-    inputs: ["${GEODIVE_DATA_ROOT}/captions/v8_shards/*.parquet"]
+    inputs: ["results:captions/v8_shards/*.parquet"]
     identity_column: inst_local_id
   text.context:
-    output: ${GEODIVE_DATA_ROOT}/git10m-instances/context_labels_v8.npz
+    output: context/context_labels_v8.npz
     mode: context
     tile_ids: ${GEODIVE_DATA_ROOT}/git10m-instances/all_tiles.parquet
     settlement_raster: ${GEODIVE_DATA_ROOT}/context_rasters/ghs_smod/GHS_SMOD_E2020_GLOBE_R2023A_54009_1000_V2_0.tif
@@ -51,9 +51,9 @@ presets:
     output: figures/caption_example.pdf
     mode: caption_example
     captions: ${GEODIVE_DATA_ROOT}/captions/dense20k_v8.parquet
-    instance_metadata: ${GEODIVE_DATA_ROOT}/dense20k-instances/inst_metadata.npz
-    tiles: ${GEODIVE_DATA_ROOT}/dense20k-instances/all_tiles.parquet
-    dataset: ${GEODIVE_DATA_ROOT}/global_dense_arrow_cache
+    instance_metadata: data:dense20k/instances/inst_metadata.npz
+    tiles: data:dense20k/instances/all_tiles.parquet
+    dataset: data:dense20k/imagery
     example_ids: [10822, 9184]
     padding_fraction: 0.30
     min_padding_pixels: 16

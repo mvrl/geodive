@@ -10,11 +10,11 @@ from typing import Any
 import numpy as np
 
 from geodive.config import ReportConfig
-from geodive.io import ArtifactInfo, atomic_write
+from geodive.io import ArtifactInfo, atomic_write, portable_payload
 from geodive.metrics import PIXEL_AREA_BUCKETS, POLICY_SIZE_BUCKETS
 from geodive.protocol import paired_site_bootstrap, site_bootstrap_ci
 from geodive.reports.text import encoder_text_rows
-from geodive.tree import PyramidTree
+from geodive.tree import tree_from_metadata
 
 IMAGE_AREA = 256 * 256
 POLICY_BUDGETS = (5.0, 10.0, 25.0)
@@ -256,7 +256,7 @@ def stratified_rows(paths: Mapping[str, Path]) -> dict[str, Any]:
     with np.load(cache_path, allow_pickle=False) as archive:
         fractions, targets = np.asarray(archive["size_fracs"]), np.asarray(archive["gt"])
     metadata = load_json(cache_path.with_suffix(".json"))
-    tree = PyramidTree(metadata["node_ids"])
+    tree = tree_from_metadata(metadata)
     depths = tree.index_view().depth[targets]
     leaves = tree.index_view().is_leaf[targets]
     query = np.asarray(records["query"], dtype=np.int64)
@@ -499,7 +499,10 @@ def build_inputs(config: ReportConfig, mode: str) -> dict[str, ArtifactInfo]:
         "s_t9_mechanisms": _mechanism_rows(paths, config.profile), "s_t10_synthetic_depth": load_json(paths["synthetic_depth"]),
         "prose_controls": _prose_controls(paths),
     }
-    return {name: atomic_write(output / f"{name}.json", value, kind="json", mode=mode)
+    roots = {"data": config.paths.data_root, "results": config.paths.results_root,
+             "repo": Path(__file__).parents[3]}
+    return {name: atomic_write(output / f"{name}.json", portable_payload(value, roots),
+                               kind="json", mode=mode)
             for name, value in payloads.items()}
 
 

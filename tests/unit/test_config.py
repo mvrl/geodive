@@ -132,6 +132,27 @@ def test_common_overrides_only_change_run_and_output() -> None:
     assert updated.arms == config.arms
 
 
+def test_relative_output_override_resolves_under_results_root() -> None:
+    config = load_stage_config(ROOT / "configs/descent.yaml", "descent")
+    updated = apply_overrides(config, {"output": "custom/run.json"})
+    assert updated.output == str(config.paths.results_root / "custom/run.json")
+
+
+def test_stage_chain_uses_one_results_root(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path / "data"))
+    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(tmp_path / "results"))
+    cache = load_stage_config(ROOT / "configs/cache.yaml", "cache")
+    descent = load_stage_config(ROOT / "configs/descent.yaml", "descent")
+    rerank = load_stage_config(ROOT / "configs/rerank.yaml", "rerank")
+    assert cache.output == str(tmp_path / "results/caches/image")
+    assert descent.cache == cache.output
+    assert rerank.cache == cache.output
+    assert rerank.records == str(tmp_path / "results/descent/budget_sweep.records.npz")
+    assert rerank.adaptive_records == str(
+        tmp_path / "results/descent/adaptive_maxsim.records.npz"
+    )
+
+
 def test_preset_override_resolves_selected_complete_block() -> None:
     config = load_stage_config(ROOT / "configs/compare.yaml", "compare", "vas.paper_fullgrid")
     assert config.preset == "vas.paper_fullgrid"
@@ -179,5 +200,5 @@ def test_unknown_rerank_universe_fails_before_loading_data(tmp_path: Path) -> No
         raw["presets"]["paper.canonical"]["candidate_universes"] = ["mixed"]
 
     path = _write_variant(tmp_path, "configs/rerank.yaml", update)
-    with pytest.raises(ConfigError, match="candidate_universes: expected maintained names"):
+    with pytest.raises(ConfigError, match="candidate_universes: expected registered names"):
         load_stage_config(path, "rerank")

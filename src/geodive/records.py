@@ -1,4 +1,4 @@
-"""Provide canonical record views, CSR visits, legacy readers, and tuple joins."""
+"""Provide canonical record views, CSR visits, format readers, and tuple joins."""
 
 from __future__ import annotations
 
@@ -69,8 +69,8 @@ class CanonicalRecord:
 
 
 @dataclass(frozen=True)
-class LegacyRecordView:
-    """Pair a canonical record with read-only source-schema aliases."""
+class ExternalRecordView:
+    """Pair a canonical record with read-only source-format aliases."""
 
     record: CanonicalRecord
     source_schema: str
@@ -201,7 +201,7 @@ def read_canonical_records(path: str | Path) -> CanonicalRecords:
     return CanonicalRecords(arms, columns, visits)
 
 
-def _legacy_visited_records(path: Path) -> CanonicalRecords:
+def _external_visited_records(path: Path) -> CanonicalRecords:
     required = {"arms", "seed", "query", "site", "arm", "reached", "rank"}
     with np.load(path, allow_pickle=False) as archive:
         missing = sorted(required.difference(archive.files))
@@ -219,6 +219,10 @@ def _legacy_visited_records(path: Path) -> CanonicalRecords:
         if len(visits.offsets) != count + 1:
             raise ValueError(f"visits: expected {count} CSR rows, got {len(visits.offsets) - 1}")
         caps = np.diff(visits.offsets)
+        requested = (
+            np.asarray(archive["requested_cap"])
+            if "requested_cap" in archive.files else np.full(count, -1)
+        )
         columns = {
             "seed": np.asarray(archive["seed"]),
             "fold": np.asarray(archive["fold"]) if "fold" in archive.files else np.full(count, -1),
@@ -226,7 +230,7 @@ def _legacy_visited_records(path: Path) -> CanonicalRecords:
             "site": np.asarray(archive["site"]),
             "arm": np.asarray(archive["arm"]),
             "budget_pct": np.asarray(archive[budget_key]),
-            "requested_cap": caps,
+            "requested_cap": requested,
             "realized_cap": caps,
             "reached": np.asarray(archive["reached"]),
             "rank": np.asarray(archive["rank"]),
@@ -237,11 +241,11 @@ def _legacy_visited_records(path: Path) -> CanonicalRecords:
 
 
 def read_visited_records(path: str | Path) -> CanonicalRecords:
-    """Read current or legacy columnar records and require CSR visits."""
+    """Read canonical or external columnar records and require CSR visits."""
     source = Path(path)
     with np.load(source, allow_pickle=False) as archive:
         current = "record_schema" in archive.files
-    records = read_canonical_records(source) if current else _legacy_visited_records(source)
+    records = read_canonical_records(source) if current else _external_visited_records(source)
     if records.visits is None:
         raise ValueError(f"visits: expected CSR records, got none in {source}")
     return records
@@ -297,7 +301,7 @@ def _detect_schema(keys: set[str]) -> str:
         return "cv_adaptive"
     if {"pct", "arm", "rank"} <= keys:
         return "distributional_descent"
-    raise ValueError(f"records: expected supported legacy schema, got keys {sorted(keys)}")
+    raise ValueError(f"records: expected supported external schema, got keys {sorted(keys)}")
 
 
 def _record_count(arrays: Mapping[str, np.ndarray]) -> int:
@@ -331,7 +335,7 @@ def _common(arrays: Mapping[str, np.ndarray], index: int) -> dict[str, Any]:
     }
 
 
-def _distributional(arrays: Mapping[str, np.ndarray], index: int, visits: tuple[int, ...]) -> LegacyRecordView:
+def _distributional(arrays: Mapping[str, np.ndarray], index: int, visits: tuple[int, ...]) -> ExternalRecordView:
     pct = float(arrays["pct"][index])
     realized_count = len(visits) if visits else None
     record = CanonicalRecord(
@@ -341,10 +345,10 @@ def _distributional(arrays: Mapping[str, np.ndarray], index: int, visits: tuple[
         visits=visits,
         metrics={"reached": bool(arrays["reached"][index]), "rank": int(arrays["rank"][index])},
     )
-    return LegacyRecordView(record, "distributional_descent", {"pct": pct, "arm": int(arrays["arm"][index])})
+    return ExternalRecordView(record, "distributional_descent", {"pct": pct, "arm": int(arrays["arm"][index])})
 
 
-def _budget(arrays: Mapping[str, np.ndarray], index: int, visits: tuple[int, ...]) -> LegacyRecordView:
+def _budget(arrays: Mapping[str, np.ndarray], index: int, visits: tuple[int, ...]) -> ExternalRecordView:
     pct = float(arrays["pct"][index])
     actual = float(arrays["actual_pct"][index])
     count = int(arrays["encoded_tile_count"][index])
@@ -362,10 +366,10 @@ def _budget(arrays: Mapping[str, np.ndarray], index: int, visits: tuple[int, ...
         visits=visits,
         metrics=metrics,
     )
-    return LegacyRecordView(record, "budget_sweep", aliases)
+    return ExternalRecordView(record, "budget_sweep", aliases)
 
 
-def _cv_adaptive(arrays: Mapping[str, np.ndarray], index: int, visits: tuple[int, ...]) -> LegacyRecordView:
+def _cv_adaptive(arrays: Mapping[str, np.ndarray], index: int, visits: tuple[int, ...]) -> ExternalRecordView:
     count = int(arrays["enc"][index])
     margin = float(arrays["margin"][index])
     metrics = {
@@ -380,10 +384,10 @@ def _cv_adaptive(arrays: Mapping[str, np.ndarray], index: int, visits: tuple[int
         visits=visits,
         metrics=metrics,
     )
-    return LegacyRecordView(record, "cv_adaptive", {"enc": count, "margin": margin})
+    return ExternalRecordView(record, "cv_adaptive", {"enc": count, "margin": margin})
 
 
-def _adaptive_maxsim(arrays: Mapping[str, np.ndarray], index: int, visits: tuple[int, ...]) -> LegacyRecordView:
+def _adaptive_maxsim(arrays: Mapping[str, np.ndarray], index: int, visits: tuple[int, ...]) -> ExternalRecordView:
     count = int(arrays["enc"][index])
     pct = float(arrays["encode_pct"][index])
     aliases = {
@@ -405,7 +409,7 @@ def _adaptive_maxsim(arrays: Mapping[str, np.ndarray], index: int, visits: tuple
         visits=visits,
         metrics=metrics,
     )
-    return LegacyRecordView(record, "adaptive_maxsim", aliases)
+    return ExternalRecordView(record, "adaptive_maxsim", aliases)
 
 
 _READERS = {
@@ -416,8 +420,8 @@ _READERS = {
 }
 
 
-def read_legacy_npz(path: str | Path) -> tuple[LegacyRecordView, ...]:
-    """Read one supported legacy NPZ schema into canonical record views."""
+def read_external_npz(path: str | Path) -> tuple[ExternalRecordView, ...]:
+    """Read one supported external NPZ schema into canonical record views."""
     with np.load(Path(path), allow_pickle=False) as archive:
         arrays = {key: np.asarray(archive[key]) for key in archive.files}
     schema = _detect_schema(set(arrays))
@@ -427,13 +431,13 @@ def read_legacy_npz(path: str | Path) -> tuple[LegacyRecordView, ...]:
     return tuple(reader(arrays, index, visits[index]) for index in range(count))
 
 
-def _canonical(value: CanonicalRecord | LegacyRecordView) -> CanonicalRecord:
-    return value.record if isinstance(value, LegacyRecordView) else value
+def _canonical(value: CanonicalRecord | ExternalRecordView) -> CanonicalRecord:
+    return value.record if isinstance(value, ExternalRecordView) else value
 
 
 def join_on_seed_query(
-    left: Sequence[CanonicalRecord | LegacyRecordView],
-    right: Sequence[CanonicalRecord | LegacyRecordView],
+    left: Sequence[CanonicalRecord | ExternalRecordView],
+    right: Sequence[CanonicalRecord | ExternalRecordView],
 ) -> tuple[tuple[CanonicalRecord, CanonicalRecord], ...]:
     """Join unique records by the exact `(seed, query_id)` tuple."""
     right_index: dict[tuple[int, int], CanonicalRecord] = {}

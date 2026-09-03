@@ -14,7 +14,7 @@ from geodive.bounds.targets import object_ancestor_gaps
 from geodive.cache.schema import BOUND_ARRAYS, BoundCacheInfo, CacheExpectation, validate_bound_cache
 from geodive.io import atomic_write, sha256_file
 from geodive.text_config import TextCacheConfig
-from geodive.tree import PyramidTree
+from geodive.tree import PyramidTree, tree_from_metadata
 
 
 def _caption_rows(config: TextCacheConfig, node_ids: tuple[str, ...]) -> pd.DataFrame:
@@ -97,7 +97,9 @@ def build_text_cache(
         raise ValueError(f"query_emb: expected width {node_embeddings.shape[1]}, got {query_embeddings.shape[1]}")
     position = {tile_id: index for index, tile_id in enumerate(node_ids)}
     target_ids = [str(value) for value in frame["anchor_tile_id"]]
-    rows = object_ancestor_gaps(query_embeddings, target_ids, node_embeddings, PyramidTree(node_ids))
+    rows = object_ancestor_gaps(
+        query_embeddings, target_ids, node_embeddings, tree_from_metadata(source.metadata)
+    )
     arrays = {
         "node_emb": node_embeddings, "query_emb": query_embeddings,
         "gt": np.asarray([position[value] for value in target_ids], dtype=np.int64),

@@ -58,7 +58,7 @@ def validate_figure_config(config: FigureConfig) -> None:
     """Reject unsupported assets, bases, and comparison tolerances."""
     unknown = sorted(set(config.asset_ids).difference(FIGURE_ASSETS))
     if unknown:
-        raise ConfigError(f"asset_ids: expected maintained figure ids, got {unknown}")
+        raise ConfigError(f"asset_ids: expected registered figure ids, got {unknown}")
     if len(set(config.asset_ids)) != len(config.asset_ids):
         raise ConfigError("asset_ids: expected unique ids, got duplicates")
     if config.pareto_basis not in {"submitted", "nine_cell"}:

@@ -26,10 +26,17 @@ def _digest(values: dict) -> str:
 
 def _roots(reference_root: Path) -> dict[str, Path]:
     results = reference_root / "results_pull"
+    unified = results / "unified"
+    if not unified.is_dir():
+        matches = sorted(results.glob("unified_*"))
+        assert len(matches) == 1
+        unified = matches[0]
+    case_matches = sorted(results.glob("qual_cases_*"))
+    assert len(case_matches) == 1
     return {
-        "results": results, "unified": results / "unified_2026-08-28",
+        "results": results, "unified": unified,
         "crop": results / "crop_v3", "policy": results / "policy_fullgrid",
-        "text": results / "text_probe_dan", "cases": results / "qual_cases_2026-08-24",
+        "text": results / "text_probe_dan", "cases": case_matches[0],
         "winners": results / "qual_wins_bulk", "elite": results / "qual_elite",
     }
 
@@ -45,14 +52,14 @@ def test_figure_config_rejects_unknown_asset(tmp_path: Path) -> None:
     text = (ROOT / "configs/figures.yaml").read_text().replace("m_f1,", "missing,")
     path = tmp_path / "figures.yaml"
     path.write_text(text)
-    with pytest.raises(ConfigError, match="maintained figure ids"):
+    with pytest.raises(ConfigError, match="registered figure ids"):
         load_stage_config(path, "figures")
 
 
-def test_corpus_map_values_match_frozen_legacy_output() -> None:
+def test_corpus_map_values_match_frozen_source_output() -> None:
     values = corpus_map.load_values(ROOT / "figures/data/git10m_lazy__w0_nodes.csv",
                                     ROOT / "figures/data/costcurve__dense20k_forest_nodes.csv")[0]
-    expected = FROZEN["legacy_literals"]["corpus_map"]
+    expected = FROZEN["source_literals"]["corpus_map"]
     assert values["git_gallery_count"] == expected["git_gallery_count"]
     assert values["dense_tile_count"] == expected["dense_tile_count"]
     assert values["dense_tree_count"] == expected["dense_tree_count"]
@@ -104,7 +111,7 @@ def test_real_artifact_values_match_frozen_renderer_outputs(reference_root: Path
     values = _load_real_values(_roots(reference_root))
     for name, payload in values.items():
         assert _digest(payload) == FROZEN["loader_sha256"][name]
-    literals = FROZEN["legacy_literals"]
+    literals = FROZEN["source_literals"]
     assert values["pareto_submitted"]["image"]["sizeaware"]["y"] == literals["pareto"]["image_geodive"]
     assert values["pareto_submitted"]["image"]["behavior_cloning"]["y"] == literals["pareto"]["image_behavior_cloning"]
     assert values["pareto_submitted"]["text"]["behavior_cloning"]["y"] == literals["pareto"]["text_behavior_cloning"]

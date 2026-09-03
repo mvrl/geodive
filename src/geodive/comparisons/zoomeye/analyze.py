@@ -257,7 +257,7 @@ def analyze(run_groups: Mapping[str, Sequence[str | Path]], cache_stem: str | Pa
     if "llava" not in engines or "qwen3" not in engines:
         raise ValueError(f"run_groups: expected llava and qwen3, got {sorted(engines)}")
     if engines["llava"]["engine"] != LLAVA_MODEL or engines["qwen3"]["engine"] != QWEN3_MODEL:
-        raise ValueError("run_groups.engine: expected maintained model identities, got mismatch")
+        raise ValueError("run_groups.engine: expected registered model identities, got mismatch")
     walls = [seconds for runs in analyses.values() for run in runs for seconds in run.wall_seconds]
     return {
         "schema_version": 1,

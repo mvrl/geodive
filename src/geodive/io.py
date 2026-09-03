@@ -28,6 +28,63 @@ class ArtifactInfo:
     written: bool
 
 
+def load_torch_artifact(path: str | Path) -> Any:
+    """Load tensor and plain-data artifacts without executing arbitrary globals."""
+    from numpy.core.multiarray import _reconstruct
+
+    safe_types = [_reconstruct, np.ndarray, np.dtype, type(np.dtype(np.int64))]
+    with torch.serialization.safe_globals(safe_types):
+        return torch.load(Path(path), map_location="cpu", mmap=True, weights_only=True)
+
+
+def artifact_sibling(summary: str | Path, suffix: str) -> Path:
+    """Append an artifact suffix to the complete summary stem."""
+    path = Path(summary)
+    stem = str(path)[:-len(path.suffix)] if path.suffix else str(path)
+    if not suffix.startswith("."):
+        raise ValueError(f"suffix: expected leading dot, got {suffix!r}")
+    return Path(stem + suffix)
+
+
+def portable_path(path: str | Path, roots: Mapping[str, str | Path]) -> str:
+    """Encode an artifact path relative to one declared deployment root."""
+    source = Path(path).resolve()
+    for name in ("results", "data", "repo"):
+        if name not in roots:
+            continue
+        root = Path(roots[name]).resolve()
+        try:
+            relative = source.relative_to(root)
+        except ValueError:
+            continue
+        return f"{name}:{relative.as_posix()}"
+    raise ValueError(f"path: expected location under a declared root, got {source}")
+
+
+def resolve_portable_path(value: str, roots: Mapping[str, str | Path]) -> Path:
+    """Resolve one root-qualified artifact path."""
+    name, separator, relative = str(value).partition(":")
+    if separator and name in roots:
+        if not relative or Path(relative).is_absolute():
+            raise ValueError(f"path: expected relative {name} path, got {relative!r}")
+        return Path(roots[name]) / relative
+    return Path(value)
+
+
+def portable_payload(value: Any, roots: Mapping[str, str | Path]) -> Any:
+    """Replace absolute strings in copied payloads with portable root references."""
+    if isinstance(value, Mapping):
+        return {key: portable_payload(item, roots) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [portable_payload(item, roots) for item in value]
+    if isinstance(value, str) and Path(value).is_absolute():
+        try:
+            return portable_path(value, roots)
+        except ValueError:
+            return f"unresolved:{Path(value).name}"
+    return value
+
+
 def sha256_file(path: str | Path, chunk_bytes: int = 1024 * 1024) -> str:
     """Return the SHA-256 digest of a file."""
     digest = hashlib.sha256()
@@ -46,7 +103,7 @@ def _validate_contents(path: Path, kind: str) -> None:
             for key in archive.files:
                 np.asarray(archive[key])
     elif kind == "torch":
-        torch.load(path, map_location="cpu", mmap=True, weights_only=False)
+        load_torch_artifact(path)
     elif kind == "parquet":
         import pyarrow.parquet as parquet
 

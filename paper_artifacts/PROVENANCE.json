@@ -442,7 +442,7 @@
             "value": 93.22
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/mechanism_arms.json",
+        "path": "data:results_pull/unified_2026-08-28/mechanism_arms.json",
         "sha256": "7b0d741e51d3e1d9c045943b517fbd81e3fcf3a877cd2f852dcd60e78236e26e"
       },
       {
@@ -514,7 +514,7 @@
             "value": 3.03
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/head_decomposition.json",
+        "path": "data:results_pull/unified_2026-08-28/head_decomposition.json",
         "sha256": "8ada2bccd226200ef0428a343d211f0d4a7aaa4658e7113eb81700477fbff5c1"
       },
       {
@@ -650,7 +650,7 @@
             "value": -2.3
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/n_counterfactual.json",
+        "path": "data:results_pull/unified_2026-08-28/n_counterfactual.json",
         "sha256": "cfb610ac09bdf97dc39db58866c7e72cc6889bed309e065cd6dbe82dec19e00d"
       }
     ],
@@ -724,7 +724,7 @@
             "value": 0.9916088117493523
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/direct_l2_control.json",
+        "path": "data:results_pull/unified_2026-08-28/direct_l2_control.json",
         "sha256": "204abef5499dfaa7249e96cdf645845fb6692fa0747c67468cca389b5438b479"
       },
       {
@@ -788,7 +788,7 @@
             "value": 70.54455280303955
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/bound_admissibility_v3.json",
+        "path": "data:results_pull/crop_v3/bound_admissibility_v3.json",
         "sha256": "812bcd17c822675d9d7a9bf791ba8df97f56e52a22fe1c7c25815656c8c69557"
       },
       {
@@ -1008,7 +1008,7 @@
             "value": 87.98
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/adaptive_fine.json",
+        "path": "data:results_pull/unified_2026-08-28/adaptive_fine.json",
         "sha256": "b1ef1bbca20e528b3fbec8e15c54866de9f1efb1b471f97c54090115b77c6c4d"
       },
       {
@@ -2096,7 +2096,7 @@
             "value": 95.93
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/adaptive_stopk_sweep.json",
+        "path": "data:results_pull/crop_v3/adaptive_stopk_sweep.json",
         "sha256": "eebbe37f245389a57274c0c18aa134f9c8a03665a955e10bd6cd59a7d3cbf67e"
       },
       {
@@ -2448,7 +2448,7 @@
             "value": 71.36
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/adaptive_oracle.json",
+        "path": "data:results_pull/unified_2026-08-28/adaptive_oracle.json",
         "sha256": "23eca13be1ce16090e286410be8239e85de41187e93918180e46021659573f20"
       },
       {
@@ -2616,7 +2616,7 @@
             "value": 103040000
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/closure_check/full_budget_closure.json",
+        "path": "data:results_pull/closure_check/full_budget_closure.json",
         "sha256": "ffaee0d961dd743ee59b58638d50964502202c3039f2a4a62c75a3aa2b543e66"
       },
       {
@@ -2664,7 +2664,7 @@
             "value": 0.5217388868331909
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/value_targets/sampled_target_bias.json",
+        "path": "data:results_pull/value_targets/sampled_target_bias.json",
         "sha256": "3939e23e110acdf393a9122ee7991f1b6531df58987aec0db1b928f055e61e65"
       }
     ],
@@ -3826,7 +3826,7 @@
             "value": 3.0794
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/leave64_ancestor_overlap_sensitivity.json",
+        "path": "data:results_pull/crop_v3/leave64_ancestor_overlap_sensitivity.json",
         "sha256": "f0c45bf70a656bce855ec14b9ad36b0ad0315589f35d99ebb696a317cc39c0d3"
       },
       {
@@ -4090,7 +4090,7 @@
             "value": 64
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/adapter_pool/git10m_dense20k_answer_footprint_heldout.json",
+        "path": "data:results_pull/adapter_pool/git10m_dense20k_answer_footprint_heldout.json",
         "sha256": "455564d68a1ddccbbc754a7e890f06ccfa70f91fc8a9383afb42d1bf655e266f"
       },
       {
@@ -6158,7 +6158,7 @@
             "value": 153
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/embargo_control/family_f_matched_comparison.json",
+        "path": "data:results_pull/embargo_control/family_f_matched_comparison.json",
         "sha256": "9e15e7dafa3b199bbde7f63726fc776b92997b672dcbc5b6255de6babc6a94ba"
       },
       {
@@ -6482,7 +6482,7 @@
             "value": 25.0
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/seed_variance/three_way_comparison.json",
+        "path": "data:results_pull/seed_variance/three_way_comparison.json",
         "sha256": "a376a70b9cb8761d784a15072abe64e8fcaf7af97339151daf40fad4cf021536"
       },
       {
@@ -6694,7 +6694,7 @@
             "value": 43
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/seed_variance/resolved_training_recipe.json",
+        "path": "data:results_pull/seed_variance/resolved_training_recipe.json",
         "sha256": "ce03fc8458ed9f69d2afbfb2ff3ddb8500c87dd959bf43b73be30cd7b62241ae"
       }
     ],
@@ -6872,7 +6872,7 @@
             "value": 18413.154291
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/latency_measured.json",
+        "path": "data:results_pull/crop_v3/latency_measured.json",
         "sha256": "8d08642b59526ad5e0a87a60612c907413eac8083a63c02d2ccdd0b090ae36de"
       },
       {
@@ -6896,7 +6896,7 @@
             "value": 10.0
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/crop_v3/ann_query_seconds.json",
+        "path": "data:results_pull/crop_v3/ann_query_seconds.json",
         "sha256": "96a7ebfd43cce244534545a8b25bcd102ff00204d35654e309e280bfafcf6f4e"
       },
       {
@@ -6924,7 +6924,7 @@
             "value": 125.68
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/s_t5_main_full.json",
+        "path": "results:paper_artifacts/inputs/s_t5_main_full.json",
         "sha256": "f933159dec3061ff5d32b9325f6d61822335d2d6afdc0194d89c970621b044dc"
       }
     ],
@@ -7018,7 +7018,7 @@
             "value": 1000
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/router_all_arms.json",
+        "path": "data:results_pull/unified_2026-08-28/router_all_arms.json",
         "sha256": "8f6cdd7b5b3ac065ba8c3f0564335ea17a777517e7aeec5642cab3eaa2051097"
       },
       {
@@ -7042,7 +7042,7 @@
             "value": 324
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/geodive_lean/paper_artifacts/inputs/m_t3_size_strata.json",
+        "path": "results:paper_artifacts/inputs/m_t3_size_strata.json",
         "sha256": "47b07af44ccc67e850f002b85fe7bb2d28a15a1819d10de7375843eb6c2f07aa"
       }
     ],
@@ -7548,7 +7548,7 @@
             "value": 1000
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/rerank_canonical.json",
+        "path": "data:results_pull/unified_2026-08-28/rerank_canonical.json",
         "sha256": "ac711cd1c6bf818c9ec476afabaa666c8e4a59df8b5db4ed2ca75c540120f246"
       },
       {
@@ -7844,7 +7844,7 @@
             "value": 98.88
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/rerank_maxsim.json",
+        "path": "data:results_pull/unified_2026-08-28/rerank_maxsim.json",
         "sha256": "13b40a02543abd302f99cc228ce4264f764a2f6c2fe316e247b6b007148bf732"
       },
       {
@@ -8140,7 +8140,7 @@
             "value": 93.22
           }
         ],
-        "path": "/Users/hamzaiqbal/grad/boundeo_dan/results_pull/unified_2026-08-28/rerank_plain.json",
+        "path": "data:results_pull/unified_2026-08-28/rerank_plain.json",
         "sha256": "e86ea19fb0ce1af4f18b9653c03cd4fad142b1ffda6fee9eb8251c1a364b10fe"
       }
     ]

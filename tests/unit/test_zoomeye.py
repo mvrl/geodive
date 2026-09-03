@@ -1,4 +1,4 @@
-"""Test the maintained two-engine ZoomEye implementation."""
+"""Test the registered two-engine ZoomEye implementation."""
 
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ def _parent_rows() -> list[dict[str, object]]:
 def test_only_two_pinned_engine_policies() -> None:
     assert EnginePolicy.for_engine(LLAVA_MODEL).upper == 0.60
     assert EnginePolicy.for_engine(QWEN3_MODEL).upper == 0.95
-    with pytest.raises(ValueError, match="maintained ZoomEye engine"):
+    with pytest.raises(ValueError, match="registered ZoomEye engine"):
         EnginePolicy.for_engine("other")
 
 

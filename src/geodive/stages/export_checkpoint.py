@@ -15,7 +15,7 @@ def _execute(config: StageConfig, mode: str) -> None:
     artifact = export_checkpoint(
         config.input,
         config.output,
-        old_key_mapping=config.old_key_mapping,
+        source_key_mapping=config.source_key_mapping,
         adapter_names=config.adapter_names,
         mode=mode,
     )

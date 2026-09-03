@@ -24,10 +24,10 @@ from geodive.train_config import (
     BoundLossOptions,
     LossOptions,
     CropOptions,
+    InstanceOptions,
     OptimizerOptions,
     TrainerOptions,
 )
-from geodive.data.instances import InstanceOptions
 
 _ENV_PATTERN = re.compile(r"\$\{([^}:]+)(?::-([^}]*))?\}")
 
@@ -175,7 +175,7 @@ class ExportCheckpointConfig(StageConfig):
     """Validate checkpoint export settings."""
 
     input: str
-    old_key_mapping: Mapping[str, str]
+    source_key_mapping: Mapping[str, str]
     adapter_names: tuple[str, ...]
 
 
@@ -252,7 +252,7 @@ class RerankConfig(StageConfig):
 
 @dataclass(frozen=True, kw_only=True)
 class CompareConfig(StageConfig):
-    """Validate a maintained comparison preset."""
+    """Validate a registered comparison preset."""
 
     arm_spec: str
     preset: str
@@ -393,7 +393,29 @@ def _derive_paths(raw: dict[str, Any]) -> dict[str, Any]:
     output = result.get("output")
     if isinstance(output, str) and output and not Path(output).is_absolute():
         result["output"] = str(Path(resolved["results_root"]) / output)
-    return result
+    return _resolve_root_paths(result, resolved)
+
+
+def _resolve_root_paths(value: Any, roots: Mapping[str, str]) -> Any:
+    """Resolve explicit root-qualified strings anywhere in a configuration."""
+    if isinstance(value, dict):
+        return {key: _resolve_root_paths(item, roots) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_resolve_root_paths(item, roots) for item in value]
+    if not isinstance(value, str):
+        return value
+    prefixes = {
+        "data:": roots["data_root"],
+        "results:": roots["results_root"],
+        "checkpoint:": roots["checkpoint_root"],
+    }
+    for prefix, root in prefixes.items():
+        if value.startswith(prefix):
+            relative = value.removeprefix(prefix)
+            if not relative or Path(relative).is_absolute():
+                raise ConfigError(f"path: expected relative value after {prefix}, got {relative!r}")
+            return str(Path(root) / relative)
+    return value
 
 
 def _is_instance(value: Any, expected: type) -> bool:
@@ -497,7 +519,7 @@ def _validate_semantics(config: StageConfig) -> None:
     if isinstance(config, TrainConfig) and config.profile not in {"paper", "smoke", "heldout_overlap"}:
         raise ConfigError(f"profile: expected paper, smoke, or heldout_overlap, got {config.profile}")
     if isinstance(config, CompareConfig) and config.preset not in COMPARE_PRESETS:
-        raise ConfigError(f"preset: expected maintained preset, got {config.preset}")
+        raise ConfigError(f"preset: expected registered preset, got {config.preset}")
     if isinstance(config, CacheConfig) and config.mode not in {"image", "patch", "text", "subset"}:
         raise ConfigError(f"mode: expected image, patch, text, or subset, got {config.mode}")
     if isinstance(config, ExportCheckpointConfig):
@@ -549,6 +571,8 @@ def apply_overrides(config: StageConfig, overrides: Mapping[str, Any]) -> StageC
     }
     run = dataclasses.replace(config.run, **run_updates) if run_updates else config.run
     output = overrides.get("output") or config.output
+    if overrides.get("output") and not Path(output).is_absolute():
+        output = str(config.paths.results_root / output)
     updated = dataclasses.replace(config, run=run, output=output)
     _validate_common(updated, config.stage)
     return updated

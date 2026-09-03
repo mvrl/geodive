@@ -6,16 +6,16 @@ from pathlib import Path
 
 import pytest
 
-from geodive.config import DescentConfig, load_stage_config
+from geodive.config import CompareConfig, DescentConfig, RerankConfig, load_stage_config
+from geodive.stages import cache as cache_stage
+from geodive.stages import train as train_stage
 from geodive.text_config import (
     CaptionDataConfig,
     CaptionExampleConfig,
     CaptionMergeConfig,
     TextCacheConfig,
     TextContextConfig,
-    TextOtmConfig,
     TextReportConfig,
-    TextRlConfig,
     TextSubsetConfig,
     TextTrainConfig,
 )
@@ -81,17 +81,50 @@ def test_descent_text_presets_validate(preset: str) -> None:
 def test_extended_text_descent_grid_is_exact() -> None:
     config = load_stage_config(ROOT / "configs/descent_text.yaml", "descent", "text.gallery_s74_ext")
     assert config.arms == (
-        "cosine", "tdm", "direct_pinball", "direct_trapezoid", "sizeaware", "dist_evt",
-        "dist_offset", "dist_mu_only", "zoomeye_b00", "zoomeye_b04", "zoomeye_b08", "oracle",
+        "cosine", "direct_pinball", "sizeaware", "oracle",
     )
     assert config.budget_pcts == (2.0, 5.0, 10.0, 15.0, 25.0, 40.0, 50.0)
     assert config.k_values == (1, 5, 10, 50)
+    assert config.record_mode == "visited_csr"
+
+
+def test_text_rerank_replays_plain_cosine_without_patch_tokens() -> None:
+    config = load_stage_config(
+        ROOT / "configs/rerank_text.yaml", "rerank", "text.gallery_s74_ext",
+    )
+    assert isinstance(config, RerankConfig)
+    assert config.candidate_universes == ("visited",)
+    assert config.patch_cache == ""
+    assert config.records == str(config.paths.results_root / "descent/gallery_s74_ext.records.npz")
 
 
 def test_comparison_and_report_text_presets_are_typed() -> None:
     otm = load_stage_config(ROOT / "configs/compare_text.yaml", "compare", "otm.text_s74")
     pointer = load_stage_config(ROOT / "configs/compare_text.yaml", "compare", "rl_pointer.text_s74")
     report = load_stage_config(ROOT / "configs/report_text.yaml", "report")
-    assert isinstance(otm, TextOtmConfig) and otm.quantile == 0.9 and otm.rounds == 3
-    assert isinstance(pointer, TextRlConfig) and pointer.reinforcement_epochs == 0
+    assert isinstance(otm, CompareConfig) and otm.parameters["quantile"] == 0.9
+    assert otm.parameters["rounds"] == 3
+    assert isinstance(pointer, CompareConfig) and pointer.parameters["bc_epochs"] == 30
     assert isinstance(report, TextReportConfig) and report.expected_queries == 4522
+    assert otm.output == str(otm.paths.results_root / "compare/otm_text_s74.json")
+    assert pointer.output == str(pointer.paths.results_root / "compare/rlp_cells")
+    assert report.input_root == str(report.paths.results_root / "compare")
+    assert report.output == str(report.paths.results_root / "report/rlp_text_s74.json")
+
+
+def test_generic_train_executor_dispatches_text_config(monkeypatch) -> None:
+    config = load_stage_config(ROOT / "configs/train_text.yaml", "train")
+    calls = []
+    monkeypatch.setattr(train_stage, "train_text_adapter", lambda value, mode: calls.append((value, mode)))
+    train_stage._execute(config, "error")
+    assert calls == [(config, "error")]
+
+
+@pytest.mark.parametrize("preset", ["text.adapted", "text.subset_s74"])
+def test_generic_cache_executor_dispatches_text_configs(monkeypatch, preset: str) -> None:
+    config = load_stage_config(ROOT / "configs/cache_text.yaml", "cache", preset)
+    calls = []
+    function = "build_text_cache" if isinstance(config, TextCacheConfig) else "build_cache_subset"
+    monkeypatch.setattr(cache_stage, function, lambda value, mode: calls.append((value, mode)))
+    cache_stage._execute(config, "error")
+    assert calls == [(config, "error")]

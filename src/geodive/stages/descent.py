@@ -8,8 +8,9 @@ from pathlib import Path
 from geodive.bounds.bundle import read_head_bundle, write_head_bundle
 from geodive.bounds.fit import FitOptions
 from geodive.config import DescentConfig
-from geodive.descent import RunnerOptions, load_descent_data, run_descent
-from geodive.io import atomic_write
+from geodive.descent import RunnerOptions, load_descent_data, resolve_tau_grid, run_descent
+from geodive.io import artifact_sibling, atomic_write
+from geodive.metrics import retrieval_summary_schema
 from geodive.records import write_canonical_records
 from geodive.stages import validate_or_raise
 
@@ -36,6 +37,7 @@ def _runner_options(config: DescentConfig) -> RunnerOptions:
 
 def _summary(config: DescentConfig, result, records_path: Path, heads_path: Path | None) -> dict:
     artifacts = {} if heads_path is None else {"heads": str(heads_path)}
+    tau_grid = resolve_tau_grid(config.tau_grid, config.tau_source) if config.mode == "adaptive" else ()
     return {
         "schema_version": 1,
         "run_id": config.run.id,
@@ -52,8 +54,10 @@ def _summary(config: DescentConfig, result, records_path: Path, heads_path: Path
             "table": result.table, "paired": result.paired,
             "selection": list(result.selection), "fit": result.fit,
         },
+        "metric_schema": retrieval_summary_schema(),
         "records": str(records_path),
         "artifacts": artifacts,
+        "tau_grid": list(tau_grid),
         "status": "ok",
     }
 
@@ -70,11 +74,11 @@ def execute(config: DescentConfig, mode: str) -> None:
         )
     result = run_descent(data, _runner_options(config), head_bundle=bundle)
     output = Path(config.output)
-    records_path = output.with_suffix(".records.npz")
+    records_path = artifact_sibling(output, ".records.npz")
     write_canonical_records(records_path, result.records, mode=mode)
     heads_path = None
     if result.heads:
-        heads_path = output.with_suffix(".heads.pt")
+        heads_path = artifact_sibling(output, ".heads.pt")
         write_head_bundle(
             heads_path, result.heads,
             cache_identity={

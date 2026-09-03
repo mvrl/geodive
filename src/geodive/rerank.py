@@ -9,14 +9,14 @@ from typing import Any
 
 import numpy as np
 
-from geodive.costs import budget_fraction_to_cap
+from geodive.costs import budget_fraction_to_cap, budget_label
 from geodive.maxsim import (
     PatchCache,
     cosine_shortlist_maxsim_ranks,
     full_gallery_maxsim_ranks,
     visited_set_maxsim_rank,
 )
-from geodive.metrics import mean_reciprocal_rank, strict_ranks
+from geodive.metrics import retrieval_metrics, strict_ranks
 from geodive.protocol import paired_site_bootstrap
 from geodive.records import CanonicalRecords, make_canonical_records
 from geodive.search import plain_rank
@@ -45,7 +45,8 @@ class VisitedBatch:
 
     def visit(self, index: int) -> np.ndarray:
         """Return the exact selected source prefix for one row."""
-        assert self.source.visits is not None
+        if self.source.visits is None:
+            raise ValueError("visits: expected source CSR storage, got none")
         return self.source.visits.row(int(self.source_index[index]), int(self.caps[index]))
 
 
@@ -102,7 +103,8 @@ def _source_groups(records: CanonicalRecords, ids: Sequence[int]) -> list[list[i
 
 
 def _covering_source(records: CanonicalRecords, candidates: Sequence[int], cap: int, pct: float) -> int:
-    assert records.visits is not None
+    if records.visits is None:
+        raise ValueError("visits: expected source CSR storage, got none")
     lengths = np.diff(records.visits.offsets)
     budget = np.asarray(records.columns["budget_pct"], dtype=np.float64)
     covering = [index for index in candidates if int(lengths[index]) >= cap]
@@ -206,28 +208,19 @@ def rescore_visited(
     return RerankScores(plain.reached, plain.plain_rank, maxsim)
 
 
-def _metric_row(reached: np.ndarray, ranks: np.ndarray, k_values: Sequence[int]) -> dict[str, Any]:
-    reached_mask = np.asarray(reached, dtype=bool)
-    scored_ranks = np.where(reached_mask, ranks, 0)
-    return {
-        "reach": round(100.0 * float(reached_mask.mean()), 6),
-        **{f"R@{int(k)}": round(100.0 * float(np.mean(reached_mask & (ranks <= int(k)))), 6) for k in k_values},
-        "MRR": round(mean_reciprocal_rank(scored_ranks), 8),
-        "n": int(len(ranks)),
-    }
-
-
 def _paired(
     site: np.ndarray, left: np.ndarray, right: np.ndarray, k_values: Sequence[int],
     n_boot: int, reached: np.ndarray | None = None,
 ) -> dict[str, Any]:
     mask = np.ones(len(left), dtype=bool) if reached is None else np.asarray(reached, dtype=bool)
+    left_values = retrieval_metrics(mask, left, k_values).vectors
+    right_values = retrieval_metrics(mask, right, k_values).vectors
     return {
-        f"R@{int(k)}": paired_site_bootstrap(
-            site, mask & (left <= int(k)), mask & (right <= int(k)),
+        name: paired_site_bootstrap(
+            site, left_values[name], right_values[name],
             n_boot=n_boot, seed=0, scale=100.0,
         ).as_dict()
-        for k in k_values
+        for name in left_values
     }
 
 
@@ -239,10 +232,10 @@ def _summary_cell(
     n_boot: int,
 ) -> dict[str, Any]:
     reached, plain = scores.reached[mask], scores.plain_rank[mask]
-    cell: dict[str, Any] = {"plain": _metric_row(reached, plain, k_values)}
+    cell: dict[str, Any] = {"plain": retrieval_metrics(reached, plain, k_values).summary(6)}
     if scores.maxsim_rank is not None:
         maxsim = scores.maxsim_rank[mask]
-        cell["maxsim"] = _metric_row(reached, maxsim, k_values)
+        cell["maxsim"] = retrieval_metrics(reached, maxsim, k_values).summary(6)
         cell["paired_maxsim_vs_plain"] = _paired(
             np.asarray(batch.columns["site"])[mask], maxsim, plain, k_values, n_boot, reached,
         )
@@ -311,7 +304,7 @@ def evaluate_visited(
     records: CanonicalRecords,
     cosine: np.ndarray,
     targets: Sequence[int],
-    patches: PatchCache,
+    patches: PatchCache | None,
     *,
     budget_pcts: Sequence[float] = (),
     n_nodes: int,
@@ -326,10 +319,9 @@ def evaluate_visited(
     """Evaluate one fixed-prefix or adaptive visited-record source."""
     batch = (expand_budget_prefixes(records, budget_pcts, n_nodes=n_nodes, n_roots=n_roots, arms=arms)
              if budget_pcts else select_visited(records, arms))
-    scores = rescore_visited(
-        batch, cosine, targets, patches, shortlist=shortlist, device=device,
-        candidate_batch=candidate_batch,
-    )
+    scores = (rescore_plain(batch, cosine, targets) if patches is None else
+              rescore_visited(batch, cosine, targets, patches, shortlist=shortlist,
+                              device=device, candidate_batch=candidate_batch))
     table = summarize_visited(batch, scores, n_nodes=n_nodes, k_values=k_values, n_boot=n_boot)
     return VisitedEvaluation(batch, scores, reranked_records(batch, scores), table)
 
@@ -367,7 +359,10 @@ def evaluate_maxsim_universes(
             candidate_batch=candidate_batch,
         )
     reached = np.ones(len(ranks["cosine"]), dtype=np.int8)
-    table = {name: _metric_row(reached, values, k_values) for name, values in ranks.items()}
+    table = {
+        name: retrieval_metrics(reached, values, k_values).summary(6)
+        for name, values in ranks.items()
+    }
     table["paired"] = {
         name: _paired(np.asarray(sites), values, ranks["cosine"], k_values, n_boot)
         for name, values in ranks.items() if name != "cosine"
@@ -375,16 +370,10 @@ def evaluate_maxsim_universes(
     return ranks, table
 
 
-def budget_label(value: float) -> str:
-    """Return a stable decimal key for one requested percentage."""
-    return f"{value:.1f}" if math.isclose(value * 10.0, round(value * 10.0), abs_tol=1e-9) else f"{value:.2f}".rstrip("0")
-
-
 __all__ = [
     "RerankScores",
     "VisitedBatch",
     "VisitedEvaluation",
-    "budget_label",
     "evaluate_maxsim_universes",
     "evaluate_visited",
     "expand_budget_prefixes",

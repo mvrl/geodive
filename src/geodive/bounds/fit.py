@@ -1,4 +1,4 @@
-"""Fit every maintained head through one deterministic optimization loop."""
+"""Fit every registered head through one deterministic optimization loop."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from geodive.bounds.heads import (
     TDMHead,
 )
 from geodive.bounds.registry import HeadSpec, get_head_spec
-from geodive.bounds.targets import _padded_members, sampled_subtree_max_targets
+from geodive.bounds.targets import padded_members, sampled_subtree_max_targets
 from geodive.rng import seed_fit
 from geodive.tree import PyramidTree
 
@@ -81,7 +81,7 @@ def _loss_hparams(spec: HeadSpec, options: FitOptions, loss_name: str) -> dict[s
     defaults = {
         "pinball": {"quantile": 0.99},
         "l2": {},
-        "trapezoid": {"quantile": 0.9, "margin": 0.05, "lambda_tight": 0.5},
+        "trapezoid": {"margin": 0.05, "lambda_tight": 0.5},
         "beta_nll": {"beta": 0.5},
         "bce": {},
     }
@@ -90,7 +90,7 @@ def _loss_hparams(spec: HeadSpec, options: FitOptions, loss_name: str) -> dict[s
     values = dict(defaults[loss_name])
     if loss_name == spec.default_loss.name:
         values.update(spec.default_loss.hparams)
-    if options.quantile is not None and "quantile" in values:
+    if options.quantile is not None and loss_name == "pinball":
         values["quantile"] = options.quantile
     return values
 
@@ -179,7 +179,7 @@ def _prepare_subtree_data(
 ) -> _SubtreeData:
     nodes, queries = _tensor(node_embeddings, device), _tensor(query_embeddings, device)
     train_mask = np.asarray(train_node_mask, dtype=np.bool_)
-    internal, padded, node_to_row = _padded_members(
+    internal, padded, node_to_row = padded_members(
         member_rows, train_mask, options.max_descendants, rng
     )
     if not len(internal):

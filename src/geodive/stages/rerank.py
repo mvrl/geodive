@@ -11,15 +11,16 @@ import torch
 
 from geodive.cache.schema import validate_bound_cache
 from geodive.config import RerankConfig
-from geodive.io import atomic_write
+from geodive.io import artifact_sibling, atomic_write
 from geodive.maxsim import load_patch_cache
+from geodive.metrics import retrieval_summary_schema
 from geodive.protocol import node_root_index
 from geodive.records import read_visited_records, write_canonical_records
 from geodive.rerank import evaluate_maxsim_universes, evaluate_visited
 from geodive.reports.numbers_gate import compare_rerank_references
 from geodive.search import cosine_matrices
 from geodive.stages import validate_or_raise
-from geodive.tree import PyramidTree
+from geodive.tree import PyramidTree, tree_from_metadata
 
 
 def _cache_inputs(config: RerankConfig):
@@ -28,8 +29,8 @@ def _cache_inputs(config: RerankConfig):
     info = validate_bound_cache(config.cache)
     with np.load(info.stem.with_suffix(".npz"), allow_pickle=False) as archive:
         arrays = {key: np.asarray(archive[key]) for key in ("node_emb", "query_emb", "gt")}
-    tree = PyramidTree(info.metadata["node_ids"])
-    patches = load_patch_cache(config.patch_cache, info)
+    tree = tree_from_metadata(info.metadata)
+    patches = load_patch_cache(config.patch_cache, info) if config.patch_cache else None
     cosine = cosine_matrices(
         arrays["query_emb"], arrays["node_emb"], device=config.run.device, batch_size=256,
     )
@@ -56,6 +57,8 @@ def _universe_result(config: RerankConfig, arrays, tree, patches, cosine):
     requested = tuple(value for value in config.candidate_universes if value != "visited")
     if not requested:
         return {}, {}
+    if patches is None:
+        raise ValueError("patch_cache: expected cache for MaxSim universes, got empty")
     roots = node_root_index(tree)
     sites = roots[np.asarray(arrays["gt"], dtype=np.int64)]
     return evaluate_maxsim_universes(
@@ -84,9 +87,10 @@ def _summary(config: RerankConfig, info, patches, fixed, adaptive, universes, ar
             "allow_tf32": config.allow_tf32,
         },
         "metrics": metrics,
+        "metric_schema": retrieval_summary_schema(),
         "records": artifacts,
         "artifacts": {
-            "patch_count": patches.patch_count,
+            "patch_count": None if patches is None else patches.patch_count,
             "patch_cache": config.patch_cache,
         },
         "status": "ok",
@@ -96,15 +100,15 @@ def _summary(config: RerankConfig, info, patches, fixed, adaptive, universes, ar
 def _write_outputs(output: Path, mode: str, fixed, adaptive, ranks) -> dict[str, str]:
     paths: dict[str, str] = {}
     if fixed is not None:
-        path = output.with_suffix(".records.npz")
+        path = artifact_sibling(output, ".records.npz")
         write_canonical_records(path, fixed.records, mode=mode)
         paths["fixed"] = str(path)
     if adaptive is not None:
-        path = output.with_suffix(".adaptive.records.npz")
+        path = artifact_sibling(output, ".adaptive.records.npz")
         write_canonical_records(path, adaptive.records, mode=mode)
         paths["adaptive"] = str(path)
     if ranks:
-        path = output.with_suffix(".universes.npz")
+        path = artifact_sibling(output, ".universes.npz")
         atomic_write(path, ranks, kind="npz", mode=mode)
         paths["universes"] = str(path)
     return paths

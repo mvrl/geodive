@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -106,10 +107,21 @@ def test_patch_cache_infers_patch_count_and_requires_float16(tmp_path: Path) -> 
     stem = tmp_path / "patches"
     np.save(stem.with_suffix(".gallery.npy"), np.zeros((4, 5, 2), dtype=np.float16))
     np.save(stem.with_suffix(".query.npy"), np.zeros((1, 5, 2), dtype=np.float16))
+    stem.with_suffix(".patch.json").write_text(json.dumps({
+        "modality": "image_patches", "bound_identity": "bound",
+    }))
     cache = load_patch_cache(stem, _bound_info(stem))
     assert cache.patch_count == 5
     assert cache.dimension == 2
     np.save(stem.with_suffix(".gallery.npy"), np.zeros((4, 5, 2), dtype=np.float32))
     np.save(stem.with_suffix(".query.npy"), np.zeros((1, 5, 2), dtype=np.float32))
     with pytest.raises(ValueError, match="patch dtype: expected float16, got float32"):
+        load_patch_cache(stem, _bound_info(stem))
+
+
+def test_patch_cache_requires_identity_sidecar(tmp_path: Path) -> None:
+    stem = tmp_path / "patches"
+    np.save(stem.with_suffix(".gallery.npy"), np.zeros((4, 5, 2), dtype=np.float16))
+    np.save(stem.with_suffix(".query.npy"), np.zeros((1, 5, 2), dtype=np.float16))
+    with pytest.raises(ValueError, match="patch metadata: expected sidecar"):
         load_patch_cache(stem, _bound_info(stem))

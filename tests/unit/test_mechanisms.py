@@ -1,4 +1,4 @@
-"""Test maintained mechanism statistics and cache-backed control parity."""
+"""Test mechanism statistics and cache-backed control parity."""
 
 from __future__ import annotations
 
@@ -38,6 +38,8 @@ def test_mechanism_smoke_emits_sidecar_and_exact_cap_references(comparison_data)
     sidecar = output.artifacts["bound_mats"][1]
     assert {"query_fold_s0", "sizeaware_bound_s0_f0", "sizeaware_bound_s0_f1"} <= set(sidecar)
     assert sidecar["sizeaware_bound_s0_f0"].dtype == np.float16
+    assert "sizeaware" in output.records.arms
+    assert "sizeaware" in output.summary["metrics"]["table"]
     assert any(arm.endswith("_bestfirst") for arm in output.records.arms)
 
 
@@ -50,12 +52,12 @@ def test_paper_baseline_cells_match_frozen_references(bound_cache_stem) -> None:
         run=SimpleNamespace(device="cpu"),
     )
     table = baselines.evaluate(baselines.prepare(config)).summary["metrics"]["table"]
-    assert [round(table["uniform"]["10"][f"R@{k}"], 1) for k in (1, 5, 10)] == [8.6, 9.7, 9.8]
+    assert [round(table["uniform"]["10.0"][f"R@{k}"], 1) for k in (1, 5, 10)] == [8.6, 9.7, 9.8]
     assert [round(table["coarse_depth"]["4.97"][f"R@{k}"], 1) for k in (1, 5, 10)] == [2.9, 3.2, 3.2]
 
 
 @pytest.mark.reference
-def test_exported_sizeaware_matrix_matches_frozen_old_subprocess_hash(
+def test_exported_sizeaware_matrix_matches_frozen_source_subprocess_hash(
     bound_cache_stem, mechanism_head_bundle,
 ) -> None:
     data = load_descent_data(bound_cache_stem)

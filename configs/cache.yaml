@@ -9,7 +9,7 @@ paths:
   data_root: ${GEODIVE_DATA_ROOT}
   checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
   results_root: ${GEODIVE_RESULTS_ROOT:-}
-output: ${GEODIVE_DATA_ROOT}/caches/image
+output: caches/image
 mode: image
 encoder: released/cropmid_final.sanitized.ckpt
 dataset: dense20k

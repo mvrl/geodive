@@ -13,7 +13,7 @@ import torch
 import torch.nn as nn
 
 from geodive.bounds.registry import HEAD_SPECS, get_head_spec
-from geodive.io import ArtifactInfo, atomic_write
+from geodive.io import ArtifactInfo, atomic_write, load_torch_artifact
 
 BUNDLE_SCHEMA_VERSION = 2
 _RECORD_FIELDS = {
@@ -152,7 +152,7 @@ def read_head_bundle(
     expected_queries: int | None = None,
 ) -> HeadBundle:
     """Read current bundles and normalize the schema-one layout."""
-    payload = torch.load(Path(path), map_location="cpu", mmap=True, weights_only=False)
+    payload = load_torch_artifact(path)
     if not isinstance(payload, Mapping):
         raise ValueError(f"bundle: expected mapping, got {type(payload).__name__}")
     schema = int(payload.get("schema_version", -1))

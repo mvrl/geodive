@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from geodive.config import ReportConfig
-from geodive.io import ArtifactInfo, atomic_write, sha256_file
+from geodive.io import ArtifactInfo, atomic_write, portable_path, sha256_file
 from geodive.reports.aggregates import load_json, source_paths
 
 PROSE_FIELDS = {
@@ -107,6 +107,14 @@ def build_provenance(config: ReportConfig, mode: str) -> ArtifactInfo:
     ]
     payload = {"schema_version": 1, "profile": config.profile, "prose": assets,
                "unresolved": unresolved, "camera_ready_flags": _camera_ready_flags(paths)}
+    roots = {
+        "data": config.paths.data_root,
+        "results": config.paths.results_root,
+        "repo": Path(__file__).parents[3],
+    }
+    for records in assets.values():
+        for record in records:
+            record["path"] = portable_path(record["path"], roots)
     return atomic_write(Path(config.output) / config.provenance, payload, kind="json", mode=mode)
 
 

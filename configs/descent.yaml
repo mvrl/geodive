@@ -18,7 +18,7 @@ defaults:
   n_boot: 1000
   folds: {k: 3, seeds: [0, 1, 2], val_frac: 0.2, strict_nodes: true}
   fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99, seed_mode: labeled}
-  cache: ${GEODIVE_DATA_ROOT}/caches/image
+  cache: results:caches/image
   head_bundle: ''
 presets:
   image.router_all_arms:
@@ -54,9 +54,9 @@ presets:
     arms: [sizeaware, direct_pinball]
     budget_pcts: []
     tau_grid: []
-    tau_source: ${GEODIVE_DATA_ROOT}/references/rerank/adaptive_fine.json
+    tau_source: results:descent/adaptive_fine.json
     baseline_arm: sizeaware
-    head_bundle: ${GEODIVE_DATA_ROOT}/heads/budget_sweep.pt
+    head_bundle: results:descent/budget_sweep.heads.pt
     record_mode: visited_csr
   image.mechanism_arms:
     output: descent/mechanism_arms.json

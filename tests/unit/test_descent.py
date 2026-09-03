@@ -8,9 +8,12 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 from geodive.bounds.bundle import read_head_bundle, restore_head
 from geodive.bounds.fit import FitOptions
+from geodive.cache.image import write_bound_cache
+from geodive.cli import main
 from geodive.descent import (
     DescentData,
     RunnerOptions,
@@ -26,6 +29,7 @@ from geodive.records import (
     read_canonical_records,
     write_canonical_records,
 )
+from geodive.stages.descent import _summary
 from geodive.search import cosine_matrices
 from geodive.tree import PyramidTree
 
@@ -85,6 +89,47 @@ def test_fixed_mode_writes_schema_and_composes_zoomeye(tmp_path: Path) -> None:
     assert loaded.visits is not None and loaded.visits.unpack() == result.records.visits.unpack()
 
 
+def test_descent_cli_writes_dotted_summary_and_records(tmp_path: Path) -> None:
+    data = _data()
+    cache = tmp_path / "data/caches/probe"
+    metadata = {
+        "schema_version": 1, "modality": "image", "link_mode": "exact",
+        "dataset": "synthetic", "encoder": "synthetic", "node_ids": list(data.tree.nodes),
+        "categories": ["probe"] * len(data.arrays["query_emb"]),
+        "n_queries": len(data.arrays["query_emb"]), "n_gap_rows": len(data.arrays["gap"]),
+        "query_crop": {}, "source": "synthetic",
+    }
+    write_bound_cache(cache, data.arrays, metadata, mode="error")
+    raw = {
+        "schema_version": 1, "stage": "descent", "preset": "probe",
+        "run": {"id": "probe", "seed": 0, "device": "cpu", "workers": 0},
+        "paths": {"data_root": str(tmp_path / "data"), "checkpoint_root": "",
+                  "results_root": str(tmp_path / "results")},
+        "defaults": {
+            "stop_k": 1, "target_reach": 95.0, "cap_frac": 0.6,
+            "k_values": [1, 5, 10], "n_boot": 10,
+            "folds": {"k": 2, "seeds": [0], "val_frac": 0.2, "strict_nodes": True},
+            "fit": {"epochs": 0, "learning_rate": 0.001, "batch_pairs": 8,
+                    "max_descendants": 4, "quantile": 0.99, "seed_mode": "labeled"},
+            "cache": str(cache), "head_bundle": "",
+        },
+        "presets": {"probe": {
+            "output": "descent/probe.paper.json", "mode": "fixed", "arms": ["cosine"],
+            "budget_pcts": [40.0], "tau_grid": [], "tau_source": "",
+            "baseline_arm": "cosine", "record_mode": "scalar",
+        }},
+    }
+    config = tmp_path / "descent.yaml"
+    config.write_text(yaml.safe_dump(raw, sort_keys=False))
+    assert main(["descent", "--config", str(config)]) == 0
+    summary = tmp_path / "results/descent/probe.paper.json"
+    assert summary.is_file()
+    assert json.loads(summary.read_text())["metric_schema"] == {
+        "MRR_decimals": 3, "miss_policy": "zero", "unit": "percentage_points",
+    }
+    assert summary.with_name("probe.paper.records.npz").is_file()
+
+
 def test_adaptive_mode_selects_tau_on_validation() -> None:
     options = RunnerOptions(
         mode="adaptive", arms=("cosine", "sizeaware"), seeds=(0,), k=2,
@@ -107,6 +152,22 @@ def test_adaptive_tau_grid_can_come_from_artifact(tmp_path: Path) -> None:
     assert resolve_tau_grid((), source) == (0.0, 0.1, 0.2)
     with np.testing.assert_raises_regex(ValueError, "tau_source: expected readable JSON"):
         resolve_tau_grid((), tmp_path / "missing.json")
+
+
+def test_adaptive_summary_emits_reusable_tau_grid() -> None:
+    from geodive.config import load_stage_config
+
+    root = Path(__file__).parents[2]
+    config = load_stage_config(
+        root / "configs/descent.yaml", "descent", "image.adaptive_fine",
+    )
+    result = type("Result", (), {
+        "table": {}, "paired": {}, "selection": (), "fit": {},
+    })()
+    summary = _summary(config, result, Path("adaptive.records.npz"), None)
+    assert summary["tau_grid"] == list(config.tau_grid)
+
+
 def test_base_seed_mode_rejects_non_tdm_arms() -> None:
     options = RunnerOptions(
         mode="fixed", arms=("tdm", "cosine"), seeds=(0,), k=2,
@@ -122,7 +183,7 @@ def _sha256(values: np.ndarray) -> str:
 
 
 @pytest.mark.reference
-def test_zoomeye_priority_matches_frozen_old_path(
+def test_zoomeye_priority_matches_frozen_source_path(
     bound_cache_stem: Path, router_head_bundle: Path,
 ) -> None:
     golden = json.loads((FIXTURES / "zoomeye_priority_goldens.json").read_text())["seed0_fold0"]

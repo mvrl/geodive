@@ -177,7 +177,7 @@ def validate_bound_cache(
     stem: str | Path,
     expected: CacheExpectation | None = None,
 ) -> BoundCacheInfo:
-    """Validate a legacy or lean bound cache and return its identity."""
+    """Validate a bound cache and return its identity."""
     stem_path = Path(stem)
     metadata = _load_metadata(stem_path.with_suffix(".json"))
     shapes, dtypes = _array_schema(stem_path.with_suffix(".npz"))
@@ -186,6 +186,9 @@ def validate_bound_cache(
     modality = str(metadata.get("modality", metadata.get("query_modality", "image")))
     if modality not in {"image", "text"}:
         raise ValueError(f"modality: expected image or text, got {modality!r}")
+    link_mode = str(metadata.get("link_mode", "exact"))
+    if link_mode != "exact":
+        raise ValueError(f"link_mode: expected 'exact', got {link_mode!r}")
     if modality == "text" and metadata.get("size_fracs_are_placeholder"):
         with np.load(stem_path.with_suffix(".npz"), allow_pickle=False) as archive:
             if not np.all(np.asarray(archive["size_fracs"]) == 1):
@@ -197,7 +200,9 @@ def validate_bound_cache(
 
 def _patch_metadata(stem: Path) -> dict[str, Any]:
     path = stem.with_suffix(".patch.json")
-    return _load_metadata(path) if path.is_file() else {}
+    if not path.is_file():
+        raise ValueError(f"patch metadata: expected sidecar file, got {path}")
+    return _load_metadata(path)
 
 
 def validate_patch_cache(
@@ -207,7 +212,7 @@ def validate_patch_cache(
     expected_patches: int | None = None,
     expected_source: Any = None,
 ) -> PatchCacheInfo:
-    """Validate paired legacy NPY patch tensors against a bound cache."""
+    """Validate paired NPY patch tensors and their bound-cache identity."""
     stem_path = Path(stem)
     gallery_path = stem_path.with_suffix(".gallery.npy")
     query_path = stem_path.with_suffix(".query.npy")
@@ -228,10 +233,10 @@ def validate_patch_cache(
     if expected_patches is not None and gallery.shape[1] != expected_patches:
         raise ValueError(f"patch count: expected {expected_patches}, got {gallery.shape[1]}")
     metadata = _patch_metadata(stem_path)
-    modality = str(metadata.get("modality", "image_patches"))
+    modality = str(metadata.get("modality", ""))
     if modality != "image_patches":
         raise ValueError(f"modality: expected image_patches, got {modality!r}")
-    recorded_identity = metadata.get("bound_identity", bound_cache.identity)
+    recorded_identity = metadata.get("bound_identity")
     if recorded_identity != bound_cache.identity:
         raise ValueError(f"bound_identity: expected {bound_cache.identity}, got {recorded_identity}")
     if expected_source is not None and metadata.get("source") != expected_source:

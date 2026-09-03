@@ -13,7 +13,7 @@ import numpy as np
 
 from geodive.comparisons.common import ArmSpec, canonical_records, comparison_output, empty_rows
 from geodive.protocol import paired_site_bootstrap
-from geodive.records import CanonicalRecord, read_canonical_records, read_legacy_npz
+from geodive.records import CanonicalRecord, read_canonical_records, read_external_npz
 
 
 def parse_tile(tile: str) -> tuple[int, int, int]:
@@ -75,7 +75,7 @@ def _records(path: str) -> tuple[CanonicalRecord, ...]:
     try:
         current = read_canonical_records(path)
     except ValueError:
-        return tuple(value.record for value in read_legacy_npz(path))
+        return tuple(value.record for value in read_external_npz(path))
     output = []
     for index in range(len(current)):
         output.append(CanonicalRecord(

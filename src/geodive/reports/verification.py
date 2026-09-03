@@ -13,7 +13,13 @@ from typing import Any
 import numpy as np
 
 from geodive.config import ReportConfig, VerifyConfig, config_to_dict
-from geodive.io import ArtifactInfo, atomic_write, sha256_file
+from geodive.io import (
+    ArtifactInfo,
+    atomic_write,
+    portable_path,
+    resolve_portable_path,
+    sha256_file,
+)
 from geodive.reports.aggregates import load_json, load_records, source_paths
 from geodive.reports.tables import non_comment_text
 
@@ -24,6 +30,8 @@ def _check(name: str, status: str, **details: Any) -> dict[str, Any]:
 
 def _identities(report: ReportConfig) -> dict[str, Any]:
     manifest = load_json(Path(report.output) / report.manifest)
+    roots = {"data": report.paths.data_root, "results": report.paths.results_root,
+             "repo": Path(__file__).parents[3]}
     failures, checked = [], 0
     if len(manifest.get("assets", {})) != 33:
         failures.append(f"asset count {len(manifest.get('assets', {}))}")
@@ -31,7 +39,7 @@ def _identities(report: ReportConfig) -> dict[str, Any]:
         failures.append(f"profile expected {report.profile}, got {manifest.get('profile')}")
     for asset, entry in manifest.get("assets", {}).items():
         for artifact in entry.get("artifacts", []):
-            path = Path(artifact["path"])
+            path = resolve_portable_path(artifact["path"], roots)
             checked += 1
             if not path.is_file():
                 failures.append(f"{asset}: missing {path}")
@@ -39,7 +47,7 @@ def _identities(report: ReportConfig) -> dict[str, Any]:
                 failures.append(f"{asset}: identity mismatch {path}")
     for source in manifest.get("external_inputs", []):
         required = report.profile in source.get("required_profiles", [])
-        path = Path(source["path"])
+        path = resolve_portable_path(source["path"], roots)
         if not path.is_file():
             if required:
                 failures.append(f"external input missing {path}")
@@ -59,7 +67,9 @@ def _cache(report: ReportConfig) -> dict[str, Any]:
     expected = {"node_emb": [20608, 1024], "query_emb": [5000, 1024],
                 "gt": [5000], "size_fracs": [5000], "gap": [15365]}
     failures = {key: shapes.get(key) for key, shape in expected.items() if shapes.get(key) != shape}
-    return _check("cache", "pass" if not failures else "fail", path=str(path),
+    roots = {"data": report.paths.data_root, "results": report.paths.results_root,
+             "repo": Path(__file__).parents[3]}
+    return _check("cache", "pass" if not failures else "fail", path=portable_path(path, roots),
                   expected=expected, failures=failures)
 
 
@@ -197,12 +207,12 @@ def _ledger_changes(
         reference = reference_root / f"{name}.json"
         if not reference.is_file():
             continue
-        old, new = load_json(reference).get("literals", {}), ledger.get("literals", {})
-        for key in sorted(set(old).union(new)):
-            if old.get(key) == new.get(key):
+        submitted, current = load_json(reference).get("literals", {}), ledger.get("literals", {})
+        for key in sorted(set(submitted).union(current)):
+            if submitted.get(key) == current.get(key):
                 continue
-            rows.append({"ledger": name, "field": key, "submitted": old.get(key),
-                         "current": new.get(key), "tolerance": "exact display literal",
+            rows.append({"ledger": name, "field": key, "submitted": submitted.get(key),
+                         "current": current.get(key), "tolerance": "exact display literal",
                          "expected_change": name in allowed})
     return rows
 

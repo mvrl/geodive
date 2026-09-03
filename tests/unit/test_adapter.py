@@ -11,8 +11,6 @@ from geodive.adapter.lora import (
     LoRALinear,
     activate_adapter,
     inject,
-    inject_lora,
-    merge,
     validate_adapter_coverage,
 )
 
@@ -43,12 +41,6 @@ def test_inject_preserves_single_adapter_state_layout_and_coverage() -> None:
     assert set(module.state_dict()) == {"q_proj.weight", "q_proj.lora_A", "q_proj.lora_B"}
 
 
-def test_released_inject_signature_remains_available() -> None:
-    module = TinyModule()
-    inject_lora(module, ["q_proj"], r=1, alpha=2.0, dropout=0.0)
-    assert isinstance(module.q_proj, LoRALinear)
-
-
 def test_shared_adapter_is_used_for_both_roles() -> None:
     module = TinyModule()
     inject(module, ["q_proj"], rank=1, alpha=1.0, adapter="shared")
@@ -60,7 +52,7 @@ def test_shared_adapter_is_used_for_both_roles() -> None:
     assert torch.equal(gallery, module(inputs))
 
 
-def test_separate_adapters_select_by_role_and_merge_exactly() -> None:
+def test_separate_adapters_select_by_role() -> None:
     module = TinyModule()
     with torch.no_grad():
         module.q_proj.weight.zero_()
@@ -77,8 +69,6 @@ def test_separate_adapters_select_by_role_and_merge_exactly() -> None:
     assert not torch.equal(gallery, query)
     assert torch.equal(gallery, torch.full((1, 2), 0.75))
     assert torch.equal(query, torch.full((1, 2), 2.25))
-    assert merge(module, "query") == 1
-    assert torch.equal(module(inputs), query)
 
 
 def test_separate_checkpoint_without_role_metadata_fails() -> None:

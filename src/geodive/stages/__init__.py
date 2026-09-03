@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 from collections.abc import Callable
 from typing import Any
@@ -13,7 +14,7 @@ from geodive.config import StageConfig, apply_overrides, config_to_dict, load_st
 def validate_or_raise(
     stage: str,
     args: argparse.Namespace,
-    executor: Callable[[StageConfig, str], Any] | None = None,
+    executor: Callable[[StageConfig, str], Any],
 ) -> int:
     """Validate a stage config, print dry runs, or invoke its executor."""
     overrides = {
@@ -28,37 +29,24 @@ def validate_or_raise(
     if args.dry_run:
         print(json.dumps(plan, indent=2, sort_keys=True))
         return 0
-    if executor is None:
-        raise NotImplementedError(f"stage: expected implemented executor, got {stage!r}")
     executor(config, mode)
     return 0
 
 
-from geodive.stages import cache as cache_stage
-from geodive.stages import compare as compare_stage
-from geodive.stages import data as data_stage
-from geodive.stages import descent as descent_stage
-from geodive.stages import export_checkpoint as export_checkpoint_stage
-from geodive.stages import figures as figures_stage
-from geodive.stages import fit as fit_stage
-from geodive.stages import qualitative as qualitative_stage
-from geodive.stages import report as report_stage
-from geodive.stages import rerank as rerank_stage
-from geodive.stages import train as train_stage
-from geodive.stages import verify as verify_stage
+def _lazy_runner(stage: str) -> Callable[[argparse.Namespace], int]:
+    """Import one stage implementation only when its command is invoked."""
+    module_name = stage.replace("-", "_")
+
+    def run(args: argparse.Namespace) -> int:
+        module = importlib.import_module(f"geodive.stages.{module_name}")
+        return int(module.run(args))
+
+    return run
 
 
 STAGE_RUNNERS: dict[str, Callable[[argparse.Namespace], int]] = {
-    "data": data_stage.run,
-    "train": train_stage.run,
-    "export-checkpoint": export_checkpoint_stage.run,
-    "cache": cache_stage.run,
-    "fit": fit_stage.run,
-    "descent": descent_stage.run,
-    "rerank": rerank_stage.run,
-    "compare": compare_stage.run,
-    "qualitative": qualitative_stage.run,
-    "report": report_stage.run,
-    "figures": figures_stage.run,
-    "verify": verify_stage.run,
+    stage: _lazy_runner(stage) for stage in (
+        "data", "train", "export-checkpoint", "cache", "fit", "descent",
+        "rerank", "compare", "qualitative", "report", "figures", "verify",
+    )
 }

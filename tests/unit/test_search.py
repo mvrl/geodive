@@ -1,4 +1,4 @@
-"""Test traversal semantics against frozen old-code outputs."""
+"""Test traversal semantics against frozen source outputs."""
 
 from __future__ import annotations
 
@@ -121,7 +121,7 @@ def _synthetic_mechanism_case():
         ("zoomsearch_transplant", ZoomSearchTransplantSearch(threshold=0.55, depth_bias=0.3, max_branches=3)),
     ],
 )
-def test_mechanisms_match_frozen_old_hsearch(name, strategy) -> None:
+def test_mechanisms_match_frozen_source_hsearch(name, strategy) -> None:
     tree, bound, retrieval = _synthetic_mechanism_case()
     result = strategy.search(bound, retrieval, tree, tree.natural_roots(), k=len(tree.nodes), budget=8)
     expected = GOLDEN["synthetic_mechanisms"][name]

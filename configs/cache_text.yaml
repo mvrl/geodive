@@ -12,26 +12,26 @@ paths:
   results_root: ${GEODIVE_RESULTS_ROOT:-}
 presets:
   text.adapted:
-    output: ${GEODIVE_DATA_ROOT}/caches/text_adapted
+    output: caches/text_adapted
     mode: text
-    source_cache: ${GEODIVE_DATA_ROOT}/caches/image_adapted
+    source_cache: results:caches/image_adapted
     captions: ${GEODIVE_DATA_ROOT}/captions/dense20k_v8.parquet
-    encoder: {type: open_clip, model_name: ViT-L-14, pretrained: "", checkpoint: "${GEODIVE_DATA_ROOT}/checkpoints/text/georsclip_git10m.pt"}
+    encoder: {type: open_clip, model_name: ViT-L-14, pretrained: "", checkpoint: "results:train/text/georsclip_git10m.pt"}
     batch_size: 128
     max_queries: 12000
     sampling_seed: 42
     category_column: sample_label
     query_id_column: inst_local_id
   text.subset_s74:
-    output: ${GEODIVE_DATA_ROOT}/caches/text_adapted_s74
+    output: caches/text_adapted_s74
     mode: subset
-    source_cache: ${GEODIVE_DATA_ROOT}/caches/text_adapted
+    source_cache: results:caches/text_adapted
     n_sites: 74
     subset_seed: 0
   text.clip:
-    output: ${GEODIVE_DATA_ROOT}/caches/text_clip
+    output: caches/text_clip
     mode: text
-    source_cache: ${GEODIVE_DATA_ROOT}/caches/image_clip
+    source_cache: results:caches/image_clip
     captions: ${GEODIVE_DATA_ROOT}/captions/dense20k_v8.parquet
     encoder: {type: open_clip, model_name: ViT-L-14, pretrained: openai, checkpoint: ""}
     batch_size: 128
@@ -40,9 +40,9 @@ presets:
     category_column: sample_label
     query_id_column: inst_local_id
   text.openclip:
-    output: ${GEODIVE_DATA_ROOT}/caches/text_openclip
+    output: caches/text_openclip
     mode: text
-    source_cache: ${GEODIVE_DATA_ROOT}/caches/image_openclip
+    source_cache: results:caches/image_openclip
     captions: ${GEODIVE_DATA_ROOT}/captions/dense20k_v8.parquet
     encoder: {type: open_clip, model_name: ViT-L-14, pretrained: laion2b_s32b_b82k, checkpoint: ""}
     batch_size: 128
@@ -51,9 +51,9 @@ presets:
     category_column: sample_label
     query_id_column: inst_local_id
   text.remoteclip:
-    output: ${GEODIVE_DATA_ROOT}/caches/text_remoteclip
+    output: caches/text_remoteclip
     mode: text
-    source_cache: ${GEODIVE_DATA_ROOT}/caches/image_remoteclip
+    source_cache: results:caches/image_remoteclip
     captions: ${GEODIVE_DATA_ROOT}/captions/dense20k_v8.parquet
     encoder: {type: open_clip, model_name: ViT-L-14, pretrained: "", checkpoint: "${GEODIVE_DATA_ROOT}/checkpoints/encoders/RemoteCLIP-ViT-L-14.pt"}
     batch_size: 128
@@ -62,9 +62,9 @@ presets:
     category_column: sample_label
     query_id_column: inst_local_id
   text.georsclip:
-    output: ${GEODIVE_DATA_ROOT}/caches/text_georsclip
+    output: caches/text_georsclip
     mode: text
-    source_cache: ${GEODIVE_DATA_ROOT}/caches/image_georsclip
+    source_cache: results:caches/image_georsclip
     captions: ${GEODIVE_DATA_ROOT}/captions/dense20k_v8.parquet
     encoder: {type: open_clip, model_name: ViT-L-14, pretrained: "", checkpoint: "${GEODIVE_DATA_ROOT}/checkpoints/encoders/RS5M_ViT-L-14.pt"}
     batch_size: 128
@@ -73,9 +73,9 @@ presets:
     category_column: sample_label
     query_id_column: inst_local_id
   text.siglip2:
-    output: ${GEODIVE_DATA_ROOT}/caches/text_siglip2
+    output: caches/text_siglip2
     mode: text
-    source_cache: ${GEODIVE_DATA_ROOT}/caches/image_siglip2
+    source_cache: results:caches/image_siglip2
     captions: ${GEODIVE_DATA_ROOT}/captions/dense20k_v8.parquet
     encoder: {type: open_clip, model_name: ViT-SO400M-14-SigLIP2, pretrained: webli, checkpoint: ""}
     batch_size: 128

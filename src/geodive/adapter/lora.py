@@ -68,7 +68,7 @@ class LoRALinear(nn.Linear):
         return (self.primary_adapter, *self.extra_lora_A.keys())
 
     def add_adapter(self, adapter: str) -> None:
-        """Add a zero-delta adapter without changing the legacy parameter keys."""
+        """Add a zero-delta adapter without changing the primary parameter keys."""
         adapter = _validate_adapter_name(adapter)
         if adapter in self.adapters:
             raise ValueError(f"adapter: expected new name, got {adapter!r}")
@@ -199,49 +199,13 @@ def validate_adapter_coverage(root: nn.Module, expected: Sequence[str]) -> int:
     return len(layers)
 
 
-def merge(root: nn.Module, adapter: str = "shared") -> int:
-    """Replace each LoRA layer with its selected dense equivalent."""
-    replacements: list[tuple[nn.Module, str, LoRALinear]] = []
-    for name, module in root.named_modules():
-        if not name or not isinstance(module, LoRALinear):
-            continue
-        parent_name, _, attribute = name.rpartition(".")
-        parent = root.get_submodule(parent_name) if parent_name else root
-        replacements.append((parent, attribute, module))
-    for parent, attribute, module in replacements:
-        selected = "shared" if adapter == "gallery" and "shared" in module.adapters else adapter
-        dense = nn.Linear(
-            module.in_features,
-            module.out_features,
-            bias=module.bias is not None,
-            device=module.weight.device,
-            dtype=module.weight.dtype,
-        )
-        with torch.no_grad():
-            dense.weight.copy_((module.weight.float() + module.delta_weight(selected)).to(module.weight.dtype))
-            if module.bias is not None:
-                dense.bias.copy_(module.bias)
-        dense.weight.requires_grad_(module.weight.requires_grad)
-        if dense.bias is not None and module.bias is not None:
-            dense.bias.requires_grad_(module.bias.requires_grad)
-        setattr(parent, attribute, dense)
-    return len(replacements)
-
-
-def count_parameters(module: nn.Module) -> tuple[int, int]:
-    """Return trainable and total parameter counts."""
-    trainable = sum(parameter.numel() for parameter in module.parameters() if parameter.requires_grad)
-    total = sum(parameter.numel() for parameter in module.parameters())
-    return trainable, total
-
-
 def validate_lora_config(
     lora: Mapping[str, Any] | None,
     *,
     freeze_backbone: bool = True,
     unfreeze_last_n_blocks: int | None = None,
 ) -> dict[str, Any] | None:
-    """Normalize old and lean LoRA configuration keys."""
+    """Normalize accepted LoRA configuration keys."""
     if lora is None:
         return None
     if not isinstance(lora, Mapping):
@@ -273,34 +237,12 @@ def validate_lora_config(
     return {"rank": rank, "alpha": float(alpha), "dropout": float(dropout), "targets": tuple(targets)}
 
 
-def inject_lora(
-    root: nn.Module,
-    target_modules: Sequence[str],
-    *,
-    r: int,
-    alpha: float,
-    dropout: float = 0.0,
-    adapter: str = "shared",
-) -> dict[str, list[str]]:
-    """Inject LoRA through the released single-adapter call signature."""
-    return inject(
-        root,
-        target_modules,
-        rank=r,
-        alpha=alpha,
-        dropout=dropout,
-        adapter=adapter,
-    )
-
 __all__ = [
     "DINOV3_ATTENTION_TARGETS",
     "DINOV3_MLP_TARGETS",
     "LoRALinear",
     "activate_adapter",
-    "count_parameters",
     "inject",
-    "inject_lora",
-    "merge",
     "validate_adapter_coverage",
     "validate_lora_config",
 ]

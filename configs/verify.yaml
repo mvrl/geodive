@@ -9,12 +9,12 @@ paths:
   data_root: ${GEODIVE_DATA_ROOT}
   checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
   results_root: ${GEODIVE_RESULTS_ROOT:-}
-output: paper_artifacts/verification/gate.json
+output: verify/gate.json
 profile: submitted
 report_config: configs/report.yaml
 references:
-  artifact_root: paper_artifacts
-  static_manifest: paper_artifacts/static_manifest.json
+  artifact_root: results:report/paper_artifacts
+  static_manifest: results:report/paper_artifacts/static_manifest.json
   lock: uv.lock
   source_root: src/geodive
   tests_root: tests

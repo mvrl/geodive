@@ -1,4 +1,4 @@
-"""Register maintained comparison presets behind a flat ArmSpec surface."""
+"""Register comparison presets behind a flat ArmSpec surface."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ if len(ARM_SPECS) != sum(len(group) for group in _GROUPS):
 
 
 def get_arm_spec(name: str) -> ArmSpec:
-    """Return one maintained comparison preset."""
+    """Return one registered comparison preset."""
     try:
         return ARM_SPECS[str(name)]
     except KeyError as exc:

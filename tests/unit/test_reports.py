@@ -7,7 +7,12 @@ from pathlib import Path
 
 import numpy as np
 
-from geodive.reports.aggregates import nine_cell_summary, text_pointer_summary, zoomeye_rows
+from geodive.reports.aggregates import (
+    _mechanism_rows,
+    nine_cell_summary,
+    text_pointer_summary,
+    zoomeye_rows,
+)
 
 ROOT = Path(__file__).parents[2]
 
@@ -65,3 +70,37 @@ def test_published_inline_ledger_cardinalities() -> None:
     actual = {name: json.loads((ROOT / f"paper_artifacts/ledgers/{name}.json").read_text())["count"]
               for name in expected}
     assert actual == expected
+
+
+def test_submitted_mechanism_baselines_come_from_their_source_rows(tmp_path: Path) -> None:
+    submitted = tmp_path / "submitted"
+    mechanisms = tmp_path / "mechanisms"
+    submitted.mkdir()
+    mechanisms.mkdir()
+    canonical = {"5.0": {"R@10": 83.37}}
+    (tmp_path / "router.json").write_text(json.dumps({"table": {"sizeaware": canonical}}))
+    (tmp_path / "beam.json").write_text(json.dumps({"table": {"tdm": {
+        str(width): {"R@10": width} for width in (16, 64, 128, 512)
+    }}}))
+    for name, filename in (
+        ("greedy", "greedy_path.json"),
+        ("attention", "attention_sampling.json"),
+        ("levelsync", "levelsync_fixed_w512.json"),
+        ("zoomsearch", "zoomsearch_transplant.json"),
+    ):
+        root = mechanisms if name == "levelsync" else submitted
+        payload = {
+            "table": {name: {"5.0": {"R@10": 1.0}}, "sizeaware": {"5.0": {"R@10": -1.0}}},
+            "cost_accounting": {"avg_encode_pct": {name: 5.0}},
+        }
+        (root / filename).write_text(json.dumps(payload))
+    paths = {
+        "router_summary": tmp_path / "router.json",
+        "mechanism_beam": tmp_path / "beam.json",
+        "mechanisms_submitted": submitted,
+        "mechanisms": mechanisms,
+    }
+    rows = _mechanism_rows(paths, "submitted")["rows"]
+    assert all(rows[name]["reference"] == {"5.0": {"R@10": -1.0}} for name in (
+        "greedy", "attention", "levelsync", "zoomsearch"
+    ))

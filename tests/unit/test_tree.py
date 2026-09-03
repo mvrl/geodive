@@ -11,7 +11,15 @@ import pytest
 
 from geodive.bounds.targets import oracle_priority
 from geodive.protocol import node_root_index
-from geodive.tree import PyramidTree, child_ids, parent_id, parse_tile_id, subtree_members, subtree_sizes
+from geodive.tree import (
+    PyramidTree,
+    child_ids,
+    parent_id,
+    parse_tile_id,
+    subtree_members,
+    subtree_sizes,
+    tree_from_metadata,
+)
 
 ROOT = Path(__file__).parents[2]
 GOLDEN = json.loads((ROOT / "tests/fixtures/search_goldens.json").read_text())["tree"]
@@ -57,6 +65,12 @@ def test_exact_tree_is_immutable_and_nearest_mode_is_removed() -> None:
         tree.index_view().depth[0] = 2
 
 
+def test_cache_tree_honors_declared_link_mode() -> None:
+    metadata = {"node_ids": ["13_0_0", "15_0_0"], "link_mode": "nearest"}
+    with pytest.raises(ValueError, match="link_mode"):
+        tree_from_metadata(metadata)
+
+
 def test_subtree_members_and_oracle_priority() -> None:
     nodes = ["10_0_0", "11_0_0", "11_0_1", "12_0_2"]
     tree = PyramidTree(nodes)
@@ -67,7 +81,7 @@ def test_subtree_members_and_oracle_priority() -> None:
 
 
 @pytest.mark.reference
-def test_real_cache_topology_matches_frozen_old_arrays(real_tree: PyramidTree) -> None:
+def test_real_cache_topology_matches_frozen_source_arrays(real_tree: PyramidTree) -> None:
     view = real_tree.index_view()
     sizes = subtree_sizes(real_tree)
     assert len(real_tree.nodes) == GOLDEN["n_nodes"]

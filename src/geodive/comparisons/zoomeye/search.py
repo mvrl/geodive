@@ -36,12 +36,12 @@ class EnginePolicy:
 
     @classmethod
     def for_engine(cls, engine: str) -> EnginePolicy:
-        """Return the maintained schedule for one engine."""
+        """Return the registered schedule for one engine."""
         if engine == LLAVA_MODEL:
             return cls(0.60, 0.0, (0.10, 0.10, 0.20))
         if engine == QWEN3_MODEL:
             return cls(0.95, 0.0, (0.05, 0.10, 0.20))
-        raise ValueError(f"engine: expected maintained ZoomEye engine, got {engine!r}")
+        raise ValueError(f"engine: expected registered ZoomEye engine, got {engine!r}")
 
 
 @dataclass
@@ -111,9 +111,9 @@ def canonical_children(tree: PyramidTree, tile: str) -> tuple[str, ...]:
 
 
 def arm_name(engine: str) -> str:
-    """Return the stable result identifier for one maintained engine."""
+    """Return the stable result identifier for one registered engine."""
     if engine not in ZOOMEYE_ARMS:
-        raise ValueError(f"engine: expected maintained ZoomEye engine, got {engine!r}")
+        raise ValueError(f"engine: expected registered ZoomEye engine, got {engine!r}")
     return ZOOMEYE_ARMS[engine]
 
 

@@ -21,12 +21,12 @@ _TARGETS = {
 
 
 def resolve_backbone(name: str) -> str:
-    """Resolve a maintained encoder alias to its model identifier."""
+    """Resolve a registered encoder alias to its model identifier."""
     if name in _BACKBONES:
         return _BACKBONES[name]
     if "/" in name:
         return name
-    raise ValueError(f"model.backbone: expected maintained alias or model id, got {name!r}")
+    raise ValueError(f"model.backbone: expected registered alias or model id, got {name!r}")
 
 
 def resolve_targets(targets: Sequence[str]) -> tuple[str, ...]:

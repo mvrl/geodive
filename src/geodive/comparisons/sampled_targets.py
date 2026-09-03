@@ -8,7 +8,7 @@ from typing import Any
 
 import numpy as np
 
-from geodive.bounds.targets import _padded_members, subtree_member_rows
+from geodive.bounds.targets import padded_members, subtree_member_rows
 from geodive.comparisons.common import ArmSpec, canonical_records, comparison_output, empty_rows
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import site_kfold
@@ -66,7 +66,7 @@ def prepare(config: Any) -> SampledTargetRequest:
 def _one_seed(request: SampledTargetRequest, seed: int):
     data, parameters = request.data, request.parameters
     members = subtree_member_rows(data.tree); mask = np.ones(len(members), dtype=np.bool_)
-    internal, sampled, mapping = _padded_members(
+    internal, sampled, mapping = padded_members(
         members, mask, parameters["max_descendants"], np.random.default_rng(int(seed)),
     )
     ancestors = np.asarray(data.arrays["anc_idx"], dtype=np.int64)
@@ -82,7 +82,7 @@ def _one_seed(request: SampledTargetRequest, seed: int):
 
 def _cv_cell(request, fold, seed, members, subtree_size):
     data, parameters = request.data, request.parameters
-    internal, sampled, mapping = _padded_members(
+    internal, sampled, mapping = padded_members(
         members, fold.split.train_node_mask, parameters["max_descendants"],
         np.random.default_rng(int(seed)),
     )
