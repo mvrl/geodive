@@ -75,12 +75,15 @@ def test_each_config_contains_one_experiment() -> None:
         assert "defaults" not in raw
 
 
-def test_overwrite_selects_replace_mode(capsys) -> None:
-    assert cache_main([
-        "--config", str(ROOT / "eval/configs/data_validate.yaml"),
-        "--overwrite", "--dry-run",
-    ]) == 0
-    assert '"mode": "replace"' in capsys.readouterr().out
+def test_the_plan_says_what_happens_to_an_existing_output(capsys) -> None:
+    """Both branches are reported, and neither reads as a failed plan."""
+    arguments = ["--config", str(ROOT / "eval/configs/data_validate.yaml"), "--dry-run"]
+
+    assert cache_main([*arguments, "--overwrite"]) == 0
+    assert '"existing_output": "replace"' in capsys.readouterr().out
+
+    assert cache_main(arguments) == 0
+    assert '"existing_output": "fail"' in capsys.readouterr().out
 
 
 def test_unknown_script_flag_is_rejected() -> None:

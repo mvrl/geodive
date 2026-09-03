@@ -46,7 +46,8 @@ def run_script(
     config = override_config(loader(args.config), values)
     mode = "replace" if args.overwrite else "error"
     if args.dry_run:
-        plan = {"script": name, "mode": mode, "config": config_to_dict(config)}
+        plan = {"script": name, "existing_output": "replace" if args.overwrite else "fail",
+                "config": config_to_dict(config)}
         print(json.dumps(plan, indent=2, sort_keys=True))
         return 0
     executor(config, mode)
