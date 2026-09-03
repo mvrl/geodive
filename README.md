@@ -27,6 +27,7 @@ uv run --locked geodive export-checkpoint --config configs/export_checkpoint.yam
 uv run --locked geodive cache --config configs/cache.yaml --dry-run
 uv run --locked geodive fit --config configs/fit.yaml --dry-run
 uv run --locked geodive descent --config configs/descent.yaml --dry-run
+uv run --locked geodive descent --config configs/descent.yaml --preset image.tdm_paper --dry-run
 uv run --locked geodive rerank --config configs/rerank.yaml --dry-run
 uv run --locked geodive compare --config configs/compare.yaml --dry-run
 uv run --locked geodive qualitative --config configs/qualitative.yaml --dry-run

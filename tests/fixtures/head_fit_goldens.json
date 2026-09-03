@@ -64,6 +64,22 @@
       "head.2.weight": "4c8072226c8efb54858ddd13e5125c9ee880a7651c012b066917bf76115cd73e"
     }
   },
+  "tdm_base_seed": {
+    "final_metrics": {
+      "acc": 0.991894543170929,
+      "heap_viol": 0.0,
+      "loss": 0.04073037952184677,
+      "n_pos": 7012
+    },
+    "fit_seed": 0,
+    "state_sha256": "3244951af2a887b3b5fc549c23c6a61072608f50546caab80d2d3f72fe378601",
+    "tensor_sha256": {
+      "head.0.bias": "dcdc54d90c21440bd6890201ee64401bc84ba13099380a7759af13df1dfed871",
+      "head.0.weight": "370375c2756bbd37022d7b7b7c8e4c35e40349cf3ab4136d9df245579b624d0c",
+      "head.2.bias": "591b9c402b0e6fb497a80c943d65699f4a3d772e521b5cb42db3c347e50524ed",
+      "head.2.weight": "0770ee0a4ca2805944a998f51b3c81b647a0431edf52194b9cb1b6b9c5b426e1"
+    }
+  },
   "variance_fixedk": {
     "final_metrics": {
       "cover_k0": 0.5611979365348816,

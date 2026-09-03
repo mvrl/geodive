@@ -37,9 +37,9 @@ class ComparableRecords:
 ROUTER_PROFILE_SOURCES = MappingProxyType({
     "submitted": (
         ("*", "*", "router_summary"),
-        ("tdm", "5.0", "tdm_verification"),
-        ("tdm", "10.0", "tdm_verification"),
-        ("tdm", "25.0", "tdm_verification"),
+        ("tdm", "5.0", "image.tdm_paper"),
+        ("tdm", "10.0", "image.tdm_paper"),
+        ("tdm", "25.0", "image.tdm_paper"),
     ),
     "camera_ready": (("*", "*", "lean_summary"),),
 })
@@ -255,7 +255,7 @@ def _submitted_table(
     if "tdm" not in table:
         raise ValueError("router_summary.table.tdm: expected mapping, got missing")
     for arm, budget, source in ROUTER_PROFILE_SOURCES["submitted"]:
-        if source == "tdm_verification":
+        if source == "image.tdm_paper":
             table[arm][budget] = {**table[arm].get(budget, {}), **fixed[budget]}
     return table
 

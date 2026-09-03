@@ -1,4 +1,125 @@
 {
+  "image.router_all_arms": {
+    "arms": [
+      "cosine",
+      "tdm",
+      "variance_fixedk",
+      "zoomaware",
+      "direct_pinball",
+      "zoomeye_b00",
+      "zoomeye_b02",
+      "zoomeye_b04",
+      "zoomeye_b06",
+      "zoomeye_b08",
+      "zoomeye_b10",
+      "sizeaware",
+      "oracle"
+    ],
+    "baseline_arm": "sizeaware",
+    "budget_pcts": [
+      5.0,
+      10.0,
+      15.0,
+      25.0
+    ],
+    "cache": "/data/caches/image",
+    "cap_frac": 0.6,
+    "fit": {
+      "epochs": 400,
+      "learning_rate": 0.001,
+      "batch_pairs": 2048,
+      "max_descendants": 24,
+      "quantile": 0.99,
+      "seed_mode": "labeled"
+    },
+    "folds": {
+      "k": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "val_frac": 0.2,
+      "strict_nodes": true
+    },
+    "head_bundle": "",
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "mode": "fixed",
+    "n_boot": 1000,
+    "record_mode": "scalar",
+    "stop_k": 1,
+    "target_reach": 95.0,
+    "tau_grid": [],
+    "tau_source": ""
+  },
+  "image.budget_sweep": {
+    "arms": [
+      "sizeaware",
+      "direct_pinball",
+      "cosine",
+      "zoomeye_b00",
+      "oracle"
+    ],
+    "baseline_arm": "sizeaware",
+    "budget_pcts": [
+      1.5,
+      1.75,
+      2.0,
+      2.25,
+      2.5,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      12.5,
+      15.0,
+      20.0,
+      25.0,
+      40.0,
+      60.0
+    ],
+    "cache": "/data/caches/image",
+    "cap_frac": 0.6,
+    "fit": {
+      "epochs": 400,
+      "learning_rate": 0.001,
+      "batch_pairs": 2048,
+      "max_descendants": 24,
+      "quantile": 0.99,
+      "seed_mode": "labeled"
+    },
+    "folds": {
+      "k": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "val_frac": 0.2,
+      "strict_nodes": true
+    },
+    "head_bundle": "",
+    "k_values": [
+      1,
+      5,
+      10
+    ],
+    "mode": "fixed",
+    "n_boot": 1000,
+    "record_mode": "visited_csr",
+    "stop_k": 1,
+    "target_reach": 95.0,
+    "tau_grid": [],
+    "tau_source": ""
+  },
   "image.adaptive_fine": {
     "arms": [
       "cosine",
@@ -9,11 +130,12 @@
     "cache": "/data/caches/image",
     "cap_frac": 0.6,
     "fit": {
-      "batch_pairs": 2048,
       "epochs": 400,
       "learning_rate": 0.001,
+      "batch_pairs": 2048,
       "max_descendants": 24,
-      "quantile": 0.99
+      "quantile": 0.99,
+      "seed_mode": "labeled"
     },
     "folds": {
       "k": 3,
@@ -22,8 +144,8 @@
         1,
         2
       ],
-      "strict_nodes": true,
-      "val_frac": 0.2
+      "val_frac": 0.2,
+      "strict_nodes": true
     },
     "head_bundle": "",
     "k_values": [
@@ -73,11 +195,12 @@
     "cache": "/data/caches/image",
     "cap_frac": 0.6,
     "fit": {
-      "batch_pairs": 2048,
       "epochs": 400,
       "learning_rate": 0.001,
+      "batch_pairs": 2048,
       "max_descendants": 24,
-      "quantile": 0.99
+      "quantile": 0.99,
+      "seed_mode": "labeled"
     },
     "folds": {
       "k": 3,
@@ -86,8 +209,8 @@
         1,
         2
       ],
-      "strict_nodes": true,
-      "val_frac": 0.2
+      "val_frac": 0.2,
+      "strict_nodes": true
     },
     "head_bundle": "/data/heads/budget_sweep.pt",
     "k_values": [
@@ -103,44 +226,31 @@
     "tau_grid": [],
     "tau_source": "/data/references/rerank/adaptive_fine.json"
   },
-  "image.budget_sweep": {
+  "image.mechanism_arms": {
     "arms": [
+      "variance_fixedk",
+      "variance_blom",
+      "sizezoom",
       "sizeaware",
       "direct_pinball",
-      "cosine",
-      "zoomeye_b00",
       "oracle"
     ],
-    "baseline_arm": "sizeaware",
+    "baseline_arm": "direct_pinball",
     "budget_pcts": [
-      1.5,
-      1.75,
-      2.0,
-      2.25,
-      2.5,
-      3.0,
-      4.0,
       5.0,
-      6.0,
-      7.0,
-      8.0,
-      9.0,
       10.0,
-      12.5,
       15.0,
-      20.0,
-      25.0,
-      40.0,
-      60.0
+      25.0
     ],
     "cache": "/data/caches/image",
     "cap_frac": 0.6,
     "fit": {
-      "batch_pairs": 2048,
       "epochs": 400,
       "learning_rate": 0.001,
+      "batch_pairs": 2048,
       "max_descendants": 24,
-      "quantile": 0.99
+      "quantile": 0.99,
+      "seed_mode": "labeled"
     },
     "folds": {
       "k": 3,
@@ -149,8 +259,8 @@
         1,
         2
       ],
-      "strict_nodes": true,
-      "val_frac": 0.2
+      "val_frac": 0.2,
+      "strict_nodes": true
     },
     "head_bundle": "",
     "k_values": [
@@ -160,7 +270,7 @@
     ],
     "mode": "fixed",
     "n_boot": 1000,
-    "record_mode": "visited_csr",
+    "record_mode": "scalar",
     "stop_k": 1,
     "target_reach": 95.0,
     "tau_grid": [],
@@ -183,11 +293,12 @@
     "cache": "/data/caches/image",
     "cap_frac": 0.6,
     "fit": {
-      "batch_pairs": 2048,
       "epochs": 400,
       "learning_rate": 0.001,
+      "batch_pairs": 2048,
       "max_descendants": 24,
-      "quantile": 0.99
+      "quantile": 0.99,
+      "seed_mode": "labeled"
     },
     "folds": {
       "k": 3,
@@ -196,8 +307,8 @@
         1,
         2
       ],
-      "strict_nodes": true,
-      "val_frac": 0.2
+      "val_frac": 0.2,
+      "strict_nodes": true
     },
     "head_bundle": "",
     "k_values": [
@@ -213,30 +324,25 @@
     "tau_grid": [],
     "tau_source": ""
   },
-  "image.mechanism_arms": {
+  "image.tdm_paper": {
     "arms": [
-      "variance_fixedk",
-      "variance_blom",
-      "sizezoom",
-      "sizeaware",
-      "direct_pinball",
-      "oracle"
+      "tdm"
     ],
-    "baseline_arm": "direct_pinball",
+    "baseline_arm": "tdm",
     "budget_pcts": [
       5.0,
       10.0,
-      15.0,
       25.0
     ],
     "cache": "/data/caches/image",
     "cap_frac": 0.6,
     "fit": {
-      "batch_pairs": 2048,
       "epochs": 400,
       "learning_rate": 0.001,
+      "batch_pairs": 2048,
       "max_descendants": 24,
-      "quantile": 0.99
+      "quantile": 0.99,
+      "seed_mode": "base"
     },
     "folds": {
       "k": 3,
@@ -245,64 +351,8 @@
         1,
         2
       ],
-      "strict_nodes": true,
-      "val_frac": 0.2
-    },
-    "head_bundle": "",
-    "k_values": [
-      1,
-      5,
-      10
-    ],
-    "mode": "fixed",
-    "n_boot": 1000,
-    "record_mode": "scalar",
-    "stop_k": 1,
-    "target_reach": 95.0,
-    "tau_grid": [],
-    "tau_source": ""
-  },
-  "image.router_all_arms": {
-    "arms": [
-      "cosine",
-      "tdm",
-      "variance_fixedk",
-      "zoomaware",
-      "direct_pinball",
-      "zoomeye_b00",
-      "zoomeye_b02",
-      "zoomeye_b04",
-      "zoomeye_b06",
-      "zoomeye_b08",
-      "zoomeye_b10",
-      "sizeaware",
-      "oracle"
-    ],
-    "baseline_arm": "sizeaware",
-    "budget_pcts": [
-      5.0,
-      10.0,
-      15.0,
-      25.0
-    ],
-    "cache": "/data/caches/image",
-    "cap_frac": 0.6,
-    "fit": {
-      "batch_pairs": 2048,
-      "epochs": 400,
-      "learning_rate": 0.001,
-      "max_descendants": 24,
-      "quantile": 0.99
-    },
-    "folds": {
-      "k": 3,
-      "seeds": [
-        0,
-        1,
-        2
-      ],
-      "strict_nodes": true,
-      "val_frac": 0.2
+      "val_frac": 0.2,
+      "strict_nodes": true
     },
     "head_bundle": "",
     "k_values": [

@@ -17,7 +17,7 @@ defaults:
   k_values: [1, 5, 10]
   n_boot: 1000
   folds: {k: 3, seeds: [0, 1, 2], val_frac: 0.2, strict_nodes: true}
-  fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99}
+  fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99, seed_mode: labeled}
   cache: ${GEODIVE_DATA_ROOT}/caches/image
   head_bundle: ''
 presets:
@@ -75,4 +75,14 @@ presets:
     tau_grid: []
     tau_source: ''
     baseline_arm: direct_pinball
+    record_mode: scalar
+  image.tdm_paper:
+    output: descent/tdm_paper.json
+    mode: fixed
+    arms: [tdm]
+    budget_pcts: [5.0, 10.0, 25.0]
+    tau_grid: []
+    tau_source: ''
+    baseline_arm: tdm
+    fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99, seed_mode: base}
     record_mode: scalar

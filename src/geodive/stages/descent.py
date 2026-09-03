@@ -30,6 +30,7 @@ def _runner_options(config: DescentConfig) -> RunnerOptions:
         target_reach=config.target_reach, cap_frac=config.cap_frac,
         k_values=config.k_values, n_boot=config.n_boot, baseline_arm=config.baseline_arm,
         record_visits=config.record_mode == "visited_csr", device=config.run.device, fit=fit,
+        fit_seed_mode=config.fit.seed_mode,
     )
 
 
@@ -45,6 +46,7 @@ def _summary(config: DescentConfig, result, records_path: Path, heads_path: Path
             "preset": config.preset, "mode": config.mode, "arms": list(config.arms),
             "seeds": list(config.folds.seeds), "k": config.folds.k,
             "val_frac": config.folds.val_frac, "tau_source": config.tau_source,
+            "fit_seed_mode": config.fit.seed_mode,
         },
         "metrics": {
             "table": result.table, "paired": result.paired,
@@ -79,7 +81,11 @@ def execute(config: DescentConfig, mode: str) -> None:
                 "identity": data.identity, "n_nodes": len(data.tree.nodes),
                 "n_queries": len(data.arrays["query_emb"]),
             },
-            config_identity={"preset": config.preset, "mode": config.mode}, mode=mode,
+            config_identity={
+                "preset": config.preset, "mode": config.mode,
+                "fit_seed_mode": config.fit.seed_mode,
+            },
+            mode=mode,
         )
     atomic_write(output, _summary(config, result, records_path, heads_path), kind="json", mode=mode)
 

@@ -39,6 +39,17 @@ def test_loads_typed_config_and_derives_roots(tmp_path: Path, monkeypatch: pytes
     assert config.output == str(tmp_path / "root/results/descent/router_all_arms.json")
 
 
+def test_tdm_paper_preset_uses_base_seed_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path / "root"))
+    config = load_stage_config(
+        ROOT / "configs/descent.yaml", "descent", "image.tdm_paper"
+    )
+    assert isinstance(config, DescentConfig)
+    assert config.arms == ("tdm",)
+    assert config.fit.seed_mode == "base"
+    assert config.output == str(tmp_path / "root/results/descent/tdm_paper.json")
+
+
 def test_optional_roots_override_derived_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GEODIVE_CKPT_ROOT", str(tmp_path / "ckpt"))
     monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(tmp_path / "out"))
@@ -80,6 +91,15 @@ def test_head_owned_fit_key_is_rejected(tmp_path: Path) -> None:
 
     path = _write_variant(tmp_path, "configs/descent.yaml", add_negative_count)
     with pytest.raises(ConfigError, match="config.fit: expected known keys"):
+        load_stage_config(path, "descent")
+
+
+def test_base_seed_mode_is_restricted_to_tdm_only(tmp_path: Path) -> None:
+    def select_base_mode(raw) -> None:
+        raw["defaults"]["fit"]["seed_mode"] = "base"
+
+    path = _write_variant(tmp_path, "configs/descent.yaml", select_base_mode)
+    with pytest.raises(ConfigError, match="tdm-only base seed mode"):
         load_stage_config(path, "descent")
 
 

@@ -133,6 +133,9 @@ def test_router_profiles_use_fixed_tdm_reference(
     assert round(fixed["R@5"], 1) == 56.5
     assert round(fixed["R@10"], 1) == 60.7
     assert submitted["table"]["cosine"] == router["table"]["cosine"]
+    assert ROUTER_PROFILE_SOURCES["submitted"][-1] == (
+        "tdm", "25.0", "image.tdm_paper"
+    )
     assert ROUTER_PROFILE_SOURCES["camera_ready"] == (("*", "*", "lean_summary"),)
     current = router_profile_reference("camera_ready", router, router, verification)
     assert current["table"] == router["table"]

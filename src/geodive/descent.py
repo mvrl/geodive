@@ -66,6 +66,7 @@ class RunnerOptions:
     record_visits: bool = False
     device: str = "cpu"
     fit: FitOptions = FitOptions()
+    fit_seed_mode: str = "labeled"
     query_limit: int | None = None
 
 
@@ -108,6 +109,12 @@ def _validate_options(options: RunnerOptions) -> None:
         raise ValueError(f"query_limit: expected positive integer or None, got {options.query_limit}")
     if options.mode == "adaptive" and not options.tau_grid:
         raise ValueError("tau_grid: expected non-empty adaptive grid, got empty")
+    if options.fit_seed_mode not in {"labeled", "base"}:
+        raise ValueError(
+            f"fit_seed_mode: expected labeled or base, got {options.fit_seed_mode}"
+        )
+    if options.fit_seed_mode == "base" and options.arms != ("tdm",):
+        raise ValueError(f"arms: expected tdm-only base seed mode, got {options.arms}")
 
 
 def _validated_tau_grid(values: Sequence[float]) -> tuple[float, ...]:
@@ -174,10 +181,13 @@ def _obtain_heads(
             _check_bundle_split(record, fold)
             module, fit_metrics = restore_head(record, device=options.device), dict(record.fit_metrics or {})
         else:
+            fit_options = options.fit
+            if options.fit_seed_mode == "base":
+                fit_options = replace(fit_options, seed_override=fold.seed)
             module, fit_metrics = fit_head(
                 arm, data.arrays["node_emb"], data.arrays["query_emb"], _train_rows(data, fold),
                 fold.split.train_node_mask, members, base_seed=fold.seed, fold=fold.index,
-                tree=data.tree, node_zoom=node_zoom, options=options.fit, device=options.device,
+                tree=data.tree, node_zoom=node_zoom, options=fit_options, device=options.device,
             )
             record = make_head_record(
                 arm, fold.seed, fold.index, module, train_q=fold.split.train_q,

@@ -25,7 +25,7 @@ presets:
     n_boot: 1000
     baseline_arm: sizeaware
     folds: {k: 3, seeds: [0, 1, 2], val_frac: 0.2, strict_nodes: true}
-    fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99}
+    fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99, seed_mode: labeled}
     cache: ${GEODIVE_DATA_ROOT}/caches/text_adapted_s74
     head_bundle: ""
     record_mode: scalar
@@ -43,7 +43,7 @@ presets:
     n_boot: 1000
     baseline_arm: sizeaware
     folds: {k: 3, seeds: [0, 1, 2], val_frac: 0.2, strict_nodes: true}
-    fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99}
+    fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99, seed_mode: labeled}
     cache: ${GEODIVE_DATA_ROOT}/caches/text_adapted_s74
     head_bundle: ""
     record_mode: scalar
@@ -61,7 +61,7 @@ presets:
     n_boot: 1000
     baseline_arm: cosine
     folds: {k: 3, seeds: [0, 1, 2], val_frac: 0.2, strict_nodes: true}
-    fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99}
+    fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99, seed_mode: labeled}
     cache: ${GEODIVE_DATA_ROOT}/caches/text_adapted_s74
     head_bundle: ""
     record_mode: scalar
@@ -79,7 +79,7 @@ presets:
     n_boot: 1000
     baseline_arm: sizeaware
     folds: {k: 3, seeds: [0, 1, 2], val_frac: 0.2, strict_nodes: true}
-    fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99}
+    fit: {epochs: 400, learning_rate: 0.001, batch_pairs: 2048, max_descendants: 24, quantile: 0.99, seed_mode: labeled}
     cache: ${GEODIVE_DATA_ROOT}/caches/text_adapted_s74
     head_bundle: ""
     record_mode: scalar

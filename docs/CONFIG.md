@@ -42,6 +42,8 @@ The common CLI surface is `--config`, `--output`, `--seed`, `--device`, `--worke
 
 Fit blocks contain only protocol-wide optimization and sampling limits. Per-head negative sampling and TDM heap settings are immutable fields of the head registry.
 
+Descent fit blocks use `seed_mode: labeled` to derive each stream from the seed, fold, and head label. The `image.tdm_paper` preset uses `seed_mode: base`, which resets every fold to the outer seed and is valid only for a TDM-only run.
+
 Fit replay is state-hash exact on the recorded platform fingerprint. Other platforms require repeatable local states and final metrics within 0.005 absolute tolerance.
 ## Testing
 

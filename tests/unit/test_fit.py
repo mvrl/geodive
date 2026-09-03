@@ -135,6 +135,22 @@ def real_fits(bound_cache_stem: Path):
     return fitted
 
 
+@pytest.fixture(scope="module")
+def real_tdm_base_fits(reference_root: Path):
+    torch.set_num_threads(4)
+    arrays, tree, fold, rows = _load_real_fit_inputs(reference_root)
+    options = FitOptions(epochs=400, seed_override=0)
+    return tuple(
+        fit_head(
+            "tdm", arrays["node_emb"], arrays["query_emb"], rows,
+            fold.split.train_node_mask, subtree_members(tree), base_seed=0,
+            fold=fold.index, tree=tree, node_zoom=tree.index_view().zoom,
+            options=options, device="cpu",
+        )
+        for _ in range(2)
+    )
+
+
 def _tiny_fit():
     tree = PyramidTree(["0_0_0", "1_0_0", "1_0_1"])
     nodes = np.asarray([[1.0, 0.0], [0.8, 0.2], [0.1, 0.9]], dtype=np.float32)
@@ -241,3 +257,14 @@ def test_corrected_tdm_fit_matches_frozen_old_path(real_fits) -> None:
     metrics = real_fits["tdm"][0][1]
     for key, value in expected["final_metrics"].items():
         assert metrics[key] == pytest.approx(value, abs=CROSS_PLATFORM_METRIC_ATOL, rel=0)
+
+
+@pytest.mark.reference
+def test_tdm_base_seed_fit_matches_frozen_old_path(real_tdm_base_fits) -> None:
+    fixture = json.loads((FIXTURES / "head_fit_goldens.json").read_text())
+    expected = fixture["tdm_base_seed"]
+    assert expected["fit_seed"] == 0
+    _assert_portable_fit(
+        real_tdm_base_fits[0], real_tdm_base_fits[1], expected,
+        fixture["platform_fingerprint"],
+    )

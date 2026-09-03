@@ -15,6 +15,7 @@ class DescentFitOptions:
     batch_pairs: int
     max_descendants: int
     quantile: float
+    seed_mode: str
 
 
 def _error(message: str) -> ValueError:
@@ -71,6 +72,12 @@ def validate_descent_config(config: Any) -> None:
         raise _error(f"rank cutoffs: expected positive values, got {config.stop_k} and {config.k_values}")
     if config.n_boot <= 0:
         raise _error(f"n_boot: expected positive integer, got {config.n_boot}")
+    if config.fit.seed_mode not in {"labeled", "base"}:
+        raise _error(
+            f"fit.seed_mode: expected labeled or base, got {config.fit.seed_mode}"
+        )
+    if config.fit.seed_mode == "base" and tuple(config.arms) != ("tdm",):
+        raise _error(f"arms: expected tdm-only base seed mode, got {list(config.arms)}")
 
 
 __all__ = ["DescentFitOptions", "resolve_descent_preset", "validate_descent_config"]

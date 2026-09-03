@@ -107,6 +107,16 @@ def test_adaptive_tau_grid_can_come_from_artifact(tmp_path: Path) -> None:
     assert resolve_tau_grid((), source) == (0.0, 0.1, 0.2)
     with np.testing.assert_raises_regex(ValueError, "tau_source: expected readable JSON"):
         resolve_tau_grid((), tmp_path / "missing.json")
+def test_base_seed_mode_rejects_non_tdm_arms() -> None:
+    options = RunnerOptions(
+        mode="fixed", arms=("tdm", "cosine"), seeds=(0,), k=2,
+        budget_pcts=(40.0,), n_boot=10, baseline_arm="tdm",
+        fit_seed_mode="base", fit=_fit(),
+    )
+    with pytest.raises(ValueError, match="tdm-only base seed mode"):
+        run_descent(_data(), options)
+
+
 def _sha256(values: np.ndarray) -> str:
     return hashlib.sha256(np.asarray(values).tobytes()).hexdigest()
 
