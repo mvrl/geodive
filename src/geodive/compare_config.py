@@ -3,8 +3,18 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
+
+LLAVA_MODEL = "llava-hf/llava-onevision-qwen2-7b-ov-hf"
+LLAVA_REVISION = "0d50680527681998e456c7b78950205bedd8a068"
+QWEN3_MODEL = "Qwen/Qwen3-VL-8B-Instruct"
+QWEN3_REVISION = "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+ZOOMEYE_ENGINES = {
+    LLAVA_MODEL: LLAVA_REVISION,
+    QWEN3_MODEL: QWEN3_REVISION,
+}
 
 _REQUIRED = {
     "baselines.paper": {"cache", "seeds", "k", "val_frac", "draw_seed", "budget_pcts", "depth_levels", "k_values"},
@@ -22,8 +32,8 @@ _REQUIRED = {
     "adapter_overlap.paper": {"canonical_records", "heldout_records", "heldout_pool", "arms", "budget_pcts", "k_values", "n_boot"},
     "synthetic_depth.paper": {"dim", "n_trees", "depths", "rho", "query_mix", "n_queries", "seeds", "calibration_seed_offset", "budget_pcts", "quantile"},
     "sampled_target_bias.paper": {"cache", "sampling_seed", "sensitivity_seeds", "k", "val_frac", "max_descendants"},
-    "zoomeye.llava_caption_first_tiles4": {"records", "model", "tiles", "k_values"},
-    "zoomeye.qwen3_caption_first_tiles4": {"records", "model", "tiles", "k_values"},
+    "zoomeye.llava_caption_first_tiles4": {"api_key", "budget_pcts", "cache", "endpoint", "engine", "imagery", "k_values", "kind", "manifest", "model_revision", "query_concurrency", "query_indices", "request_concurrency", "tiles", "timeout_seconds"},
+    "zoomeye.qwen3_caption_first_tiles4": {"api_key", "budget_pcts", "cache", "endpoint", "engine", "imagery", "k_values", "kind", "manifest", "model_revision", "query_concurrency", "query_indices", "request_concurrency", "tiles", "timeout_seconds"},
 }
 
 _ARM_NAMES = {
@@ -37,6 +47,27 @@ _ARM_NAMES = {
     "zoomeye.llava_caption_first_tiles4": "zoomeye",
     "zoomeye.qwen3_caption_first_tiles4": "zoomeye",
 }
+
+
+@dataclass(frozen=True)
+class ZoomEyeParameters:
+    """Configure one caption-first, branching-four ZoomEye run."""
+
+    kind: str
+    engine: str
+    model_revision: str
+    endpoint: str
+    api_key: str
+    manifest: str
+    cache: str
+    imagery: str
+    query_indices: tuple[int, ...]
+    budget_pcts: tuple[float, ...]
+    query_concurrency: int
+    request_concurrency: int
+    timeout_seconds: float
+    tiles: int
+    k_values: tuple[int, ...]
 
 
 def _error(message: str) -> ValueError:
@@ -65,6 +96,45 @@ def resolve_compare_preset(raw: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _validate_zoomeye(config: Any) -> None:
+    values = config.parameters
+    parameters = ZoomEyeParameters(
+        kind=str(values["kind"]), engine=str(values["engine"]),
+        model_revision=str(values["model_revision"]), endpoint=str(values["endpoint"]),
+        api_key=str(values["api_key"]), manifest=str(values["manifest"]),
+        cache=str(values["cache"]), imagery=str(values["imagery"]),
+        query_indices=tuple(int(value) for value in values["query_indices"]),
+        budget_pcts=tuple(float(value) for value in values["budget_pcts"]),
+        query_concurrency=int(values["query_concurrency"]),
+        request_concurrency=int(values["request_concurrency"]),
+        timeout_seconds=float(values["timeout_seconds"]), tiles=int(values["tiles"]),
+        k_values=tuple(int(value) for value in values["k_values"]),
+    )
+    if parameters.kind != "zoomeye":
+        raise _error(f"parameters.kind: expected zoomeye, got {parameters.kind!r}")
+    revision = ZOOMEYE_ENGINES.get(parameters.engine)
+    if revision is None:
+        raise _error(f"parameters.engine: expected maintained ZoomEye engine, got {parameters.engine!r}")
+    if parameters.model_revision != revision:
+        raise _error(f"parameters.model_revision: expected {revision}, got {parameters.model_revision}")
+    if not parameters.query_indices or len(parameters.query_indices) != len(set(parameters.query_indices)):
+        raise _error(f"parameters.query_indices: expected unique non-empty values, got {parameters.query_indices}")
+    if any(index < 0 for index in parameters.query_indices):
+        raise _error(f"parameters.query_indices: expected non-negative values, got {parameters.query_indices}")
+    if parameters.budget_pcts != (5.0, 10.0, 25.0):
+        raise _error(f"parameters.budget_pcts: expected [5, 10, 25], got {parameters.budget_pcts}")
+    if parameters.tiles != 4:
+        raise _error(f"parameters.tiles: expected 4, got {parameters.tiles}")
+    if parameters.k_values != (1, 5, 10):
+        raise _error(f"parameters.k_values: expected [1, 5, 10], got {parameters.k_values}")
+    for field in ("query_concurrency", "request_concurrency"):
+        value = getattr(parameters, field)
+        if value <= 0:
+            raise _error(f"parameters.{field}: expected positive integer, got {value}")
+    if parameters.timeout_seconds <= 0:
+        raise _error(f"parameters.timeout_seconds: expected positive value, got {parameters.timeout_seconds}")
+
+
 def validate_compare_config(config: Any) -> None:
     """Validate selected preset identity, complete parameters, and timing support."""
     if config.preset not in _REQUIRED:
@@ -77,8 +147,14 @@ def validate_compare_config(config: Any) -> None:
     actual, required = set(config.parameters), _REQUIRED[config.preset]
     if actual != required:
         raise _error(f"parameters: expected keys {sorted(required)}, got {sorted(actual)}")
+    if config.preset.startswith("zoomeye."):
+        _validate_zoomeye(config)
     if config.timed and config.arm_spec not in {"otm", "vas"}:
         raise _error(f"timed: expected false for {config.arm_spec}, got true")
 
 
-__all__ = ["resolve_compare_preset", "validate_compare_config"]
+__all__ = [
+    "LLAVA_MODEL", "LLAVA_REVISION", "QWEN3_MODEL", "QWEN3_REVISION",
+    "ZOOMEYE_ENGINES", "ZoomEyeParameters", "resolve_compare_preset",
+    "validate_compare_config",
+]

@@ -271,15 +271,43 @@ presets:
     arm_spec: zoomeye
     timed: false
     parameters:
-      records: ${GEODIVE_DATA_ROOT}/zoomeye/llava.records.npz
-      model: llava-hf/llava-onevision-qwen2-7b-ov-hf
+      kind: zoomeye
+      engine: llava-hf/llava-onevision-qwen2-7b-ov-hf
+      model_revision: 0d50680527681998e456c7b78950205bedd8a068
+      endpoint: http://127.0.0.1:8000
+      api_key: ${VLLM_API_KEY:-EMPTY}
+      manifest: ${GEODIVE_DATA_ROOT}/references/zoomeye/zoomeye_500_manifest.jsonl
+      cache: ${GEODIVE_DATA_ROOT}/caches/image
+      imagery: ${GEODIVE_DATA_ROOT}/global_dense_arrow_cache
+      query_indices:
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+         17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33,
+         34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49]
+      budget_pcts: [5.0, 10.0, 25.0]
+      query_concurrency: 10
+      request_concurrency: 2
+      timeout_seconds: 180.0
       tiles: 4
       k_values: [1, 5, 10]
   zoomeye.qwen3_caption_first_tiles4:
     arm_spec: zoomeye
     timed: false
     parameters:
-      records: ${GEODIVE_DATA_ROOT}/zoomeye/qwen3.records.npz
-      model: Qwen/Qwen3-VL-8B-Instruct
+      kind: zoomeye
+      engine: Qwen/Qwen3-VL-8B-Instruct
+      model_revision: 0c351dd01ed87e9c1b53cbc748cba10e6187ff3b
+      endpoint: http://127.0.0.1:8000
+      api_key: ${VLLM_API_KEY:-EMPTY}
+      manifest: ${GEODIVE_DATA_ROOT}/references/zoomeye/zoomeye_500_manifest.jsonl
+      cache: ${GEODIVE_DATA_ROOT}/caches/image
+      imagery: ${GEODIVE_DATA_ROOT}/global_dense_arrow_cache
+      query_indices:
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+         17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33,
+         34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49]
+      budget_pcts: [5.0, 10.0, 25.0]
+      query_concurrency: 10
+      request_concurrency: 2
+      timeout_seconds: 180.0
       tiles: 4
       k_values: [1, 5, 10]
