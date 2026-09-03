@@ -3196,8 +3196,11 @@
     }
   },
   "costs": {
+    "cascade_encode_pct": 21.28524844720497,
     "cascade_flop_forwards": 2922.676664347617,
     "cascade_latency_forwards": 4386.464,
+    "cascade_seconds": 9.558105055999999,
+    "cascade_shortlist": 100,
     "cascade_tflops": 551.2907955200001,
     "forward_ms_per_tile": 2.179,
     "gflops_per_tile": 125.68

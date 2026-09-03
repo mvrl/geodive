@@ -7022,9 +7022,13 @@
         "sha256": "96a7ebfd43cce244534545a8b25bcd102ff00204d35654e309e280bfafcf6f4e"
       },
       {
-        "bytes": 97953,
+        "bytes": 98070,
         "name": "costs",
         "numeric_fields": [
+          {
+            "field": "costs.cascade_encode_pct",
+            "value": 21.28524844720497
+          },
           {
             "field": "costs.cascade_flop_forwards",
             "value": 2922.676664347617
@@ -7032,6 +7036,14 @@
           {
             "field": "costs.cascade_latency_forwards",
             "value": 4386.464
+          },
+          {
+            "field": "costs.cascade_seconds",
+            "value": 9.558105055999999
+          },
+          {
+            "field": "costs.cascade_shortlist",
+            "value": 100
           },
           {
             "field": "costs.cascade_tflops",
@@ -7047,7 +7059,7 @@
           }
         ],
         "path": "results:paper/artifacts/inputs/s_t5_main_full.json",
-        "sha256": "98972774cbe8a53cf2fab823bcc99543795d164dfeda1d67fe44199da45313c6"
+        "sha256": "b27a112023f74c89d480a2b1af52fab6f0185d0a5923de1015eca5e55c917970"
       }
     ],
     "S-P5": [
