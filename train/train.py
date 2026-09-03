@@ -1,0 +1,20 @@
+"""Train one image or text adapter."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from geodive.adapter.runner import execute
+from geodive.script import run_script
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run adapter training from one YAML configuration."""
+    return run_script(
+        {"train": execute}, argv, description="Train a GeoDIVE adapter.",
+        device=True, seed=True,
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

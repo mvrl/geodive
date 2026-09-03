@@ -1,0 +1,48 @@
+arm_spec: vas
+output: compare/mechanisms.paper.json
+parameters:
+  baseline_epochs: 400
+  batch_queries: 16
+  budget_fracs:
+  - 0.015
+  - 0.02
+  - 0.03
+  - 0.05
+  - 0.1
+  - 0.25
+  - 0.4
+  - 0.6
+  cache: results:caches/image
+  epochs: 30
+  gamma: 0.01
+  hidden: 64
+  k: 3
+  k_values:
+  - 1
+  - 5
+  - 10
+  key_dim: 32
+  learning_rate: 0.0003
+  n_boot: 1000
+  query_batch: 128
+  query_limit: null
+  reward: target
+  seeds:
+  - 0
+  - 1
+  - 2
+  train_horizon: 64
+  val_frac: 0.2
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: vas.paper_fullgrid
+run:
+  device: cpu
+  id: compare-mechanisms
+  seed: 0
+  workers: 0
+schema_version: 1
+stage: compare
+timed: true

@@ -1,0 +1,26 @@
+batch_size: 128
+captions: data:captions/dense20k_v8.parquet
+category_column: sample_label
+encoder:
+  checkpoint: ''
+  model_name: ViT-L-14
+  pretrained: laion2b_s32b_b82k
+  type: open_clip
+max_queries: 12000
+mode: text
+output: caches/text_openclip
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: text.openclip
+query_id_column: inst_local_id
+run:
+  device: cuda
+  id: cache-text
+  seed: 0
+  workers: 8
+sampling_seed: 42
+schema_version: 1
+source_cache: results:caches/image_openclip
+stage: cache

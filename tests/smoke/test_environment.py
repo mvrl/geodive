@@ -13,7 +13,8 @@ import pytest
     "module",
     [
         "geodive",
-        "geodive.cli",
+        "geodive.script",
+        "geodive.adapter.runner",
         "geodive.adapter.checkpoint",
         "geodive.adapter.encoders",
         "geodive.adapter.lora",
@@ -64,7 +65,7 @@ def test_optional_imports_when_installed(module: str) -> None:
     pytest.importorskip(module)
 
 
-def test_cli_import_does_not_require_figure_extra() -> None:
+def test_eval_script_import_does_not_require_figure_extra() -> None:
     code = """
 import importlib.abc
 import sys
@@ -76,7 +77,7 @@ class BlockFigures(importlib.abc.MetaPathFinder):
         return None
 
 sys.meta_path.insert(0, BlockFigures())
-import geodive.cli
+import eval.cache
 """
     result = subprocess.run([sys.executable, "-c", code], check=False, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

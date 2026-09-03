@@ -13,8 +13,8 @@
         }
       ],
       "producer": {
-        "config": "configs/figures.yaml",
-        "stage": "figures"
+        "config": "paper/configs/figures.yaml",
+        "script": "paper/figures.py"
       }
     },
     "M-F2": {
@@ -30,8 +30,8 @@
         }
       ],
       "producer": {
-        "config": "configs/figures.yaml",
-        "stage": "figures"
+        "config": "paper/configs/figures.yaml",
+        "script": "paper/figures.py"
       }
     },
     "M-F3": {
@@ -56,8 +56,8 @@
         }
       ],
       "producer": {
-        "config": "configs/figures.yaml",
-        "stage": "figures"
+        "config": "paper/configs/figures.yaml",
+        "script": "paper/figures.py"
       }
     },
     "M-F4": {
@@ -82,8 +82,8 @@
         }
       ],
       "producer": {
-        "config": "configs/figures.yaml",
-        "stage": "figures"
+        "config": "paper/configs/figures.yaml",
+        "script": "paper/figures.py"
       }
     },
     "M-F5": {
@@ -108,8 +108,8 @@
         }
       ],
       "producer": {
-        "config": "configs/figures.yaml",
-        "stage": "figures"
+        "config": "paper/configs/figures.yaml",
+        "script": "paper/figures.py"
       }
     },
     "M-T1": {
@@ -134,8 +134,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "M-T2": {
@@ -160,8 +160,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "M-T3": {
@@ -195,8 +195,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-F1": {
@@ -212,8 +212,8 @@
         }
       ],
       "producer": {
-        "config": "configs/figures.yaml",
-        "stage": "figures"
+        "config": "paper/configs/figures.yaml",
+        "script": "paper/figures.py"
       }
     },
     "S-F2": {
@@ -229,8 +229,8 @@
         }
       ],
       "producer": {
-        "config": "configs/figures.yaml",
-        "stage": "figures"
+        "config": "paper/configs/figures.yaml",
+        "script": "paper/figures.py"
       }
     },
     "S-F3": {
@@ -255,8 +255,8 @@
         }
       ],
       "producer": {
-        "config": "configs/figures.yaml",
-        "stage": "figures"
+        "config": "paper/configs/figures.yaml",
+        "script": "paper/figures.py"
       }
     },
     "S-F4": {
@@ -281,8 +281,8 @@
         }
       ],
       "producer": {
-        "config": "configs/figures.yaml",
-        "stage": "figures"
+        "config": "paper/configs/figures.yaml",
+        "script": "paper/figures.py"
       }
     },
     "S-P1": {
@@ -307,8 +307,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-P2": {
@@ -333,8 +333,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-P3": {
@@ -359,8 +359,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-P4": {
@@ -385,8 +385,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-P5": {
@@ -411,8 +411,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-P6": {
@@ -437,8 +437,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-T1": {
@@ -472,8 +472,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-T10": {
@@ -507,8 +507,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-T2": {
@@ -533,8 +533,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-T3": {
@@ -559,8 +559,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-T4": {
@@ -585,8 +585,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-T5": {
@@ -611,8 +611,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-T6": {
@@ -646,8 +646,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-T7": {
@@ -681,8 +681,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-T8": {
@@ -716,8 +716,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "S-T9": {
@@ -751,8 +751,8 @@
         }
       ],
       "producer": {
-        "config": "configs/report.yaml",
-        "stage": "report"
+        "config": "paper/configs/tables.yaml",
+        "script": "paper/tables.py"
       }
     },
     "U-1": {
@@ -768,8 +768,8 @@
         }
       ],
       "producer": {
-        "config": "configs/train.yaml",
-        "stage": "train"
+        "config": "train/config.yaml",
+        "script": "train/train.py"
       }
     },
     "U-2": {
@@ -785,8 +785,8 @@
         }
       ],
       "producer": {
-        "config": "configs/cache.yaml",
-        "stage": "cache"
+        "config": "eval/configs/cache_image.yaml",
+        "script": "eval/cache.py"
       }
     },
     "U-3": {
@@ -802,8 +802,8 @@
         }
       ],
       "producer": {
-        "config": "configs/cache.yaml",
-        "stage": "cache"
+        "config": "eval/configs/cache_patches.yaml",
+        "script": "eval/cache.py"
       }
     },
     "U-4": {
@@ -819,8 +819,8 @@
         }
       ],
       "producer": {
-        "config": "configs/fit.yaml",
-        "stage": "fit"
+        "config": "eval/configs/fit_image.yaml",
+        "script": "eval/fit.py"
       }
     },
     "U-5": {
@@ -854,8 +854,8 @@
         }
       ],
       "producer": {
-        "config": "configs/descent.yaml",
-        "stage": "descent"
+        "config": "eval/configs/descent_router.yaml",
+        "script": "eval/descent.py"
       }
     }
   },

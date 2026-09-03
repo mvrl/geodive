@@ -13,7 +13,7 @@ def _error(message: str) -> ValueError:
 
 def resolve_rerank_preset(raw: dict[str, Any]) -> dict[str, Any]:
     """Replace the reranking preset catalog with its selected block."""
-    if raw.get("stage") != "rerank":
+    if raw.get("stage") != "rerank" or "presets" not in raw:
         return raw
     presets, selected = raw.get("presets"), raw.get("preset")
     if not isinstance(presets, dict):

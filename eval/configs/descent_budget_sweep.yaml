@@ -1,0 +1,69 @@
+arms:
+- sizeaware
+- direct_pinball
+- cosine
+- zoomeye_b00
+- oracle
+baseline_arm: sizeaware
+budget_pcts:
+- 1.5
+- 1.75
+- 2.0
+- 2.25
+- 2.5
+- 3.0
+- 4.0
+- 5.0
+- 6.0
+- 7.0
+- 8.0
+- 9.0
+- 10.0
+- 12.5
+- 15.0
+- 20.0
+- 25.0
+- 40.0
+- 60.0
+cache: results:caches/image
+cap_frac: 0.6
+fit:
+  batch_pairs: 2048
+  epochs: 400
+  learning_rate: 0.001
+  max_descendants: 24
+  quantile: 0.99
+  seed_mode: labeled
+folds:
+  k: 3
+  seeds:
+  - 0
+  - 1
+  - 2
+  strict_nodes: true
+  val_frac: 0.2
+head_bundle: ''
+k_values:
+- 1
+- 5
+- 10
+mode: fixed
+n_boot: 1000
+output: descent/budget_sweep.json
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: image.budget_sweep
+record_mode: visited_csr
+run:
+  device: cuda
+  id: descent-image
+  seed: 0
+  workers: 0
+schema_version: 1
+stage: descent
+stop_k: 1
+target_reach: 95.0
+tau_grid: []
+tau_source: ''

@@ -28,5 +28,5 @@ for _ in {1..180}; do
   sleep 10
 done
 curl -fsS http://127.0.0.1:8000/v1/models >/dev/null
-uv run --locked --no-sync geodive compare --config configs/compare.yaml \
-  --preset zoomeye.qwen3_caption_first_tiles4
+uv run --locked --no-sync python eval/compare.py \
+  --config eval/configs/compare_zoomeye_qwen3.yaml

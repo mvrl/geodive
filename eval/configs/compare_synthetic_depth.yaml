@@ -1,0 +1,37 @@
+arm_spec: synthetic_depth
+output: compare/mechanisms.paper.json
+parameters:
+  budget_pcts:
+  - 2.0
+  - 5.0
+  - 10.0
+  calibration_seed_offset: 100
+  depths:
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  dim: 256
+  n_queries: 300
+  n_trees: 16
+  quantile: 0.99
+  query_mix: 0.75
+  rho: 0.7
+  seeds:
+  - 0
+  - 1
+  - 2
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: synthetic_depth.paper
+run:
+  device: cpu
+  id: compare-mechanisms
+  seed: 0
+  workers: 0
+schema_version: 1
+stage: compare
+timed: false

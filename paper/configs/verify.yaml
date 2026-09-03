@@ -1,0 +1,38 @@
+output: verify/gate.json
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+profile: submitted
+references:
+  artifact_root: results:report/paper_artifacts
+  lock: uv.lock
+  source_root: geodive
+  static_manifest: results:report/paper_artifacts/static_manifest.json
+  tests_root: tests
+report_config: paper/configs/tables.yaml
+required_checks:
+- identities
+- checkpoint
+- cache
+- determinism
+- traversal
+- records
+- full_budget_closure
+- endpoints
+- rerank
+- cells
+- tables
+- figures
+- camera_ready_flags
+- repository
+run:
+  device: cpu
+  id: verify-bundle
+  seed: 0
+  workers: 0
+schema_version: 1
+stage: verify
+tolerances:
+  floating_absolute: 1.0e-06
+  layout_fraction: 0.01

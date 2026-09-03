@@ -1,0 +1,18 @@
+adapter_names:
+- gallery
+input: checkpoint:training.ckpt
+output: checkpoints/released.ckpt
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+run:
+  device: cpu
+  id: export-checkpoint
+  seed: 0
+  workers: 0
+schema_version: 1
+source_key_mapping:
+  model.vision_encoder.projection.: projection.
+  model.vision_encoder.vision_encoder.: backbone.
+stage: export-checkpoint

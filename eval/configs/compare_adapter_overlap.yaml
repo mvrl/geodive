@@ -1,0 +1,30 @@
+arm_spec: adapter_overlap
+output: compare/mechanisms.paper.json
+parameters:
+  arms:
+  - sizeaware
+  budget_pcts:
+  - 5.0
+  - 10.0
+  - 25.0
+  canonical_records: data:references/adapter_overlap/canonical_replay.records.npz
+  heldout_pool: data:references/adapter_overlap/heldout_pool.json
+  heldout_records: data:references/adapter_overlap/heldout_retrain.records.npz
+  k_values:
+  - 1
+  - 5
+  - 10
+  n_boot: 1000
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: adapter_overlap.paper
+run:
+  device: cpu
+  id: compare-mechanisms
+  seed: 0
+  workers: 0
+schema_version: 1
+stage: compare
+timed: false

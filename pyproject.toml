@@ -34,9 +34,6 @@ systems = ["faiss-cpu>=1.7"]
 [dependency-groups]
 dev = ["pytest>=8"]
 
-[project.scripts]
-geodive = "geodive.cli:main"
-
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

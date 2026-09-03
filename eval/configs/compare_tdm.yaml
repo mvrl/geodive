@@ -1,0 +1,39 @@
+arm_spec: tdm
+output: compare/mechanisms.paper.json
+parameters:
+  batch_pairs: 2048
+  budget_pcts:
+  - 5.0
+  - 10.0
+  - 15.0
+  - 25.0
+  cache: results:caches/image
+  epochs: 400
+  head_bundle: ''
+  k: 3
+  k_values:
+  - 1
+  - 5
+  - 10
+  learning_rate: 0.001
+  max_descendants: 24
+  n_boot: 1000
+  query_limit: null
+  seeds:
+  - 0
+  - 1
+  - 2
+  val_frac: 0.2
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: tdm.paper
+run:
+  device: cpu
+  id: compare-mechanisms
+  seed: 0
+  workers: 0
+schema_version: 1
+stage: compare
+timed: false

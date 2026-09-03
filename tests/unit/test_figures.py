@@ -42,14 +42,14 @@ def _roots(reference_root: Path) -> dict[str, Path]:
 
 
 def test_figure_config_uses_external_schema() -> None:
-    config = load_stage_config(ROOT / "configs/figures.yaml", "figures")
+    config = load_stage_config(ROOT / "paper/configs/figures.yaml", "figures")
     assert isinstance(config, FigureConfig)
     assert config.pareto_basis == "submitted"
     assert config.inputs.unified == "unified"
 
 
 def test_figure_config_rejects_unknown_asset(tmp_path: Path) -> None:
-    text = (ROOT / "configs/figures.yaml").read_text().replace("m_f1,", "missing,")
+    text = (ROOT / "paper/configs/figures.yaml").read_text().replace("m_f1", "missing", 1)
     path = tmp_path / "figures.yaml"
     path.write_text(text)
     with pytest.raises(ConfigError, match="registered figure ids"):

@@ -1,0 +1,47 @@
+arm_spec: otm
+output: compare/otm_text_s74.json
+parameters:
+  baseline_head_bundle: ''
+  batch_pairs: 2048
+  budget_fracs:
+  - 0.02
+  - 0.05
+  - 0.1
+  - 0.15
+  - 0.25
+  - 0.4
+  - 0.5
+  cache: results:caches/text_adapted_s74
+  epochs: 400
+  k: 3
+  k_values:
+  - 1
+  - 5
+  - 10
+  - 50
+  learning_rate: 0.001
+  max_descendants: 24
+  n_boot: 1000
+  onpolicy_epochs: 150
+  quantile: 0.9
+  query_batch: 128
+  query_limit: null
+  rounds: 3
+  seeds:
+  - 0
+  - 1
+  - 2
+  val_frac: 0.2
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: otm.text_s74
+run:
+  device: cuda
+  id: compare-text
+  seed: 0
+  workers: 0
+schema_version: 1
+stage: compare
+timed: false

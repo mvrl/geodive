@@ -1,0 +1,25 @@
+captions: data:captions/dense20k_v8.parquet
+dataset: data:dense20k/imagery
+dpi: 200
+example_ids:
+- 10822
+- 9184
+instance_metadata: data:dense20k/instances/inst_metadata.npz
+min_padding_pixels: 16
+mode: caption_example
+output: figures/caption_example.pdf
+padding_fraction: 0.3
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: text.caption_example
+run:
+  device: cuda
+  id: data-text
+  seed: 42
+  workers: 44
+schema_version: 1
+stage: data
+tiles: data:dense20k/instances/all_tiles.parquet
+wrap: 52

@@ -1,0 +1,34 @@
+arm_spec: cascade
+output: compare/mechanisms.paper.json
+parameters:
+  backbone_flops: 125.68
+  cache: results:caches/image
+  cheap_flops: 5.68
+  cheap_gallery: data:references/cascade/lores96.gallery.npy
+  cheap_queries: data:references/cascade/lores96.query.npy
+  k: 3
+  k_values:
+  - 1
+  - 5
+  - 10
+  latency_ratio: 0.184
+  seeds:
+  - 0
+  - 1
+  - 2
+  shortlists:
+  - 100
+  val_frac: 0.2
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: cascade.paper
+run:
+  device: cpu
+  id: compare-mechanisms
+  seed: 0
+  workers: 0
+schema_version: 1
+stage: compare
+timed: false

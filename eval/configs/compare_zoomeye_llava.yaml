@@ -1,0 +1,87 @@
+arm_spec: zoomeye
+output: compare/mechanisms.paper.json
+parameters:
+  api_key: EMPTY
+  budget_pcts:
+  - 5.0
+  - 10.0
+  - 25.0
+  cache: results:caches/image
+  endpoint: http://127.0.0.1:8000
+  engine: llava-hf/llava-onevision-qwen2-7b-ov-hf
+  imagery: data:dense20k/imagery
+  k_values:
+  - 1
+  - 5
+  - 10
+  kind: zoomeye
+  manifest: data:references/zoomeye/zoomeye_500_manifest.jsonl
+  model_revision: 0d50680527681998e456c7b78950205bedd8a068
+  query_concurrency: 10
+  query_indices:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  - 9
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 17
+  - 18
+  - 19
+  - 20
+  - 21
+  - 22
+  - 23
+  - 24
+  - 25
+  - 26
+  - 27
+  - 28
+  - 29
+  - 30
+  - 31
+  - 32
+  - 33
+  - 34
+  - 35
+  - 36
+  - 37
+  - 38
+  - 39
+  - 40
+  - 41
+  - 42
+  - 43
+  - 44
+  - 45
+  - 46
+  - 47
+  - 48
+  - 49
+  request_concurrency: 2
+  tiles: 4
+  timeout_seconds: 180.0
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: zoomeye.llava_caption_first_tiles4
+run:
+  device: cpu
+  id: compare-mechanisms
+  seed: 0
+  workers: 0
+schema_version: 1
+stage: compare
+timed: false

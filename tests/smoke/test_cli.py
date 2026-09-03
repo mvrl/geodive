@@ -1,4 +1,4 @@
-"""Smoke-test parsing and data-free dry runs for every stage."""
+"""Smoke-test every plain script with all shipped configurations."""
 
 from __future__ import annotations
 
@@ -7,61 +7,62 @@ from pathlib import Path
 import pytest
 import yaml
 
-from geodive.cli import main
+from eval.cache import main as cache_main
+from eval.compare import main as compare_main
+from eval.descent import main as descent_main
+from eval.fit import main as fit_main
+from eval.rerank import main as rerank_main
+from paper.figures import main as figures_main
+from paper.qualitative import main as qualitative_main
+from paper.tables import main as tables_main
+from paper.verify import main as verify_main
+from train.export import main as export_main
+from train.train import main as train_main
 
 ROOT = Path(__file__).parents[2]
-TEXT_PRESETS = {
-    "data_text.yaml": (
-        "text.captions", "text.caption_merge", "text.context", "text.caption_example",
-    ),
-    "cache_text.yaml": (
-        "text.adapted", "text.subset_s74", "text.clip", "text.openclip",
-        "text.remoteclip", "text.georsclip", "text.siglip2",
-    ),
-    "descent_text.yaml": (
-        "text.gallery_s74_ext", "text.ablation_s74", "text.adaptive_s74", "text.tower_s74",
-    ),
-    "rerank_text.yaml": ("text.gallery_s74_ext",),
-    "compare_text.yaml": ("otm.text_s74", "rl_pointer.text_s74"),
+SHIPPED_CONFIGS = sorted([
+    *(ROOT / "train").glob("*.yaml"),
+    *(ROOT / "eval/configs").glob("*.yaml"),
+    *(ROOT / "paper/configs").glob("*.yaml"),
+])
+MAINS = {
+    "cache": cache_main,
+    "compare": compare_main,
+    "data": cache_main,
+    "descent": descent_main,
+    "export-checkpoint": export_main,
+    "figures": figures_main,
+    "fit": fit_main,
+    "qualitative": qualitative_main,
+    "report": tables_main,
+    "rerank": rerank_main,
+    "train": train_main,
+    "verify": verify_main,
 }
 
 
-@pytest.mark.parametrize("config_path", sorted((ROOT / "configs").glob("*.yaml")))
+@pytest.mark.parametrize("config_path", SHIPPED_CONFIGS)
 def test_every_shipped_config_dry_runs_without_data(config_path: Path, capsys) -> None:
-    stage = yaml.safe_load(config_path.read_text())["stage"]
-    data_root = Path.cwd() / ".missing-smoke-data"
-    assert not data_root.exists()
-    assert main([stage, "--config", str(config_path), "--dry-run"]) == 0
-    output = capsys.readouterr().out
-    assert f'"stage": "{stage}"' in output
-    assert not data_root.exists()
+    stage = yaml.safe_load(config_path.read_text(encoding="utf-8"))["stage"]
+    assert MAINS[stage](["--config", str(config_path), "--dry-run"]) == 0
+    assert f'"stage": "{stage}"' in capsys.readouterr().out
 
 
-def test_resume_and_overwrite_are_mutually_exclusive() -> None:
+def test_each_config_contains_one_experiment() -> None:
+    for path in SHIPPED_CONFIGS:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        assert "presets" not in raw
+        assert "defaults" not in raw
+
+
+def test_overwrite_selects_replace_mode(capsys) -> None:
+    assert cache_main([
+        "--config", str(ROOT / "eval/configs/data_validate.yaml"),
+        "--overwrite", "--dry-run",
+    ]) == 0
+    assert '"mode": "replace"' in capsys.readouterr().out
+
+
+def test_unknown_script_flag_is_rejected() -> None:
     with pytest.raises(SystemExit):
-        main(
-            [
-                "data",
-                "--config",
-                str(ROOT / "configs/data.yaml"),
-                "--dry-run",
-                "--resume",
-                "--overwrite",
-            ]
-        )
-
-
-@pytest.mark.parametrize(
-    ("filename", "preset"),
-    [(filename, preset) for filename, presets in TEXT_PRESETS.items() for preset in presets],
-)
-def test_every_text_preset_dry_runs(filename: str, preset: str, capsys) -> None:
-    config = ROOT / "configs" / filename
-    stage = yaml.safe_load(config.read_text())["stage"]
-    assert main([stage, "--config", str(config), "--preset", preset, "--dry-run"]) == 0
-    assert f'"preset": "{preset}"' in capsys.readouterr().out
-
-
-def test_unknown_cli_flag_is_rejected() -> None:
-    with pytest.raises(SystemExit):
-        main(["descent", "--config", "configs/descent.yaml", "--unknown"])
+        descent_main(["--config", "eval/configs/descent_router.yaml", "--unknown"])

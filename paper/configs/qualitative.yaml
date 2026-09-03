@@ -1,0 +1,34 @@
+arm: sizeaware
+caps:
+- 1030
+- 2060
+- 5152
+case_ids: []
+inputs:
+  cache_metadata: results:caches/image.json
+  cases: results:report/paper_artifacts/inputs/m_f4_qualitative.json
+  elite: data:references/qualitative/elite_transitions.json
+  records: results:descent/router_all_arms.records.npz
+  tiles:
+  - data:references/qualitative/winner_tiles
+  - data:references/qualitative/case_tiles
+  - data:references/qualitative/elite_tiles
+  traversals: data:references/qualitative/traversals.json
+  winners: data:references/qualitative/wins_summary.json
+limit: 120
+min_pruned_size: 6
+min_tiles: 4
+mode: export
+output: qualitative/cases
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+run:
+  device: cpu
+  id: qualitative-export
+  seed: 0
+  workers: 4
+schema_version: 1
+seed: 0
+stage: qualitative

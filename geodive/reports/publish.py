@@ -209,11 +209,18 @@ def _artifact(path: Path, *, external: bool = False) -> dict[str, Any]:
 
 def _producer(asset: str) -> dict[str, str]:
     if asset in FIGURES:
-        return {"stage": "figures", "config": "configs/figures.yaml"}
+        return {"script": "paper/figures.py", "config": "paper/configs/figures.yaml"}
     if asset.startswith("U-"):
-        stages = {"U-1": "train", "U-2": "cache", "U-3": "cache", "U-4": "fit", "U-5": "descent"}
-        return {"stage": stages[asset], "config": f"configs/{stages[asset]}.yaml"}
-    return {"stage": "report", "config": "configs/report.yaml"}
+        producers = {
+            "U-1": ("train/train.py", "train/config.yaml"),
+            "U-2": ("eval/cache.py", "eval/configs/cache_image.yaml"),
+            "U-3": ("eval/cache.py", "eval/configs/cache_patches.yaml"),
+            "U-4": ("eval/fit.py", "eval/configs/fit_image.yaml"),
+            "U-5": ("eval/descent.py", "eval/configs/descent_router.yaml"),
+        }
+        script, config = producers[asset]
+        return {"script": script, "config": config}
+    return {"script": "paper/tables.py", "config": "paper/configs/tables.yaml"}
 
 
 def _external_inputs(paths: Mapping[str, Path]) -> list[dict[str, Any]]:

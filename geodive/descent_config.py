@@ -26,7 +26,7 @@ def _error(message: str) -> ValueError:
 
 def resolve_descent_preset(raw: dict[str, Any]) -> dict[str, Any]:
     """Replace the descent preset catalog with its selected complete block."""
-    if raw.get("stage") != "descent":
+    if raw.get("stage") != "descent" or "presets" not in raw:
         return raw
     presets = raw.get("presets")
     selected = raw.get("preset")

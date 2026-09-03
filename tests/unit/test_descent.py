@@ -13,7 +13,6 @@ import yaml
 from geodive.bounds.bundle import read_head_bundle, restore_head
 from geodive.bounds.fit import FitOptions
 from geodive.cache.image import write_bound_cache
-from geodive.cli import main
 from geodive.descent import (
     DescentData,
     RunnerOptions,
@@ -29,9 +28,10 @@ from geodive.records import (
     read_canonical_records,
     write_canonical_records,
 )
-from geodive.stages.descent import _summary
+from geodive.descent_runner import _summary
 from geodive.search import cosine_matrices
 from geodive.tree import PyramidTree
+from eval.descent import main
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -121,7 +121,7 @@ def test_descent_cli_writes_dotted_summary_and_records(tmp_path: Path) -> None:
     }
     config = tmp_path / "descent.yaml"
     config.write_text(yaml.safe_dump(raw, sort_keys=False))
-    assert main(["descent", "--config", str(config)]) == 0
+    assert main(["--config", str(config)]) == 0
     summary = tmp_path / "results/descent/probe.paper.json"
     assert summary.is_file()
     assert json.loads(summary.read_text())["metric_schema"] == {
@@ -159,7 +159,7 @@ def test_adaptive_summary_emits_reusable_tau_grid() -> None:
 
     root = Path(__file__).parents[2]
     config = load_stage_config(
-        root / "configs/descent.yaml", "descent", "image.adaptive_fine",
+        root / "eval/configs/descent_adaptive.yaml", "descent",
     )
     result = type("Result", (), {
         "table": {}, "paired": {}, "selection": (), "fit": {},

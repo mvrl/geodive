@@ -1,0 +1,37 @@
+context: results:context/context_labels_v8.npz
+dataset: data:git10m_arrow_cache
+generation:
+  max_new_tokens: 130
+  min_padding_pixels: 16
+  padding_fraction: 0.3
+  prompt: v8_terse_exemplars
+  temperature: 1.0e-06
+  top_k: 1
+  top_p: 1.0
+instance_metadata: data:git10m-instances/inst_metadata.npz
+mode: captions
+model:
+  cache_fraction: 0.5
+  name: OpenGVLab/InternVL3-38B-AWQ
+  session_length: 8192
+  tensor_parallel: 2
+output: captions/v8_shards
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: text.captions
+run:
+  device: cuda
+  id: data-text
+  seed: 42
+  workers: 44
+sample_manifest: data:git10m-instances/caption_manifest.json
+schema_version: 1
+shard:
+  chunk_size: 200
+  count: 1
+  index: 0
+stage: data
+tag_vocab: data:git10m-instances/tag_vocab.pt
+tiles: data:git10m-instances/all_tiles.parquet

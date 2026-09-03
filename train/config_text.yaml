@@ -1,0 +1,46 @@
+data:
+  captions: results:captions/git10m_v8.parquet
+  dataset: data:git10m_arrow_cache
+  image_size: 224
+  max_captions: 180000
+  min_words: 4
+  tiles: data:git10m-instances/all_tiles.parquet
+  validation_queries: 4000
+  validation_regions: 8
+encoder:
+  checkpoint: checkpoint:encoders/RS5M_ViT-L-14.pt
+  model_name: ViT-L-14
+  pretrained: ''
+  type: open_clip
+lora:
+  alpha: 32.0
+  rank: 16
+  targets:
+  - q_proj
+  - k_proj
+  - v_proj
+  - out_proj
+  - c_fc
+  - c_proj
+optimizer:
+  learning_rate: 0.0002
+  name: adamw
+  warmup_steps: 0
+  weight_decay: 0.01
+output: train/text/georsclip_git10m.pt
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+run:
+  device: cuda
+  id: train-text
+  seed: 42
+  workers: 8
+schema_version: 1
+stage: train
+task: text
+trainer:
+  accumulate_grad_batches: 1
+  batch_size: 48
+  epochs: 8

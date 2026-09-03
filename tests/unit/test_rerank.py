@@ -10,7 +10,6 @@ import pytest
 import yaml
 
 from geodive.cache.schema import PatchCacheInfo, validate_bound_cache
-from geodive.cli import main
 from geodive.descent import load_descent_data
 from geodive.maxsim import PatchCache
 from geodive.records import make_canonical_records, read_visited_records, write_canonical_records
@@ -24,6 +23,7 @@ from geodive.rerank import (
     summarize_visited,
 )
 from geodive.search import cosine_matrices
+from eval.rerank import main
 
 
 def _records():
@@ -140,12 +140,13 @@ def test_rerank_stage_writes_same_cohort_outputs(
     columns = {key: np.asarray(value)[selected] for key, value in source.columns.items()}
     visits = [source.visits.row(index) for index in selected]
     write_canonical_records(records_path, make_canonical_records(source.arms, columns, visits))
-    raw = yaml.safe_load((Path(__file__).parents[2] / "configs/rerank.yaml").read_text())
-    raw["preset"] = "paper.visited"
-    raw["presets"]["paper.visited"]["budget_pcts"] = [100.0]
+    raw = yaml.safe_load(
+        (Path(__file__).parents[2] / "eval/configs/rerank_visited.yaml").read_text()
+    )
+    raw["budget_pcts"] = [100.0]
     config_path = tmp_path / "rerank.yaml"
     config_path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
-    assert main(["rerank", "--config", str(config_path), "--device", "cpu"]) == 0
+    assert main(["--config", str(config_path), "--device", "cpu"]) == 0
     output = data_root / "results/rerank/visited.json"
     summary = json.loads(output.read_text(encoding="utf-8"))
     assert summary["artifacts"]["patch_count"] == 1

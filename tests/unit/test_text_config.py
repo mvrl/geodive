@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from geodive.config import CompareConfig, DescentConfig, RerankConfig, load_stage_config
-from geodive.stages import cache as cache_stage
-from geodive.stages import train as train_stage
+from geodive.adapter import runner as train_runner
+from geodive.cache import runner as cache_runner
 from geodive.text_config import (
     CaptionDataConfig,
     CaptionExampleConfig,
@@ -39,7 +39,13 @@ def deployment_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     ],
 )
 def test_data_text_presets_are_typed(preset: str, expected: type) -> None:
-    config = load_stage_config(ROOT / "configs/data_text.yaml", "data", preset)
+    names = {
+        "text.captions": "text_captions.yaml",
+        "text.caption_merge": "text_caption_merge.yaml",
+        "text.context": "text_context.yaml",
+        "text.caption_example": "text_caption_example.yaml",
+    }
+    config = load_stage_config(ROOT / "eval/configs" / names[preset], "data")
     assert isinstance(config, expected)
 
 
@@ -56,12 +62,15 @@ def test_data_text_presets_are_typed(preset: str, expected: type) -> None:
     ],
 )
 def test_cache_text_presets_are_typed(preset: str, expected: type) -> None:
-    config = load_stage_config(ROOT / "configs/cache_text.yaml", "cache", preset)
+    name = "text_subset_s74.yaml" if preset == "text.subset_s74" else (
+        f"text_cache_{preset.removeprefix('text.')}.yaml"
+    )
+    config = load_stage_config(ROOT / "eval/configs" / name, "cache")
     assert isinstance(config, expected)
 
 
 def test_text_training_recipe_is_fixed() -> None:
-    config = load_stage_config(ROOT / "configs/train_text.yaml", "train")
+    config = load_stage_config(ROOT / "train/config_text.yaml", "train")
     assert isinstance(config, TextTrainConfig)
     assert (config.lora.rank, config.lora.alpha) == (16, 32.0)
     assert config.lora.targets == ("q_proj", "k_proj", "v_proj", "out_proj", "c_fc", "c_proj")
@@ -71,7 +80,13 @@ def test_text_training_recipe_is_fixed() -> None:
 
 @pytest.mark.parametrize("preset", ["text.gallery_s74_ext", "text.ablation_s74", "text.adaptive_s74", "text.tower_s74"])
 def test_descent_text_presets_validate(preset: str) -> None:
-    config = load_stage_config(ROOT / "configs/descent_text.yaml", "descent", preset)
+    names = {
+        "text.gallery_s74_ext": "text_descent_gallery_s74.yaml",
+        "text.ablation_s74": "text_descent_ablation_s74.yaml",
+        "text.adaptive_s74": "text_descent_adaptive_s74.yaml",
+        "text.tower_s74": "text_descent_tower_s74.yaml",
+    }
+    config = load_stage_config(ROOT / "eval/configs" / names[preset], "descent")
     assert isinstance(config, DescentConfig)
     assert 50 in config.k_values
     if preset != "text.gallery_s74_ext":
@@ -79,7 +94,7 @@ def test_descent_text_presets_validate(preset: str) -> None:
 
 
 def test_extended_text_descent_grid_is_exact() -> None:
-    config = load_stage_config(ROOT / "configs/descent_text.yaml", "descent", "text.gallery_s74_ext")
+    config = load_stage_config(ROOT / "eval/configs/text_descent_gallery_s74.yaml", "descent")
     assert config.arms == (
         "cosine", "direct_pinball", "sizeaware", "oracle",
     )
@@ -90,7 +105,7 @@ def test_extended_text_descent_grid_is_exact() -> None:
 
 def test_text_rerank_replays_plain_cosine_without_patch_tokens() -> None:
     config = load_stage_config(
-        ROOT / "configs/rerank_text.yaml", "rerank", "text.gallery_s74_ext",
+        ROOT / "eval/configs/text_rerank_gallery_s74.yaml", "rerank",
     )
     assert isinstance(config, RerankConfig)
     assert config.candidate_universes == ("visited",)
@@ -99,9 +114,9 @@ def test_text_rerank_replays_plain_cosine_without_patch_tokens() -> None:
 
 
 def test_comparison_and_report_text_presets_are_typed() -> None:
-    otm = load_stage_config(ROOT / "configs/compare_text.yaml", "compare", "otm.text_s74")
-    pointer = load_stage_config(ROOT / "configs/compare_text.yaml", "compare", "rl_pointer.text_s74")
-    report = load_stage_config(ROOT / "configs/report_text.yaml", "report")
+    otm = load_stage_config(ROOT / "eval/configs/text_compare_otm_s74.yaml", "compare")
+    pointer = load_stage_config(ROOT / "eval/configs/text_compare_rl_s74.yaml", "compare")
+    report = load_stage_config(ROOT / "paper/configs/tables_text.yaml", "report")
     assert isinstance(otm, CompareConfig) and otm.parameters["quantile"] == 0.9
     assert otm.parameters["rounds"] == 3
     assert isinstance(pointer, CompareConfig) and pointer.parameters["bc_epochs"] == 30
@@ -113,18 +128,19 @@ def test_comparison_and_report_text_presets_are_typed() -> None:
 
 
 def test_generic_train_executor_dispatches_text_config(monkeypatch) -> None:
-    config = load_stage_config(ROOT / "configs/train_text.yaml", "train")
+    config = load_stage_config(ROOT / "train/config_text.yaml", "train")
     calls = []
-    monkeypatch.setattr(train_stage, "train_text_adapter", lambda value, mode: calls.append((value, mode)))
-    train_stage._execute(config, "error")
+    monkeypatch.setattr(train_runner, "train_text_adapter", lambda value, mode: calls.append((value, mode)))
+    train_runner.execute(config, "error")
     assert calls == [(config, "error")]
 
 
 @pytest.mark.parametrize("preset", ["text.adapted", "text.subset_s74"])
 def test_generic_cache_executor_dispatches_text_configs(monkeypatch, preset: str) -> None:
-    config = load_stage_config(ROOT / "configs/cache_text.yaml", "cache", preset)
+    name = "text_cache_adapted.yaml" if preset == "text.adapted" else "text_subset_s74.yaml"
+    config = load_stage_config(ROOT / "eval/configs" / name, "cache")
     calls = []
     function = "build_text_cache" if isinstance(config, TextCacheConfig) else "build_cache_subset"
-    monkeypatch.setattr(cache_stage, function, lambda value, mode: calls.append((value, mode)))
-    cache_stage._execute(config, "error")
+    monkeypatch.setattr(cache_runner, function, lambda value, mode: calls.append((value, mode)))
+    cache_runner.execute(config, "error")
     assert calls == [(config, "error")]

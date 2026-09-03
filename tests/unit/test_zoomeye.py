@@ -179,7 +179,8 @@ def test_manifest_writer_round_trips(tmp_path: Path) -> None:
     ],
 )
 def test_zoom_config_presets_are_registered(preset: str, engine: str) -> None:
-    config = load_stage_config(ROOT / "configs/compare.yaml", "compare", preset=preset)
+    name = "compare_zoomeye_llava.yaml" if "llava" in preset else "compare_zoomeye_qwen3.yaml"
+    config = load_stage_config(ROOT / "eval/configs" / name, "compare")
     assert isinstance(config, CompareConfig)
     parameters = _parameters(config.parameters)
     assert isinstance(parameters, ZoomEyeParameters)
@@ -192,8 +193,7 @@ def test_zoom_config_presets_are_registered(preset: str, engine: str) -> None:
 
 def test_run_manifest_keeps_required_counts(tmp_path: Path) -> None:
     config = load_stage_config(
-        ROOT / "configs/compare.yaml", "compare",
-        preset="zoomeye.llava_caption_first_tiles4",
+        ROOT / "eval/configs/compare_zoomeye_llava.yaml", "compare",
     )
     tree = PyramidTree(["10_0_0", "10_1_1"])
     request = ZoomEyeRequest(

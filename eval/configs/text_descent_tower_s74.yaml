@@ -1,0 +1,54 @@
+arms:
+- cosine
+- direct_pinball
+- sizeaware
+- oracle
+baseline_arm: sizeaware
+budget_pcts:
+- 5.0
+- 10.0
+- 25.0
+cache: results:caches/text_adapted_s74
+cap_frac: 0.6
+fit:
+  batch_pairs: 2048
+  epochs: 400
+  learning_rate: 0.001
+  max_descendants: 24
+  quantile: 0.99
+  seed_mode: labeled
+folds:
+  k: 3
+  seeds:
+  - 0
+  - 1
+  - 2
+  strict_nodes: true
+  val_frac: 0.2
+head_bundle: ''
+k_values:
+- 1
+- 5
+- 10
+- 50
+- 100
+mode: fixed
+n_boot: 1000
+output: descent/tower_s74.json
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: text.tower_s74
+record_mode: scalar
+run:
+  device: cuda
+  id: descent-text
+  seed: 0
+  workers: 0
+schema_version: 1
+stage: descent
+stop_k: 1
+target_reach: 95.0
+tau_grid: []
+tau_source: ''

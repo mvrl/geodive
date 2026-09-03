@@ -1,0 +1,20 @@
+"""Mine or export qualitative cases."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from geodive.reports.qualitative import execute
+from geodive.script import run_script
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Process qualitative cases from one YAML configuration."""
+    return run_script(
+        {"qualitative": execute}, argv,
+        description="Process GeoDIVE qualitative cases.",
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

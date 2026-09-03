@@ -7,7 +7,7 @@
 #SBATCH --gres=gpu:1
 
 set -euo pipefail
-: "${STAGE:?STAGE is required}"
+: "${SCRIPT:?SCRIPT is required}"
 : "${CONFIG:?CONFIG is required}"
 cd "${GEODIVE_REPO:-$SLURM_SUBMIT_DIR}"
-uv run --locked --no-sync geodive "$STAGE" --config "$CONFIG"
+uv run --locked --no-sync python "$SCRIPT" --config "$CONFIG"

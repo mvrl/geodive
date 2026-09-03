@@ -1,0 +1,70 @@
+arms:
+- cosine
+- sizeaware
+baseline_arm: cosine
+budget_pcts: []
+cache: results:caches/image
+cap_frac: 0.6
+fit:
+  batch_pairs: 2048
+  epochs: 400
+  learning_rate: 0.001
+  max_descendants: 24
+  quantile: 0.99
+  seed_mode: labeled
+folds:
+  k: 3
+  seeds:
+  - 0
+  - 1
+  - 2
+  strict_nodes: true
+  val_frac: 0.2
+head_bundle: ''
+k_values:
+- 1
+- 5
+- 10
+mode: adaptive
+n_boot: 1000
+output: descent/adaptive_fine.json
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: image.adaptive_fine
+record_mode: scalar
+run:
+  device: cuda
+  id: descent-image
+  seed: 0
+  workers: 0
+schema_version: 1
+stage: descent
+stop_k: 1
+target_reach: 95.0
+tau_grid:
+- 0.05
+- 0.075
+- 0.1
+- 0.125
+- 0.15
+- 0.175
+- 0.2
+- 0.225
+- 0.25
+- 0.275
+- 0.3
+- 0.325
+- 0.35
+- 0.375
+- 0.4
+- 0.425
+- 0.45
+- 0.475
+- 0.5
+- 0.525
+- 0.55
+- 0.575
+- 0.6
+tau_source: ''

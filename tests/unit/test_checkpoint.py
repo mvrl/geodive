@@ -18,7 +18,7 @@ from geodive.adapter.checkpoint import (
 )
 from geodive.adapter.encoders import CheckpointModel
 from geodive.adapter.lora import inject
-from geodive.cli import main
+from train.export import main
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -162,5 +162,5 @@ def test_export_checkpoint_cli_invokes_stage_wrapper(tmp_path: Path) -> None:
     }
     config = tmp_path / "export.yaml"
     config.write_text(yaml.safe_dump(raw, sort_keys=False))
-    assert main(["export-checkpoint", "--config", str(config)]) == 0
+    assert main(["--config", str(config)]) == 0
     assert output.is_file()

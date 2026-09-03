@@ -1,0 +1,37 @@
+adaptive_records: ''
+allow_tf32: false
+arms:
+- sizeaware
+budget_pcts:
+- 5.0
+- 10.0
+- 15.0
+- 25.0
+cache: results:caches/image
+candidate_batch: 64
+candidate_universes:
+- visited
+gallery_batch: 256
+k_values:
+- 1
+- 5
+- 10
+n_boot: 1000
+output: rerank/visited.json
+patch_cache: results:caches/image.patches
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: paper.visited
+query_batch: 4
+records: results:descent/router_all_arms.records.npz
+reference_root: ''
+run:
+  device: cuda
+  id: rerank-paper
+  seed: 0
+  workers: 0
+schema_version: 1
+shortlist: 200
+stage: rerank

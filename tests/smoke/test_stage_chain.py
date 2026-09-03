@@ -11,9 +11,11 @@ from geodive.bounds.bundle import read_head_bundle
 from geodive.cache.image import load_bound_cache
 from geodive.cache.schema import validate_patch_cache
 from geodive.cache.subset import build_cache_subset
-from geodive.cli import main
 from geodive.config import PathsConfig, RunConfig
 from geodive.text_config import TextSubsetConfig
+from eval.cache import main as cache_main
+from eval.fit import main as fit_main
+from train.train import main as train_main
 
 ROOT = Path(__file__).parents[2]
 
@@ -23,13 +25,13 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     metadata = data_root / "smoke/instances.npz"
     metadata.parent.mkdir(parents=True)
     np.savez(metadata, anchor_zoom=np.asarray([10]))
-    assert main(["data", "--config", str(ROOT / "configs/data_smoke.yaml")]) == 0
-    assert main(["train", "--config", str(ROOT / "configs/train_smoke.yaml")]) == 0
-    assert main(["train", "--config", str(ROOT / "configs/train_bound_smoke.yaml")]) == 0
-    assert main(["cache", "--config", str(ROOT / "configs/cache_smoke.yaml")]) == 0
-    assert main(["cache", "--config", str(ROOT / "configs/cache_patches_smoke.yaml")]) == 0
-    assert main(["fit", "--config", str(ROOT / "configs/fit_smoke.yaml")]) == 0
-    assert main(["fit", "--config", str(ROOT / "configs/fit_all_smoke.yaml")]) == 0
+    assert cache_main(["--config", str(ROOT / "eval/configs/data_smoke.yaml")]) == 0
+    assert train_main(["--config", str(ROOT / "train/config_smoke.yaml")]) == 0
+    assert train_main(["--config", str(ROOT / "train/config_bound_smoke.yaml")]) == 0
+    assert cache_main(["--config", str(ROOT / "eval/configs/cache_smoke.yaml")]) == 0
+    assert cache_main(["--config", str(ROOT / "eval/configs/cache_patches_smoke.yaml")]) == 0
+    assert fit_main(["--config", str(ROOT / "eval/configs/fit_smoke.yaml")]) == 0
+    assert fit_main(["--config", str(ROOT / "eval/configs/fit_all_smoke.yaml")]) == 0
     result_root = data_root / "results"
     arrays, metadata_json, tree, bound = load_bound_cache(result_root / "caches/smoke")
     assert arrays["node_emb"].shape == (30, 16)
@@ -61,10 +63,12 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     assert subset_arrays["query_emb"].shape == (4, 16)
 
 
-def test_launcher_is_stage_generic_and_has_environment_template() -> None:
+def test_launcher_uses_plain_scripts_and_has_environment_template() -> None:
     launcher = (ROOT / "launch/geodive.sbatch").read_text()
+    submit = (ROOT / "launch/submit.sh").read_text()
     template = (ROOT / "envs/geodive.env.example").read_text()
-    assert 'geodive "$STAGE" --config "$CONFIG"' in launcher
+    assert 'python "$SCRIPT" --config "$CONFIG"' in launcher
     assert "GEODIVE_DATA_ROOT=" in template
-    assert '"${STAGE:?STAGE is required}"' in launcher
+    assert '"${SCRIPT:?SCRIPT is required}"' in launcher
     assert '"${CONFIG:?CONFIG is required}"' in launcher
+    assert 'mkdir -p "$repo/logs"' in submit

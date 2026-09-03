@@ -24,14 +24,14 @@ ROOT = Path(__file__).parents[2]
 
 def test_image_cache_uses_released_batch_shape(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path))
-    config = load_stage_config(ROOT / "configs/cache.yaml", "cache")
+    config = load_stage_config(ROOT / "eval/configs/cache_image.yaml", "cache")
     assert isinstance(config, CacheConfig)
     assert config.batch.size == 128
 
 
 def test_loads_typed_config_and_derives_roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path / "root"))
-    config = load_stage_config(ROOT / "configs/descent.yaml", "descent")
+    config = load_stage_config(ROOT / "eval/configs/descent_router.yaml", "descent")
     assert isinstance(config, DescentConfig)
     assert config.paths.checkpoint_root == tmp_path / "root/checkpoints"
     assert config.paths.results_root == tmp_path / "root/results"
@@ -42,7 +42,7 @@ def test_loads_typed_config_and_derives_roots(tmp_path: Path, monkeypatch: pytes
 def test_tdm_paper_preset_uses_base_seed_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path / "root"))
     config = load_stage_config(
-        ROOT / "configs/descent.yaml", "descent", "image.tdm_paper"
+        ROOT / "eval/configs/descent_tdm_paper.yaml", "descent"
     )
     assert isinstance(config, DescentConfig)
     assert config.arms == ("tdm",)
@@ -53,7 +53,7 @@ def test_tdm_paper_preset_uses_base_seed_mode(tmp_path: Path, monkeypatch: pytes
 def test_optional_roots_override_derived_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GEODIVE_CKPT_ROOT", str(tmp_path / "ckpt"))
     monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(tmp_path / "out"))
-    config = load_stage_config(ROOT / "configs/data.yaml", "data")
+    config = load_stage_config(ROOT / "eval/configs/data_validate.yaml", "data")
     assert config.paths.checkpoint_root == tmp_path / "ckpt"
     assert config.paths.results_root == tmp_path / "out"
 
@@ -61,7 +61,7 @@ def test_optional_roots_override_derived_paths(tmp_path: Path, monkeypatch: pyte
 def test_unresolved_environment_fails_fast(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("GEODIVE_DATA_ROOT")
     with pytest.raises(ConfigError, match="environment.GEODIVE_DATA_ROOT"):
-        load_stage_config(ROOT / "configs/data.yaml", "data")
+        load_stage_config(ROOT / "eval/configs/data_validate.yaml", "data")
 
 
 def _write_variant(tmp_path: Path, source: str, update) -> Path:
@@ -74,31 +74,31 @@ def _write_variant(tmp_path: Path, source: str, update) -> Path:
 
 
 def test_unknown_top_level_key_is_rejected(tmp_path: Path) -> None:
-    path = _write_variant(tmp_path, "configs/data.yaml", lambda raw: raw.update({"mystery": 1}))
+    path = _write_variant(tmp_path, "eval/configs/data_validate.yaml", lambda raw: raw.update({"mystery": 1}))
     with pytest.raises(ConfigError, match="known keys"):
         load_stage_config(path, "data")
 
 
 def test_unknown_nested_key_is_rejected(tmp_path: Path) -> None:
-    path = _write_variant(tmp_path, "configs/data.yaml", lambda raw: raw["run"].update({"queue": "gpu"}))
+    path = _write_variant(tmp_path, "eval/configs/data_validate.yaml", lambda raw: raw["run"].update({"queue": "gpu"}))
     with pytest.raises(ConfigError, match="config.run"):
         load_stage_config(path, "data")
 
 
 def test_head_owned_fit_key_is_rejected(tmp_path: Path) -> None:
     def add_negative_count(raw) -> None:
-        raw["defaults"]["fit"]["n_neg"] = 2
+        raw["fit"]["n_neg"] = 2
 
-    path = _write_variant(tmp_path, "configs/descent.yaml", add_negative_count)
+    path = _write_variant(tmp_path, "eval/configs/descent_router.yaml", add_negative_count)
     with pytest.raises(ConfigError, match="config.fit: expected known keys"):
         load_stage_config(path, "descent")
 
 
 def test_base_seed_mode_is_restricted_to_tdm_only(tmp_path: Path) -> None:
     def select_base_mode(raw) -> None:
-        raw["defaults"]["fit"]["seed_mode"] = "base"
+        raw["fit"]["seed_mode"] = "base"
 
-    path = _write_variant(tmp_path, "configs/descent.yaml", select_base_mode)
+    path = _write_variant(tmp_path, "eval/configs/descent_router.yaml", select_base_mode)
     with pytest.raises(ConfigError, match="tdm-only base seed mode"):
         load_stage_config(path, "descent")
 
@@ -110,19 +110,16 @@ def test_duplicate_yaml_key_is_rejected(tmp_path: Path) -> None:
         load_stage_config(path, "data")
 
 
-def test_stage_mismatch_and_unknown_preset_fail(tmp_path: Path) -> None:
+def test_stage_mismatch_and_unknown_experiment_fail(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="stage: expected data"):
-        load_stage_config(ROOT / "configs/descent.yaml", "data")
-    path = _write_variant(tmp_path, "configs/compare.yaml", lambda raw: raw.update({"preset": "retired"}))
-    with pytest.raises(ConfigError, match="preset: expected one of"):
+        load_stage_config(ROOT / "eval/configs/descent_router.yaml", "data")
+    path = _write_variant(tmp_path, "eval/configs/compare_vas.yaml", lambda raw: raw.update({"preset": "retired"}))
+    with pytest.raises(ConfigError, match="preset: expected registered preset"):
         load_stage_config(path, "compare")
-    path = _write_variant(tmp_path, "configs/descent.yaml", lambda raw: raw.update({"preset": "missing"}))
-    with pytest.raises(ConfigError, match=r"preset: expected one of \[.*\], got missing"):
-        load_stage_config(path, "descent")
 
 
 def test_common_overrides_only_change_run_and_output() -> None:
-    config = load_stage_config(ROOT / "configs/descent.yaml", "descent")
+    config = load_stage_config(ROOT / "eval/configs/descent_router.yaml", "descent")
     updated = apply_overrides(
         config,
         {"output": "/tmp/out.npz", "seed": 9, "device": "cpu", "workers": 3},
@@ -133,7 +130,7 @@ def test_common_overrides_only_change_run_and_output() -> None:
 
 
 def test_relative_output_override_resolves_under_results_root() -> None:
-    config = load_stage_config(ROOT / "configs/descent.yaml", "descent")
+    config = load_stage_config(ROOT / "eval/configs/descent_router.yaml", "descent")
     updated = apply_overrides(config, {"output": "custom/run.json"})
     assert updated.output == str(config.paths.results_root / "custom/run.json")
 
@@ -141,9 +138,9 @@ def test_relative_output_override_resolves_under_results_root() -> None:
 def test_stage_chain_uses_one_results_root(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path / "data"))
     monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(tmp_path / "results"))
-    cache = load_stage_config(ROOT / "configs/cache.yaml", "cache")
-    descent = load_stage_config(ROOT / "configs/descent.yaml", "descent")
-    rerank = load_stage_config(ROOT / "configs/rerank.yaml", "rerank")
+    cache = load_stage_config(ROOT / "eval/configs/cache_image.yaml", "cache")
+    descent = load_stage_config(ROOT / "eval/configs/descent_router.yaml", "descent")
+    rerank = load_stage_config(ROOT / "eval/configs/rerank_canonical.yaml", "rerank")
     assert cache.output == str(tmp_path / "results/caches/image")
     assert descent.cache == cache.output
     assert rerank.cache == cache.output
@@ -153,19 +150,19 @@ def test_stage_chain_uses_one_results_root(tmp_path: Path, monkeypatch) -> None:
     )
 
 
-def test_preset_override_resolves_selected_complete_block() -> None:
-    config = load_stage_config(ROOT / "configs/compare.yaml", "compare", "vas.paper_fullgrid")
+def test_each_comparison_file_resolves_one_complete_experiment() -> None:
+    config = load_stage_config(ROOT / "eval/configs/compare_vas.yaml", "compare")
     assert config.preset == "vas.paper_fullgrid"
     assert config.arm_spec == "vas"
     assert config.timed is True
     assert config.parameters["epochs"] == 30
 
-    text_otm = load_stage_config(ROOT / "configs/compare.yaml", "compare", "otm.text_s74")
+    text_otm = load_stage_config(ROOT / "eval/configs/text_compare_otm_s74.yaml", "compare")
     assert text_otm.parameters["budget_fracs"] == [0.02, 0.05, 0.10, 0.15, 0.25, 0.40, 0.50]
     assert text_otm.parameters["k_values"] == [1, 5, 10, 50]
     assert text_otm.parameters["quantile"] == 0.9
 
-    text_rl = load_stage_config(ROOT / "configs/compare.yaml", "compare", "rl_pointer.text_s74")
+    text_rl = load_stage_config(ROOT / "eval/configs/text_compare_rl_s74.yaml", "compare")
     assert text_rl.parameters["k_values"] == [1, 5, 10, 25, 50, 100]
 
 
@@ -175,8 +172,17 @@ def test_every_descent_preset_matches_frozen_resolution(monkeypatch: pytest.Monk
     expected = json.loads((ROOT / "tests/fixtures/descent_presets.json").read_text())
     fields = tuple(next(iter(expected.values())))
     actual = {}
+    paths = {
+        "image.router_all_arms": "descent_router.yaml",
+        "image.budget_sweep": "descent_budget_sweep.yaml",
+        "image.adaptive_fine": "descent_adaptive.yaml",
+        "image.adaptive_maxsim": "descent_adaptive_maxsim.yaml",
+        "image.mechanism_arms": "descent_mechanisms.yaml",
+        "image.direct_l2_control": "descent_controls.yaml",
+        "image.tdm_paper": "descent_tdm_paper.yaml",
+    }
     for preset in expected:
-        resolved = config_to_dict(load_stage_config(ROOT / "configs/descent.yaml", "descent", preset))
+        resolved = config_to_dict(load_stage_config(ROOT / "eval/configs" / paths[preset], "descent"))
         actual[preset] = {name: resolved[name] for name in fields}
     assert actual == expected
 
@@ -185,9 +191,10 @@ def test_every_descent_preset_matches_frozen_resolution(monkeypatch: pytest.Monk
     "preset", ("paper.canonical", "paper.visited", "paper.adaptive", "paper.exhaustive"),
 )
 def test_every_rerank_preset_resolves(tmp_path: Path, preset: str) -> None:
-    path = _write_variant(
-        tmp_path, "configs/rerank.yaml", lambda raw: raw.update({"preset": preset}),
-    )
+    names = {value: value.removeprefix("paper.") for value in (
+        "paper.canonical", "paper.visited", "paper.adaptive", "paper.exhaustive",
+    )}
+    path = ROOT / "eval/configs" / f"rerank_{names[preset]}.yaml"
     config = load_stage_config(path, "rerank")
     assert isinstance(config, RerankConfig)
     assert config.preset == preset
@@ -197,8 +204,8 @@ def test_every_rerank_preset_resolves(tmp_path: Path, preset: str) -> None:
 
 def test_unknown_rerank_universe_fails_before_loading_data(tmp_path: Path) -> None:
     def update(raw) -> None:
-        raw["presets"]["paper.canonical"]["candidate_universes"] = ["mixed"]
+        raw["candidate_universes"] = ["mixed"]
 
-    path = _write_variant(tmp_path, "configs/rerank.yaml", update)
+    path = _write_variant(tmp_path, "eval/configs/rerank_canonical.yaml", update)
     with pytest.raises(ConfigError, match="candidate_universes: expected registered names"):
         load_stage_config(path, "rerank")

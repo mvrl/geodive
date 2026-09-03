@@ -1,0 +1,32 @@
+arm_spec: baselines
+output: compare/mechanisms.paper.json
+parameters:
+  budget_pcts:
+  - 10.0
+  cache: results:caches/image
+  depth_levels:
+  - 1
+  draw_seed: 42
+  k: 3
+  k_values:
+  - 1
+  - 5
+  - 10
+  seeds:
+  - 0
+  - 1
+  - 2
+  val_frac: 0.2
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: baselines.paper
+run:
+  device: cpu
+  id: compare-mechanisms
+  seed: 0
+  workers: 0
+schema_version: 1
+stage: compare
+timed: false

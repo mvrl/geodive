@@ -1,0 +1,17 @@
+identity_column: inst_local_id
+inputs:
+- results:captions/v8_shards/*.parquet
+mode: caption_merge
+output: captions/git10m_v8.parquet
+paths:
+  data_root: ${GEODIVE_DATA_ROOT}
+  checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
+  results_root: ${GEODIVE_RESULTS_ROOT:-}
+preset: text.caption_merge
+run:
+  device: cuda
+  id: data-text
+  seed: 42
+  workers: 44
+schema_version: 1
+stage: data
