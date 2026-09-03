@@ -244,7 +244,7 @@ def resolve_text_preset(raw: dict[str, Any]) -> dict[str, Any]:
     presets, selected = raw.get("presets"), raw.get("preset")
     if not isinstance(presets, dict) or selected not in presets:
         choices = sorted(presets) if isinstance(presets, dict) else []
-        raise _error(f"preset: expected one of {choices}, got {selected!r}")
+        raise _error(f"preset: expected one of {choices}, got {selected}")
     block = presets[selected]
     if not isinstance(block, dict):
         raise _error(f"presets.{selected}: expected mapping, got {type(block).__name__}")

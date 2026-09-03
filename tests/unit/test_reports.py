@@ -1,0 +1,67 @@
+"""Test record-derived report aggregates and published ledgers."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+from geodive.reports.aggregates import nine_cell_summary, text_pointer_summary, zoomeye_rows
+
+ROOT = Path(__file__).parents[2]
+
+
+def _cell(path: Path, *, text: bool = False) -> None:
+    arms = ["rl_pointer_bc", "rl_pointer_ctrl"]
+    rows = [(query, arm, budget) for query in range(2) for arm in range(2)
+            for budget in (5.0, 10.0, 25.0)]
+    arrays = {
+        "arms": np.asarray(arms), "seed": np.zeros(len(rows), dtype=int),
+        "query": np.asarray([row[0] for row in rows]),
+        "site": np.asarray([row[0] + 1 for row in rows]),
+        "arm": np.asarray([row[1] for row in rows]), "pct": np.asarray([row[2] for row in rows]),
+        "reached": np.asarray([row[0] == 0 or row[1] == 1 for row in rows]),
+        "rank": np.asarray([1 if row[0] == 0 else 100 if row[1] == 0 else 8 for row in rows]),
+    }
+    if text:
+        arrays["policy_ms_query"] = np.asarray([100.0 if row[1] == 0 else 20.0 for row in rows])
+    np.savez(path, **arrays)
+
+
+def test_nine_cell_pooling_uses_all_cells(tmp_path: Path) -> None:
+    for seed in range(3):
+        for fold in range(3):
+            _cell(tmp_path / f"cell_s{seed}_f{fold}.records.npz")
+    result = nine_cell_summary(tmp_path)
+    assert result["cells"] == 9
+    assert result["table"]["rl_pointer_bc"]["5"]["R@10"] == 50.0
+
+
+def test_text_pointer_pooling_reports_timing(tmp_path: Path) -> None:
+    for seed in range(3):
+        for fold in range(3):
+            _cell(tmp_path / f"s{seed}f{fold}.records.npz", text=True)
+    result = text_pointer_summary(tmp_path)
+    assert result["query_count"] == 4522
+    assert result["table"]["rl_pointer_ctrl"]["5.0"]["seconds_per_query"] == 0.02
+
+
+def test_zoomeye_combines_disjoint_cohorts(tmp_path: Path) -> None:
+    budgets = (1.5, 2.0, 3.0, 5.0, 10.0, 25.0)
+    rows = [{"parent_pool_index": query, "requested_encode_pct": budget,
+             "reached": True, "native_rank": 1, "harmonized_cosine_rank": 1}
+            for query in range(50) for budget in budgets]
+    first, second = rows[:204], rows[204:]
+    (tmp_path / "ranking_harmonized.json").write_text(json.dumps({"runs": {
+        "llava_caption_first_tiles4": {"per_query": first}}}))
+    (tmp_path / "ranking_harmonized_completion16_r2.json").write_text(json.dumps({"runs": {
+        "llava_caption_first_tiles4_completion16_r2": {"per_query": second}}}))
+    assert zoomeye_rows(tmp_path)["table"]["10.0"]["cosine_R@10"] == 100
+
+
+def test_published_inline_ledger_cardinalities() -> None:
+    expected = {"m_t3": 45, "s_t1": 56, "s_t7": 18}
+    actual = {name: json.loads((ROOT / f"paper_artifacts/ledgers/{name}.json").read_text())["count"]
+              for name in expected}
+    assert actual == expected

@@ -1,7 +1,7 @@
 schema_version: 1
 stage: verify
 run:
-  id: verify-submitted
+  id: verify-bundle
   seed: 0
   device: cpu
   workers: 0
@@ -9,10 +9,16 @@ paths:
   data_root: ${GEODIVE_DATA_ROOT}
   checkpoint_root: ${GEODIVE_CKPT_ROOT:-}
   results_root: ${GEODIVE_RESULTS_ROOT:-}
-output: verification/gate.json
+output: paper_artifacts/verification/gate.json
 profile: submitted
-references: [paper_artifacts/manifest.json, paper_artifacts/PROVENANCE.json]
+report_config: configs/report.yaml
+references:
+  artifact_root: paper_artifacts
+  static_manifest: paper_artifacts/static_manifest.json
+  lock: uv.lock
+  source_root: src/geodive
+  tests_root: tests
 tolerances:
   floating_absolute: 0.000001
   layout_fraction: 0.01
-required_checks: [identities, cache, folds, seeds, records, full_budget_closure, tables, figures, source_size]
+required_checks: [identities, checkpoint, cache, determinism, traversal, records, full_budget_closure, endpoints, rerank, cells, tables, figures, camera_ready_flags, repository]

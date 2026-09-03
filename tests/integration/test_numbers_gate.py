@@ -1,4 +1,4 @@
-"""Test the numbers gate on synthetic and optional real artifacts."""
+"""Test the numbers gate on synthetic, boundary, and reference artifacts."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from geodive.reports.numbers_gate import (
     router_profile_reference,
 )
 
+
 def _synthetic_files(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     columns = {
         "seed": [0, 0], "fold": [0, 0], "query": [3, 4], "site": [1, 1],
@@ -35,11 +36,41 @@ def _synthetic_files(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
         pct=np.asarray([5.0, 5.0]), reached=np.asarray([1, 0]), rank=np.asarray([2, 11]),
         enc=np.asarray([10, 10]),
     )
-    table = {"cosine": {"5.0": {"reach": 50.0, "R@1": 0.0, "R@5": 50.0, "R@10": 50.0}}}
+    table = {"cosine": {"5.0": {"reach": 50.0, "R@1": 0.0,
+                                    "R@5": 50.0, "R@10": 50.0}}}
     lean_summary, reference_summary = tmp_path / "lean.json", tmp_path / "reference.json"
     atomic_write(lean_summary, {"metrics": {"table": table, "selection": []}}, kind="json")
     atomic_write(reference_summary, {"table": table, "selection": []}, kind="json")
     return lean_summary, lean_records, reference_summary, reference_records
+
+
+def _write_json(path: Path, value: dict) -> None:
+    path.write_text(json.dumps(value), encoding="utf-8")
+
+
+def _current(path: Path, rank: np.ndarray, ranker: np.ndarray | None = None) -> None:
+    count = len(rank)
+    query = np.zeros(count) if ranker is not None else np.arange(count)
+    columns = {"seed": np.zeros(count), "fold": np.zeros(count),
+               "query": query, "site": query,
+               "arm": np.zeros(count), "budget_pct": np.full(count, 5.0),
+               "requested_cap": np.full(count, 10), "realized_cap": np.full(count, 10),
+               "reached": np.ones(count), "rank": rank}
+    if ranker is not None:
+        columns["ranker"] = ranker
+    write_canonical_records(path, make_canonical_records(("sizeaware",), columns))
+
+
+def _reference(path: Path, rank: np.ndarray, ranker: np.ndarray | None = None) -> None:
+    count = len(rank)
+    query = np.zeros(count) if ranker is not None else np.arange(count)
+    values = {"arms": np.asarray(["sizeaware"]), "seed": np.zeros(count),
+              "query": query, "site": query, "arm": np.zeros(count),
+              "pct": np.full(count, 5.0), "enc": np.full(count, 10),
+              "reached": np.ones(count), "rank": rank}
+    if ranker is not None:
+        values["ranker"] = ranker
+    np.savez(path, **values)
 
 
 def test_synthetic_gate_reports_exact_records_and_cell_drift(tmp_path: Path) -> None:
@@ -61,9 +92,7 @@ def test_synthetic_gate_reports_exact_records_and_cell_drift(tmp_path: Path) -> 
     atomic_write(paths[0], summary, kind="json", mode="replace")
     report = compare_numbers(*paths)
     assert report["status"] == "fail"
-    assert report["cells"]["mismatches"] == [
-        {"arm": "cosine", "budget": "5.0", "metric": "R@5", "lean": 49.0, "reference": 50.0}
-    ]
+    assert report["cells"]["mismatches"][0]["metric"] == "R@5"
 
 
 @pytest.mark.integration
@@ -107,7 +136,55 @@ def test_router_profiles_use_fixed_tdm_reference(
     assert ROUTER_PROFILE_SOURCES["camera_ready"] == (("*", "*", "lean_summary"),)
     current = router_profile_reference("camera_ready", router, router, verification)
     assert current["table"] == router["table"]
-    assert any(
-        row["arm"] == "tdm" and row["budget"] == "10.0"
-        for row in current["differences_from_submitted"]
-    )
+    assert any(row["arm"] == "tdm" and row["budget"] == "10.0"
+               for row in current["differences_from_submitted"])
+
+
+def test_ranker_is_part_of_record_identity(tmp_path: Path) -> None:
+    rank = np.asarray([1, 2])
+    ranker = np.asarray(["plain", "maxsim"])
+    _current(tmp_path / "lean.npz", rank, ranker)
+    _reference(tmp_path / "old.npz", rank, ranker)
+    summary = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}}}}
+    _write_json(tmp_path / "lean.json", summary); _write_json(tmp_path / "old.json", summary)
+    result = compare_numbers(tmp_path / "lean.json", tmp_path / "lean.npz",
+                             tmp_path / "old.json", tmp_path / "old.npz")
+    assert result["status"] == "pass"
+
+
+def test_submitted_one_unit_boundary_reports_differing_count(tmp_path: Path) -> None:
+    count = 10_000
+    lean_rank, old_rank = np.full(count, 10), np.full(count, 10)
+    old_rank[-1] = 11
+    _current(tmp_path / "lean.npz", lean_rank); _reference(tmp_path / "old.npz", old_rank)
+    lean = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}}}}
+    old = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 99.99}},
+                     "tdm": {key: {} for key in ("5.0", "10.0", "25.0")}}}
+    fixed = {key: {"reach": {"percent_float64": 0.0}} for key in ("5.0", "10.0", "25.0")}
+    _write_json(tmp_path / "lean.json", lean); _write_json(tmp_path / "old.json", old)
+    _write_json(tmp_path / "tdm.json", {"full_precision_cells": {"fixed": fixed}})
+    result = compare_numbers(tmp_path / "lean.json", tmp_path / "lean.npz",
+                             tmp_path / "old.json", tmp_path / "old.npz", profile="submitted",
+                             tdm_reference=tmp_path / "tdm.json")
+    assert result["status"] == "pass"
+    assert result["cells"]["boundary_matches"][0]["differing"] == 1
+
+
+def test_submitted_boundary_rejects_excess_record_drift(tmp_path: Path) -> None:
+    count = 10_000
+    lean_rank, old_rank = np.full(count, 10), np.full(count, 10)
+    old_rank[-2:] = 11
+    _current(tmp_path / "lean.npz", lean_rank); _reference(tmp_path / "old.npz", old_rank)
+    lean = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}}}}
+    old = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 99.99}},
+                     "tdm": {key: {} for key in ("5.0", "10.0", "25.0")}}}
+    fixed = {key: {"reach": {"percent_float64": 0.0}} for key in ("5.0", "10.0", "25.0")}
+    _write_json(tmp_path / "lean.json", lean); _write_json(tmp_path / "old.json", old)
+    _write_json(tmp_path / "tdm.json", {"full_precision_cells": {"fixed": fixed}})
+    result = compare_numbers(tmp_path / "lean.json", tmp_path / "lean.npz",
+                             tmp_path / "old.json", tmp_path / "old.npz", profile="submitted",
+                             tdm_reference=tmp_path / "tdm.json")
+    assert result["status"] == "fail"
+    assert result["records"]["by_cell"]["sizeaware|5.0|"] == {
+        "total": count, "differing": 2,
+    }

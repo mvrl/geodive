@@ -19,9 +19,7 @@ output: records/descent.npz
 
 `GEODIVE_DATA_ROOT` is required. Empty optional checkpoint and result roots become `checkpoints` and `results` beneath the data root. A relative `output` is resolved beneath the result root. `${VAR}` and `${VAR:-default}` are expanded before validation; unresolved variables fail. Duplicate and unknown YAML keys fail.
 
-The CLI accepts `--config` and only these common overrides: `--output`, `--seed`, `--device`, `--workers`, `--dry-run`, `--resume`, and `--overwrite`. Resume and overwrite are mutually exclusive.
-
-Multi-preset text configurations also accept `--preset` to select a complete typed block.
+The common CLI surface is `--config`, `--output`, `--seed`, `--device`, `--workers`, `--preset`, `--dry-run`, plus the mutually exclusive write modes `--resume` and `--overwrite`. `--preset NAME` replaces the YAML `preset` value before the selected block is validated; an unknown name reports the available catalog.
 
 ## Stage schemas
 
@@ -37,6 +35,8 @@ Multi-preset text configurations also accept `--preset` to select a complete typ
 - `ReportConfig`: bundle inputs, table emitters, inline ledgers, provenance, and publish policy.
 - `FigureConfig`: asset IDs, input manifest, static root, and render tolerances.
 - `VerifyConfig`: submitted or camera-ready profile, references, tolerances, and required checks.
+
+`configs/report.yaml` and `configs/verify.yaml` default to `submitted`. Their `profile` field is the only configuration switch for the `camera_ready` artifact bundle. The report configuration may resolve its stable unified input prefix from `GEODIVE_UNIFIED_ROOT`; otherwise it uses `results_pull/unified` beneath `GEODIVE_DATA_ROOT`.
 
 `train_smoke.yaml` and `train_bound_smoke.yaml` use the same `TrainConfig` as `train.yaml`. `train_heldout_overlap.yaml` changes only the named split input from the paper recipe. Scientific variants remain YAML values rather than command-line flags or environment variables.
 

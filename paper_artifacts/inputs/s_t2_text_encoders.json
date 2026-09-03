@@ -1,0 +1,47 @@
+{
+  "rows": {
+    "adapted": {
+      "cosine_r50": 32.93,
+      "direct_r50": 33.08,
+      "exhaustive_r50": 45.13,
+      "sizeaware_delta": 5.049999999999997,
+      "sizeaware_r50": 37.98
+    },
+    "clip": {
+      "cosine_r50": 9.64,
+      "direct_r50": 9.64,
+      "exhaustive_r50": 11.92,
+      "sizeaware_delta": 0.07000000000000028,
+      "sizeaware_r50": 9.71
+    },
+    "georsclip": {
+      "cosine_r50": 13.22,
+      "direct_r50": 13.95,
+      "exhaustive_r50": 15.92,
+      "sizeaware_delta": 0.7400000000000002,
+      "sizeaware_r50": 13.96
+    },
+    "openclip": {
+      "cosine_r50": 12.72,
+      "direct_r50": 12.54,
+      "exhaustive_r50": 15.24,
+      "sizeaware_delta": 1.2899999999999991,
+      "sizeaware_r50": 14.01
+    },
+    "remoteclip": {
+      "cosine_r50": 12.56,
+      "direct_r50": 11.78,
+      "exhaustive_r50": 14.35,
+      "sizeaware_delta": -0.08000000000000007,
+      "sizeaware_r50": 12.48
+    },
+    "siglip2": {
+      "cosine_r50": 12.52,
+      "direct_r50": 13.64,
+      "exhaustive_r50": 15.17,
+      "sizeaware_delta": 1.2599999999999998,
+      "sizeaware_r50": 13.78
+    }
+  },
+  "schema_version": 1
+}

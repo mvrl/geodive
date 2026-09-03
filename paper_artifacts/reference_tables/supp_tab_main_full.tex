@@ -1,0 +1,29 @@
+\begin{table*}[tbp]
+\centering
+\caption{\textbf{Extended object-to-tile quality at budget.} Encoder work priced at batch-64 A100 throughput (2.179\,ms per forward). The cascade row is priced in forward-equivalents; adaptive rows report achieved mean encode.}
+\label{tab:main-full}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+System & Encode & Time (s) & TFLOPs & R@1 & R@5 & R@10 & MRR \\
+\midrule
+Uniform subsample & 10.0\% & 4.5 & 259 & 8.6 & 9.7 & 9.8 & .091 \\
+Single coarse level & 5.0\% & 2.2 & 129 & 2.9 & 3.2 & 3.2 & .031 \\
+TDM tile classifier~\cite{zhu2018tdm} & 10.0\% & 4.5 & 259 & 40.5 & 56.5 & 60.7 & .476 \\
+Raw cosine descent & 10.0\% & 4.5 & 259 & 44.8 & 62.5 & 67.4 & .528 \\
+Cascade ($K{=}100$) & 21.3\% & 9.6 & 551 & 53.2 & 72.5 & 77.0 & .617 \\
+\textbf{\name} (5\% budget) & \textbf{5.0\%} & \textbf{2.2} & \textbf{130} & \textbf{55.63} & \textbf{77.51} & \textbf{83.37} & \textbf{.654} \\
+\quad $+$ late interaction & & & & \textbf{77.45} & \textbf{86.95} & \textbf{88.16} & \textbf{.816} \\
+ZoomEye schedule~\cite{shen2025zoomeye} & 10.0\% & 4.5 & 259 & 56.2 & 78.4 & 84.5 & .661 \\
+\textbf{\name} $+$ adaptive stop & \textbf{6.14\%} & \textbf{2.76} & --- & \textbf{59.03} & \textbf{81.89} & \textbf{87.98} & \textbf{.692} \\
+\emph{Oracle} $+$ adaptive stop & \emph{1.47\%} & \emph{0.66} & --- & \emph{61.96} & \emph{86.13} & \emph{92.51} & \emph{.727} \\
+\textbf{\name} (10\% budget) & \textbf{10.0\%} & \textbf{4.5} & \textbf{259} & \textbf{59.76} & \textbf{83.43} & \textbf{89.90} & \textbf{.703} \\
+\quad $+$ late interaction & & & & \textbf{83.33} & \textbf{93.83} & \textbf{95.30} & \textbf{.880} \\
+\textbf{\name} (25\% budget) & \textbf{25.0\%} & \textbf{11.2} & \textbf{648} & \textbf{61.75} & \textbf{86.23} & \textbf{92.90} & \textbf{.727} \\
+\quad $+$ late interaction & & & & \textbf{86.05} & \textbf{96.93} & \textbf{98.48} & \textbf{.909} \\
+\midrule
+\emph{Exhaustive cosine} & \emph{100\%} & \emph{44.9} & \emph{2590} & \emph{62.0} & \emph{86.5} & \emph{93.2} & \emph{.729} \\
+\bottomrule
+\end{tabular}
+\end{table*}

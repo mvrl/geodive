@@ -1,0 +1,45 @@
+{
+  "attrition": {
+    "initial": 34,
+    "replayed": 16
+  },
+  "schema_version": 1,
+  "table": {
+    "1.5": {
+      "cosine_R@10": 2,
+      "n": 50,
+      "native_R@10": 0,
+      "reach": 2
+    },
+    "10.0": {
+      "cosine_R@10": 32,
+      "n": 50,
+      "native_R@10": 2,
+      "reach": 32
+    },
+    "2.0": {
+      "cosine_R@10": 4,
+      "n": 50,
+      "native_R@10": 0,
+      "reach": 4
+    },
+    "25.0": {
+      "cosine_R@10": 54,
+      "n": 50,
+      "native_R@10": 2,
+      "reach": 56
+    },
+    "3.0": {
+      "cosine_R@10": 10,
+      "n": 50,
+      "native_R@10": 2,
+      "reach": 10
+    },
+    "5.0": {
+      "cosine_R@10": 12,
+      "n": 50,
+      "native_R@10": 2,
+      "reach": 12
+    }
+  }
+}

@@ -32,14 +32,18 @@ def resolve_descent_preset(raw: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(presets, dict):
         raise _error(f"presets: expected mapping, got {type(presets).__name__}")
     if selected not in presets:
-        raise _error(f"preset: expected one of {sorted(presets)}, got {selected!r}")
+        raise _error(f"preset: expected one of {sorted(presets)}, got {selected}")
+    defaults = raw.get("defaults", {})
+    if not isinstance(defaults, dict):
+        raise _error(f"defaults: expected mapping, got {type(defaults).__name__}")
     block = presets[selected]
     if not isinstance(block, dict):
         raise _error(f"presets.{selected}: expected mapping, got {type(block).__name__}")
-    result = {key: value for key, value in raw.items() if key != "presets"}
-    overlap = sorted(set(result).intersection(block))
+    result = {key: value for key, value in raw.items() if key not in {"defaults", "presets"}}
+    overlap = sorted(set(result).intersection(defaults))
     if overlap:
-        raise _error(f"presets.{selected}: expected unique resolved keys, got {overlap}")
+        raise _error(f"defaults: expected unique resolved keys, got {overlap}")
+    result.update(defaults)
     result.update(block)
     return result
 

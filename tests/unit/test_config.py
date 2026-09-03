@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from geodive.config import (
     DescentConfig,
     RerankConfig,
     apply_overrides,
+    config_to_dict,
     load_stage_config,
 )
 
@@ -74,7 +76,7 @@ def test_unknown_nested_key_is_rejected(tmp_path: Path) -> None:
 
 def test_head_owned_fit_key_is_rejected(tmp_path: Path) -> None:
     def add_negative_count(raw) -> None:
-        raw["presets"][raw["preset"]]["fit"]["n_neg"] = 2
+        raw["defaults"]["fit"]["n_neg"] = 2
 
     path = _write_variant(tmp_path, "configs/descent.yaml", add_negative_count)
     with pytest.raises(ConfigError, match="config.fit: expected known keys"):
@@ -95,7 +97,7 @@ def test_stage_mismatch_and_unknown_preset_fail(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="preset: expected one of"):
         load_stage_config(path, "compare")
     path = _write_variant(tmp_path, "configs/descent.yaml", lambda raw: raw.update({"preset": "missing"}))
-    with pytest.raises(ConfigError, match="expected one of"):
+    with pytest.raises(ConfigError, match=r"preset: expected one of \[.*\], got missing"):
         load_stage_config(path, "descent")
 
 
@@ -124,6 +126,18 @@ def test_preset_override_resolves_selected_complete_block() -> None:
 
     text_rl = load_stage_config(ROOT / "configs/compare.yaml", "compare", "rl_pointer.text_s74")
     assert text_rl.parameters["k_values"] == [1, 5, 10, 25, 50, 100]
+
+
+def test_every_descent_preset_matches_frozen_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", "/data")
+    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", "/results")
+    expected = json.loads((ROOT / "tests/fixtures/descent_presets.json").read_text())
+    fields = tuple(next(iter(expected.values())))
+    actual = {}
+    for preset in expected:
+        resolved = config_to_dict(load_stage_config(ROOT / "configs/descent.yaml", "descent", preset))
+        actual[preset] = {name: resolved[name] for name in fields}
+    assert actual == expected
 
 
 @pytest.mark.parametrize(

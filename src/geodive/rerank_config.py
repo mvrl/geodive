@@ -19,7 +19,7 @@ def resolve_rerank_preset(raw: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(presets, dict):
         raise _error(f"presets: expected mapping, got {type(presets).__name__}")
     if selected not in presets:
-        raise _error(f"preset: expected one of {sorted(presets)}, got {selected!r}")
+        raise _error(f"preset: expected one of {sorted(presets)}, got {selected}")
     block = presets[selected]
     if not isinstance(block, dict):
         raise _error(f"presets.{selected}: expected mapping, got {type(block).__name__}")

@@ -18,7 +18,7 @@ uv sync --locked --all-extras --group dev
 
 ## Quickstart
 
-Each command validates one typed YAML schema. In the current migration step, `--dry-run` prints the resolved plan without loading data or models.
+Each command validates one typed YAML schema. `--dry-run` prints the resolved plan without loading data or models, and `--preset NAME` selects a named preset before validation.
 
 ```bash
 uv run --locked geodive data --config configs/data.yaml --dry-run
@@ -36,6 +36,8 @@ uv run --locked geodive verify --config configs/verify.yaml --dry-run
 ```
 
 The pipeline flows from data preparation through training, checkpoint export, caching, fitting, descent, reranking, comparison, qualitative export, reporting, figure rendering, and verification. Large datasets, caches, checkpoints, and records remain outside the repository.
+
+The default report and verification profile is `submitted`. It reproduces the submitted table cells, while changing the single `profile` value in `configs/report.yaml` and `configs/verify.yaml` to `camera_ready` selects the approved corrected bundle. Report publication needs `GEODIVE_UNIFIED_ROOT` when the unified inputs are not available at `results_pull/unified` beneath the data root.
 
 ## Testing
 

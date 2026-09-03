@@ -1,0 +1,326 @@
+"""Run the local paper-bundle verification profile and emit one gate report."""
+
+from __future__ import annotations
+
+import ast
+import hashlib
+import json
+import math
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from geodive.config import ReportConfig, VerifyConfig, config_to_dict
+from geodive.io import ArtifactInfo, atomic_write, sha256_file
+from geodive.reports.aggregates import load_json, load_records, source_paths
+from geodive.reports.tables import non_comment_text
+
+
+def _check(name: str, status: str, **details: Any) -> dict[str, Any]:
+    return {"name": name, "status": status, **details}
+
+
+def _identities(report: ReportConfig) -> dict[str, Any]:
+    manifest = load_json(Path(report.output) / report.manifest)
+    failures, checked = [], 0
+    if len(manifest.get("assets", {})) != 33:
+        failures.append(f"asset count {len(manifest.get('assets', {}))}")
+    if manifest.get("profile") != report.profile:
+        failures.append(f"profile expected {report.profile}, got {manifest.get('profile')}")
+    for asset, entry in manifest.get("assets", {}).items():
+        for artifact in entry.get("artifacts", []):
+            path = Path(artifact["path"])
+            checked += 1
+            if not path.is_file():
+                failures.append(f"{asset}: missing {path}")
+            elif path.stat().st_size != artifact["bytes"] or sha256_file(path) != artifact["sha256"]:
+                failures.append(f"{asset}: identity mismatch {path}")
+    for source in manifest.get("external_inputs", []):
+        required = report.profile in source.get("required_profiles", [])
+        path = Path(source["path"])
+        if not path.is_file():
+            if required:
+                failures.append(f"external input missing {path}")
+            continue
+        checked += 1
+        if path.stat().st_size != source["bytes"] or sha256_file(path) != source["sha256"]:
+            failures.append(f"external input identity mismatch {path}")
+    status = "pass" if not failures else "fail"
+    return _check("identities", status, assets=len(manifest.get("assets", {})),
+                  artifacts=checked, failures=failures)
+
+
+def _cache(report: ReportConfig) -> dict[str, Any]:
+    path = source_paths(report)["bound_cache"]
+    with np.load(path, allow_pickle=False) as archive:
+        shapes = {key: list(np.asarray(archive[key]).shape) for key in archive.files}
+    expected = {"node_emb": [20608, 1024], "query_emb": [5000, 1024],
+                "gt": [5000], "size_fracs": [5000], "gap": [15365]}
+    failures = {key: shapes.get(key) for key, shape in expected.items() if shapes.get(key) != shape}
+    return _check("cache", "pass" if not failures else "fail", path=str(path),
+                  expected=expected, failures=failures)
+
+
+def _determinism(report: ReportConfig) -> dict[str, Any]:
+    root = Path(report.output) / "inputs"
+    pointer, policies = load_json(root / "m_f3_pareto.json"), load_json(root / "s_t8_policies.json")
+    reference = load_json(source_paths(report)["policy_pairs"])["paired"]
+    boots = [cell["paired"].get("n_boot") for rows in policies["rows"].values()
+             for cell in rows.values()]
+    mismatches = []
+    for arm, budgets in policies["rows"].items():
+        for budget, cell in budgets.items():
+            for field in ("delta", "ci_lo", "ci_hi"):
+                if round(float(cell["paired"][field]), 2) != round(float(reference[arm][budget][field]), 2):
+                    mismatches.append(f"{arm}.{budget}.{field}")
+    valid = pointer["pointer"] and all(value == 1000 for value in boots) and not mismatches
+    return _check("determinism", "pass" if valid else "fail", bootstrap_draws=sorted(set(boots)),
+                  seed=report.run.seed, pointer_cells=pointer["pointer"] and 9,
+                  paired_reference_mismatches=mismatches)
+
+
+def _records(report: ReportConfig) -> dict[str, Any]:
+    paths = source_paths(report)
+    names = ("router_records", "budget_records", "adaptive_records", "mechanism_records")
+    counts, failures = {}, []
+    for name in names:
+        try:
+            if name == "adaptive_records":
+                with np.load(paths[name], allow_pickle=False) as archive:
+                    required = {"arms", "seed", "query", "site", "arm", "enc", "reached", "rank", "margin"}
+                    if not required.issubset(archive.files):
+                        raise ValueError("adaptive records: expected scalar schema, got missing")
+                    counts[name] = len(archive["query"])
+                    zero_rank = np.any(np.asarray(archive["rank"]) == 0)
+            else:
+                records = load_records(paths[name])
+                counts[name] = len(records["query"])
+                zero_rank = np.any(np.asarray(records["rank"]) == 0)
+            if counts[name] == 0 or zero_rank:
+                failures.append(name)
+        except ValueError:
+            failures.append(name)
+    return _check("records", "pass" if not failures else "fail", counts=counts, failures=failures)
+
+
+def _closure(report: ReportConfig) -> dict[str, Any]:
+    closure = load_json(source_paths(report)["closure"])
+    passed = closure.get("status") == "COMPLETE" and closure.get("verdict") == "EQUAL"
+    return _check("full_budget_closure", "pass" if passed else "fail",
+                  source_status=closure.get("status"), verdict=closure.get("verdict"))
+
+
+def _endpoint_cell(records: Mapping[str, Any], arm: str, budget: float) -> dict[str, float]:
+    arm_id = records["arms"].index(arm)
+    mask = (records["arm"] == arm_id) & np.isclose(records["budget"], budget)
+    rank, reached = records["rank"][mask], records["reached"][mask].astype(bool)
+    return {"reach": 100 * float(reached.mean()),
+            **{f"R@{k}": 100 * float((rank <= k).mean()) for k in (1, 5, 10)}}
+
+
+def _endpoints(report: ReportConfig) -> dict[str, Any]:
+    paths = source_paths(report)
+    visited, canonical = load_records(paths["router_visited"]), load_records(paths["router_records"])
+    target_arm = visited["arms"][0]
+    left = _endpoint_rows(visited, target_arm)
+    right = _endpoint_rows(canonical, target_arm)
+    keys = ("seed", "query", "site", "budget", "reached", "rank")
+    mismatches = [name for name in keys if not np.array_equal(left[name], right[name])]
+    return _check("endpoints", "pass" if not mismatches else "fail", arm=target_arm,
+                  compared=len(left["query"]), fields=list(keys), mismatches=mismatches)
+
+
+def _endpoint_rows(records: Mapping[str, Any], arm: str) -> dict[str, np.ndarray]:
+    arm_id = records["arms"].index(arm)
+    index = np.flatnonzero(np.asarray(records["arm"]) == arm_id)
+    order = np.lexsort((records["query"][index], records["seed"][index], records["budget"][index]))
+    selected = index[order]
+    return {name: np.asarray(records[name])[selected]
+            for name in ("seed", "query", "site", "budget", "reached", "rank")}
+
+
+def _rerank_metrics(rank: np.ndarray, reached: np.ndarray) -> dict[str, float | int]:
+    return {**{f"R@{k}": round(100 * float((rank <= k).mean()), 2) for k in (1, 5, 10)},
+            "n": len(rank), "reach": round(100 * float(reached.mean()), 2)}
+
+
+def _rerank(report: ReportConfig) -> dict[str, Any]:
+    paths = source_paths(report)
+    summary = load_json(paths["adaptive_maxsim"])["table"]
+    with np.load(paths["adaptive_maxsim"].with_suffix(".records.npz"), allow_pickle=False) as archive:
+        selected = np.asarray(archive["selected_by_validation"]).astype(bool)
+        arms, arm_ids = [str(value) for value in archive["arms"]], np.asarray(archive["arm"])
+        rows, keys = [], set()
+        for arm_id, arm in enumerate(arms):
+            mask = selected & (arm_ids == arm_id)
+            for ranker, column in (("plain", "plain_rank"), ("maxsim", "maxsim_rank")):
+                rank, reached = np.asarray(archive[column])[mask], np.asarray(archive["reached"])[mask]
+                actual = _rerank_metrics(rank, reached)
+                expected = {**summary[arm][ranker], "reach": summary[arm]["reach"]}
+                match = all(round(float(actual[name]), 2) == round(float(expected[name]), 2)
+                            for name in actual)
+                rows.append({"arm": arm, "ranker": ranker, "match": match, "metrics": actual})
+                keys.update((int(seed), int(query), arm, ranker) for seed, query in
+                            zip(np.asarray(archive["seed"])[mask], np.asarray(archive["query"])[mask]))
+    expected_keys = sum(int(row["metrics"]["n"]) for row in rows)
+    passed = all(row["match"] for row in rows) and len(keys) == expected_keys
+    return _check("rerank", "pass" if passed else "fail", ranker_aware=True,
+                  unique_keys=len(keys), expected_keys=expected_keys, rows=rows)
+
+
+def _cells(report: ReportConfig) -> dict[str, Any]:
+    root = Path(report.output) / "ledgers"
+    ledgers = {path.stem: load_json(path) for path in root.glob("*.json")}
+    counts = {name: ledger["count"] for name, ledger in ledgers.items()}
+    expected = {"m_t3": 45, "s_t1": 56, "s_t6": 20, "s_t7": 18,
+                "s_t8": 93, "s_t9": 40, "s_t10": 35}
+    failures = {name: counts.get(name) for name, count in expected.items() if counts.get(name) != count}
+    missing = sorted(set(report.inline_ledgers).difference(counts))
+    reference_root = Path(report.output) / "reference_ledgers"
+    changes = _ledger_changes(ledgers, reference_root, report.profile)
+    unexpected = [row for row in changes if not row["expected_change"]]
+    literal_mismatches = sorted({row["ledger"] for row in changes})
+    passed = not failures and not missing and not unexpected
+    return _check("cells", "pass" if passed else "fail", counts=counts, expected=expected,
+                  failures=failures, missing=missing, literal_mismatches=literal_mismatches,
+                  changes=changes, unexpected_changes=unexpected)
+
+
+def _ledger_changes(
+    ledgers: Mapping[str, Mapping[str, Any]], reference_root: Path, profile: str,
+) -> list[dict[str, Any]]:
+    allowed = {"s_t9"} if profile == "camera_ready" else set()
+    rows = []
+    for name, ledger in ledgers.items():
+        reference = reference_root / f"{name}.json"
+        if not reference.is_file():
+            continue
+        old, new = load_json(reference).get("literals", {}), ledger.get("literals", {})
+        for key in sorted(set(old).union(new)):
+            if old.get(key) == new.get(key):
+                continue
+            rows.append({"ledger": name, "field": key, "submitted": old.get(key),
+                         "current": new.get(key), "tolerance": "exact display literal",
+                         "expected_change": name in allowed})
+    return rows
+
+
+def _tables(report: ReportConfig) -> dict[str, Any]:
+    root, differences = Path(report.output), {}
+    for path in sorted((root / "tables").glob("*.tex")):
+        reference = root / report.reference_tables / path.name
+        current_text = non_comment_text(path.read_text(encoding="utf-8"))
+        reference_text = non_comment_text(reference.read_text(encoding="utf-8"))
+        if current_text != reference_text:
+            differences[path.name] = {"generated_sha256": sha256_file(path),
+                                      "reference_sha256": sha256_file(reference)}
+    allowed = {"supp_tab_encoders.tex", "supp_tab_strata.tex", "supp_tab_main_full.tex",
+               "tab_rerank.tex"} if report.profile == "camera_ready" else set()
+    unexpected = sorted(set(differences).difference(allowed))
+    passed = not unexpected
+    return _check("tables", "pass" if passed else "fail", profile=report.profile,
+                  compared=len(report.emitters), non_comment_differences=differences,
+                  expected_changes=sorted(set(differences).intersection(allowed)),
+                  unexpected_changes=unexpected)
+
+
+def _figures(report: ReportConfig) -> dict[str, Any]:
+    root = Path(report.output)
+    references = sorted((root / "reference_figures").glob("*.pdf"))
+    static = load_json(root / "static_manifest.json")
+    repo_entries = [row for row in static["sources"] if row["location"] == "repo"]
+    static_root = Path(static["static_root"])
+    bad = [row["path"] for row in repo_entries
+           if not (static_root / row["path"]).is_file() or
+           sha256_file(static_root / row["path"]) != row["sha256"]]
+    passed = len(references) == 9 and not bad
+    return _check("figures", "pass" if passed else "fail", references=len(references),
+                  static_checked=len(repo_entries), failures=bad)
+
+
+def _camera_flags(report: ReportConfig) -> dict[str, Any]:
+    provenance = load_json(Path(report.output) / report.provenance)
+    flags = provenance.get("camera_ready_flags", [])
+    fields = [row.get("field") for row in flags]
+    unavailable = [row["field"] for row in flags if not row.get("available", False)]
+    ready = report.profile != "camera_ready" or not unavailable
+    passed = (len(flags) == 7 and len(set(fields)) == len(fields) and
+              Path("docs/CAMERA_READY.md").is_file() and ready)
+    return _check("camera_ready_flags", "pass" if passed else "fail",
+                  active_profile=report.profile, flags=flags, unavailable=unavailable)
+
+
+def _repository(verify: VerifyConfig) -> dict[str, Any]:
+    root = Path(verify.references["source_root"])
+    failures, modules, functions = [], 0, 0
+    for path in root.rglob("*.py"):
+        lines, tree = path.read_text(encoding="utf-8").splitlines(), ast.parse(path.read_text(encoding="utf-8"))
+        modules += 1
+        if len(lines) > 600:
+            failures.append(f"{path}: {len(lines)} lines")
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                functions += 1
+                if node.end_lineno and node.end_lineno - node.lineno + 1 > 60:
+                    failures.append(f"{path}:{node.lineno}: function {node.name}")
+    lock_ok = Path(verify.references["lock"]).is_file()
+    if not lock_ok:
+        failures.append("lock missing")
+    return _check("repository", "pass" if not failures else "fail", modules=modules,
+                  functions=functions, lock=lock_ok, failures=failures)
+
+
+def _digest(value: Any) -> str:
+    payload = json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _source_digest(root: Path) -> str:
+    digest = hashlib.sha256()
+    for path in sorted(root.rglob("*.py")):
+        digest.update(str(path.relative_to(root)).encode("utf-8"))
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def _gate_identities(config: VerifyConfig, report: ReportConfig) -> dict[str, Any]:
+    manifest = load_json(Path(report.output) / report.manifest)
+    sources = manifest.get("external_inputs", [])
+    return {
+        "source_tree_sha256": _source_digest(Path(config.references["source_root"])),
+        "lock_sha256": sha256_file(config.references["lock"]),
+        "config_sha256": {"report": _digest(config_to_dict(report)),
+                          "verify": _digest(config_to_dict(config))},
+        "input_counts": {"external": len(sources),
+                         "available": sum(bool(row.get("available")) for row in sources),
+                         "assets": len(manifest.get("assets", {}))},
+    }
+
+
+def run_verification(config: VerifyConfig, report: ReportConfig, mode: str) -> ArtifactInfo:
+    """Run all mandatory local checks and write their combined status."""
+    checks = {
+        "identities": lambda: _identities(report),
+        "checkpoint": lambda: _check("checkpoint", "skip", reason="checkpoint replay requires the TGI checkpoint"),
+        "cache": lambda: _cache(report), "determinism": lambda: _determinism(report),
+        "traversal": lambda: _check("traversal", "skip", reason="traversal regeneration requires TGI execution"),
+        "records": lambda: _records(report), "full_budget_closure": lambda: _closure(report),
+        "endpoints": lambda: _endpoints(report), "rerank": lambda: _rerank(report),
+        "cells": lambda: _cells(report), "tables": lambda: _tables(report),
+        "figures": lambda: _figures(report), "camera_ready_flags": lambda: _camera_flags(report),
+        "repository": lambda: _repository(config),
+    }
+    rows = [checks[name]() for name in config.required_checks]
+    failures = [row["name"] for row in rows if row["status"] == "fail"]
+    payload = {"schema_version": 1, "profile": config.profile,
+               "identities": _gate_identities(config, report),
+               "status": "pass" if not failures else "fail", "failures": failures, "checks": rows}
+    artifact = atomic_write(config.output, payload, kind="json", mode=mode)
+    if failures:
+        raise ValueError(f"numbers gate: expected pass, got failures {failures}")
+    return artifact
+
+
+__all__ = ["run_verification"]

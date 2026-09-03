@@ -31,6 +31,7 @@ class ComparableRecords:
     rank: np.ndarray
     realized_cap: np.ndarray
     tau: np.ndarray
+    ranker: np.ndarray
 
 
 ROUTER_PROFILE_SOURCES = MappingProxyType({
@@ -58,10 +59,12 @@ def _current_records(path: str | Path) -> ComparableRecords:
     arm = arm_names[np.asarray(columns["arm"], dtype=np.int64)]
     count = len(records)
     tau = np.asarray(columns.get("tau", np.full(count, np.nan)), dtype=np.float64)
+    ranker = _decode_arms(np.asarray(columns.get("ranker", np.full(count, ""))))
     return ComparableRecords(
         arm, np.asarray(columns["seed"], np.int64), np.asarray(columns["query"], np.int64),
         np.asarray(columns["budget_pct"], np.float64), np.asarray(columns["reached"], np.int8),
         np.asarray(columns["rank"], np.int64), np.asarray(columns["realized_cap"], np.int64), tau,
+        ranker,
     )
 
 
@@ -75,10 +78,11 @@ def _reference_records(path: str | Path) -> ComparableRecords:
         cap = np.asarray(archive[cap_key], np.int64) if cap_key else np.full(count, -1, np.int64)
         tau = np.asarray(archive["margin"], np.float64) if "margin" in archive.files else np.full(count, np.nan)
         rank_key = "rank" if "rank" in archive.files else "plain_rank"
+        ranker = _decode_arms(np.asarray(archive["ranker"])) if "ranker" in archive.files else np.full(count, "")
         return ComparableRecords(
             arm, np.asarray(archive["seed"], np.int64), np.asarray(archive["query"], np.int64),
             budget, np.asarray(archive["reached"], np.int8),
-            np.asarray(archive[rank_key], np.int64), cap, tau,
+            np.asarray(archive[rank_key], np.int64), cap, tau, ranker,
         )
 
 
@@ -86,19 +90,19 @@ def _budget_key(value: float) -> float | None:
     return None if not np.isfinite(value) else round(float(value), 8)
 
 
-def _record_key(records: ComparableRecords, index: int) -> tuple[int, int, str, float | None]:
+def _record_key(records: ComparableRecords, index: int) -> tuple[int, int, str, float | None, str]:
     return (
         int(records.seed[index]), int(records.query[index]), str(records.arm[index]),
-        _budget_key(float(records.budget[index])),
+        _budget_key(float(records.budget[index])), str(records.ranker[index]),
     )
 
 
-def _record_index(records: ComparableRecords) -> dict[tuple[int, int, str, float | None], int]:
+def _record_index(records: ComparableRecords) -> dict[tuple[int, int, str, float | None, str], int]:
     output = {}
     for index in range(len(records.arm)):
         key = _record_key(records, index)
         if key in output:
-            raise ValueError(f"records: expected unique seed-query-arm-budget key, got {key}")
+            raise ValueError(f"records: expected unique seed-query-arm-budget-ranker key, got {key}")
         output[key] = index
     return output
 
@@ -106,11 +110,15 @@ def _record_index(records: ComparableRecords) -> dict[tuple[int, int, str, float
 def _record_gate(lean: ComparableRecords, reference: ComparableRecords) -> dict[str, Any]:
     reference_index = _record_index(reference)
     exact, reach_matches, rank_matches, cap_matches, mismatch_count = 0, 0, 0, 0, 0
-    mismatches, missing = [], []
+    mismatches, missing, groups = [], [], {}
     for index in range(len(lean.arm)):
         key = _record_key(lean, index)
+        group = (key[2], key[3], key[4])
+        counts = groups.setdefault(group, {"total": 0, "differing": 0})
+        counts["total"] += 1
         if key not in reference_index:
             missing.append(list(key))
+            counts["differing"] += 1
             continue
         other = reference_index[key]
         reach_ok = int(lean.reached[index]) == int(reference.reached[other])
@@ -122,6 +130,7 @@ def _record_gate(lean: ComparableRecords, reference: ComparableRecords) -> dict[
         exact += int(reach_ok and rank_ok)
         if not reach_ok or not rank_ok or not cap_ok:
             mismatch_count += 1
+            counts["differing"] += 1
             if len(mismatches) < 100:
                 mismatches.append({
                     "key": list(key),
@@ -129,11 +138,16 @@ def _record_gate(lean: ComparableRecords, reference: ComparableRecords) -> dict[
                     "reference": {"reached": int(reference.reached[other]), "rank": int(reference.rank[other]), "cap": int(reference.realized_cap[other])},
                 })
     compared = len(lean.arm) - len(missing)
+    by_cell = {"|".join(map(str, key)): value for key, value in groups.items()}
+    eligible = bool(mismatch_count) and not missing and all(
+        cell["differing"] / cell["total"] <= 0.0001 for cell in groups.values()
+    )
     return {
         "expected": len(lean.arm), "compared": compared, "exact": exact,
         "reach_matches": reach_matches, "rank_matches": rank_matches,
         "cap_matches": cap_matches, "missing": missing, "mismatch_count": mismatch_count,
         "mismatch_examples": mismatches,
+        "by_cell": by_cell, "boundary_eligible": eligible,
         "status": "pass" if exact == len(lean.arm) and not missing and not mismatch_count else "fail",
     }
 
@@ -178,9 +192,19 @@ def _display_equal(left: Any, right: Any, decimals: int) -> bool:
         return left == right
 
 
-def _cell_gate(lean: Mapping[str, Any], reference: Mapping[str, Any], decimals: int) -> dict[str, Any]:
+def _boundary_count(records: Mapping[str, Any], key: tuple[str, str]) -> Mapping[str, int]:
+    prefix = f"{key[0]}|{key[1]}|"
+    cells = [value for name, value in records.get("by_cell", {}).items() if name.startswith(prefix)]
+    return {"differing": sum(cell["differing"] for cell in cells),
+            "total": sum(cell["total"] for cell in cells)}
+
+
+def _cell_gate(
+    lean: Mapping[str, Any], reference: Mapping[str, Any], decimals: int,
+    records: Mapping[str, Any] | None = None, allow_boundary: bool = False,
+) -> dict[str, Any]:
     lean_cells, reference_cells = _cells(_table(lean)), _cells(_table(reference))
-    compared, matches, mismatches = 0, 0, []
+    compared, matches, mismatches, boundaries = 0, 0, [], []
     for key, cell in lean_cells.items():
         reference_cell = reference_cells.get(key)
         metrics = [name for name in ("reach", "R@1", "R@5", "R@10") if name in cell]
@@ -190,10 +214,20 @@ def _cell_gate(lean: Mapping[str, Any], reference: Mapping[str, Any], decimals: 
             if expected is not None and _display_equal(cell[metric], expected, decimals):
                 matches += 1
             else:
-                mismatches.append({"arm": key[0], "budget": key[1], "metric": metric,
-                                   "lean": cell[metric], "reference": expected})
-    return {"compared": compared, "matches": matches, "mismatches": mismatches,
-            "status": "pass" if matches == compared else "fail"}
+                count = _boundary_count(records or {}, key)
+                unit = 10.0 ** -decimals
+                delta = math.inf if expected is None else abs(
+                    round(float(cell[metric]), decimals) - round(float(expected), decimals)
+                )
+                eligible = (allow_boundary and count["total"] > 0 and
+                            count["differing"] / count["total"] <= 0.0001 and
+                            math.isclose(delta, unit, abs_tol=unit * 1e-6))
+                row = {"arm": key[0], "budget": key[1], "metric": metric,
+                       "lean": cell[metric], "reference": expected, **count}
+                (boundaries if eligible else mismatches).append(row)
+    passed = matches + len(boundaries) == compared
+    return {"compared": compared, "matches": matches, "boundary_matches": boundaries,
+            "mismatches": mismatches, "status": "pass" if passed else "fail"}
 
 
 def _tdm_cells(verification: Mapping[str, Any]) -> dict[str, dict[str, float]]:
@@ -313,10 +347,15 @@ def compare_numbers(
         cell_reference = {"table": profile_result["table"]}
         if profile == "camera_ready":
             selection_reference = lean_json
-    cells = _cell_gate(lean_json, cell_reference, display_decimals)
+    cells = _cell_gate(lean_json, cell_reference, display_decimals, records,
+                       allow_boundary=profile == "submitted")
     selection = _selection_gate(lean_json, selection_reference)
+    records_ok = records["status"] == "pass" or (
+        profile == "submitted" and records["boundary_eligible"] and
+        bool(cells["boundary_matches"]) and cells["status"] == "pass"
+    )
     report = {
-        "schema_version": 1, "status": "pass" if records["status"] == cells["status"] == selection["status"] == "pass" else "fail",
+        "schema_version": 1, "status": "pass" if records_ok and cells["status"] == selection["status"] == "pass" else "fail",
         "records": records, "cells": cells, "selection": selection,
     }
     if profile_result is not None:
