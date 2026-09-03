@@ -90,8 +90,8 @@ The eleven pipeline scripts are:
 
 ## What you need that is not in this repository
 
-- **Released adapter checkpoint.** Image cache configs expect `$GEODIVE_CKPT_ROOT/released/cropmid_final.sanitized.ckpt`. size and sha256 are listed here once the file is hosted; until then request it from the authors.
-- **Artifact/reference bundle.** Put the bundle at `$GEODIVE_DATA_ROOT`; `paper/configs/tables.yaml`, `paper/configs/figures.yaml`, and `paper/configs/qualitative.yaml` name the exact paths below its `results_pull/`, `results/`, `figures/`, and `references/` directories. size and sha256 are listed here once the file is hosted; until then request it from the authors.
+- **Released adapter checkpoint.** Image cache configs expect `$GEODIVE_CKPT_ROOT/released/cropmid_final.sanitized.ckpt` (1,212,697,188 bytes, sha256 `767a96ad0f6ea817d0ba6e08f73812c143cb35d01a33dcef39aeaa9f053f45f6`). It is not hosted publicly yet; request it from the authors and check the hash. The smoke recipes' `released.ckpt` is a different file that `train/config_smoke.yaml` builds locally in minutes.
+- **Artifact/reference bundle.** Put the bundle at `$GEODIVE_DATA_ROOT`; `paper/configs/tables.yaml`, `paper/configs/figures.yaml`, and `paper/configs/qualitative.yaml` name the exact paths below its `results_pull/`, `results/`, `figures/`, and `references/` directories. Its size and sha256 will be listed here once it is hosted; until then request it from the authors.
 - **DINOv3 satellite backbone.** Paper training uses `facebook/dinov3-vitl16-pretrain-sat493m` through `dinov3_sat_vitl16`. Obtain gated access and authenticate with Hugging Face before training; the loader sets `trust_remote_code=True`.
 - **Poppler.** `paper/figures.py` requires the `pdftoppm` executable on `PATH`. This is the only system package required beyond Python and uv.
 
