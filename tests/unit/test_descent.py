@@ -95,6 +95,16 @@ def test_adaptive_mode_selects_tau_on_validation() -> None:
     assert result.records.visits is not None
 
 
+def test_base_seed_mode_rejects_non_tdm_arms() -> None:
+    options = RunnerOptions(
+        mode="fixed", arms=("tdm", "cosine"), seeds=(0,), k=2,
+        budget_pcts=(40.0,), n_boot=10, baseline_arm="tdm",
+        fit_seed_mode="base", fit=_fit(),
+    )
+    with pytest.raises(ValueError, match="tdm-only base seed mode"):
+        run_descent(_data(), options)
+
+
 def _sha256(values: np.ndarray) -> str:
     return hashlib.sha256(np.asarray(values).tobytes()).hexdigest()
 

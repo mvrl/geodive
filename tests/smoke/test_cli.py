@@ -27,12 +27,15 @@ def test_every_stage_accepts_only_common_surface(stage: str) -> None:
             "cpu",
             "--workers",
             "2",
+            "--preset",
+            "sample",
             "--dry-run",
             "--resume",
         ]
     )
     assert args.stage == stage
     assert args.seed == 7
+    assert args.preset == "sample"
     assert args.resume
 
 

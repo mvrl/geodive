@@ -19,7 +19,7 @@ output: records/descent.npz
 
 `GEODIVE_DATA_ROOT` is required. Empty optional checkpoint and result roots become `checkpoints` and `results` beneath the data root. A relative `output` is resolved beneath the result root. `${VAR}` and `${VAR:-default}` are expanded before validation; unresolved variables fail. Duplicate and unknown YAML keys fail.
 
-The CLI accepts `--config` and only these common overrides: `--output`, `--seed`, `--device`, `--workers`, `--dry-run`, `--resume`, and `--overwrite`. Resume and overwrite are mutually exclusive.
+The CLI accepts `--config` and only these common overrides: `--output`, `--seed`, `--device`, `--workers`, `--preset`, `--dry-run`, `--resume`, and `--overwrite`. Resume and overwrite are mutually exclusive.
 
 ## Stage schemas
 
@@ -39,5 +39,7 @@ The CLI accepts `--config` and only these common overrides: `--output`, `--seed`
 `train_smoke.yaml` and `train_bound_smoke.yaml` use the same `TrainConfig` as `train.yaml`. `train_heldout_overlap.yaml` changes only the named split input from the paper recipe. Scientific variants remain YAML values rather than command-line flags or environment variables.
 
 Fit blocks contain only protocol-wide optimization and sampling limits. Per-head negative sampling and TDM heap settings are immutable fields of the head registry.
+
+Descent fit blocks use `seed_mode: labeled` to derive each stream from the seed, fold, and head label. The `image.tdm_paper` preset uses `seed_mode: base`, which resets every fold to the outer seed and is valid only for a TDM-only run.
 
 Fit replay is state-hash exact on the recorded platform fingerprint. Other platforms require repeatable local states and final metrics within 0.005 absolute tolerance.

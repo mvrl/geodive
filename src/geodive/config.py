@@ -555,11 +555,14 @@ def _validate_semantics(config: StageConfig) -> None:
         raise ConfigError(f"profile: expected submitted or camera_ready, got {config.profile}")
 
 
-def load_stage_config(path: str | Path, expected_stage: str) -> StageConfig:
+def load_stage_config(path: str | Path, expected_stage: str, preset: str | None = None) -> StageConfig:
     """Load one strict YAML file and return its typed stage schema."""
     if expected_stage not in CONFIG_TYPES:
         raise ConfigError(f"stage: expected known stage, got {expected_stage}")
-    raw = _derive_paths(resolve_descent_preset(_expand_env(_load_yaml(Path(path)))))
+    raw = _load_yaml(Path(path))
+    if preset is not None:
+        raw["preset"] = preset
+    raw = _derive_paths(resolve_descent_preset(_expand_env(raw)))
     if raw.get("stage") != expected_stage:
         raise ConfigError(f"stage: expected {expected_stage}, got {raw.get('stage')}")
     config = _build_dataclass(CONFIG_TYPES[expected_stage], raw, "config")

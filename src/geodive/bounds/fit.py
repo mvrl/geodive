@@ -33,6 +33,7 @@ class FitOptions:
     max_descendants: int = 24
     loss_kind: str | None = None
     quantile: float | None = None
+    seed_override: int | None = None
 
 
 @dataclass
@@ -115,7 +116,12 @@ def _seeded_head(
     spec: HeadSpec, dim: int, base_seed: int, fold: int,
     head_hparams: Mapping[str, Any], options: FitOptions,
 ) -> tuple[int, nn.Module, str, dict[str, Any]]:
-    seed = seed_fit(base_seed, fold, spec.seed_label)
+    seed = (
+        seed_fit(base_seed, fold, spec.seed_label)
+        if options.seed_override is None else int(options.seed_override)
+    )
+    if options.seed_override is not None:
+        torch.manual_seed(seed)
     module = spec.create(dim, **dict(head_hparams))
     torch.manual_seed(seed)
     if spec.seed_owned_reset:
