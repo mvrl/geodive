@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from geodive.io import atomic_write, roots
+from geodive.io import artifact_sibling, atomic_write, roots
 from geodive.qualitative.export_cases import export_case_pack
 from geodive.qualitative.mine import mine_transition_cases
 from geodive.qualitative_config import QualitativeConfig
@@ -28,7 +28,7 @@ def _mine(config: QualitativeConfig, mode: str) -> None:
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"cache_metadata: expected readable JSON, got {metadata_path}") from exc
-    with np.load(metadata_path.with_suffix(".npz"), allow_pickle=False) as archive:
+    with np.load(artifact_sibling(metadata_path, ".npz"), allow_pickle=False) as archive:
         targets = np.asarray(archive["gt"])
     records = read_visited_records(_result_path(config, config.inputs.records))
     result = mine_transition_cases(

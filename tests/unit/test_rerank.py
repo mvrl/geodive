@@ -11,6 +11,7 @@ import yaml
 
 from geodive.cache.schema import PatchCacheInfo, validate_bound_cache
 from geodive.descent import load_descent_data
+from geodive.io import artifact_sibling
 from geodive.maxsim import PatchCache
 from geodive.records import make_canonical_records, read_visited_records, write_canonical_records
 from geodive.rerank import (
@@ -127,10 +128,10 @@ def test_rerank_stage_writes_same_cohort_outputs(
     patch_stem = data_root / "results/caches/image.patches"
     _write_bound_cache(cache_stem)
     patch_stem.parent.mkdir(parents=True, exist_ok=True)
-    np.save(patch_stem.with_suffix(".gallery.npy"), _patches().gallery)
-    np.save(patch_stem.with_suffix(".query.npy"), _patches().query)
+    np.save(artifact_sibling(patch_stem, ".gallery.npy"), _patches().gallery)
+    np.save(artifact_sibling(patch_stem, ".query.npy"), _patches().query)
     identity = validate_bound_cache(cache_stem).identity
-    patch_stem.with_suffix(".patch.json").write_text(json.dumps({
+    artifact_sibling(patch_stem, ".patch.json").write_text(json.dumps({
         "modality": "image_patches", "bound_identity": identity,
     }), encoding="utf-8")
     records_path = data_root / "results/descent/router_all_arms.records.npz"

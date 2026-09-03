@@ -15,7 +15,7 @@ import numpy as np
 from geodive.cache.schema import validate_bound_cache
 from geodive.compare_config import LLAVA_MODEL, QWEN3_MODEL
 from geodive.comparisons.zoomeye.manifest import sha256_json
-from geodive.io import atomic_write
+from geodive.io import artifact_sibling, atomic_write
 from geodive.tree import PyramidTree
 
 BUDGET_PCTS = (1.5, 2.0, 3.0, 5.0, 10.0, 25.0)
@@ -69,7 +69,7 @@ def _jsonl(path: Path) -> list[dict[str, Any]]:
 def load_cache(cache_stem: str | Path) -> CacheData:
     """Load and validate the bound-cache arrays used by the analyzer."""
     info = validate_bound_cache(cache_stem)
-    with np.load(info.stem.with_suffix(".npz"), allow_pickle=False) as archive:
+    with np.load(artifact_sibling(info.stem, ".npz"), allow_pickle=False) as archive:
         node = np.asarray(archive["node_emb"], dtype=np.float32)
         query = np.asarray(archive["query_emb"], dtype=np.float32)
         targets = np.asarray(archive["gt"], dtype=np.int64)

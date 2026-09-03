@@ -11,6 +11,8 @@ from typing import Any
 
 import numpy as np
 
+from geodive.io import artifact_sibling
+
 BOUND_ARRAYS = (
     "node_emb",
     "query_emb",
@@ -179,10 +181,10 @@ def validate_bound_cache(
 ) -> BoundCacheInfo:
     """Validate a bound cache and return its identity."""
     stem_path = Path(stem)
-    metadata = _load_metadata(stem_path.with_suffix(".json"))
-    shapes, dtypes = _array_schema(stem_path.with_suffix(".npz"))
+    metadata = _load_metadata(artifact_sibling(stem_path, ".json"))
+    shapes, dtypes = _array_schema(artifact_sibling(stem_path, ".npz"))
     _validate_shapes(metadata, shapes)
-    _validate_indices(stem_path.with_suffix(".npz"), shapes["node_emb"][0], shapes["query_emb"][0])
+    _validate_indices(artifact_sibling(stem_path, ".npz"), shapes["node_emb"][0], shapes["query_emb"][0])
     modality = str(metadata.get("modality", metadata.get("query_modality", "image")))
     if modality not in {"image", "text"}:
         raise ValueError(f"modality: expected image or text, got {modality!r}")
@@ -190,7 +192,7 @@ def validate_bound_cache(
     if link_mode != "exact":
         raise ValueError(f"link_mode: expected 'exact', got {link_mode!r}")
     if modality == "text" and metadata.get("size_fracs_are_placeholder"):
-        with np.load(stem_path.with_suffix(".npz"), allow_pickle=False) as archive:
+        with np.load(artifact_sibling(stem_path, ".npz"), allow_pickle=False) as archive:
             if not np.all(np.asarray(archive["size_fracs"]) == 1):
                 raise ValueError("size_fracs: expected all ones for text placeholder, got other values")
     if expected is not None:
@@ -199,7 +201,7 @@ def validate_bound_cache(
 
 
 def _patch_metadata(stem: Path) -> dict[str, Any]:
-    path = stem.with_suffix(".patch.json")
+    path = artifact_sibling(stem, ".patch.json")
     if not path.is_file():
         raise ValueError(f"patch metadata: expected sidecar file, got {path}")
     return _load_metadata(path)
@@ -214,8 +216,8 @@ def validate_patch_cache(
 ) -> PatchCacheInfo:
     """Validate paired NPY patch tensors and their bound-cache identity."""
     stem_path = Path(stem)
-    gallery_path = stem_path.with_suffix(".gallery.npy")
-    query_path = stem_path.with_suffix(".query.npy")
+    gallery_path = artifact_sibling(stem_path, ".gallery.npy")
+    query_path = artifact_sibling(stem_path, ".query.npy")
     if not gallery_path.is_file() or not query_path.is_file():
         missing = gallery_path if not gallery_path.is_file() else query_path
         raise ValueError(f"patch cache: expected paired NPY files, got missing {missing}")

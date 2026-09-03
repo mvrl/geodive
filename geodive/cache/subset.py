@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 
 from geodive.cache.schema import BOUND_ARRAYS, BoundCacheInfo, validate_bound_cache
-from geodive.io import atomic_write
+from geodive.io import artifact_sibling, atomic_write
 from geodive.text_config import TextSubsetConfig
 from geodive.tree import PyramidTree, subtree_members, tree_from_metadata
 
@@ -70,17 +70,17 @@ def _subset_metadata(
 def build_cache_subset(config: TextSubsetConfig, mode: str) -> BoundCacheInfo:
     """Keep a seeded prefix of whole gallery sites and their answerable queries."""
     output = Path(config.output)
-    if mode == "resume" and output.with_suffix(".npz").is_file() and output.with_suffix(".json").is_file():
+    if mode == "resume" and artifact_sibling(output, ".npz").is_file() and artifact_sibling(output, ".json").is_file():
         return validate_bound_cache(output)
     source = validate_bound_cache(config.source_cache)
-    with np.load(source.stem.with_suffix(".npz"), allow_pickle=False) as archive:
+    with np.load(artifact_sibling(source.stem, ".npz"), allow_pickle=False) as archive:
         source_arrays = {key: np.asarray(archive[key]) for key in BOUND_ARRAYS}
     tree = tree_from_metadata(source.metadata)
     nodes, total_sites = _selected_nodes(tree, config.n_sites, config.subset_seed)
     arrays, queries = _subset_arrays(source_arrays, nodes)
     metadata = _subset_metadata(source, arrays, nodes, queries, config, total_sites)
-    atomic_write(output.with_suffix(".npz"), arrays, kind="npz", mode=mode)
-    atomic_write(output.with_suffix(".json"), metadata, kind="json", mode=mode)
+    atomic_write(artifact_sibling(output, ".npz"), arrays, kind="npz", mode=mode)
+    atomic_write(artifact_sibling(output, ".json"), metadata, kind="json", mode=mode)
     return validate_bound_cache(output)
 
 

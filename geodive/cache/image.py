@@ -14,7 +14,7 @@ from torch.utils.data import DataLoader, Dataset
 from geodive.bounds.targets import object_ancestor_gaps
 from geodive.cache.schema import BoundCacheInfo, validate_bound_cache
 from geodive.data.evalset import Dense20KEvalSet
-from geodive.io import atomic_write
+from geodive.io import artifact_sibling, atomic_write
 from geodive.tree import PyramidTree, tree_from_metadata
 
 
@@ -142,7 +142,7 @@ def _tree_metadata(tree: PyramidTree) -> dict[str, Any]:
 
 
 def _preflight_pair(stem: Path, mode: str) -> BoundCacheInfo | None:
-    paths = (stem.with_suffix(".npz"), stem.with_suffix(".json"))
+    paths = (artifact_sibling(stem, ".npz"), artifact_sibling(stem, ".json"))
     present = tuple(path.is_file() for path in paths)
     if mode == "resume" and all(present):
         return validate_bound_cache(stem)
@@ -163,8 +163,8 @@ def write_bound_cache(
     if resumed is not None:
         return resumed
     write_mode = "replace" if mode == "replace" else "error"
-    atomic_write(target.with_suffix(".npz"), dict(arrays), kind="npz", mode=write_mode)
-    atomic_write(target.with_suffix(".json"), dict(metadata), kind="json", mode=write_mode)
+    atomic_write(artifact_sibling(target, ".npz"), dict(arrays), kind="npz", mode=write_mode)
+    atomic_write(artifact_sibling(target, ".json"), dict(metadata), kind="json", mode=write_mode)
     return validate_bound_cache(target)
 
 
@@ -214,9 +214,9 @@ def load_bound_cache(
     """Load one validated cache pair and its exact-link tree."""
     info = validate_bound_cache(stem)
     source = Path(stem)
-    with np.load(source.with_suffix(".npz"), allow_pickle=False) as archive:
+    with np.load(artifact_sibling(source, ".npz"), allow_pickle=False) as archive:
         arrays = {key: np.asarray(archive[key]) for key in archive.files}
-    metadata = json.loads(source.with_suffix(".json").read_text(encoding="utf-8"))
+    metadata = json.loads(artifact_sibling(source, ".json").read_text(encoding="utf-8"))
     tree = tree_from_metadata(metadata)
     return arrays, metadata, tree, info
 

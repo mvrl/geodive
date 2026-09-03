@@ -25,7 +25,7 @@ def _cache_inputs(config: RerankConfig):
     if config.device.startswith("cuda"):
         torch.backends.cuda.matmul.allow_tf32 = config.allow_tf32
     info = validate_bound_cache(config.cache)
-    with np.load(info.stem.with_suffix(".npz"), allow_pickle=False) as archive:
+    with np.load(artifact_sibling(info.stem, ".npz"), allow_pickle=False) as archive:
         arrays = {key: np.asarray(archive[key]) for key in ("node_emb", "query_emb", "gt")}
     tree = tree_from_metadata(info.metadata)
     patches = load_patch_cache(config.patch_cache, info) if config.patch_cache else None

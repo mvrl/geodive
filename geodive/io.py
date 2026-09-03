@@ -58,9 +58,9 @@ def load_torch_artifact(path: str | Path) -> Any:
 
 
 def artifact_sibling(summary: str | Path, suffix: str) -> Path:
-    """Append an artifact suffix to the complete summary stem."""
+    """Append an artifact suffix after an optional JSON summary extension."""
     path = Path(summary)
-    stem = str(path)[:-len(path.suffix)] if path.suffix else str(path)
+    stem = str(path)[:-len(path.suffix)] if path.suffix == ".json" else str(path)
     if not suffix.startswith("."):
         raise ValueError(f"suffix: expected leading dot, got {suffix!r}")
     return Path(stem + suffix)

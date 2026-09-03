@@ -14,7 +14,7 @@ import numpy as np
 
 from geodive.cache.schema import validate_bound_cache
 from geodive.comparisons.zoomeye.images import ImageRepository, root_of
-from geodive.io import atomic_write
+from geodive.io import artifact_sibling, atomic_write
 from geodive.tree import PyramidTree
 
 SELECTION_SEED = 20260817
@@ -158,7 +158,7 @@ def prepare_parent_rows(
     """Align query metadata to the bound cache and derive selection fields."""
     info = validate_bound_cache(cache_stem)
     rows = _jsonl(metadata_path)
-    with np.load(info.stem.with_suffix(".npz"), allow_pickle=False) as archive:
+    with np.load(artifact_sibling(info.stem, ".npz"), allow_pickle=False) as archive:
         gt = np.asarray(archive["gt"], dtype=np.int64)
         size_fracs = np.asarray(archive["size_fracs"], dtype=np.float64)
     node_ids = list(map(str, info.metadata["node_ids"]))
