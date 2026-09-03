@@ -114,6 +114,10 @@ def _coerce_collection(value: Any, annotation: Any, field_name: str) -> Any:
 def _coerce(value: Any, annotation: Any, field_name: str) -> Any:
     if annotation is Any:
         return value
+    if isinstance(value, bool) and (
+        annotation is int or int in get_args(annotation)
+    ):
+        raise ConfigError(f"{field_name}: expected int, got bool")
     if dataclasses.is_dataclass(annotation):
         return _build_dataclass(annotation, value, field_name)
     collection = _coerce_collection(value, annotation, field_name)
@@ -186,6 +190,8 @@ def override_config(config: ConfigT, values: Mapping[str, Any]) -> ConfigT:
         if values.get(key) is not None
     }
     output = updates.get("output")
+    if output == "":
+        raise ConfigError("output: expected non-empty path, got ''")
     if output and not Path(output).is_absolute():
         updates["output"] = str(resolve_portable_path(
             f"results:{output}", {"results": roots().results},

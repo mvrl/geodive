@@ -21,6 +21,7 @@ from geodive.comparisons.zoomeye.images import ImageRepository
 from geodive.comparisons.zoomeye.manifest import load_manifest, sha256_json
 from geodive.comparisons.zoomeye.preflight import run_preflight
 from geodive.comparisons.zoomeye.search import EnginePolicy, arm_name, run_tiles4_search
+from geodive.costs import budget_fraction_to_cap
 from geodive.tree import tree_from_metadata
 
 
@@ -64,6 +65,14 @@ def _select_queries(
     return tuple(by_index[int(index)] for index in indices)
 
 
+def _budget_caps(tree: PyramidTree, budget_pcts: Sequence[float]) -> dict[float, int]:
+    n_nodes, n_roots = len(tree.nodes), len(tree.natural_roots())
+    return {
+        pct: budget_fraction_to_cap(pct, n_nodes, n_roots).realized_cap
+        for pct in budget_pcts
+    }
+
+
 def prepare(config: Any) -> ZoomEyeRequest:
     """Load and align the bound cache and explicit manifest cohort."""
     parameters = _parameters(config.parameters)
@@ -77,10 +86,7 @@ def prepare(config: Any) -> ZoomEyeRequest:
             f"{gallery_hash}, got {header['ordered_gallery_sha256']}"
         )
     queries = _select_queries(manifest_rows, parameters.query_indices)
-    caps = {
-        pct: max(len(tree.natural_roots()), int(len(tree.nodes) * pct / 100.0))
-        for pct in parameters.budget_pcts
-    }
+    caps = _budget_caps(tree, parameters.budget_pcts)
     return ZoomEyeRequest(
         config.preset, config.run_id, config.run_seed, parameters, tree, header,
         queries, caps, str(info.metadata.get("dataset", "")),

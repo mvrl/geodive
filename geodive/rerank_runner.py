@@ -39,9 +39,12 @@ def _visited_result(config: RerankConfig, arrays, tree, patches, cosine, path: s
     if not path:
         return None
     source = read_visited_records(path)
-    arms = tuple(name for name in config.arms if name in source.arms)
-    if not arms:
-        raise ValueError(f"arms: expected overlap with visited records, got {config.arms}")
+    missing = sorted(set(config.arms).difference(source.arms))
+    if missing:
+        raise ValueError(
+            f"arms: expected every configured name in {path}, got missing {missing}"
+        )
+    arms = tuple(config.arms)
     return evaluate_visited(
         source, cosine, arrays["gt"], patches,
         budget_pcts=config.budget_pcts if fixed else (), n_nodes=len(arrays["node_emb"]),

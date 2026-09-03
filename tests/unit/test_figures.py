@@ -7,11 +7,12 @@ import json
 from pathlib import Path
 
 import pytest
+from PIL import Image, ImageDraw
 
 from geodive.reports.renderers import corpus_map, money_traversal, order_stats, pareto_pair
 from geodive.reports.renderers import qualitative_traversal, rerank_frontier
 from geodive.config import ConfigError
-from geodive.figure_compare import compare_pdfs
+from geodive.figure_compare import compare_pdfs, structural_score
 from geodive.figure_config import FigureConfig, load_figure_config
 from geodive.qualitative.export_cases import export_case_pack
 
@@ -90,6 +91,26 @@ def test_all_nine_submitted_references_are_present() -> None:
         "m_f1.pdf", "m_f2.pdf", "m_f3.pdf", "m_f4.pdf", "m_f5.pdf",
         "s_f1.pdf", "s_f2.pdf", "s_f3.pdf", "s_f4.pdf",
     }
+
+
+def test_structural_score_rejects_an_empty_edge_union() -> None:
+    blank = Image.new("RGB", (320, 240), "black")
+    with pytest.raises(ValueError) as exc_info:
+        structural_score(blank, blank)
+    assert str(exc_info.value) == (
+        "figure edges: expected a non-empty edge union, got 0 pixels"
+    )
+
+
+def test_structural_score_rejects_a_zero_projection_norm() -> None:
+    blank = Image.new("RGB", (320, 240), "black")
+    marked = blank.copy()
+    ImageDraw.Draw(marked).rectangle((80, 60, 240, 180), fill="white")
+    with pytest.raises(ValueError) as exc_info:
+        structural_score(blank, marked)
+    assert str(exc_info.value) == (
+        "figure projection[0]: expected non-zero edge norms, got 0.0"
+    )
 
 
 def _load_real_values(paths: dict[str, Path]) -> dict[str, dict]:

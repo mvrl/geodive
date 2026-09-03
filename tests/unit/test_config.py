@@ -130,6 +130,23 @@ def test_common_overrides_only_change_direct_header() -> None:
     assert updated.arms == config.arms
 
 
+def test_int_field_rejects_a_yaml_boolean(tmp_path: Path) -> None:
+    path = _write_variant(
+        tmp_path, CONFIGS / "descent_router.yaml",
+        lambda raw: raw.update({"stop_k": True}),
+    )
+    with pytest.raises(ConfigError) as exc_info:
+        load_descent_config(path)
+    assert str(exc_info.value) == "config.stop_k: expected int, got bool"
+
+
+def test_empty_output_override_is_rejected() -> None:
+    config = load_descent_config(CONFIGS / "descent_router.yaml")
+    with pytest.raises(ConfigError) as exc_info:
+        override_config(config, {"output": ""})
+    assert str(exc_info.value) == "output: expected non-empty path, got ''"
+
+
 def test_relative_output_override_resolves_under_results_root() -> None:
     config = load_descent_config(CONFIGS / "descent_router.yaml")
     updated = override_config(config, {"output": "custom/run.json"})
@@ -171,6 +188,15 @@ def test_each_comparison_file_resolves_one_complete_experiment() -> None:
     )
     assert text_otm.parameters["quantile"] == 0.9
     assert text_rl.parameters["k_values"] == [1, 5, 10, 25, 50, 100]
+
+
+@pytest.mark.parametrize(
+    "name", ("compare_otm.yaml", "compare_otm_control.yaml", "compare_vas.yaml"),
+)
+def test_published_timing_configs_explicitly_target_cuda(name: str) -> None:
+    path = CONFIGS / name
+    assert yaml.safe_load(path.read_text(encoding="utf-8"))["device"] == "cuda"
+    assert load_compare_config(path).device == "cuda"
 
 
 def test_every_descent_file_matches_frozen_resolution(monkeypatch: pytest.MonkeyPatch) -> None:

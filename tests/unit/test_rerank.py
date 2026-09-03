@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -14,6 +15,7 @@ from geodive.descent import load_descent_data
 from geodive.io import artifact_sibling
 from geodive.maxsim import PatchCache
 from geodive.records import make_canonical_records, read_visited_records, write_canonical_records
+from geodive import rerank_runner
 from geodive.rerank import (
     evaluate_visited,
     expand_budget_prefixes,
@@ -110,6 +112,21 @@ def test_schema_valid_adaptive_records_are_consumable() -> None:
     scores = rescore_plain(batch, _cosine(), [0, 7])
     table = summarize_visited(batch, scores, n_nodes=8, n_boot=10)
     assert table["sizeaware"]["taus_selected"] == [0.2]
+
+
+def test_runner_rejects_any_configured_arm_missing_from_records(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(rerank_runner, "read_visited_records", lambda _: _records())
+    config = SimpleNamespace(arms=("sizeaware", "cosine"))
+    with pytest.raises(ValueError) as exc_info:
+        rerank_runner._visited_result(
+            config, None, None, None, None, "visited.records.npz", True,
+        )
+    assert str(exc_info.value) == (
+        "arms: expected every configured name in visited.records.npz, "
+        "got missing ['cosine']"
+    )
 
 
 def _write_bound_cache(stem: Path) -> None:

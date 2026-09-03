@@ -1,4 +1,5 @@
 run_id: compare-mechanisms
+device: cuda
 output: compare/vas.paper_fullgrid.json
 preset: vas.paper_fullgrid
 parameters:
