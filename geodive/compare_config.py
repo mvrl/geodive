@@ -23,12 +23,12 @@ ZOOMEYE_ENGINES = {
 _REQUIRED = {
     "baselines.paper": {"cache", "seeds", "k", "val_frac", "draw_seed", "budget_pcts", "depth_levels", "k_values"},
     "tdm.paper": {"cache", "head_bundle", "seeds", "k", "val_frac", "budget_pcts", "k_values", "n_boot", "epochs", "learning_rate", "batch_pairs", "max_descendants", "query_limit"},
-    "mechanisms.paper": {"cache", "head_bundle", "seeds", "k", "val_frac", "budget_pcts", "k_values", "n_boot", "beam_widths", "attention_temperature", "attention_level", "levelsync_topk", "zoom_thresholds", "zoom_depth_biases", "zoom_max_branches", "epochs", "query_limit"},
+    "mechanisms.paper": {"cache", "head_bundle", "seeds", "k", "val_frac", "budget_pcts", "k_values", "beam_widths", "attention_temperature", "attention_level", "levelsync_topk", "zoom_thresholds", "zoom_depth_biases", "zoom_max_branches", "epochs", "query_limit"},
     "mechanisms.admissibility": {"cache", "head_bundle", "seeds", "k", "val_frac", "query_limit"},
-    "otm.image_fullgrid": {"cache", "baseline_head_bundle", "seeds", "k", "val_frac", "rounds", "budget_fracs", "k_values", "epochs", "onpolicy_epochs", "quantile", "learning_rate", "batch_pairs", "max_descendants", "query_batch", "n_boot", "query_limit"},
-    "otm.image_sizeaware_control": {"cache", "baseline_head_bundle", "seeds", "k", "val_frac", "rounds", "budget_fracs", "k_values", "epochs", "onpolicy_epochs", "quantile", "learning_rate", "batch_pairs", "max_descendants", "query_batch", "n_boot", "query_limit"},
-    "otm.text_s74": {"cache", "baseline_head_bundle", "seeds", "k", "val_frac", "rounds", "budget_fracs", "k_values", "epochs", "onpolicy_epochs", "quantile", "learning_rate", "batch_pairs", "max_descendants", "query_batch", "n_boot", "query_limit"},
-    "vas.paper_fullgrid": {"cache", "seeds", "k", "val_frac", "budget_fracs", "k_values", "epochs", "baseline_epochs", "reward", "learning_rate", "gamma", "key_dim", "hidden", "batch_queries", "query_batch", "train_horizon", "n_boot", "query_limit"},
+    "otm.image_fullgrid": {"cache", "baseline_head_bundle", "seeds", "k", "val_frac", "rounds", "budget_fracs", "k_values", "epochs", "onpolicy_epochs", "quantile", "learning_rate", "batch_pairs", "max_descendants", "query_batch", "query_limit"},
+    "otm.image_sizeaware_control": {"cache", "baseline_head_bundle", "seeds", "k", "val_frac", "rounds", "budget_fracs", "k_values", "epochs", "onpolicy_epochs", "quantile", "learning_rate", "batch_pairs", "max_descendants", "query_batch", "query_limit"},
+    "otm.text_s74": {"cache", "baseline_head_bundle", "seeds", "k", "val_frac", "rounds", "budget_fracs", "k_values", "epochs", "onpolicy_epochs", "quantile", "learning_rate", "batch_pairs", "max_descendants", "query_batch", "query_limit"},
+    "vas.paper_fullgrid": {"cache", "seeds", "k", "val_frac", "budget_fracs", "k_values", "epochs", "baseline_epochs", "reward", "learning_rate", "gamma", "key_dim", "hidden", "batch_queries", "query_batch", "train_horizon", "query_limit"},
     "rl_pointer.image_ninecell": {"cache", "head_bundle", "cells", "seeds", "k", "val_frac", "policy_val_frac", "head_epochs", "budget_pcts", "k_values", "hidden", "dropout", "bc_epochs", "patience", "batch_size", "microbatch_states", "learning_rate", "weight_decay", "use_tie_targets", "query_limit"},
     "rl_pointer.text_s74": {"cache", "head_bundle", "cells", "seeds", "k", "val_frac", "policy_val_frac", "head_epochs", "budget_pcts", "k_values", "hidden", "dropout", "bc_epochs", "patience", "batch_size", "microbatch_states", "learning_rate", "weight_decay", "use_tie_targets", "query_limit"},
     "cascade.paper": {"cache", "cheap_gallery", "cheap_queries", "shortlists", "cheap_flops", "backbone_flops", "seeds", "k", "val_frac", "k_values", "latency_ratio"},
@@ -40,16 +40,20 @@ _REQUIRED = {
     "zoomeye.qwen3_caption_first_tiles4": {"api_key", "budget_pcts", "cache", "endpoint", "engine", "imagery", "k_values", "kind", "manifest", "model_revision", "query_concurrency", "query_indices", "request_concurrency", "tiles", "timeout_seconds"},
 }
 
-_ARM_NAMES = {
-    "baselines.paper": "baselines", "tdm.paper": "tdm",
-    "mechanisms.paper": "mechanisms", "mechanisms.admissibility": "mechanisms",
-    "otm.image_fullgrid": "otm", "otm.image_sizeaware_control": "otm", "otm.text_s74": "otm",
-    "vas.paper_fullgrid": "vas", "rl_pointer.image_ninecell": "rl_pointer",
-    "rl_pointer.text_s74": "rl_pointer", "cascade.paper": "cascade",
-    "systems.paper": "systems", "adapter_overlap.paper": "adapter_overlap",
-    "synthetic_depth.paper": "synthetic_depth", "sampled_target_bias.paper": "sampled_target_bias",
-    "zoomeye.llava_caption_first_tiles4": "zoomeye",
-    "zoomeye.qwen3_caption_first_tiles4": "zoomeye",
+_OTM_IMAGE_DEFAULTS = {
+    "baseline_head_bundle": "", "batch_pairs": 2048, "cache": "results:caches/image",
+    "epochs": 400, "k": 3, "k_values": [1, 10], "learning_rate": 0.001,
+    "max_descendants": 24, "onpolicy_epochs": 150, "quantile": 0.99,
+    "query_batch": 128, "query_limit": None, "rounds": 3, "seeds": [0, 1, 2],
+    "val_frac": 0.2,
+}
+_ZOOMEYE_DEFAULTS = {
+    "budget_pcts": [5.0, 10.0, 25.0], "cache": "results:caches/image",
+    "endpoint": "http://127.0.0.1:8000", "imagery": "data:dense20k/imagery",
+    "k_values": [1, 5, 10], "kind": "zoomeye",
+    "manifest": "data:references/zoomeye/zoomeye_500_manifest.jsonl",
+    "query_concurrency": 10, "query_indices": list(range(50)),
+    "request_concurrency": 2, "tiles": 4, "timeout_seconds": 180.0,
 }
 
 
@@ -78,7 +82,6 @@ class ZoomEyeParameters:
 class CompareConfig(ScriptConfig):
     """Configure one registered comparison experiment."""
 
-    arm_spec: str
     preset: str
     timed: bool
     parameters: Mapping[str, Any]
@@ -133,9 +136,6 @@ def validate_compare_config(config: Any) -> None:
     """Validate selected preset identity, complete parameters, and timing support."""
     if config.preset not in _REQUIRED:
         raise _error(f"preset: expected registered preset, got {config.preset}")
-    expected_arm = _ARM_NAMES[config.preset]
-    if config.arm_spec != expected_arm:
-        raise _error(f"arm_spec: expected {expected_arm}, got {config.arm_spec}")
     if not isinstance(config.parameters, Mapping):
         raise _error(f"parameters: expected mapping, got {type(config.parameters).__name__}")
     actual, required = set(config.parameters), _REQUIRED[config.preset]
@@ -143,16 +143,22 @@ def validate_compare_config(config: Any) -> None:
         raise _error(f"parameters: expected keys {sorted(required)}, got {sorted(actual)}")
     if config.preset.startswith("zoomeye."):
         _validate_zoomeye(config)
-    if config.timed and config.arm_spec not in {"otm", "vas"}:
-        raise _error(f"timed: expected false for {config.arm_spec}, got true")
+    timed_presets = {"otm.image_fullgrid", "otm.image_sizeaware_control", "vas.paper_fullgrid"}
+    if config.timed and config.preset not in timed_presets:
+        raise _error(f"timed: expected false for {config.preset}, got true")
 
 
 def _runtime_values(raw: dict[str, Any]) -> dict[str, Any]:
-    if not str(raw.get("preset", "")).startswith("zoomeye."):
-        return raw
     result = dict(raw)
-    parameters = dict(result.get("parameters", {}))
-    parameters["api_key"] = os.environ.get("VLLM_API_KEY", "EMPTY")
+    preset = str(result.get("preset", ""))
+    parameters = {}
+    if preset in {"otm.image_fullgrid", "otm.image_sizeaware_control"}:
+        parameters.update(_OTM_IMAGE_DEFAULTS)
+    if preset.startswith("zoomeye."):
+        parameters.update(_ZOOMEYE_DEFAULTS)
+    parameters.update(result.get("parameters", {}))
+    if preset.startswith("zoomeye."):
+        parameters["api_key"] = os.environ.get("VLLM_API_KEY", "EMPTY")
     result["parameters"] = parameters
     return result
 

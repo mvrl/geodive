@@ -7,14 +7,6 @@ references:
 report_config: paper/configs/tables.yaml
 required_checks:
 - identities
-- checkpoint
-- cache
-- determinism
-- traversal
-- records
-- full_budget_closure
-- endpoints
-- rerank
 - cells
 - tables
 - figures

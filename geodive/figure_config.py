@@ -32,7 +32,7 @@ class FigureInputs:
 
 @dataclass(frozen=True)
 class RenderTolerances:
-    """Configure plotted-value and raster-structure checks."""
+    """Configure raster-structure checks."""
 
     structural_minimum: float
     raster_dpi: int

@@ -1,25 +1,11 @@
 run_id: qualitative-export
 output: qualitative/cases
-mode: export
-workers: 4
-arm: sizeaware
-caps:
-- 1030
-- 2060
-- 5152
 case_ids: []
 inputs:
-  cache_metadata: results:caches/image.json
-  cases: results:paper/artifacts/inputs/m_f4_qualitative.json
+  cases: paper/artifacts/inputs/m_f4_qualitative.json
   elite: data:references/qualitative/elite_transitions.json
-  records: results:descent/router_all_arms.records.npz
   tiles:
   - data:references/qualitative/winner_tiles
   - data:references/qualitative/case_tiles
   - data:references/qualitative/elite_tiles
-  traversals: data:references/qualitative/traversals.json
   winners: data:references/qualitative/wins_summary.json
-limit: 120
-min_pruned_size: 6
-min_tiles: 4
-seed: 0

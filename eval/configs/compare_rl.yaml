@@ -1,7 +1,6 @@
 run_id: compare-mechanisms
-output: compare/mechanisms.paper.json
+output: compare/rl_pointer.image_ninecell.json
 preset: rl_pointer.image_ninecell
-arm_spec: rl_pointer
 parameters:
   batch_size: 256
   bc_epochs: 30

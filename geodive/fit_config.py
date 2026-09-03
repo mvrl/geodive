@@ -6,16 +6,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from geodive.config import ScriptConfig, load_typed_config
-from geodive.train_config import OptimizerOptions
-
 FIT_DEFAULTS = {
     "folds": {"k": 3, "seeds": [0, 1, 2], "val_frac": 0.2, "strict_nodes": True},
     "loss": {"kind": "default", "quantile": 0.99},
     "sample_sizes": {"positives": 2048, "descendants": 24},
-    "optimizer": {
-        "name": "adam", "learning_rate": 0.001, "weight_decay": 0.0,
-        "warmup_steps": 0,
-    },
+    "optimizer": {"learning_rate": 0.001},
     "cache": "results:caches/image",
     "epochs": 400,
 }
@@ -47,6 +42,13 @@ class SampleSizeOptions:
     descendants: int
 
 
+@dataclass(frozen=True)
+class FitOptimizerOptions:
+    """Configure fitted-head optimization."""
+
+    learning_rate: float
+
+
 @dataclass(frozen=True, kw_only=True)
 class FitConfig(ScriptConfig):
     """Configure bound-head fitting."""
@@ -55,7 +57,7 @@ class FitConfig(ScriptConfig):
     folds: FoldOptions
     loss: FitLossOptions
     sample_sizes: SampleSizeOptions
-    optimizer: OptimizerOptions
+    optimizer: FitOptimizerOptions
     cache: str
     epochs: int
 
@@ -66,6 +68,6 @@ def load_fit_config(path: str | Path) -> FitConfig:
 
 
 __all__ = [
-    "FitConfig", "FitLossOptions", "FoldOptions", "SampleSizeOptions",
+    "FitConfig", "FitLossOptions", "FitOptimizerOptions", "FoldOptions", "SampleSizeOptions",
     "load_fit_config",
 ]

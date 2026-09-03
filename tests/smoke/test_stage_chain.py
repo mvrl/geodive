@@ -51,8 +51,8 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     assert (result_root / "train/image-bound-smoke/released.ckpt").is_file()
     subset = data_root / "caches/subset"
     subset_config = TextSubsetConfig(
-        run_id="smoke", run_seed=0, device="cpu", workers=0, output=str(subset),
-        preset="smoke", mode="subset", source_cache=str(result_root / "caches/smoke"),
+        run_id="smoke", run_seed=0, device="cpu", output=str(subset),
+        mode="subset", source_cache=str(result_root / "caches/smoke"),
         n_sites=1, subset_seed=0,
     )
     build_cache_subset(subset_config, "error")

@@ -1,15 +1,7 @@
 # ZoomEye runtime
 
-This isolated project pins the Linux CUDA serving stack used by both ZoomEye launchers. The repository's main environment remains the client and analysis environment.
+This directory declares the Linux CUDA serving stack for the optional ZoomEye comparison. The platform-specific lock and environment are deployment inputs, not tracked artifacts: a Linux CUDA administrator must supply `uv.lock` generated from this `pyproject.toml` and a synchronized `.venv` before submission.
 
-Create the lock and environment on a Linux CUDA cluster node:
+The launcher uses `uv run --locked --no-sync`, checks both inputs before uv starts, and reports `envs/zoomeye/uv.lock: expected supplied Linux CUDA lock, got missing` or the corresponding Python executable error. This prevents uv from creating an empty nested environment on a clean deployment.
 
-```bash
-cd envs/zoomeye
-uv lock
-uv sync --locked
-```
-
-Do not generate `uv.lock` for this project on macOS because its exact Torch wheel is Linux CUDA-only. The launchers use `--locked --no-sync`, so create and sync the cluster-local lock before submission.
-
-The launchers enter this directory and start vLLM through `python -m`. That puts `sitecustomize.py` on Python's startup path without setting `PYTHONPATH`.
+The supplied environment must provide CPython 3.11 and the exact Torch, Transformers, vLLM, and FlashInfer versions in `pyproject.toml`. The repository does not install or mutate this external runtime.

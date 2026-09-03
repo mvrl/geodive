@@ -14,9 +14,16 @@ def execute(config, mode: str) -> None:
     if not isinstance(config, ReportConfig):
         raise NotImplementedError(f"report config: expected report schema, got {type(config).__name__}")
     from geodive.reports.aggregates import build_inputs
+    from geodive.reports.aggregates import source_paths
     from geodive.reports.provenance import build_provenance
     from geodive.reports.publish import build_ledgers, build_manifest
     from geodive.reports.tables import emit_tables
+    missing = sorted(str(path) for path in source_paths(config).values() if not path.exists())
+    if missing:
+        raise ValueError(
+            "paper source bundle: expected every configured path under "
+            f"GEODIVE_DATA_ROOT, got {len(missing)} missing; first {missing[0]}"
+        )
     selected = _publish_mode(config, mode)
     build_inputs(config, selected)
     emit_tables(config, selected)

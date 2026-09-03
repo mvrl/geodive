@@ -6,9 +6,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from geodive.config import ScriptConfig
-from geodive.train_config import OptimizerOptions, TrainerOptions
-
-
 @dataclass(frozen=True)
 class CaptionModelOptions:
     """Configure the caption model runtime."""
@@ -45,7 +42,6 @@ class CaptionShardOptions:
 class CaptionDataConfig(ScriptConfig):
     """Configure caption-corpus generation."""
 
-    preset: str
     mode: str
     sample_manifest: str
     instance_metadata: str
@@ -62,7 +58,6 @@ class CaptionDataConfig(ScriptConfig):
 class CaptionMergeConfig(ScriptConfig):
     """Configure deterministic caption-shard merging."""
 
-    preset: str
     mode: str
     inputs: tuple[str, ...]
     identity_column: str
@@ -72,8 +67,8 @@ class CaptionMergeConfig(ScriptConfig):
 class TextContextConfig(ScriptConfig):
     """Configure settlement and land-cover context construction."""
 
-    preset: str
     mode: str
+    workers: int
     tile_ids: str
     settlement_raster: str
     landcover_root: str
@@ -85,7 +80,6 @@ class TextContextConfig(ScriptConfig):
 class CaptionExampleConfig(ScriptConfig):
     """Configure the caption-example renderer."""
 
-    preset: str
     mode: str
     captions: str
     instance_metadata: str
@@ -140,6 +134,22 @@ class TextDataOptions:
     validation_queries: int
 
 
+@dataclass(frozen=True)
+class TextOptimizerOptions:
+    """Configure the text adapter optimizer."""
+
+    learning_rate: float
+    weight_decay: float
+
+
+@dataclass(frozen=True)
+class TextTrainerOptions:
+    """Configure the text adapter loop."""
+
+    batch_size: int
+    epochs: int
+
+
 @dataclass(frozen=True, kw_only=True)
 class TextTrainConfig(ScriptConfig):
     """Configure aligned image and text tower adaptation."""
@@ -148,15 +158,14 @@ class TextTrainConfig(ScriptConfig):
     encoder: TextEncoderOptions
     lora: TextLoraOptions
     data: TextDataOptions
-    optimizer: OptimizerOptions
-    trainer: TrainerOptions
+    optimizer: TextOptimizerOptions
+    trainer: TextTrainerOptions
 
 
 @dataclass(frozen=True, kw_only=True)
 class TextCacheConfig(ScriptConfig):
     """Configure caption-query encoding over an image gallery cache."""
 
-    preset: str
     mode: str
     source_cache: str
     captions: str
@@ -172,7 +181,6 @@ class TextCacheConfig(ScriptConfig):
 class TextSubsetConfig(ScriptConfig):
     """Configure a complete-site text cache subset."""
 
-    preset: str
     mode: str
     source_cache: str
     n_sites: int
@@ -234,6 +242,8 @@ def validate_text_config(config: ScriptConfig) -> None:
         raise _error("inputs: expected non-empty caption shard patterns, got empty")
     if isinstance(config, TextContextConfig):
         _positive("max_cells", config.max_cells)
+        if config.workers < 0:
+            raise _error(f"workers: expected non-negative integer, got {config.workers}")
     if isinstance(config, CaptionExampleConfig) and len(config.example_ids) != 2:
         raise _error(f"example_ids: expected two instance ids, got {list(config.example_ids)}")
     if isinstance(config, TextTrainConfig):
@@ -243,10 +253,6 @@ def validate_text_config(config: ScriptConfig) -> None:
         expected = ("q_proj", "k_proj", "v_proj", "out_proj", "c_fc", "c_proj")
         if config.lora.targets != expected:
             raise _error(f"lora.targets: expected {list(expected)}, got {list(config.lora.targets)}")
-        if config.optimizer.name.lower() != "adamw":
-            raise _error(f"optimizer.name: expected adamw, got {config.optimizer.name}")
-        if config.trainer.accumulate_grad_batches != 1:
-            raise _error(f"trainer.accumulate_grad_batches: expected 1, got {config.trainer.accumulate_grad_batches}")
     if isinstance(config, TextCacheConfig):
         _positive("batch_size", config.batch_size)
         _positive("max_queries", config.max_queries)
@@ -260,6 +266,7 @@ def validate_text_config(config: ScriptConfig) -> None:
 
 __all__ = [
     "CaptionDataConfig", "CaptionExampleConfig", "CaptionMergeConfig",
-    "TextCacheConfig", "TextContextConfig", "TextReportConfig", "TextSubsetConfig",
-    "TextTrainConfig", "text_data_type", "validate_text_config",
+    "TextCacheConfig", "TextContextConfig", "TextOptimizerOptions",
+    "TextReportConfig", "TextSubsetConfig", "TextTrainerOptions", "TextTrainConfig",
+    "text_data_type", "validate_text_config",
 ]

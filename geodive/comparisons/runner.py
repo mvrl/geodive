@@ -45,3 +45,5 @@ def execute(config: CompareConfig, mode: str) -> None:
                "seed_label": spec.seed_label, "cost_policy": spec.cost_policy},
                "source_map": comparison_source_map(config.preset)}
     atomic_write(output, summary, kind="json", mode=mode)
+    if summary.get("status") != "ok":
+        raise ValueError(f"status: expected ok, got {summary.get('status')}")

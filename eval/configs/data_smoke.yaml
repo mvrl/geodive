@@ -1,10 +1,6 @@
 run_id: data-validate-smoke
 output: manifests/data-smoke.json
 mode: validate
-captions:
-  context_roots: []
-  example_ids: []
-  preset: caption_v8
 datasets:
   dense20k_id: local-smoke
   dense20k_revision: fixture

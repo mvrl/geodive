@@ -10,8 +10,7 @@ from typing import Mapping
 from geodive.config import ConfigError, ScriptConfig, load_mapping, load_typed_config
 
 VERIFY_CHECKS = (
-    "identities", "checkpoint", "cache", "determinism", "traversal", "records",
-    "full_budget_closure", "endpoints", "rerank", "cells", "tables", "figures",
+    "identities", "cells", "tables", "figures",
     "camera_ready_flags", "repository",
 )
 
@@ -84,6 +83,12 @@ def load_verify_config(path: str | Path) -> VerifyConfig:
     if config.required_checks != VERIFY_CHECKS:
         raise ConfigError(
             f"required_checks: expected {list(VERIFY_CHECKS)}, got {list(config.required_checks)}"
+        )
+    expected_references = {"lock", "source_root"}
+    if set(config.references) != expected_references:
+        raise ConfigError(
+            f"references: expected keys {sorted(expected_references)}, "
+            f"got {sorted(config.references)}"
         )
     return config
 

@@ -46,12 +46,11 @@ class ScriptConfig:
     run_id: str
     run_seed: int
     device: str
-    workers: int
     output: str
 
 
 ConfigT = TypeVar("ConfigT", bound=ScriptConfig)
-DEFAULT_HEADER = {"run_id": "geodive", "run_seed": 0, "device": "cpu", "workers": 0}
+DEFAULT_HEADER = {"run_id": "geodive", "run_seed": 0, "device": "cpu"}
 
 
 def load_mapping(path: str | Path) -> dict[str, Any]:
@@ -172,8 +171,6 @@ def load_typed_config(
     config = _build_dataclass(config_type, merged, "config")
     if not config.run_id:
         raise ConfigError("run_id: expected non-empty string, got empty")
-    if config.workers < 0:
-        raise ConfigError(f"workers: expected non-negative integer, got {config.workers}")
     if not config.output:
         raise ConfigError("output: expected non-empty path, got empty")
     return config

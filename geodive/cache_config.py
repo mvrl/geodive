@@ -6,10 +6,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from geodive.config import ConfigError, ScriptConfig, load_mapping, load_typed_config
-from geodive.train_config import CaptionOptions, CropOptions, DatasetRefs
+from geodive.train_config import CropOptions, DatasetRefs
 
 CACHE_DEFAULTS = {
-    "crop": {"padding": 0.15, "min_pixels": 4, "fill": "normalization_mean"},
+    "crop": {"padding": 0.15, "min_pixels": 4},
     "ordering": "gallery_then_query",
     "batch": {"size": 128, "workers": 8},
     "source_cache": "",
@@ -30,7 +30,6 @@ class DataConfig(ScriptConfig):
 
     mode: str
     datasets: DatasetRefs
-    captions: CaptionOptions
 
 
 @dataclass(frozen=True, kw_only=True)

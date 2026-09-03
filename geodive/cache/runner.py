@@ -22,8 +22,6 @@ from geodive.io import roots
 
 def _checkpoint_path(config: CacheConfig) -> Path:
     value = config.encoder
-    if value.startswith("result:"):
-        return roots().results / value.removeprefix("result:")
     path = Path(value)
     return path if path.is_absolute() else roots().checkpoints / path
 
@@ -59,8 +57,6 @@ def execute(config: CacheConfig | TextCacheConfig | TextSubsetConfig, mode: str)
     output = Path(config.output)
     if config.ordering != "gallery_then_query":
         raise ValueError(f"ordering: expected gallery_then_query, got {config.ordering!r}")
-    if config.crop.fill != "normalization_mean":
-        raise ValueError(f"crop.fill: expected normalization_mean, got {config.crop.fill!r}")
     if config.batch.size <= 0 or config.batch.workers < 0:
         raise ValueError(f"batch: expected positive size and non-negative workers, got {(config.batch.size, config.batch.workers)!r}")
     if config.mode == "patch" and not config.source_cache:

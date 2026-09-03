@@ -14,6 +14,7 @@ from geodive.reports.aggregates import (
     nine_cell_summary,
     zoomeye_rows,
 )
+from geodive.reports.runner import execute as run_report
 
 ROOT = Path(__file__).parents[2]
 
@@ -160,3 +161,12 @@ def test_submitted_mechanism_baselines_come_from_their_source_rows(tmp_path: Pat
     assert all(rows[name]["reference"] == {"5.0": {"R@10": -1.0}} for name in (
         "greedy", "attention", "levelsync", "zoomsearch"
     ))
+
+def test_report_names_missing_external_source_bundle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path / "data"))
+    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(tmp_path / "results"))
+    config = load_report_config(ROOT / "paper/configs/tables.yaml")
+    with pytest.raises(ValueError, match="paper source bundle: expected every configured path"):
+        run_report(config, "error")

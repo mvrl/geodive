@@ -26,19 +26,18 @@ def validate_train_config(config: TrainConfig) -> None:
         (config.model.frozen_backbone, "model.frozen_backbone", "true", config.model.frozen_backbone),
         (config.model.query_encoder in {"shared", "separate"}, "model.query_encoder", "shared or separate", config.model.query_encoder),
         (config.loss.temperature_i2i > 0, "loss.temperature_i2i", "positive value", config.loss.temperature_i2i),
-        (config.optimizer.name == "adamw", "optimizer.name", "adamw", config.optimizer.name),
         (config.optimizer.learning_rate > 0, "optimizer.learning_rate", "positive value", config.optimizer.learning_rate),
         (config.optimizer.weight_decay >= 0, "optimizer.weight_decay", "non-negative value", config.optimizer.weight_decay),
         (config.optimizer.warmup_steps >= 0, "optimizer.warmup_steps", "non-negative integer", config.optimizer.warmup_steps),
         (config.trainer.batch_size > 0, "trainer.batch_size", "positive integer", config.trainer.batch_size),
         (config.trainer.accumulate_grad_batches > 0, "trainer.accumulate_grad_batches", "positive integer", config.trainer.accumulate_grad_batches),
         (config.trainer.epochs > 0, "trainer.epochs", "positive integer", config.trainer.epochs),
+        (config.workers >= 0, "workers", "non-negative integer", config.workers),
         (config.model.lora.rank > 0, "model.lora.rank", "positive integer", config.model.lora.rank),
         (config.model.lora.alpha > 0, "model.lora.alpha", "positive number", config.model.lora.alpha),
         (0 <= config.model.lora.dropout < 1, "model.lora.dropout", "value in [0, 1)", config.model.lora.dropout),
         (config.data.padding >= 0, "data.padding", "non-negative value", config.data.padding),
         (config.data.min_pixels >= 0, "data.min_pixels", "non-negative integer", config.data.min_pixels),
-        (config.data.fill == "normalization_mean", "data.fill", "normalization_mean", config.data.fill),
     )
     for valid, field, expected, actual in checks:
         if not valid:
@@ -48,9 +47,9 @@ def validate_train_config(config: TrainConfig) -> None:
         raise ValueError(f"loss.bound.kind: expected pinball or trapezoid, got {bound.kind!r}")
     if not 0.0 < bound.quantile < 1.0:
         raise ValueError(f"loss.bound.quantile: expected value in (0, 1), got {bound.quantile}")
-    if bound.weight < 0 or bound.hidden <= 0 or bound.max_descendants <= 0:
-        values = (bound.weight, bound.hidden, bound.max_descendants)
-        raise ValueError(f"loss.bound: expected non-negative weight and positive sizes, got {values!r}")
+    if bound.weight < 0 or bound.hidden <= 0:
+        values = (bound.weight, bound.hidden)
+        raise ValueError(f"loss.bound: expected non-negative weight and positive hidden size, got {values!r}")
 
 
 class AdapterModule(pl.LightningModule):

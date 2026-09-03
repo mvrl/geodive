@@ -1,4 +1,4 @@
-"""Test typed text-stage presets and fixed scientific parameters."""
+"""Test typed text-stage recipes and fixed scientific parameters."""
 
 from __future__ import annotations
 
@@ -15,11 +15,7 @@ from geodive.io import roots
 from geodive.report_config import load_report_config
 from geodive.rerank_config import RerankConfig, load_rerank_config
 from geodive.text_config import (
-    CaptionDataConfig,
-    CaptionExampleConfig,
-    CaptionMergeConfig,
     TextCacheConfig,
-    TextContextConfig,
     TextReportConfig,
     TextSubsetConfig,
     TextTrainConfig,
@@ -38,26 +34,6 @@ def deployment_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("preset", "expected"),
     [
-        ("text.captions", CaptionDataConfig),
-        ("text.caption_merge", CaptionMergeConfig),
-        ("text.context", TextContextConfig),
-        ("text.caption_example", CaptionExampleConfig),
-    ],
-)
-def test_data_text_presets_are_typed(preset: str, expected: type) -> None:
-    names = {
-        "text.captions": "text_captions.yaml",
-        "text.caption_merge": "text_caption_merge.yaml",
-        "text.context": "text_context.yaml",
-        "text.caption_example": "text_caption_example.yaml",
-    }
-    config = load_cache_config(ROOT / "eval/configs" / names[preset])
-    assert isinstance(config, expected)
-
-
-@pytest.mark.parametrize(
-    ("preset", "expected"),
-    [
         ("text.adapted", TextCacheConfig),
         ("text.subset_s74", TextSubsetConfig),
         ("text.clip", TextCacheConfig),
@@ -67,7 +43,7 @@ def test_data_text_presets_are_typed(preset: str, expected: type) -> None:
         ("text.siglip2", TextCacheConfig),
     ],
 )
-def test_cache_text_presets_are_typed(preset: str, expected: type) -> None:
+def test_cache_text_recipes_are_typed(preset: str, expected: type) -> None:
     name = "text_subset_s74.yaml" if preset == "text.subset_s74" else (
         f"text_cache_{preset.removeprefix('text.')}.yaml"
     )
