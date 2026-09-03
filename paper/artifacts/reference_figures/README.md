@@ -1,6 +1,6 @@
 # Submitted figure references
 
-These PDFs are byte-for-byte copies from `wacv_paper/overleaf/figs/`. Generated renderers use them only for tolerant first-page structural comparison.
+These PDFs are byte-for-byte copies from `wacv_paper/overleaf/figs/`. M-F1, M-F2, and S-F2 have no renderer: the figure stage copies them straight into the rendered output. The other six are references for tolerant first-page structural comparison of the generated figures.
 
 | Asset | Original file | Local file | SHA-256 |
 |---|---|---|---|
