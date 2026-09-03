@@ -12,6 +12,7 @@ from geodive.report_config import load_report_config
 from geodive.reports.aggregates import (
     _mechanism_rows,
     nine_cell_summary,
+    required_source_paths,
     zoomeye_rows,
 )
 from geodive.reports.runner import execute as run_report
@@ -25,6 +26,13 @@ def test_report_config_names_only_the_submitted_strata_basis() -> None:
     assert {"strata_submitted_basis_size", "strata_submitted_basis_depth"} <= keys
     assert not {"strata_camera_size", "strata_camera_depth",
                 "strata_submitted_size", "strata_submitted_depth"}.intersection(keys)
+
+
+def test_exact_cap_input_is_required_only_by_camera_ready() -> None:
+    submitted = load_report_config(ROOT / "paper/configs/tables.yaml")
+    camera_ready = load_report_config(ROOT / "paper/configs/tables_camera_ready.yaml")
+    assert "mechanism_exact_cap" not in required_source_paths(submitted)
+    assert "mechanism_exact_cap" in required_source_paths(camera_ready)
 
 
 def test_ablation_declares_a_non_tex_submitted_basis() -> None:

@@ -50,6 +50,7 @@ def _script(config_path: Path):
             "figures.yaml": figures_main,
             "qualitative.yaml": qualitative_main,
             "verify.yaml": verify_main,
+            "verify_camera_ready.yaml": verify_main,
         }.get(name, tables_main)
     if name.startswith(("descent_", "text_descent_")):
         return descent_main

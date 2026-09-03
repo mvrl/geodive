@@ -1,52 +1,52 @@
 {
   "camera_ready_flags": [
     {
-      "available": true,
       "camera_ready": 49.91,
       "field": "m_f3.bc_r10_5",
       "source": "rl_pointer",
+      "source_kind": "directory",
       "submitted": 49.9
     },
     {
-      "available": true,
       "camera_ready": "unified",
       "field": "s_t3.input_basis",
       "source": "encoders",
+      "source_kind": "directory",
       "submitted": "submitted"
     },
     {
-      "available": true,
       "camera_ready": "unified",
       "field": "s_t4.input_basis",
       "source": "router_records",
+      "source_kind": "file",
       "submitted": "submitted"
     },
     {
-      "available": false,
       "camera_ready": "exact_cap",
       "field": "s_t9.reference_cap",
       "source": "mechanism_exact_cap",
+      "source_kind": "file",
       "submitted": "whole_child_batch"
     },
     {
-      "available": true,
       "camera_ready": 367,
       "field": "s_t5.cascade_tflops",
       "source": "report.costs",
+      "source_kind": "builtin",
       "submitted": 551
     },
     {
-      "available": true,
       "camera_ready": "MaxSim (cosine top 200)",
       "field": "m_t2.exhaustive_maxsim_label",
       "source": "exhaustive_maxsim",
+      "source_kind": "file",
       "submitted": "MaxSim"
     },
     {
-      "available": true,
       "camera_ready": 4522,
       "field": "text.query_count",
       "source": "text_results",
+      "source_kind": "directory",
       "submitted": 4000
     }
   ],

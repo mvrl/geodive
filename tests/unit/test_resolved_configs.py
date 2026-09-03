@@ -40,6 +40,7 @@ def _loader(path: Path):
             "figures.yaml": load_figure_config,
             "qualitative.yaml": load_qualitative_config,
             "verify.yaml": load_verify_config,
+            "verify_camera_ready.yaml": load_verify_config,
         }.get(name, load_report_config)
     if name.startswith(("descent_", "text_descent_")):
         return load_descent_config

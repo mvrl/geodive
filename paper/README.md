@@ -1,6 +1,6 @@
 # Paper artifacts
 
-The tracked `paper/artifacts/` directory is the submitted snapshot. Rebuilding it requires the external GeoDIVE paper source bundle, which is not included in this repository. Unpack that bundle at `$GEODIVE_DATA_ROOT` with all 56 paths named by `paper/configs/tables.yaml` under the exact `results_pull/`, `results/`, and `figures/` trees; in particular, `results_pull/rl_pointer_v4` must contain nine `cell_s*_f*.records.npz` files.
+The tracked `paper/artifacts/` directory is the submitted snapshot. Rebuilding it requires the external GeoDIVE paper source bundle, which is not included in this repository. Unpack that bundle at `$GEODIVE_DATA_ROOT` with the submitted-profile paths named by `paper/configs/tables.yaml` under the exact `results_pull/`, `results/`, and `figures/` trees; in particular, `results_pull/rl_pointer_v4` must contain nine `cell_s*_f*.records.npz` files. The camera-ready-only `mechanism_exact_cap` input may be absent from a submitted build.
 
 Run the full pipeline from the repository root in this order, using dry-run until the bundle and qualitative image sources are present:
 
@@ -11,9 +11,14 @@ uv run --locked python paper/figures.py --config paper/configs/figures.yaml --dr
 uv run --locked python paper/verify.py --config paper/configs/verify.yaml --dry-run
 ```
 
+The submitted profile remains the default. Build and verify the camera-ready
+profile with the tracked `tables_camera_ready.yaml` and
+`verify_camera_ready.yaml` configs after first building `tables.yaml` into the
+same results root; the camera-ready build consumes submitted-value artifacts.
+
 | Stage | Needs | Writes | Rough cost |
 |---|---|---|---|
-| Tables | Every `bundle_inputs` path in `tables.yaml`, relative to `$GEODIVE_DATA_ROOT` | `$GEODIVE_RESULTS_ROOT/paper/artifacts` | Seconds to minutes |
+| Tables | Every profile-required `bundle_inputs` path, relative to `$GEODIVE_DATA_ROOT` | `$GEODIVE_RESULTS_ROOT/paper/artifacts` | Seconds to minutes |
 | Qualitative | Tracked case manifest plus winner, elite, and tile sources below `$GEODIVE_DATA_ROOT/references/qualitative` | `$GEODIVE_RESULTS_ROOT/qualitative/cases` | Minutes |
 | Figures | Generated paper manifest, qualitative cases, result directories, tracked static assets, and reference PDFs | `$GEODIVE_RESULTS_ROOT/figures/rendered` | Minutes |
 | Verify | Generated artifacts, source tree, and lock | `$GEODIVE_RESULTS_ROOT/verify/gate.json` | Seconds to minutes |

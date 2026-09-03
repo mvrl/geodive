@@ -47,26 +47,24 @@ def _source_record(name: str, path: Path, fields: Sequence[Sequence[str]]) -> di
     return base
 
 
-def _camera_ready_flags(paths: Mapping[str, Path]) -> list[dict[str, Any]]:
+def _camera_ready_flags() -> list[dict[str, Any]]:
     return [
         {"field": "m_f3.bc_r10_5", "submitted": 49.9, "camera_ready": 49.91,
-         "source": "rl_pointer", "available": paths["rl_pointer"].is_dir()},
+         "source": "rl_pointer", "source_kind": "directory"},
         {"field": "s_t3.input_basis", "submitted": "submitted",
-         "camera_ready": "unified", "source": "encoders", "available": paths["encoders"].is_dir()},
+         "camera_ready": "unified", "source": "encoders", "source_kind": "directory"},
         {"field": "s_t4.input_basis", "submitted": "submitted",
-         "camera_ready": "unified", "source": "router_records",
-         "available": paths["router_records"].is_file()},
+         "camera_ready": "unified", "source": "router_records", "source_kind": "file"},
         {"field": "s_t9.reference_cap", "submitted": "whole_child_batch",
          "camera_ready": "exact_cap", "source": "mechanism_exact_cap",
-         "available": paths["mechanism_exact_cap"].is_file()},
+         "source_kind": "file"},
         {"field": "s_t5.cascade_tflops", "submitted": 551,
-         "camera_ready": 367, "source": "report.costs", "available": True},
+         "camera_ready": 367, "source": "report.costs", "source_kind": "builtin"},
         {"field": "m_t2.exhaustive_maxsim_label", "submitted": "MaxSim",
          "camera_ready": "MaxSim (cosine top 200)", "source": "exhaustive_maxsim",
-         "available": paths["exhaustive_maxsim"].is_file()},
+         "source_kind": "file"},
         {"field": "text.query_count", "submitted": 4000,
-         "camera_ready": 4522, "source": "text_results",
-         "available": paths["text_results"].is_dir()},
+         "camera_ready": 4522, "source": "text_results", "source_kind": "directory"},
     ]
 
 
@@ -89,7 +87,7 @@ def build_provenance(config: ReportConfig, mode: str) -> ArtifactInfo:
     ]
     payload = {
         "schema_version": 1, "profile": config.profile, "prose": assets,
-        "unresolved": unresolved, "camera_ready_flags": _camera_ready_flags(paths),
+        "unresolved": unresolved, "camera_ready_flags": _camera_ready_flags(),
         "profile_sources": {
             "router": router_source_rows(config.profile),
             "mechanisms": mechanism_source_rows(config.profile),

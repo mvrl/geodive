@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 
 from geodive.io import resolve_portable_path, sha256_file
+from geodive.report_config import load_report_config
+from geodive.reports.publish import _external_inputs
 
 ROOT = Path(__file__).parents[2]
 
@@ -68,6 +70,21 @@ def test_manifest_checksum_rejects_same_size_artifact_mutation(tmp_path: Path) -
     assert changed.stat().st_size == entry["bytes"]
     with pytest.raises(AssertionError):
         _assert_identity(changed, entry)
+
+
+def test_submitted_manifest_ignores_camera_only_input_presence(tmp_path: Path) -> None:
+    config = load_report_config(ROOT / "paper/configs/tables.yaml")
+    exact_cap = tmp_path / "s_t9_exact_cap.json"
+    paths = {"mechanism_exact_cap": exact_cap}
+    absent = _external_inputs(config, paths)
+    exact_cap.write_text("{}\n", encoding="utf-8")
+    present = _external_inputs(config, paths)
+    assert present == absent
+    assert present == [{
+        "name": "mechanism_exact_cap", "path": str(exact_cap), "available": False,
+        "bytes": None, "sha256": None, "required_profiles": ["camera_ready"],
+        "consumers": ["report", "verify"],
+    }]
 
 
 def test_figure_manifest_claims_only_renderer_consumed_custody_input() -> None:

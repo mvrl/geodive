@@ -261,13 +261,13 @@
     "S-P1": {
       "artifacts": [
         {
-          "bytes": 221027,
+          "bytes": 221072,
           "consumers": [
             "S-P1"
           ],
           "external": false,
           "path": "results:paper/artifacts/PROVENANCE.json",
-          "sha256": "4aae9c6f68aef0224573a83440501a5dda5a385b806e74d1954258d372cb131a"
+          "sha256": "690c202aaa6552e4d3653b0661b6333a3b6a81d4b1cceac5c12fece782c77a70"
         },
         {
           "bytes": 77247,
@@ -287,13 +287,13 @@
     "S-P2": {
       "artifacts": [
         {
-          "bytes": 221027,
+          "bytes": 221072,
           "consumers": [
             "S-P2"
           ],
           "external": false,
           "path": "results:paper/artifacts/PROVENANCE.json",
-          "sha256": "4aae9c6f68aef0224573a83440501a5dda5a385b806e74d1954258d372cb131a"
+          "sha256": "690c202aaa6552e4d3653b0661b6333a3b6a81d4b1cceac5c12fece782c77a70"
         },
         {
           "bytes": 77247,
@@ -313,13 +313,13 @@
     "S-P3": {
       "artifacts": [
         {
-          "bytes": 221027,
+          "bytes": 221072,
           "consumers": [
             "S-P3"
           ],
           "external": false,
           "path": "results:paper/artifacts/PROVENANCE.json",
-          "sha256": "4aae9c6f68aef0224573a83440501a5dda5a385b806e74d1954258d372cb131a"
+          "sha256": "690c202aaa6552e4d3653b0661b6333a3b6a81d4b1cceac5c12fece782c77a70"
         },
         {
           "bytes": 77247,
@@ -339,13 +339,13 @@
     "S-P4": {
       "artifacts": [
         {
-          "bytes": 221027,
+          "bytes": 221072,
           "consumers": [
             "S-P4"
           ],
           "external": false,
           "path": "results:paper/artifacts/PROVENANCE.json",
-          "sha256": "4aae9c6f68aef0224573a83440501a5dda5a385b806e74d1954258d372cb131a"
+          "sha256": "690c202aaa6552e4d3653b0661b6333a3b6a81d4b1cceac5c12fece782c77a70"
         },
         {
           "bytes": 77247,
@@ -365,13 +365,13 @@
     "S-P5": {
       "artifacts": [
         {
-          "bytes": 221027,
+          "bytes": 221072,
           "consumers": [
             "S-P5"
           ],
           "external": false,
           "path": "results:paper/artifacts/PROVENANCE.json",
-          "sha256": "4aae9c6f68aef0224573a83440501a5dda5a385b806e74d1954258d372cb131a"
+          "sha256": "690c202aaa6552e4d3653b0661b6333a3b6a81d4b1cceac5c12fece782c77a70"
         },
         {
           "bytes": 77247,
@@ -391,13 +391,13 @@
     "S-P6": {
       "artifacts": [
         {
-          "bytes": 221027,
+          "bytes": 221072,
           "consumers": [
             "S-P6"
           ],
           "external": false,
           "path": "results:paper/artifacts/PROVENANCE.json",
-          "sha256": "4aae9c6f68aef0224573a83440501a5dda5a385b806e74d1954258d372cb131a"
+          "sha256": "690c202aaa6552e4d3653b0661b6333a3b6a81d4b1cceac5c12fece782c77a70"
         },
         {
           "bytes": 77247,

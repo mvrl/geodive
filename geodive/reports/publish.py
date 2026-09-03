@@ -9,7 +9,7 @@ from typing import Any
 
 from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_file
 from geodive.report_config import ReportConfig
-from geodive.reports.aggregates import load_json, source_paths
+from geodive.reports.aggregates import load_json, required_source_paths, source_paths
 from geodive.reports.assets import (
     FIGURE_ASSETS, FIGURE_CUSTODY_INPUTS, TABLE_FILES, TABLE_INPUTS,
     TABLE_SUPPORT_FILES,
@@ -213,7 +213,7 @@ def _producer(asset: str) -> dict[str, str]:
     return {"script": "paper/tables.py", "config": "paper/configs/tables.yaml"}
 
 
-def _external_inputs(paths: Mapping[str, Path]) -> list[dict[str, Any]]:
+def _external_inputs(config: ReportConfig, paths: Mapping[str, Path]) -> list[dict[str, Any]]:
     mechanism_patterns = {}
     for sources in MECHANISM_PROFILE_SOURCES.values():
         for source in sources:
@@ -231,7 +231,7 @@ def _external_inputs(paths: Mapping[str, Path]) -> list[dict[str, Any]]:
         }
         for profile in ("submitted", "camera_ready")
     }
-    rows = []
+    rows, required = [], set(required_source_paths(config))
     for name, path in paths.items():
         candidates = []
         if name in directory_sources:
@@ -242,7 +242,7 @@ def _external_inputs(paths: Mapping[str, Path]) -> list[dict[str, Any]]:
         mapped = [profile for profile, keys in profile_keys.items() if name in keys]
         required_profiles = mapped or ["submitted", "camera_ready"]
         for candidate in candidates:
-            available = candidate.is_file()
+            available = name in required and candidate.is_file()
             rows.append({"name": name, "path": str(candidate), "available": available,
                          "bytes": candidate.stat().st_size if available else None,
                          "sha256": sha256_file(candidate) if available else None,
@@ -296,7 +296,7 @@ def build_manifest(config: ReportConfig, mode: str) -> ArtifactInfo:
     payload = {"schema_version": 1, "profile": config.profile, "assets": assets,
                "consumers": {name: [asset for asset, input_name in TABLE_INPUT.items()
                                       if input_name == name] for name in TABLE_INPUT.values()},
-               "external_inputs": _external_inputs(paths)}
+               "external_inputs": _external_inputs(config, paths)}
     roots = _roots(config)
     for entry in payload["assets"].values():
         for artifact in entry["artifacts"]:
