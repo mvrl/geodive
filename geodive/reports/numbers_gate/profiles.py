@@ -119,11 +119,18 @@ COMPARISON_SOURCE_MAP = MappingProxyType({
 })
 
 
-def _mechanism_sources(profile: str) -> tuple[MechanismSource, ...]:
-    beam = tuple(MechanismSource(
+BEAM_WIDTHS = (16, 64, 128, 512)
+
+
+def _beam_sources(basis: str) -> tuple[MechanismSource, ...]:
+    return tuple(MechanismSource(
         f"beam_{width}", "mechanism_beam", "", f"table.tdm.{width}.beam",
-        f"table.tdm.{width}.bestfirst", "", "missing_head_sidecar",
-    ) for width in (16, 64, 128, 512))
+        f"table.tdm.{width}.bestfirst", "", basis,
+    ) for width in BEAM_WIDTHS)
+
+
+def _mechanism_sources(profile: str) -> tuple[MechanismSource, ...]:
+    beam = _beam_sources("missing_head_sidecar")
     submitted = (
         MechanismSource("greedy", "mechanisms_submitted", "greedy_path.json",
                         "table.greedy_path", "table.sizeaware",
@@ -144,7 +151,7 @@ def _mechanism_sources(profile: str) -> tuple[MechanismSource, ...]:
         source.row, "mechanism_exact_cap", "", f"rows.{source.row}.method",
         f"rows.{source.row}.reference", f"rows.{source.row}.enc_pct", "current_cache",
     ) for source in submitted)
-    return beam + current
+    return _beam_sources("submitted_beam") + current
 
 
 MECHANISM_PROFILE_SOURCES = MappingProxyType({

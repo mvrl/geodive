@@ -15,6 +15,7 @@ from geodive.io import atomic_write
 from geodive.metrics import retrieval_metrics
 from geodive.records import make_canonical_records, write_canonical_records
 from geodive.reports.numbers_gate import (
+    BEAM_WIDTHS,
     COMPARISON_SOURCE_MAP,
     MECHANISM_PROFILE_SOURCES,
     OTM_PROFILE_SOURCES,
@@ -319,3 +320,14 @@ def test_mechanism_profiles_route_submitted_rows_to_artifacts() -> None:
                 if not source.row.startswith("beam_")]
     assert {source.basis for source in non_beam} == {"current_cache"}
     assert {source.source_key for source in non_beam} == {"mechanism_exact_cap"}
+
+
+def test_camera_ready_beam_rows_stay_on_the_submitted_beam_artifact() -> None:
+    beam = [source for source in MECHANISM_PROFILE_SOURCES["camera_ready"]
+            if source.row.startswith("beam_")]
+    assert [source.row for source in beam] == [f"beam_{width}" for width in BEAM_WIDTHS]
+    assert {source.source_key for source in beam} == {"mechanism_beam"}
+    assert {source.basis for source in beam} == {"submitted_beam"}
+    submitted = [source for source in MECHANISM_PROFILE_SOURCES["submitted"]
+                 if source.row.startswith("beam_")]
+    assert {source.basis for source in submitted} == {"missing_head_sidecar"}
