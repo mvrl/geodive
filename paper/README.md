@@ -172,8 +172,9 @@ path marks an external source.
 
 ## Additional comparisons
 
-Three comparison presets read inputs that the search pipeline does not produce. Their
-implementations live in `geodive/comparisons/archival/`.
+The `systems.paper`, `adapter_overlap.paper`, and `synthetic_depth.paper` presets are implemented in
+`geodive/comparisons/studies/` and operate on recorded timings, external record populations, or
+generated forests.
 
 - `systems.paper` (`run/configs/compare_systems.yaml`) combines recorded traversal and ANN query
   timings with a newly timed exhaustive matrix multiplication. The exhaustive samples are whole-batch

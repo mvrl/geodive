@@ -103,6 +103,21 @@ Current preset tokens have stage-specific roles:
 | Registered comparison dispatch | `baselines.paper`, `cascade.paper`, `mechanisms.admissibility`, `mechanisms.paper`, `otm.image_fullgrid`, `otm.image_sizeaware_control`, `otm.text_s74`, `rl_pointer.image_ninecell`, `rl_pointer.text_s74`, `sampled_target_bias.paper`, `tdm.paper`, `vas.paper_fullgrid`, `zoomeye.llava_caption_first_tiles4`, `zoomeye.qwen3_caption_first_tiles4` | Validated registry keys that select comparison code and an exact parameter schema. |
 
 
+### Pointer recipe
+
+The pointer recipes expose `budget_pcts: [5, 10, 25]`, `max_depth: 4`, `states_per_bin: 32`,
+`oracle_horizon_pct: 25`, and `tie_prevalence_threshold: 0.001` under `parameters`. The budget order
+and depth define the checkpoint feature vocabulary. `states_per_bin` limits sampled oracle states in
+each progress interval, `oracle_horizon_pct` sets the maximal oracle trace budget as a percentage of
+the forest, and `tie_prevalence_threshold` selects canonical targets when measured tie prevalence is
+at or below the threshold and uniform exact-argmax targets above it. Omitted keys resolve to these
+defaults; configuration loading and `--dry-run` validate them, and the dry-run protocol reports the
+resolved threshold.
+
+`PointerPolicy.forward_logits(node_features, state_features, mask)` returns masked frontier logits
+for imitation training and evaluation; the imitation objective does not train the policy's
+`value_head` parameters.
+
 ### Reproducibility limit of the pointer comparison
 
 Rerunning the behaviour-cloned pointer does not reproduce recorded rows exactly. A one-cell rerun
