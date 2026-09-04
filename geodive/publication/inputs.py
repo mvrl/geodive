@@ -51,18 +51,18 @@ def load_records(path: str | Path) -> dict[str, Any]:
     """Load only scalar columns shared by persisted report records."""
     source = Path(path)
     try:
-        with np.load(source, allow_pickle=False) as archive:
-            arms = _decode(np.asarray(archive["arms"]))
-            budget_key = "pct" if "pct" in archive.files else "budget_pct"
+        with np.load(source, allow_pickle=False) as arrays:
+            arms = _decode(np.asarray(arrays["arms"]))
+            budget_key = "pct" if "pct" in arrays.files else "budget_pct"
             fields = ("seed", "query", "site", "arm", "reached")
-            output = {name: np.asarray(archive[name]) for name in fields}
-            if "fold" in archive.files:
-                output["fold"] = np.asarray(archive["fold"])
-            if "policy_ms_query" in archive.files:
-                output["policy_ms_query"] = np.asarray(archive["policy_ms_query"], dtype=np.float64)
-            output["budget"] = np.asarray(archive[budget_key], dtype=np.float64)
-            rank_key = "rank" if "rank" in archive.files else "plain_rank"
-            output["rank"] = np.asarray(archive[rank_key], dtype=np.int64)
+            output = {name: np.asarray(arrays[name]) for name in fields}
+            if "fold" in arrays.files:
+                output["fold"] = np.asarray(arrays["fold"])
+            if "policy_ms_query" in arrays.files:
+                output["policy_ms_query"] = np.asarray(arrays["policy_ms_query"], dtype=np.float64)
+            output["budget"] = np.asarray(arrays[budget_key], dtype=np.float64)
+            rank_key = "rank" if "rank" in arrays.files else "plain_rank"
+            output["rank"] = np.asarray(arrays[rank_key], dtype=np.int64)
     except (OSError, ValueError, KeyError) as exc:
         raise ValueError(f"records: expected scalar report columns, got {source}") from exc
     lengths = {len(value) for value in output.values()}

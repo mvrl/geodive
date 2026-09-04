@@ -105,9 +105,9 @@ def ten_text_cells(root: str | Path) -> dict[str, float]:
 def _cell_records(path: Path) -> tuple[dict[str, np.ndarray], list[str]]:
     fields = ("seed", "fold", "query", "pct", "reached", "rank", "arm")
     try:
-        with np.load(path, allow_pickle=False) as archive:
-            values = {field: np.asarray(archive[field]) for field in fields}
-            arms = [str(value) for value in archive["arms"].tolist()]
+        with np.load(path, allow_pickle=False) as arrays:
+            values = {field: np.asarray(arrays[field]) for field in fields}
+            arms = [str(value) for value in arrays["arms"].tolist()]
     except (OSError, ValueError, KeyError) as exc:
         raise ValueError(f"records: expected pointer record arrays, got {path}") from exc
     lengths = {len(value) for value in values.values()}

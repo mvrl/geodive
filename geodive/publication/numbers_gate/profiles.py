@@ -274,7 +274,7 @@ def router_profile_reference(
     profile: str, actual_summary: Mapping[str, Any], router_summary: Mapping[str, Any],
     tdm_verification: Mapping[str, Any], *, display_decimals: int = 2,
 ) -> dict[str, Any]:
-    """Resolve router cells and report movement from the submitted basis."""
+    """Resolve router cells and compare the publication profile values."""
     submitted = _submitted_table(router_summary, tdm_verification)
     selected = submitted if profile == "submitted" else deepcopy(dict(table(actual_summary)))
     return {

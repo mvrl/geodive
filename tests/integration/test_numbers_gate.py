@@ -74,8 +74,8 @@ def _reference_with_actual_caps(reference: Path, actual: Path, output: Path) -> 
          round(float(current.budget[index]), 8)): int(current.realized_cap[index])
         for index in range(len(current.arm))
     }
-    with np.load(reference, allow_pickle=False) as archive:
-        payload = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(reference, allow_pickle=False) as arrays:
+        payload = {key: np.asarray(arrays[key]) for key in arrays.files}
     names = [value.decode() if isinstance(value, bytes) else str(value)
              for value in payload["arms"]]
     payload["enc"] = np.asarray([
@@ -121,8 +121,8 @@ def test_synthetic_gate_reports_exact_records_and_cell_drift(tmp_path: Path) -> 
     report = compare_numbers(*paths)
     assert report["status"] == "pass"
     assert report["records"]["exact"] == 2
-    with np.load(paths[3], allow_pickle=False) as archive:
-        payload = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(paths[3], allow_pickle=False) as arrays:
+        payload = {key: np.asarray(arrays[key]) for key in arrays.files}
     payload["enc"] = np.asarray([9, 10])
     np.savez_compressed(paths[3], **payload)
     report = compare_numbers(*paths)
@@ -172,12 +172,12 @@ def test_router_profiles_use_fixed_tdm_reference(
 ) -> None:
     router = json.loads(router_summary.read_text())
     verification = json.loads(tdm_verification.read_text())
-    submitted = router_profile_reference("submitted", router, router, verification)
-    fixed = submitted["table"]["tdm"]["10.0"]
+    selected = router_profile_reference("submitted", router, router, verification)
+    fixed = selected["table"]["tdm"]["10.0"]
     assert round(fixed["R@1"], 1) == 40.5
     assert round(fixed["R@5"], 1) == 56.5
     assert round(fixed["R@10"], 1) == 60.7
-    assert submitted["table"]["cosine"] == router["table"]["cosine"]
+    assert selected["table"]["cosine"] == router["table"]["cosine"]
     tdm_source = ROUTER_PROFILE_SOURCES["submitted"][-1]
     assert (tdm_source.arm, tdm_source.budget, tdm_source.basis) == (
         "tdm", "25.0", "image.tdm_paper"
@@ -197,12 +197,12 @@ def test_router_reference_cells_are_unchanged_by_shared_miss_masking(
     router_summary: Path, router_records: Path,
 ) -> None:
     reference = json.loads(router_summary.read_text())["table"]
-    with np.load(router_records, allow_pickle=False) as archive:
-        arms = tuple(str(value) for value in archive["arms"])
-        arm_ids = np.asarray(archive["arm"])
-        budgets = np.asarray(archive["pct"])
-        reached = np.asarray(archive["reached"]).astype(bool)
-        ranks = np.asarray(archive["rank"])
+    with np.load(router_records, allow_pickle=False) as arrays:
+        arms = tuple(str(value) for value in arrays["arms"])
+        arm_ids = np.asarray(arrays["arm"])
+        budgets = np.asarray(arrays["pct"])
+        reached = np.asarray(arrays["reached"]).astype(bool)
+        ranks = np.asarray(arrays["rank"])
     assert np.all(ranks[~reached] > 10)
     for arm_id, arm in enumerate(arms):
         for budget, cell in reference[arm].items():
@@ -212,7 +212,7 @@ def test_router_reference_cells_are_unchanged_by_shared_miss_masking(
                 assert actual[metric] == round(float(cell[metric]), 2)
 
 
-def test_otm_profile_gate_bounds_only_the_audited_cpu_population() -> None:
+def test_otm_profile_gate_enforces_cpu_population_and_error_limits() -> None:
     observations = {
         arm: {"differing": differing, "total": total, "max_cell_delta": delta}
         for arm, _, _, differing, total, delta in OTM_PROFILE_SOURCES["submitted"]
@@ -421,10 +421,10 @@ def test_mechanism_profiles_route_submitted_rows_to_artifacts() -> None:
                       "sizeaware": {"10.0": {"R@10": index + 10}}},
             "cost_accounting": {"avg_encode_pct": {arm: 10.0}},
         }
-    submitted = mechanism_profile_reference("submitted", references)
-    assert submitted["rows"]["beam_64"]["beam"]["R@10"] == 64
-    assert submitted["rows"]["levelsync"]["reference"]["10.0"]["R@10"] == 12
-    assert {row["basis"] for row in submitted["source_map"]} == {
+    selected = mechanism_profile_reference("submitted", references)
+    assert selected["rows"]["beam_64"]["beam"]["R@10"] == 64
+    assert selected["rows"]["levelsync"]["reference"]["10.0"]["R@10"] == 12
+    assert {row["basis"] for row in selected["source_map"]} == {
         "legacy_cache", "missing_bound_sidecar", "missing_head_sidecar",
     }
     exact_rows = ("greedy", "attention", "levelsync_5", "levelsync_10",
@@ -447,12 +447,12 @@ def test_mechanism_profiles_route_submitted_rows_to_artifacts() -> None:
     assert not any(source.method_path == "rows.levelsync.method" for source in non_beam)
 
 
-def test_camera_ready_beam_rows_stay_on_the_submitted_beam_artifact() -> None:
+def test_beam_profiles_use_the_declared_artifact_and_basis() -> None:
     beam = [source for source in MECHANISM_PROFILE_SOURCES["camera_ready"]
             if source.row.startswith("beam_")]
     assert [source.row for source in beam] == [f"beam_{width}" for width in BEAM_WIDTHS]
     assert {source.source_key for source in beam} == {"mechanism_beam"}
     assert {source.basis for source in beam} == {"submitted_beam"}
-    submitted = [source for source in MECHANISM_PROFILE_SOURCES["submitted"]
+    selected = [source for source in MECHANISM_PROFILE_SOURCES["submitted"]
                  if source.row.startswith("beam_")]
-    assert {source.basis for source in submitted} == {"missing_head_sidecar"}
+    assert {source.basis for source in selected} == {"missing_head_sidecar"}

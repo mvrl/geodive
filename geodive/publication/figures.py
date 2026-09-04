@@ -14,7 +14,7 @@ from geodive.publication.renderers import qualitative_traversal, rerank_frontier
 from geodive.publication.figure_compare import compare_pdfs
 from geodive.publication.figure_config import FigureConfig
 from geodive.io import atomic_write, roots
-from geodive.publication.assets import FIGURE_FILENAMES as FILENAMES
+from geodive.publication.assets import FIGURE_FILENAMES
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -92,7 +92,7 @@ def _render_generated(config: FigureConfig, asset: str, target: Path) -> dict:
 
 
 def _render_one(config: FigureConfig, asset: str, output: Path, mode: str) -> dict:
-    target = output / FILENAMES[asset]
+    target = output / FIGURE_FILENAMES[asset]
     reference_name = f"{asset}.pdf"
     reference = _repo_path(config.inputs.reference_root) / reference_name
     if asset in {"m_f1", "m_f2", "s_f2"}:
@@ -109,7 +109,7 @@ def _render_one(config: FigureConfig, asset: str, output: Path, mode: str) -> di
         raise ValueError(
             f"{asset}.structural_score: expected at least {config.render_tolerances.structural_minimum}, got {score:.6f}"
         )
-    return {"file": FILENAMES[asset], "reference": reference_name,
+    return {"file": FIGURE_FILENAMES[asset], "reference": reference_name,
             "structural_score": score, "plotted_values": values}
 
 

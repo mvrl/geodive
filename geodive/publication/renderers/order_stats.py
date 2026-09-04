@@ -47,7 +47,7 @@ def _draw_row(axis: plt.Axes, row: dict, x: np.ndarray) -> None:
 
 
 def render(crop_root: Path, output: Path) -> dict:
-    """Render the submitted order-statistic layout and return plotted values."""
+    """Render the order-statistic layout and return plotted values."""
     apply_style()
     values = load_values(crop_root)
     figure, axes = plt.subplots(4, 1, figsize=(3.5, 2.9), dpi=220, sharex=True)

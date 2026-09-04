@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from geodive.publication.renderers import corpus_map, money_traversal, order_stats, pareto_pair
+from geodive.publication.renderers import corpus_map, budgeted_traversal, order_stats, pareto_pair
 from geodive.publication.renderers import qualitative_traversal, rerank_frontier
 from geodive.config import ConfigError
 from geodive.publication.figure_compare import compare_pdfs, structural_score
@@ -71,11 +71,11 @@ def test_static_source_ledger_covers_every_copied_file() -> None:
     sources = [path for path in static_root.rglob("*") if path.is_file() and path.name != "README.md"]
     manifest = json.loads((ROOT / "paper/submitted/static_manifest.json").read_text(encoding="utf-8"))
     tracked = {entry["path"]: entry for entry in manifest["sources"] if entry["location"] == "repo"}
-    archived = [entry for entry in manifest["sources"] if entry["location"] == "archive"]
-    assert archived and len(tracked) + len(archived) == len(manifest["sources"])
+    external = [entry for entry in manifest["sources"] if entry["location"] == "archive"]
+    assert external and len(tracked) + len(external) == len(manifest["sources"])
     assert {path.relative_to(static_root).as_posix() for path in sources} == set(tracked)
     assert all(entry["bytes"] <= manifest["size_limit_bytes"] for entry in tracked.values())
-    assert all("archive" in entry for entry in archived)
+    assert all("archive" in entry for entry in external)
     for path in sources:
         relative = path.relative_to(static_root).as_posix()
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -130,7 +130,7 @@ def _load_real_values(paths: dict[str, Path]) -> dict[str, dict]:
         "pareto_submitted": pareto, "pareto_nine_cell": nine,
         "rerank_frontier": rerank_frontier.load_values(paths["unified"], paths["crop"]),
         "order_stats": order_stats.load_values(paths["crop"]),
-        "money_traversal": money_traversal.load_values(paths["cases"], paths["winners"])[0],
+        "money_traversal": budgeted_traversal.load_values(paths["cases"], paths["winners"])[0],
     }
 
 
@@ -169,7 +169,7 @@ def test_generated_pdfs_have_submitted_structure(reference_root: Path, tmp_path:
         "m_f5": rerank_frontier.render(paths["unified"], paths["crop"], tmp_path / "m_f5.pdf"),
         "s_f1": corpus_map.render(ROOT / "paper/assets/data/git10m_lazy__w0_nodes.csv", ROOT / "paper/assets/data/costcurve__dense20k_forest_nodes.csv", tmp_path / "s_f1.pdf"),
         "s_f3": order_stats.render(paths["crop"], tmp_path / "s_f3.pdf"),
-        "s_f4": money_traversal.render(paths["cases"], paths["winners"], (paths["winners"] / "tiles", paths["cases"] / "tiles"), tmp_path / "s_f4.pdf", custody_manifest=ROOT / "paper/submitted/inputs/s_f4_money_traversal.json"),
+        "s_f4": budgeted_traversal.render(paths["cases"], paths["winners"], (paths["winners"] / "tiles", paths["cases"] / "tiles"), tmp_path / "s_f4.pdf", custody_manifest=ROOT / "paper/submitted/inputs/s_f4_money_traversal.json"),
     }
     references = ROOT / "paper/submitted/reference_figures"
     for asset in outputs:

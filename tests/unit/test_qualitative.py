@@ -15,7 +15,7 @@ from geodive.qualitative.export_cases import export_case_pack
 from geodive.qualitative.mine import mine_transition_cases
 from geodive.records import make_canonical_records
 from geodive.publication.renderers import qualitative_traversal
-from geodive.publication.renderers import money_traversal
+from geodive.publication.renderers import budgeted_traversal
 from geodive.tree import PyramidTree
 
 
@@ -127,7 +127,7 @@ def test_tile_root_precedence_records_duplicates_and_rejects_ambiguous_root(
     manifest = export_case_pack(
         cases, winners, elite, (tiles, duplicate), tmp_path / "out",
     )
-    assert money_traversal._find_image("1_0_0", (tiles, duplicate)) == tiles / "1_0_0.jpg"
+    assert budgeted_traversal._find_image("1_0_0", (tiles, duplicate)) == tiles / "1_0_0.jpg"
     assert manifest["duplicate_tiles"] == [{
         "tile": "1_0_0", "used_root": str(tiles),
         "roots": [
@@ -142,11 +142,11 @@ def test_tile_root_precedence_records_duplicates_and_rejects_ambiguous_root(
         ],
     }]
     assert capsys.readouterr().err == f"tile 1_0_0: divergent roots; using {tiles}\n"
-    money_traversal._warn_duplicate_tiles([{"chain": ("1_0_0",)}], (tiles, duplicate))
+    budgeted_traversal._warn_duplicate_tiles([{"chain": ("1_0_0",)}], (tiles, duplicate))
     assert capsys.readouterr().err == f"tile 1_0_0: divergent roots; using {tiles}\n"
 
     _write_tile(tiles / "1_0_0.png", 11)
     with pytest.raises(
         ValueError, match=rf"tile 1_0_0: expected one file in {tiles}, got 2",
     ):
-        money_traversal._find_image("1_0_0", (tiles, duplicate))
+        budgeted_traversal._find_image("1_0_0", (tiles, duplicate))

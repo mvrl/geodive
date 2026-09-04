@@ -80,7 +80,7 @@ def test_cells_reject_missing_reference_ledgers(tmp_path: Path) -> None:
 
 def test_identities_ignore_an_inactive_profile_input_that_exists(tmp_path: Path) -> None:
     report = _report(tmp_path)
-    inactive = tmp_path / "camera-ready-only.json"
+    inactive = tmp_path / "inactive.json"
     inactive.write_text("{}\n", encoding="utf-8")
     artifact = tmp_path / "artifact.json"
     artifact.write_text("{}\n", encoding="utf-8")

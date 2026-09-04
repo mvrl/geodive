@@ -10,7 +10,6 @@ from geodive.config import ConfigError, ScriptConfig, load_typed_config
 from geodive.publication.assets import FIGURE_FILENAMES
 
 FIGURE_MACHINE_IDS = set(FIGURE_FILENAMES)
-FIGURE_ASSETS = FIGURE_MACHINE_IDS
 
 
 @dataclass(frozen=True)
@@ -78,6 +77,6 @@ def load_figure_config(path: str | Path) -> FigureConfig:
 
 
 __all__ = [
-    "FIGURE_ASSETS", "FIGURE_MACHINE_IDS", "FigureConfig", "FigureInputs",
+    "FIGURE_MACHINE_IDS", "FigureConfig", "FigureInputs",
     "RenderTolerances", "load_figure_config", "validate_figure_config",
 ]
