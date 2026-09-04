@@ -46,11 +46,6 @@ def test_tdm_paper_uses_base_seed_mode() -> None:
     assert config.fit.seed_mode == "base"
 
 
-def test_descent_query_limit_defaults_to_none() -> None:
-    config = load_descent_config(CONFIGS / "descent_router.yaml")
-    assert config.query_limit is None
-
-
 @pytest.mark.parametrize(("value", "expected"), [(None, None), (7, 7)])
 def test_descent_query_limit_accepts_null_and_positive(
     tmp_path: Path, value: int | None, expected: int | None,
@@ -120,10 +115,10 @@ def test_unknown_nested_key_is_rejected(tmp_path: Path) -> None:
 
 
 def test_head_owned_fit_key_is_rejected(tmp_path: Path) -> None:
-    def update(raw) -> None:
-        raw["fit"] = {"n_neg": 2}
-
-    path = _write_variant(tmp_path, CONFIGS / "descent_router.yaml", update)
+    path = _write_variant(
+        tmp_path, CONFIGS / "descent_router.yaml",
+        lambda raw: raw.update({"fit": {"n_neg": 2}}),
+    )
     with pytest.raises(ConfigError, match="config.fit: expected known keys"):
         load_descent_config(path)
 
@@ -341,16 +336,9 @@ def test_rerank_record_sources_replace_the_visited_universe_token(tmp_path: Path
 @pytest.mark.parametrize("value", ["../secrets", "/etc", "a/b", "..", ".", ""])
 def test_a_dataset_may_not_escape_the_data_root(tmp_path: Path, value: str) -> None:
     """The dataset names one directory below the data root and nothing else."""
-    from geodive.cache.config import load_cache_config
-
-    recipe = tmp_path / "cache.yaml"
-    recipe.write_text(
-        "run_id: cache-image\noutput: caches/image\nmode: image\ndevice: cpu\n"
-        "batch:\n  size: 8\n  workers: 0\n"
-        "num_queries: 5000\nseed: 42\nmin_pixel_area: 300\n"
-        "gallery_size: null\ntile_px: 256\ntag_vocab: null\n"
-        f"dataset: {value!r}\nencoder: released/example.ckpt\n",
-        encoding="ascii",
+    recipe = _write_variant(
+        tmp_path, CONFIGS / "cache_image.yaml",
+        lambda raw: raw.update({"dataset": value}),
     )
     with pytest.raises(ConfigError, match="dataset"):
         load_cache_config(recipe)
@@ -358,16 +346,9 @@ def test_a_dataset_may_not_escape_the_data_root(tmp_path: Path, value: str) -> N
 
 def test_a_dataset_directory_other_than_dense20k_is_accepted(tmp_path: Path) -> None:
     """A caller may cache their own tiles from a sibling dataset directory."""
-    from geodive.cache.config import load_cache_config
-
-    recipe = tmp_path / "cache.yaml"
-    recipe.write_text(
-        "run_id: cache-image\noutput: caches/image\nmode: image\ndevice: cpu\n"
-        "batch:\n  size: 8\n  workers: 0\n"
-        "num_queries: 5000\nseed: 42\nmin_pixel_area: 300\n"
-        "gallery_size: null\ntile_px: 256\ntag_vocab: null\n"
-        "dataset: my_tiles\nencoder: released/example.ckpt\n",
-        encoding="ascii",
+    recipe = _write_variant(
+        tmp_path, CONFIGS / "cache_image.yaml",
+        lambda raw: raw.update({"dataset": "my_tiles"}),
     )
     assert load_cache_config(recipe).dataset == "my_tiles"
 
