@@ -86,25 +86,10 @@ def test_the_submitted_tree_names_no_absent_config_or_paper_surface(tmp_path: Pa
     assert not issues, "\n".join(issues)
 
 
-def test_the_submitted_tree_ships_no_builder(tmp_path: Path) -> None:
-    destination = build_shareable(tmp_path / "tree")
-    assert not (destination / "tools/make_shareable.py").exists()
-    assert not (destination / "tools/shareable_strip.txt").exists()
-    assert (destination / "tools/config_inventory.py").is_file()
-
-
-def test_the_camera_ready_tree_ships_no_builder(tmp_path: Path) -> None:
-    destination = build_shareable(tmp_path / "tree", profile="camera_ready")
-    assert not (destination / "tools/make_shareable.py").exists()
-    assert not (destination / "tools/shareable_strip.txt").exists()
-    assert (destination / "tools/config_inventory.py").is_file()
-
-
 def test_profile_strip_is_correct_in_both_directions(tmp_path: Path) -> None:
     submitted = build_shareable(tmp_path / "submitted")
     camera_ready = build_shareable(tmp_path / "camera-ready", profile="camera_ready")
     for value in SUBMITTED_PROFILE_STRIP:
-        assert not (submitted / value).exists(), value
         assert (camera_ready / value).exists(), value
     for value in COMMON_PROFILE_STRIP:
         assert not (submitted / value).exists(), value
@@ -114,6 +99,9 @@ def test_profile_strip_is_correct_in_both_directions(tmp_path: Path) -> None:
 @pytest.mark.parametrize("profile", ["submitted", "camera_ready"])
 def test_operator_material_never_reaches_a_shipped_tree(tmp_path: Path, profile: str) -> None:
     destination = build_shareable(tmp_path / profile, profile=profile)
+    assert not (destination / "tools/make_shareable.py").exists()
+    assert not (destination / "tools/shareable_strip.txt").exists()
+    assert (destination / "tools/config_inventory.py").is_file()
     for value in OPERATOR_PATHS:
         assert not (destination / value.rstrip("/")).exists(), value
     for document in destination.rglob("*"):

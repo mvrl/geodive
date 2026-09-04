@@ -4,7 +4,6 @@ tests/integration
 tests/smoke
 tests/unit
 tests/conftest.py
-tests/module_size_allowlist.txt
 tests/gates.py
 tests/state_isolation.py
 tests/reference_inventory.py
