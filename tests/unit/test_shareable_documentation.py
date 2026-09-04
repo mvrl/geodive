@@ -70,10 +70,6 @@ def _submitted_readme_issues(tree: Path) -> list[str]:
 def test_the_camera_ready_tree_names_no_absent_config(tmp_path: Path) -> None:
     destination = build_shareable(tmp_path / "tree", profile="camera_ready")
     assert not _yaml_issues(destination)
-    for document in destination.rglob("*.md"):
-        relative = document.relative_to(destination)
-        if relative.parts[:2] != ("paper", "submitted"):
-            assert "_camera_ready.yaml" not in document.read_text(encoding="utf-8")
     source = ROOT / "paper/submitted/reference_figures/README.md"
     retained = destination / "paper/submitted/reference_figures/README.md"
     assert hashlib.sha256(retained.read_bytes()).digest() == hashlib.sha256(source.read_bytes()).digest()

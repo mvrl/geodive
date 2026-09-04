@@ -26,7 +26,7 @@ The table stage checks the complete source bundle before aggregation and reports
 
 External bundle summaries use source-specific schemas. Current run summaries store retrieval tables under `metrics.table` and are not drop-in replacements; no general translator is shipped.
 
-The qualitative stage exports reviewed qualitative cases from the configured manifest. Case mining is a library utility; this public stage exports ids already selected in the reviewed manifest.
+The qualitative stage exports the case ids selected by the configured manifest. Case mining is available through the library.
 
 ## Path bases
 
@@ -136,7 +136,11 @@ Table outputs are below `$GEODIVE_RESULTS_ROOT/paper/artifacts/`. Figure renderi
 | S-F3 | `paper/configs/figures.yaml` | `figures/rendered/order_stats.pdf` | `paper/submitted/reference_figures/s_f3.pdf` | `fig:order-stats` |
 | S-F4 | `paper/configs/figures.yaml` | `figures/rendered/money_traversal.pdf` | `paper/submitted/reference_figures/s_f4.pdf` | `fig:money-traversal` |
 
-M-F4 also consumes the cases produced by `paper/configs/qualitative.yaml`.
+M-F4 consumes the cases produced by `paper/configs/qualitative.yaml`. S-F4 uses
+`geodive.publication.renderers.budgeted_traversal`; its serialized display filename is
+`money_traversal.pdf`, and its custody input is `s_f4_money_traversal`.
+`geodive.publication.assets.FIGURE_DISPLAY_FILES` maps paper figure ids to display filenames, while
+`geodive.publication.figure_config.FIGURE_MACHINE_IDS` contains the ids accepted by the figure recipe.
 
 ## Verify
 
@@ -168,7 +172,9 @@ field fails verification.
 
 `geodive.publication.lineage.lineage_rows()` links each paper asset to its normalized inputs, bundle
 keys, and producing recipe. `BUNDLE_SOURCES` maps a bundle key directly to its recipe path; an empty
-path marks an external source.
+path marks an external source. `geodive.publication.inputs` loads report records and resolves bundle
+paths. `geodive.publication.assets.TABLE_EMITTER_INPUTS` maps each table emitter to its normalized
+input, and `FIGURE_FILENAMES` maps machine figure ids to output filenames.
 
 ## Additional comparisons
 

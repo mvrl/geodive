@@ -102,7 +102,6 @@ Current preset tokens have stage-specific roles:
 | Paper rerank labels | `paper.adaptive`, `paper.canonical`, `paper.exhaustive`, `paper.visited` | Free-form provenance copied into rerank output metadata. |
 | Registered comparison dispatch | `baselines.paper`, `cascade.paper`, `mechanisms.admissibility`, `mechanisms.paper`, `otm.image_fullgrid`, `otm.image_sizeaware_control`, `otm.text_s74`, `rl_pointer.image_ninecell`, `rl_pointer.text_s74`, `sampled_target_bias.paper`, `tdm.paper`, `vas.paper_fullgrid`, `zoomeye.llava_caption_first_tiles4`, `zoomeye.qwen3_caption_first_tiles4` | Validated registry keys that select comparison code and an exact parameter schema. |
 
-
 ### Pointer recipe
 
 The pointer recipes expose `budget_pcts: [5, 10, 25]`, `max_depth: 4`, `states_per_bin: 32`,
@@ -129,6 +128,3 @@ dropout streams throughout training, plus a full retrain; that protocol is not a
 
 The image OTM configs share fixed defaults in the typed loader and differ only in their budget grid. Every resolved value appears in `--dry-run` output. `descent_router.yaml` uses labeled per-fold TDM seeds; `descent_tdm_paper.yaml` uses the published outer-seed mapping.
 
-<!-- dev-only:start -->
-The fixed resolutions are tested in `tests/unit/test_resolved_configs.py`.
-<!-- dev-only:end -->

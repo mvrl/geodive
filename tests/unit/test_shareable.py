@@ -10,10 +10,7 @@ from pathlib import Path
 import pytest
 
 from tools.make_shareable import (
-    DEV_ONLY_END,
-    DEV_ONLY_START,
     build_shareable,
-    drop_dev_only,
     strip_paths,
 )
 
@@ -150,38 +147,6 @@ def test_marked_development_sections_leave_the_shareable_tree(tmp_path: Path) ->
         assert test_only not in environment, f"env example keeps test-only {test_only}"
 
 
-def test_unbalanced_development_markers_are_rejected() -> None:
-    """An unclosed marker must fail the build rather than publish dev-only text."""
-    for opener, closer in (
-        (f"<!-- {DEV_ONLY_START} -->", f"<!-- {DEV_ONLY_END} -->"),
-        (f"# {DEV_ONLY_START}", f"# {DEV_ONLY_END}"),
-    ):
-        kept = f"before\n{opener}\nhidden\n{closer}\nafter\n"
-        result = drop_dev_only(kept, Path("doc.md"))
-        assert result == "before\nafter\n"
-
-    with pytest.raises(ValueError, match="closing dev-only marker"):
-        drop_dev_only(f"a\n# {DEV_ONLY_START}\nb\n", Path("doc.md"))
-    with pytest.raises(ValueError, match="open dev-only block"):
-        drop_dev_only(f"a\n# {DEV_ONLY_END}\n", Path("doc.md"))
-    with pytest.raises(ValueError, match="nested dev-only marker"):
-        drop_dev_only(f"# {DEV_ONLY_START}\n# {DEV_ONLY_START}\n# {DEV_ONLY_END}\n", Path("doc.md"))
-
-
-def test_the_camera_ready_tree_publishes_the_camera_ready_profile(tmp_path: Path) -> None:
-    """A camera-ready tree names one profile, under the documented config names."""
-    destination = build_shareable(tmp_path / "tree", profile="camera_ready")
-    for name in ("tables", "verify"):
-        assert not (destination / f"paper/configs/{name}_camera_ready.yaml").exists()
-    tables = (destination / "paper/configs/tables.yaml").read_text(encoding="utf-8")
-    verify = (destination / "paper/configs/verify.yaml").read_text(encoding="utf-8")
-    assert "profile: camera_ready" in tables
-    assert "profile:" not in verify
-    assert "_camera_ready.yaml" not in tables
-    assert "_camera_ready.yaml" not in verify
-    assert "report_config: paper/configs/tables.yaml" in verify
-
-
 def test_the_submitted_tree_omits_paper_and_smoke_recipes(tmp_path: Path) -> None:
     """The submitted profile keeps only the operational non-paper surface."""
     destination = build_shareable(tmp_path / "tree")
@@ -190,3 +155,10 @@ def test_the_submitted_tree_omits_paper_and_smoke_recipes(tmp_path: Path) -> Non
     for path in destination.glob("run/configs/*_smoke.yaml"):
         raise AssertionError(f"submitted smoke recipe remains: {path.name}")
     assert not (destination / "train/config_smoke.yaml").exists()
+
+
+def test_the_camera_ready_tree_carries_both_profile_configs(tmp_path: Path) -> None:
+    """A camera-ready tree keeps every paper config under its explicit name."""
+    destination = build_shareable(tmp_path / "tree", profile="camera_ready")
+    for name in ("tables", "verify", "tables_camera_ready", "verify_camera_ready"):
+        assert (destination / f"paper/configs/{name}.yaml").is_file()

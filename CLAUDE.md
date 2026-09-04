@@ -15,8 +15,9 @@ Regenerate the resolved-config fixture with `uv run --locked --no-sync python to
 ## Producing the shareable branches
 
 Two branches ship, both built from this one by `tools/make_shareable.py`, which
-copies the tracked files, drops everything named by `tools/shareable_strip.txt`,
-and removes each `dev-only` block. The tests, fixtures and this file stay here.
+copies the tracked files and drops everything named by `tools/shareable_strip.txt`
+and, for the submitted profile, by the builder's profile strip list. The tests,
+fixtures and this file stay here.
 The builder and its strip list are development-tree tools and do not ship.
 `tools/config_inventory.py` does ship as the recipe inventory, but a published
 tree cannot rebuild another published tree.
@@ -26,10 +27,8 @@ uv run --locked --no-sync python tools/make_shareable.py <dir>                  
 uv run --locked --no-sync python tools/make_shareable.py <dir> --profile camera_ready   # geodive_camera_ready
 ```
 
-The camera-ready build additionally gives that profile's configs the default
-names, because the gate refuses a snapshot built under a different profile than
-the one it verifies. Its results root must therefore contain artifacts
-built under that profile before the tree is committed:
+The camera-ready tree carries both paper profiles under their explicit config
+names. Its gate runs against a results root seeded from the tracked snapshot:
 
 ```bash
 paper_results="$(mktemp -d)"

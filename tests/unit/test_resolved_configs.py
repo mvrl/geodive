@@ -15,7 +15,7 @@ from geodive.comparisons.config import load_compare_config
 from geodive.config import config_to_dict
 from geodive.io import artifact_sibling
 from geodive.publication.config import ReportConfig
-from geodive.publication.aggregates import source_paths
+from geodive.publication.inputs import source_paths
 from geodive.text_config import TextCacheConfig, TextSubsetConfig
 from tools.config_inventory import REPO_ROOT, shipped_configs
 from tools.freeze_resolved_configs import (

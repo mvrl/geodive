@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -12,9 +11,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
 STRIP_LIST = ROOT / "tools/shareable_strip.txt"
-DEV_ONLY_START = "dev-only:start"
-DEV_ONLY_END = "dev-only:end"
-DEV_ONLY_SUFFIXES = (".md", ".example", ".sh", ".toml", ".yaml", ".yml")
 IMPORT_TEST = '''"""Check that the library imports from this tree."""
 
 import geodive
@@ -57,43 +53,6 @@ def _copy_file(source: Path, target: Path) -> None:
         shutil.copy2(source, target)
 
 
-def drop_dev_only(text: str, relative: Path) -> str:
-    """Remove every marked development-only block from one document.
-
-    A marker is the bare token on its own line, so each file may wrap it in
-    whatever comment syntax it uses. Both the markers and the lines between
-    them are removed.
-    """
-    lines = text.splitlines(keepends=True)
-    kept: list[str] = []
-    depth = 0
-    for number, line in enumerate(lines, start=1):
-        starts = DEV_ONLY_START in line
-        ends = DEV_ONLY_END in line
-        if starts and ends:
-            raise ValueError(f"{relative}:{number}: expected one dev-only marker per line")
-        if starts:
-            if depth:
-                raise ValueError(f"{relative}:{number}: expected no nested dev-only marker")
-            depth += 1
-            continue
-        if ends:
-            if not depth:
-                raise ValueError(f"{relative}:{number}: expected an open dev-only block")
-            depth -= 1
-            continue
-        if not depth:
-            kept.append(line)
-    if depth:
-        raise ValueError(f"{relative}: expected a closing dev-only marker")
-    return re.sub(r"\n{3,}", "\n\n", "".join(kept))
-
-
-PROFILE_CONFIGS = {
-    "paper/configs/tables_camera_ready.yaml": "paper/configs/tables.yaml",
-    "paper/configs/verify_camera_ready.yaml": "paper/configs/verify.yaml",
-}
-
 COMMON_PROFILE_STRIP = (
     "paper/assets/static",
     "paper/submitted/static_manifest.json",
@@ -120,46 +79,6 @@ SUBMITTED_PROFILE_STRIP = (
     "geodive/data/synthetic.py",
     "geodive/comparisons/rl_pointer/critic.py",
 )
-
-
-def _rewrite_camera_ready_documents(destination: Path) -> None:
-    replacements = {
-        "paper/configs/tables_camera_ready.yaml": "paper/configs/tables.yaml",
-        "paper/configs/verify_camera_ready.yaml": "paper/configs/verify.yaml",
-        "tables_camera_ready.yaml": "tables.yaml",
-        "verify_camera_ready.yaml": "verify.yaml",
-    }
-    for path in destination.rglob("*.md"):
-        relative = path.relative_to(destination)
-        if relative.parts[:2] == ("paper", "submitted"):
-            continue
-        text = path.read_text(encoding="utf-8")
-        rewritten = text
-        for old, new in replacements.items():
-            rewritten = rewritten.replace(old, new)
-        if rewritten != text:
-            path.write_text(rewritten, encoding="utf-8")
-
-
-def promote_camera_ready(destination: Path) -> None:
-    """Give the camera-ready configs the names the published commands use.
-
-    A shareable tree publishes one profile, so the other profile's config is
-    only a second way to name the same run. The gate refuses a snapshot built
-    under a different profile than the one it verifies, so a tree carrying
-    camera-ready artifacts has to name camera-ready by default or its first
-    documented command fails.
-    """
-    for variant, default in PROFILE_CONFIGS.items():
-        source = destination / variant
-        if not source.is_file():
-            raise ValueError(f"{variant}: expected a camera-ready config, got missing")
-        text = source.read_text(encoding="utf-8")
-        for other, renamed in PROFILE_CONFIGS.items():
-            text = text.replace(other, renamed)
-        (destination / default).write_text(text, encoding="utf-8")
-        source.unlink()
-    _rewrite_camera_ready_documents(destination)
 
 
 def _remove(path: Path) -> None:
@@ -190,15 +109,6 @@ def build_shareable(target: str | Path, root: Path = ROOT, profile: str = "submi
         profile_strip = (*profile_strip, *SUBMITTED_PROFILE_STRIP)
     for value in profile_strip:
         _remove(destination / value)
-    for path in sorted(destination.rglob("*")):
-        if not path.is_file() or path.suffix not in DEV_ONLY_SUFFIXES:
-            continue
-        text = path.read_text(encoding="utf-8")
-        rewritten = drop_dev_only(text, path.relative_to(destination))
-        if rewritten != text:
-            path.write_text(rewritten, encoding="utf-8")
-    if profile == "camera_ready":
-        promote_camera_ready(destination)
     check = destination / "tests/test_import.py"
     check.parent.mkdir(parents=True, exist_ok=True)
     check.write_text(IMPORT_TEST, encoding="ascii")
@@ -211,7 +121,7 @@ def main() -> int:
     parser.add_argument("target", help="Absent or empty destination directory.")
     parser.add_argument(
         "--profile", default="submitted", choices=("submitted", "camera_ready"),
-        help="Report profile the tree publishes by default.",
+        help="Profile of the tree: submitted or camera_ready.",
     )
     args = parser.parse_args()
     print(build_shareable(args.target, profile=args.profile))
