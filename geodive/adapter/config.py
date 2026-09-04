@@ -14,9 +14,9 @@ class DatasetRefs:
     """Identify external dataset snapshots and instance metadata."""
 
     git10m_id: str
-    git10m_revision: str
+    git10m_revision: str | None
     dense20k_id: str
-    dense20k_revision: str
+    dense20k_revision: str | None
     instance_metadata: str
 
 
