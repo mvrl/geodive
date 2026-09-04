@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 import pytest
@@ -87,6 +88,25 @@ def test_the_plan_says_what_happens_to_an_existing_output(capsys) -> None:
 
     assert cache_main(arguments) == 0
     assert '"existing_output": "fail"' in capsys.readouterr().out
+
+
+def test_submitted_gate_uses_a_seeded_results_root(tmp_path: Path, monkeypatch, capsys) -> None:
+    data_root = tmp_path / "data"
+    results_root = tmp_path / "results"
+    data_root.mkdir()
+    (results_root / "paper").mkdir(parents=True)
+    shutil.copytree(ROOT / "paper/submitted", results_root / "paper/artifacts")
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", str(data_root))
+    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(results_root))
+
+    assert verify_main([
+        "--config", str(ROOT / "paper/configs/verify.yaml"),
+        "--output", str(results_root / "gate.json"),
+    ]) == 0
+    assert capsys.readouterr().out.strip() == (
+        "submitted profile verified: 62 artifacts, 307 cells, 6 tables, "
+        "9 figures, 7 camera-ready flags"
+    )
 
 
 def test_unknown_script_flag_is_rejected() -> None:

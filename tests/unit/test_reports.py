@@ -36,14 +36,14 @@ def test_exact_cap_input_is_required_only_by_camera_ready() -> None:
 
 
 def test_ablation_declares_a_non_tex_submitted_basis() -> None:
-    payload = json.loads((ROOT / "paper/artifacts/inputs/m_t1_ablation.json").read_text())
+    payload = json.loads((ROOT / "paper/submitted/inputs/m_t1_ablation.json").read_text())
     basis = payload["submitted_basis"]
     assert basis["path"].endswith("submitted_values/tab_ablation_joint.json")
     assert basis["camera_ready_frozen_fields"] == ["text.R@100"]
 
 
 def test_obsolete_normalized_outputs_stay_absent() -> None:
-    inputs = ROOT / "paper/artifacts/inputs"
+    inputs = ROOT / "paper/submitted/inputs"
     assert not any((inputs / name).exists() for name in (
         "m_f5_rerank.json", "s_f3_order_stats.json", "rlp_text.json",
     ))
@@ -128,7 +128,7 @@ def test_zoomeye_rejects_unexpected_budget_with_unchanged_row_count(tmp_path: Pa
 
 def test_published_inline_ledger_cardinalities() -> None:
     expected = {"m_t3": 45, "s_t1": 56, "s_t7": 18}
-    actual = {name: json.loads((ROOT / f"paper/artifacts/ledgers/{name}.json").read_text())["count"]
+    actual = {name: json.loads((ROOT / f"paper/submitted/ledgers/{name}.json").read_text())["count"]
               for name in expected}
     assert actual == expected
 

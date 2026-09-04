@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -27,7 +28,6 @@ SCRIPTS = {
 def _environment(target: Path) -> dict[str, str]:
     environment = dict(os.environ)
     environment.update({
-        "PYTHONPATH": str(target),
         "GEODIVE_DATA_ROOT": str(target / "data"),
         "GEODIVE_CKPT_ROOT": str(target / "checkpoints"),
         "GEODIVE_RESULTS_ROOT": str(target / "results"),
@@ -52,6 +52,9 @@ def test_stripped_tree_imports_and_every_script_dry_runs(tmp_path: Path) -> None
         cwd=ROOT, check=True, capture_output=True, text=True,
     )
     environment = _environment(target)
+    (target / "data").mkdir()
+    (target / "results/paper").mkdir(parents=True)
+    shutil.copytree(target / "paper/submitted", target / "results/paper/artifacts")
     subprocess.run(
         [sys.executable, "-c", "import geodive"], cwd=target,
         env=environment, check=True, capture_output=True, text=True,
@@ -65,6 +68,12 @@ def test_stripped_tree_imports_and_every_script_dry_runs(tmp_path: Path) -> None
             cwd=target, env=environment, check=True, capture_output=True, text=True,
         )
         assert f'"script": "{script}"' in result.stdout
+    gate = subprocess.run(
+        [sys.executable, "paper/verify.py", "--config", "paper/configs/verify.yaml",
+         "--output", str(target / "results/gate.json")],
+        cwd=target, env=environment, check=True, capture_output=True, text=True,
+    )
+    assert "submitted profile verified: 62 artifacts, 307 cells, 6 tables, 9 figures, 7 camera-ready flags" in gate.stdout
     subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "tests/test_smoke.py"],
         cwd=target, env=environment, check=True, capture_output=True, text=True,
@@ -99,8 +108,8 @@ def test_the_strip_never_removes_an_artifact_the_gate_verifies() -> None:
 
     lines = (ROOT / "tools/shareable_strip.txt").read_text(encoding="utf-8").splitlines()
     stripped = [line.strip() for line in lines if line.strip() and not line.startswith("#")]
-    manifest = json.loads((ROOT / "paper/artifacts/manifest.json").read_text(encoding="utf-8"))
-    static = json.loads((ROOT / "paper/artifacts/static_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((ROOT / "paper/submitted/manifest.json").read_text(encoding="utf-8"))
+    static = json.loads((ROOT / "paper/submitted/static_manifest.json").read_text(encoding="utf-8"))
 
     verified: set[str] = set()
 
@@ -108,7 +117,10 @@ def test_the_strip_never_removes_an_artifact_the_gate_verifies() -> None:
         if isinstance(node, dict):
             path = node.get("path")
             if isinstance(path, str) and path.startswith("results:"):
-                verified.add(path.split(":", 1)[1])
+                output_path = path.split(":", 1)[1]
+                prefix = "paper/artifacts/"
+                assert output_path.startswith(prefix)
+                verified.add(f"paper/submitted/{output_path.removeprefix(prefix)}")
             for value in node.values():
                 walk(value)
         elif isinstance(node, list):

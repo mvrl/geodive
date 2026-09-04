@@ -149,7 +149,7 @@ See [train/README.md](train/README.md), [run/README.md](run/README.md), [paper/R
 
 ## Paper artifact map
 
-The tracked [manifest](paper/artifacts/manifest.json) records these producers.
+The tracked [manifest](paper/submitted/manifest.json) records these producers.
 
 | Paper ids | Producer config | Output |
 |---|---|---|
@@ -169,21 +169,26 @@ The tracked [manifest](paper/artifacts/manifest.json) records these producers.
 | M-F1–M-F5 | `paper/configs/figures.yaml` | `reference_figures/m_f1.pdf` through `m_f5.pdf` |
 | S-F1–S-F4 | `paper/configs/figures.yaml` | `reference_figures/s_f1.pdf` through `s_f4.pdf` |
 
-M-F4 also consumes the cases produced by `paper/configs/qualitative.yaml`. Paths in the output column are below `paper/artifacts/`.
+M-F4 also consumes the cases produced by `paper/configs/qualitative.yaml`. Paths in the output column are below `$GEODIVE_RESULTS_ROOT/paper/artifacts/`.
 
 ## Verify
 
-The tracked submitted snapshot lives at `paper/artifacts/`, so this check deliberately sets `GEODIVE_RESULTS_ROOT` to the checkout instead of the normal `results/` directory:
+The verifier reads generated artifacts from `$GEODIVE_RESULTS_ROOT/paper/artifacts/`. A fresh clone has no `paper/artifacts/` until a build writes it or a seed creates it. When `GEODIVE_RESULTS_ROOT` is unset, it defaults to `$GEODIVE_DATA_ROOT/results`, not the checkout.
+
+To verify the tracked snapshot, seed a separate results root from `paper/submitted/` and keep the data root empty so it does not represent a mounted external reference bundle:
 
 ```bash
-paper_scratch="$(mktemp -d)"
-GEODIVE_DATA_ROOT="$paper_scratch" GEODIVE_RESULTS_ROOT="$PWD" \
+paper_data="$(mktemp -d)"
+paper_results="$(mktemp -d)"
+mkdir -p "$paper_results/paper"
+cp -R paper/submitted "$paper_results/paper/artifacts"
+GEODIVE_DATA_ROOT="$paper_data" GEODIVE_RESULTS_ROOT="$paper_results" \
   uv run --locked --no-sync python paper/verify.py --config paper/configs/verify.yaml \
-  --output "$paper_scratch/gate.json"
+  --output "$paper_results/gate.json"
 ```
 
-It compares artifact identities, table cells, tables, and figures against the
-tracked snapshot and records source-tree, configuration, and lock-file digests.
+It compares artifact identities, table cells, tables, and figures inside the
+seeded snapshot and records source-tree, configuration, and lock-file digests.
 Contributor size limits are enforced by the development test suite. The gate
 exits non-zero on any published-artifact mismatch.
 

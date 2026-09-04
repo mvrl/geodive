@@ -1977,7 +1977,7 @@
   "case_ids": [],
   "device": "cpu",
   "inputs": {
-   "cases": "paper/artifacts/inputs/m_f4_qualitative.json",
+   "cases": "paper/submitted/inputs/m_f4_qualitative.json",
    "elite": "fixture-data/references/qualitative/elite_transitions.json",
    "tiles": [
     "fixture-data/references/qualitative/winner_tiles",

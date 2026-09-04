@@ -207,7 +207,7 @@ def test_tables_reject_empty_actual_directory(tmp_path: Path) -> None:
 
 
 def test_camera_ready_tables_allow_the_profile_controlled_ablation(tmp_path: Path) -> None:
-    frozen = ROOT / "paper/artifacts/reference_tables_camera_ready/tab_ablation_joint.tex"
+    frozen = ROOT / "paper/submitted/reference_tables_camera_ready/tab_ablation_joint.tex"
     report = dataclasses.replace(
         _report(tmp_path), profile="camera_ready", emitters=("tab_ablation_joint",),
         reference_tables="reference_tables_camera_ready",
@@ -239,7 +239,7 @@ def test_camera_ready_ledgers_require_the_frozen_profile_reference(tmp_path: Pat
     (tmp_path / "ledgers").mkdir()
     (tmp_path / report.reference_ledgers).mkdir()
     frozen = json.loads((
-        ROOT / "paper/artifacts/reference_ledgers_camera_ready/s_t9.json"
+        ROOT / "paper/submitted/reference_ledgers_camera_ready/s_t9.json"
     ).read_text(encoding="utf-8"))
     (tmp_path / "ledgers/s_t9.json").write_text(json.dumps(frozen), encoding="utf-8")
     (tmp_path / report.reference_ledgers / "s_t9.json").write_text(

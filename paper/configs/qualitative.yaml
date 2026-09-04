@@ -2,7 +2,7 @@ run_id: qualitative-export
 output: qualitative/cases
 case_ids: []
 inputs:
-  cases: paper/artifacts/inputs/m_f4_qualitative.json
+  cases: paper/submitted/inputs/m_f4_qualitative.json
   elite: data:references/qualitative/elite_transitions.json
   # Ordered precedence: the first root containing a tile wins.
   tiles:

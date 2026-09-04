@@ -15,6 +15,7 @@ from geodive.publication.assets import TABLE_FILES
 from geodive.publication.publish import _asset_artifacts, _external_inputs
 
 ROOT = Path(__file__).parents[2]
+SUBMITTED = ROOT / "paper/submitted"
 
 
 def _producer_config(value: str) -> Path:
@@ -30,8 +31,14 @@ def _assert_identity(path: Path, entry: dict) -> None:
     assert entry["sha256"] == sha256_file(path)
 
 
+def _submitted_path(value: str) -> Path:
+    prefix = "results:paper/artifacts/"
+    assert value.startswith(prefix)
+    return SUBMITTED / value.removeprefix(prefix)
+
+
 def test_manifest_declares_all_asset_ids_and_valid_configs() -> None:
-    manifest = json.loads((ROOT / "paper/artifacts/manifest.json").read_text())
+    manifest = json.loads((SUBMITTED / "manifest.json").read_text())
     expected = (
         {f"M-F{index}" for index in range(1, 6)}
         | {f"M-T{index}" for index in range(1, 4)}
@@ -49,9 +56,7 @@ def test_manifest_declares_all_asset_ids_and_valid_configs() -> None:
             if artifact["external"]:
                 assert artifact["path"].startswith("data:")
             else:
-                path = resolve_portable_path(
-                    artifact["path"], {"results": ROOT, "repo": ROOT},
-                )
+                path = _submitted_path(artifact["path"])
                 _assert_identity(path, artifact)
             assert artifact["consumers"]
     assert manifest["external_inputs"]
@@ -70,9 +75,9 @@ def test_manifest_declares_all_asset_ids_and_valid_configs() -> None:
 
 
 def test_manifest_checksum_rejects_same_size_artifact_mutation(tmp_path: Path) -> None:
-    manifest = json.loads((ROOT / "paper/artifacts/manifest.json").read_text())
+    manifest = json.loads((SUBMITTED / "manifest.json").read_text())
     entry = manifest["assets"]["M-T1"]["artifacts"][0]
-    source = resolve_portable_path(entry["path"], {"results": ROOT, "repo": ROOT})
+    source = _submitted_path(entry["path"])
     payload = bytearray(source.read_bytes())
     payload[payload.index(b"67.4")] = ord("9")
     changed = tmp_path / source.name
@@ -98,7 +103,7 @@ def test_submitted_manifest_ignores_camera_only_input_presence(tmp_path: Path) -
 
 
 def test_figure_manifest_claims_only_renderer_consumed_custody_input() -> None:
-    manifest = json.loads((ROOT / "paper/artifacts/manifest.json").read_text())
+    manifest = json.loads((SUBMITTED / "manifest.json").read_text())
     normalized = {
         "results:paper/artifacts/inputs/m_f3_pareto.json",
         "results:paper/artifacts/inputs/m_f4_qualitative.json",
@@ -113,14 +118,14 @@ def test_figure_manifest_claims_only_renderer_consumed_custody_input() -> None:
 
 
 def test_manifest_covers_each_profile_reference_table() -> None:
-    manifest = json.loads((ROOT / "paper/artifacts/manifest.json").read_text())
+    manifest = json.loads((SUBMITTED / "manifest.json").read_text())
     for asset, name in TABLE_FILES.items():
         paths = {entry["path"] for entry in manifest["assets"][asset]["artifacts"]}
         assert f"results:paper/artifacts/reference_tables/{name}.tex" in paths
 
     config = load_report_config(ROOT / "paper/configs/tables_camera_ready.yaml")
     paths = {
-        entry["path"] for entry in _asset_artifacts("M-T1", ROOT / "paper/artifacts", {}, config)
+        entry["path"] for entry in _asset_artifacts("M-T1", SUBMITTED, {}, config)
     }
     assert any("reference_tables_camera_ready/tab_ablation_joint.tex" in path for path in paths)
 
@@ -133,9 +138,9 @@ def test_required_directory_input_rejects_an_empty_pattern(tmp_path: Path) -> No
 
 def test_published_json_contains_no_machine_paths() -> None:
     paths = (
-        ROOT / "paper/artifacts/manifest.json",
-        ROOT / "paper/artifacts/PROVENANCE.json",
-        ROOT / "paper/artifacts/inputs/prose_controls.json",
+        SUBMITTED / "manifest.json",
+        SUBMITTED / "PROVENANCE.json",
+        SUBMITTED / "inputs/prose_controls.json",
     )
     for path in paths:
         text = path.read_text(encoding="utf-8")

@@ -12,7 +12,7 @@ import geodive.publication.tables as tables
 from geodive.publication.tables import TABLE_INPUTS, non_comment_text, render_table
 
 ROOT = Path(__file__).parents[2]
-ARTIFACTS = ROOT / "paper/artifacts"
+ARTIFACTS = ROOT / "paper/submitted"
 N_NODES = 20_608
 
 

@@ -28,12 +28,19 @@ uv run --locked --no-sync python tools/make_shareable.py <dir> --profile camera_
 
 The camera-ready build additionally gives that profile's configs the default
 names, because the gate refuses a snapshot built under a different profile than
-the one it verifies. Its `paper/artifacts` must therefore contain artifacts
+the one it verifies. Its results root must therefore contain artifacts
 built under that profile before the tree is committed:
 
 ```bash
-GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT=$PWD \
+paper_results="$(mktemp -d)"
+mkdir -p "$paper_results/paper"
+cp -R paper/submitted "$paper_results/paper/artifacts"
+GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
   uv run --locked --no-sync python paper/tables.py --config paper/configs/tables.yaml --overwrite
+GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
+  uv run --locked --no-sync python paper/tables.py --config paper/configs/tables_camera_ready.yaml --overwrite
+GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
+  uv run --locked --no-sync python paper/verify.py --config paper/configs/verify_camera_ready.yaml
 ```
 
 Each tree is publishable once `uv sync --locked` and `paper/verify.py` both pass
