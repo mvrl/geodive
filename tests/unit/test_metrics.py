@@ -8,7 +8,6 @@ import pytest
 from geodive.metrics import (
     OBJECT_SIZE_BUCKETS,
     PIXEL_AREA_BUCKETS,
-    POLICY_SIZE_BUCKETS,
     BucketAxis,
     retrieval_metrics,
     strict_ranks,
@@ -55,8 +54,6 @@ def test_bucket_axes_remain_distinct() -> None:
     assert OBJECT_SIZE_BUCKETS.axis != PIXEL_AREA_BUCKETS.axis
 
 
-def test_object_size_bucket_compatibility_aliases_preserve_values() -> None:
-    assert POLICY_SIZE_BUCKETS is OBJECT_SIZE_BUCKETS
-    assert BucketAxis.POLICY_FRACTION is BucketAxis.OBJECT_SIZE_FRACTION
+def test_object_size_bucket_axis_value_and_boundaries() -> None:
     assert BucketAxis.OBJECT_SIZE_FRACTION.value == "policy_fraction"
     assert OBJECT_SIZE_BUCKETS.assign([-1.0, 0.01, 0.02, 0.05]).tolist() == [0, 1, 2, 3]

@@ -1,4 +1,4 @@
-"""Test frozen and deeper synthetic smoke-forest topology."""
+"""Test depth-one and depth-two synthetic smoke-forest topology."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import yaml
 
 from geodive.cache.config import CacheConfig, load_cache_config
 from geodive.config import ConfigError
-from geodive.data.gallery import build_smoke_evalset
+from geodive.data.synthetic import build_smoke_evalset
 from geodive.tree import PyramidTree
 
 ROOT = Path(__file__).parents[2]
@@ -31,7 +31,7 @@ def _write_variant(tmp_path: Path, source: Path, update) -> Path:
     return path
 
 
-def test_depth_one_smoke_topology_is_frozen() -> None:
+def test_depth_one_smoke_topology_has_one_expansion() -> None:
     evalset = build_smoke_evalset(**SMOKE_OPTIONS)
     expected = []
     for site in range(6):
@@ -63,17 +63,27 @@ def test_smoke_topology_rejects_non_positive_depth() -> None:
         build_smoke_evalset(**SMOKE_OPTIONS, depth=0)
 
 
-def test_smoke_depth_recipe_defaults_and_deep_value(tmp_path: Path) -> None:
+def test_dataset_options_default_and_depth_value(tmp_path: Path) -> None:
     shallow = load_cache_config(CONFIGS / "cache_smoke.yaml")
     deep = load_cache_config(CONFIGS / "cache_smoke_deep.yaml")
     assert isinstance(shallow, CacheConfig)
     assert isinstance(deep, CacheConfig)
-    assert shallow.smoke_depth == 1
-    assert deep.smoke_depth == 2
+    assert shallow.dataset_options == {}
+    assert deep.dataset_options == {"depth": 2}
     path = _write_variant(
         tmp_path,
         CONFIGS / "cache_smoke.yaml",
-        lambda raw: raw.update({"dataset": "my_tiles", "smoke_depth": 2}),
+        lambda raw: raw.update({"dataset": "my_tiles", "dataset_options": {"depth": 2}}),
     )
-    with pytest.raises(ConfigError, match="smoke_depth: expected 1 for a dataset directory"):
+    with pytest.raises(ConfigError, match="dataset_options: expected empty mapping for a dataset directory"):
+        load_cache_config(path)
+
+
+@pytest.mark.parametrize("options", [{"depth": 0}, {"depth": -1}, {"depth": True}, {"depth": "2"}, {"width": 2}])
+def test_dataset_options_are_validated_before_building(tmp_path: Path, options) -> None:
+    path = _write_variant(
+        tmp_path, CONFIGS / "cache_smoke.yaml",
+        lambda raw: raw.update(dataset_options=options),
+    )
+    with pytest.raises(ConfigError, match="dataset_options"):
         load_cache_config(path)

@@ -130,8 +130,8 @@ def build_text_cache(
         return resumed
     if mode == "resume" and any(present):
         raise ValueError(f"cache: expected complete pair for resume, got {present}")
-    with np.load(artifact_sibling(source.stem, ".npz"), allow_pickle=False) as archive:
-        node_embeddings = np.asarray(archive["node_emb"], dtype=np.float32)
+    with np.load(artifact_sibling(source.stem, ".npz"), allow_pickle=False) as npz_file:
+        node_embeddings = np.asarray(npz_file["node_emb"], dtype=np.float32)
     query_embeddings = _encode_queries(text_encoder, frame["caption"].tolist(), config.batch_size)
     if query_embeddings.shape[1] != node_embeddings.shape[1]:
         raise ValueError(f"query_emb: expected width {node_embeddings.shape[1]}, got {query_embeddings.shape[1]}")

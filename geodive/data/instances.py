@@ -92,20 +92,16 @@ def _spatial_mask(count: int, path: Path, key: str) -> np.ndarray:
 
 def read_instance_metadata(path: Path) -> dict[str, np.ndarray]:
     required = ("pixel_area_at_anchor", "anchor_zoom", "anchor_x", "anchor_y", "bbox_px")
-    with np.load(path, allow_pickle=False) as archive:
-        missing = sorted(set(required).difference(archive.files))
+    with np.load(path, allow_pickle=False) as npz_file:
+        missing = sorted(set(required).difference(npz_file.files))
         if missing:
             raise ValueError(f"instances.metadata: expected keys {list(required)}, got missing {missing}")
-        arrays = {key: np.asarray(archive[key]) for key in required}
+        arrays = {key: np.asarray(npz_file[key]) for key in required}
     count = len(arrays["anchor_zoom"])
     if any(len(value) != count for value in arrays.values()) or arrays["bbox_px"].shape != (count, 4):
         shapes = {key: value.shape for key, value in arrays.items()}
         raise ValueError(f"instances.metadata: expected aligned rows and bbox [N,4], got {shapes}")
     return arrays
-
-
-# _read_metadata is the compatibility name for read_instance_metadata.
-_read_metadata = read_instance_metadata
 
 
 def _active_ids(
@@ -263,9 +259,7 @@ def build_instance_datamodule(
 
 TRAIN_DATA_FACTORIES: dict[str, Callable] = {}
 if find_spec("geodive.data.synthetic") is not None:
-    from geodive.data.synthetic import (
-        TRAIN_DATA_FACTORIES, _SyntheticInstances, build_synthetic_datamodule,
-    )
+    from geodive.data.synthetic import TRAIN_DATA_FACTORIES
 
 
 __all__ = [
@@ -274,5 +268,3 @@ __all__ = [
     "image_to_rgb", "instance_collate",
     "load_git10m_imagery", "load_location_index", "read_instance_metadata", "split_mask",
 ]
-if TRAIN_DATA_FACTORIES:
-    __all__.append("build_synthetic_datamodule")

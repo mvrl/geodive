@@ -1,4 +1,4 @@
-"""Provide the frozen-backbone adapter with compatible checkpoint construction."""
+"""Construct frozen-backbone adapters from checkpoint metadata."""
 
 from __future__ import annotations
 

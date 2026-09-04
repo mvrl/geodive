@@ -29,7 +29,7 @@ from geodive.tree import PyramidTree, subtree_members, subtree_sizes
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 HEAD_NAMES = ("sizeaware", "direct_pinball", "variance_fixedk", "tdm")
 
-# Cross-platform reproduction uses the observed CPU-vs-GPU final-metric tolerance.
+# Final metrics use an absolute tolerance across CPU and GPU runtimes.
 CROSS_PLATFORM_METRIC_ATOL = 0.005
 
 
@@ -101,8 +101,8 @@ def _assert_portable_fit(first, second, expected, reference_fingerprint) -> None
 
 
 def _load_real_fit_inputs(bound_cache_stem: Path):
-    with np.load(bound_cache_stem.with_suffix(".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(bound_cache_stem.with_suffix(".npz"), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in npz_file.files}
     meta = json.loads(bound_cache_stem.with_suffix(".json").read_text())
     tree = PyramidTree(meta["node_ids"], link_mode=meta["link_mode"])
     from geodive.protocol import site_kfold
@@ -278,7 +278,7 @@ def test_quantile_override_only_changes_pinball_loss() -> None:
 
 
 @pytest.mark.reference
-def test_stored_sizeaware_bundle_matches_cpu_fit_claims(
+def test_sizeaware_bundle_matches_cpu_fit_state_shapes_and_metrics(
     real_fits, budget_head_bundle: Path
 ) -> None:
     stored = read_head_bundle(budget_head_bundle).select("sizeaware", 0, 0)
@@ -298,7 +298,7 @@ def test_stored_sizeaware_bundle_matches_cpu_fit_claims(
 
 
 @pytest.mark.reference
-def test_corrected_tdm_fit_matches_frozen_source_path(real_fits) -> None:
+def test_tdm_fit_matches_expected_metrics(real_fits) -> None:
     fixture = json.loads((FIXTURES / "head_fit_goldens.json").read_text())
     expected = fixture["tdm"]
     assert dict(get_head_spec("tdm").fit_kwargs) == expected["fit_kwargs"]
@@ -308,7 +308,7 @@ def test_corrected_tdm_fit_matches_frozen_source_path(real_fits) -> None:
 
 
 @pytest.mark.reference
-def test_tdm_base_seed_fit_matches_frozen_source_path(real_tdm_base_fits) -> None:
+def test_tdm_base_seed_fit_matches_expected_state(real_tdm_base_fits) -> None:
     fixture = json.loads((FIXTURES / "head_fit_goldens.json").read_text())
     expected = fixture["tdm_base_seed"]
     assert expected["fit_seed"] == 0
@@ -319,7 +319,7 @@ def test_tdm_base_seed_fit_matches_frozen_source_path(real_tdm_base_fits) -> Non
 
 
 @pytest.mark.reference
-def test_corrected_tdm_beam_matches_frozen_old_cpu_rows(
+def test_tdm_beam_matches_expected_cpu_rows(
     real_fits, bound_cache_stem: Path,
 ) -> None:
     fixture = json.loads((FIXTURES / "head_fit_goldens.json").read_text())

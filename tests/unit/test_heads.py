@@ -63,7 +63,7 @@ def _synthetic_fit_inputs():
     return nodes, queries, tree, rows
 
 
-def test_flat_registry_and_explicit_bound_aliases() -> None:
+def test_registry_names_and_serialized_seed_identity() -> None:
     assert "bound" not in HEAD_SPECS
     assert get_head_spec("cv_adaptive.bound").default_loss.name == "pinball"
     assert get_head_spec("variance_fixedk").seed_label == "variance_shared"
@@ -71,7 +71,7 @@ def test_flat_registry_and_explicit_bound_aliases() -> None:
         get_head_spec("bound")
 
 
-def test_registry_fit_kwargs_match_frozen_call_sites() -> None:
+def test_registry_fit_kwargs_match_expected_values() -> None:
     expected = {
         "sizeaware": {"n_neg": 2},
         "zoomaware": {"n_neg": 2},
@@ -107,7 +107,7 @@ def test_scalar_head_math_matches_frozen_reference(seed, module, golden) -> None
     np.testing.assert_allclose(priority, expected[golden], atol=1e-6, rtol=0)
 
 
-def test_rung_and_tdm_compatibility_functions_match_source_forward() -> None:
+def test_rung_outputs_and_tdm_scores_match_expected_values() -> None:
     nodes, queries, _, _ = _head_inputs()
     torch.manual_seed(14)
     rung = RungModule(4, hidden=5)
@@ -161,7 +161,7 @@ def test_seed_owned_reset_matches_seeded_construction(name, head_class) -> None:
     _assert_state_equal(actual, expected)
 
 
-def test_sizeaware_drops_combined_feature() -> None:
+def test_sizeaware_rejects_combined_feature() -> None:
     with pytest.raises(ValueError, match="expected logn or zoom"):
         SizeAwareBound(4, feature="both")
 

@@ -24,8 +24,8 @@ def _cache_inputs(config: RerankConfig):
     if config.device.startswith("cuda"):
         torch.backends.cuda.matmul.allow_tf32 = config.allow_tf32
     info = validate_bound_cache(config.cache)
-    with np.load(artifact_sibling(info.stem, ".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in ("node_emb", "query_emb", "gt")}
+    with np.load(artifact_sibling(info.stem, ".npz"), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in ("node_emb", "query_emb", "gt")}
     tree = tree_from_metadata(info.metadata)
     patches = load_patch_cache(config.patch_cache, info) if config.patch_cache else None
     cosine = cosine_matrices(
@@ -139,7 +139,7 @@ def execute(config: RerankConfig, mode: str) -> None:
             from geodive.publication.numbers_gate import compare_rerank_references
         except ImportError as exc:
             raise ValueError(
-                "reference_root: expected geodive.publication.numbers_gate, got unavailable"
+                f"reference_root: expected an available reference reader, got {config.reference_root!r}"
             ) from exc
         try:
             gate = compare_rerank_references(summary, config.reference_root)

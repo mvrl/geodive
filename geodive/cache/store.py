@@ -30,7 +30,7 @@ def write_bound_cache(
     stem: str | Path, arrays: Mapping[str, np.ndarray], metadata: Mapping[str, Any],
     *, mode: str,
 ) -> BoundCacheInfo:
-    """Atomically write and validate a compatible cache pair."""
+    """Atomically write and validate an NPZ and JSON cache pair."""
     target = Path(stem)
     resumed = _preflight_pair(target, mode)
     if resumed is not None:
@@ -47,8 +47,8 @@ def load_bound_cache(
     """Load one validated cache pair and its exact-link tree."""
     info = validate_bound_cache(stem)
     source = Path(stem)
-    with np.load(artifact_sibling(source, ".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(artifact_sibling(source, ".npz"), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in npz_file.files}
     metadata = json.loads(artifact_sibling(source, ".json").read_text(encoding="utf-8"))
     tree = tree_from_metadata(metadata)
     return arrays, metadata, tree, info

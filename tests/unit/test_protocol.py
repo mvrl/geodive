@@ -94,7 +94,7 @@ def _fold_signature(fold) -> tuple[tuple[int, ...], ...]:
 
 
 @pytest.mark.parametrize("seed", [0, 1, 2])
-def test_site_kfold_matches_frozen_source_implementation(seed: int) -> None:
+def test_site_kfold_matches_expected_partitions(seed: int) -> None:
     tree = _FakeTree(n_sites=9, per_site=4)
     gt = np.asarray([site * 4 + offset for site in range(9) for offset in (1, 3)])
     actual = [_fold_signature(fold) for fold in site_kfold(tree, gt, k=3, seed=seed, val_frac=0.2)]

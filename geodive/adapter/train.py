@@ -36,18 +36,6 @@ def validate_train_config(config: TrainConfig) -> None:
     for valid, field, expected, actual in checks:
         if not valid:
             raise ValueError(f"{field}: expected {expected}, got {actual!r}")
-    bound = config.loss.bound
-    if bound.enabled:
-        raise ValueError(
-            "loss.bound.enabled: expected false (compatibility-only input), got true"
-        )
-    if bound.kind not in {"pinball", "trapezoid"}:
-        raise ValueError(f"loss.bound.kind: expected pinball or trapezoid, got {bound.kind!r}")
-    if not 0.0 < bound.quantile < 1.0:
-        raise ValueError(f"loss.bound.quantile: expected value in (0, 1), got {bound.quantile}")
-    if bound.weight < 0 or bound.hidden <= 0:
-        values = (bound.weight, bound.hidden)
-        raise ValueError(f"loss.bound: expected non-negative weight and positive hidden size, got {values!r}")
 
 
 class AdapterModule(pl.LightningModule):
@@ -57,7 +45,6 @@ class AdapterModule(pl.LightningModule):
         self, model: AdapterModel, checkpoint_hparams: Mapping[str, Any], *,
         temperature: float, duplicate_anchor_mask: bool, learning_rate: float,
         weight_decay: float, warmup_steps: int,
-        compatibility_hparams: Mapping[str, Any],
     ) -> None:
         super().__init__()
         self.model = model
@@ -67,8 +54,7 @@ class AdapterModule(pl.LightningModule):
         self.learning_rate = float(learning_rate)
         self.weight_decay = float(weight_decay)
         self.warmup_steps = int(warmup_steps)
-        self.save_hyperparameters(ignore=["model", "checkpoint_hparams", "compatibility_hparams"])
-        self.hparams.update(compatibility_hparams)
+        self.save_hyperparameters(ignore=["model", "checkpoint_hparams"])
 
     def forward(self, images: torch.Tensor, role: str = "query") -> torch.Tensor:
         return self.model(images, role=role)

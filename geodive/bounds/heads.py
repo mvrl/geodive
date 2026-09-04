@@ -118,7 +118,7 @@ class SizeZoomBound(nn.Module):
 
 
 class RungModule(nn.Module):
-    """Score the variance head variance_fixedk as a location and a positive scale while retaining the compatibility containment logit."""
+    """Return location, positive scale, and containment logit for variance_fixedk."""
 
     def __init__(self, dim: int, hidden: int = 256, n_extra: int = 0) -> None:
         super().__init__()

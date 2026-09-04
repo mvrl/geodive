@@ -33,9 +33,6 @@ from geodive.descent.search import adaptive_order, bestfirst_order, cosine_matri
 from geodive.tree import PyramidTree, subtree_sizes, tree_from_metadata
 
 ROW_FIELDS = ("anc_idx", "gap", "query_idx", "target_score", "dzoom")
-_known_policy = is_registered_policy
-_fit_policy_names = fit_policy_names
-_zoomeye_priority = zoomeye_priority
 
 
 @dataclass(frozen=True)
@@ -91,14 +88,14 @@ class DescentResult:
 def load_descent_data(stem: str | Path) -> DescentData:
     """Load arrays after validating the bound-cache pair."""
     info = validate_bound_cache(stem)
-    with np.load(artifact_sibling(info.stem, ".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(artifact_sibling(info.stem, ".npz"), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in npz_file.files}
     tree = tree_from_metadata(info.metadata)
     return DescentData(arrays, info.metadata, tree, info.identity)
 
 
 def _validate_options(options: RunnerOptions) -> None:
-    unknown = sorted(policy for policy in options.policies if not _known_policy(policy))
+    unknown = sorted(policy for policy in options.policies if not is_registered_policy(policy))
     if unknown:
         raise ValueError(f"policies: expected registered names, got {unknown}")
     if options.mode not in {"fixed", "adaptive"}:
@@ -172,7 +169,7 @@ def _obtain_heads(
     members: Sequence[np.ndarray], node_zoom: np.ndarray,
 ) -> tuple[dict[str, torch.nn.Module], list[HeadRecord], dict[str, Mapping[str, Any]]]:
     modules, records, metrics = {}, [], {}
-    for policy in _fit_policy_names(options.policies):
+    for policy in fit_policy_names(options.policies):
         if bundle is not None:
             record = bundle.select(policy, fold.seed, fold.index)
             _check_bundle_split(record, fold)
@@ -471,8 +468,8 @@ def _priority_pair(
             raise ValueError(
                 f"policy: expected direct_pinball dependency, got missing for {policy}"
             )
-        test = _zoomeye_priority(cosine_test, direct[1], depth, ZOOMEYE_BIASES[policy])
-        val = _zoomeye_priority(cosine_val, direct[0], depth, ZOOMEYE_BIASES[policy]) if len(cosine_val) else None
+        test = zoomeye_priority(cosine_test, direct[1], depth, ZOOMEYE_BIASES[policy])
+        val = zoomeye_priority(cosine_val, direct[0], depth, ZOOMEYE_BIASES[policy]) if len(cosine_val) else None
         return test, val, {"bias": ZOOMEYE_BIASES[policy]}
     if policy == "direct_pinball" and direct is not None:
         return direct[1], direct[0] if options.mode == "adaptive" else None, {}

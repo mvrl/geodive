@@ -45,11 +45,6 @@ def budget_percent_to_cap(percent: float, n_nodes: int, n_roots: int) -> CapAcco
     return CapAccounting(float(percent), int(cap), int(cap), int(n_nodes), int(n_roots))
 
 
-def budget_fraction_to_cap(percent: float, n_nodes: int, n_roots: int) -> CapAccounting:
-    """Call :func:`budget_percent_to_cap` under the compatibility name."""
-    return budget_percent_to_cap(percent, n_nodes, n_roots)
-
-
 def budget_label(value: float) -> str:
     """Return a stable decimal key for one requested percentage."""
     if math.isclose(value * 10.0, round(value * 10.0), abs_tol=1e-9):

@@ -12,7 +12,7 @@ from torch.utils.data import DataLoader, Dataset
 
 from geodive.bounds.targets import object_ancestor_gaps
 from geodive.cache.schema import BoundCacheInfo
-from geodive.cache.store import _preflight_pair, load_bound_cache, write_bound_cache
+from geodive.cache import store
 from geodive.data.gallery import EvalSet
 from geodive.tree import PyramidTree
 
@@ -198,7 +198,7 @@ def build_image_cache(
 ) -> BoundCacheInfo:
     """Encode one evaluation set and emit its bound-cache pair."""
     target = Path(stem)
-    resumed = _preflight_pair(target, mode)
+    resumed = store._preflight_pair(target, mode)
     if resumed is not None:
         _validate_resumed_cache(resumed, evalset, str(encoder.name))
         return resumed
@@ -214,10 +214,9 @@ def build_image_cache(
     arrays, metadata = _cache_payload(
         evalset, gallery.float().numpy(), queries.float().numpy(), str(encoder.name), tree,
     )
-    return write_bound_cache(target, arrays, metadata, mode=mode)
+    return store.write_bound_cache(target, arrays, metadata, mode=mode)
 
 
 __all__ = [
-    "build_image_cache", "encode_gallery", "encode_queries", "load_bound_cache",
-    "write_bound_cache",
+    "build_image_cache", "encode_gallery", "encode_queries",
 ]

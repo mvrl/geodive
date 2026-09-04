@@ -6,11 +6,9 @@ import json
 import os
 from pathlib import Path
 
-import pytest
-import yaml
 
 from geodive.bounds.bundle import read_head_bundle
-from geodive.cache.image import load_bound_cache
+from geodive.cache.store import load_bound_cache
 from geodive.cache.schema import validate_patch_cache
 from geodive.cache.subset import build_cache_subset
 from geodive.records import read_visited_records
@@ -73,15 +71,6 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     replay = reranked["metrics"]["fixed"]["sizeaware"]["50.0"]
     assert replay["identical_visited_cohort"] is True
     assert replay["maxsim"]["n"] == 24
-
-
-def test_bound_training_is_rejected(tmp_path: Path) -> None:
-    raw = yaml.safe_load((ROOT / "train/config_smoke.yaml").read_text(encoding="utf-8"))
-    raw["loss"]["bound"]["enabled"] = True
-    path = tmp_path / "bound-enabled.yaml"
-    path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
-    with pytest.raises(ValueError, match="loss.bound.enabled: expected false"):
-        train_main(["--config", str(path)])
 
 
 def test_launcher_uses_plain_scripts_and_has_environment_template() -> None:

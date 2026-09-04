@@ -176,7 +176,7 @@ def merge_lora_state_dict(
             raise ValueError(f"state_dict: expected adapter triplet at {prefix!r}, got incomplete")
         matrix_a, matrix_b, weight = merged[key_a], merged[key_b], merged[key_w]
         if matrix_b.shape[1] != matrix_a.shape[0] or weight.shape != (matrix_b.shape[0], matrix_a.shape[1]):
-            raise ValueError(f"state_dict: expected compatible LoRA shapes at {prefix!r}, got mismatch")
+            raise ValueError(f"state_dict: expected matching LoRA shapes at {prefix!r}, got mismatch")
         delta = scale * (matrix_b.float() @ matrix_a.float())
         merged[key_w] = (weight.float() + delta).to(weight.dtype)
     for key in list(merged):

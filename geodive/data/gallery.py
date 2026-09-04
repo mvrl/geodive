@@ -174,17 +174,17 @@ def _category(
 def _instance_arrays(path: str | Path, categories: bool) -> dict[str, np.ndarray]:
     required = ["pixel_area_at_anchor", "anchor_zoom", "anchor_x", "anchor_y", "bbox_px"]
     optional = ["tag_ids", "tag_ids_ptr"] if categories else []
-    with np.load(path, allow_pickle=False) as archive:
-        missing = sorted(set(required).difference(archive.files))
+    with np.load(path, allow_pickle=False) as npz_file:
+        missing = sorted(set(required).difference(npz_file.files))
         if missing:
             raise ValueError(f"instances: expected keys {required}, got missing {missing}")
         if categories:
-            absent = sorted({"tag_ids", "tag_ids_ptr"} - set(archive.files))
+            absent = sorted({"tag_ids", "tag_ids_ptr"} - set(npz_file.files))
             if absent:
                 raise ValueError(
                     f"instances: expected tag arrays with tag_vocab, got missing {absent}"
                 )
-        return {key: np.asarray(archive[key]) for key in required + optional if key in archive.files}
+        return {key: np.asarray(npz_file[key]) for key in required + optional if key in npz_file.files}
 
 
 def _eligible_instances(
@@ -301,35 +301,28 @@ def build_evalset(
     )
 
 
-EVALSET_FACTORIES: dict[str, Callable] = {}
 CACHE_EVALSET_FACTORIES: dict[str, Callable] = {}
+CACHE_DATASET_VALIDATORS: dict[str, Callable] = {}
 if find_spec("geodive.data.synthetic") is not None:
-    from geodive.data.synthetic import EVALSET_FACTORIES, CACHE_EVALSET_FACTORIES
+    from geodive.data.synthetic import CACHE_DATASET_VALIDATORS, CACHE_EVALSET_FACTORIES
 
 
 def cache_evalset_factory(dataset: str) -> Callable | None:
-    """Resolve an optional dataset factory while rejecting missing reserved datasets."""
-    factory = CACHE_EVALSET_FACTORIES.get(dataset)
-    if dataset == "smoke" and factory is None:
-        from geodive.config import ConfigError
-
-        raise ConfigError(f"dataset: expected registered dataset, got unknown dataset {dataset!r}")
-    return factory
+    """Return the registered cache builder, or None for a directory dataset."""
+    return CACHE_EVALSET_FACTORIES.get(dataset)
 
 
-def build_smoke_evalset(
-    *, num_queries: int | None, seed: int, min_pixel_area: int,
-    gallery_size: int | None, tile_px: int, depth: int = 1,
-) -> EvalSet:
-    """Resolve the compatibility builder through the optional dataset registry."""
-    cache_evalset_factory("smoke")
-    return EVALSET_FACTORIES["smoke"](
-        num_queries=num_queries, seed=seed, min_pixel_area=min_pixel_area,
-        gallery_size=gallery_size, tile_px=tile_px, depth=depth,
-    )
+def validate_dataset_options(dataset: str, options: Mapping[str, Any]) -> None:
+    """Validate registered dataset options and require empty directory options."""
+    from geodive.config import ConfigError
+
+    if cache_evalset_factory(dataset) is not None:
+        CACHE_DATASET_VALIDATORS[dataset](options)
+    elif options:
+        raise ConfigError(f"dataset_options: expected empty mapping for a dataset directory, got {dict(options)!r}")
 
 
 __all__ = [
-    "EvalSet", "ImageQuery", "build_evalset", "build_smoke_evalset",
-    "load_tiled_imagery", "cache_evalset_factory",
+    "EvalSet", "ImageQuery", "build_evalset", "load_tiled_imagery",
+    "cache_evalset_factory", "validate_dataset_options",
 ]

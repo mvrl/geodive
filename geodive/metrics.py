@@ -16,7 +16,6 @@ class BucketAxis(str, Enum):
     """Name each non-interchangeable report stratification axis."""
 
     OBJECT_SIZE_FRACTION = "policy_fraction"
-    POLICY_FRACTION = "policy_fraction"
     PIXEL_AREA = "pixel_area"
 
 
@@ -78,8 +77,6 @@ OBJECT_SIZE_BUCKETS = BucketSpec(
     ),
     clamp=True,
 )
-
-POLICY_SIZE_BUCKETS = OBJECT_SIZE_BUCKETS
 
 PIXEL_AREA_BUCKETS = BucketSpec(
     BucketAxis.PIXEL_AREA,
@@ -169,7 +166,7 @@ def paired_percentage_cell(
 
 __all__ = [
     "Bucket", "BucketAxis", "BucketSpec", "OBJECT_SIZE_BUCKETS",
-    "PERCENTAGE_SCALE", "PIXEL_AREA_BUCKETS", "POLICY_SIZE_BUCKETS",
+    "PERCENTAGE_SCALE", "PIXEL_AREA_BUCKETS",
     "RetrievalMetrics", "arm_budget_mask", "paired_percentage_cell",
     "retrieval_metrics", "retrieval_summary_schema", "strict_ranks",
 ]

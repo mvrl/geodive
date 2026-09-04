@@ -1,11 +1,11 @@
-"""Protect descent policy registration and bitwise-compatible dispatch."""
+"""Protect descent policy registration and bitwise-identical dispatch."""
 
 import hashlib
 
 import numpy as np
 
 from geodive.descent import DescentData, RunnerOptions, run_descent
-from geodive.descent import core, policies
+from geodive.descent import policies
 from geodive.descent.search import (
     AttentionSamplingSearch,
     GreedyPathSearch,
@@ -44,15 +44,6 @@ def _synthetic_data() -> tuple[DescentData, np.ndarray, np.ndarray]:
     return DescentData(arrays, {"dataset": "synthetic"}, tree, "synthetic"), embeddings, targets
 
 
-def test_core_reexports_policy_objects() -> None:
-    assert core._zoomeye_priority is policies.zoomeye_priority
-    for name in (
-        "ZOOMEYE_BIASES", "VARIANCE_KAPPAS", "BLOM_SCALES",
-        "VARIANCE_POLICIES", "FIT_FREE_POLICIES",
-    ):
-        assert getattr(core, name) is getattr(policies, name)
-
-
 def test_zoomeye_policy_catalog_is_frozen() -> None:
     assert sorted(policies.ZOOMEYE_BIASES) == [
         "zoomeye_b00", "zoomeye_b02", "zoomeye_b04", "zoomeye_b06",
@@ -61,7 +52,7 @@ def test_zoomeye_policy_catalog_is_frozen() -> None:
     assert policies.ZOOMEYE_BIASES["zoomeye_b04"] == 0.4
 
 
-def test_policy_scores_and_records_match_pre_refactor_digests() -> None:
+def test_policy_scores_and_records_match_expected_digests() -> None:
     data, embeddings, _ = _synthetic_data()
     cosine = data.arrays["query_emb"] @ embeddings.T
     depth = data.tree.index_view().depth.astype(np.float32)

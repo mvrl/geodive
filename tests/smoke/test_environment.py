@@ -44,7 +44,7 @@ import pytest
         "geodive.descent.search",
         "geodive.tree",
         "geodive.data.crops",
-        "geodive.data.evalset",
+        "geodive.data.gallery",
         "geodive.data.instances",
         "geodive.publication.text",
         "geodive.text_config",

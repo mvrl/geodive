@@ -12,4 +12,5 @@ gallery_size: null
 tile_px: 32
 tag_vocab: null
 encoder: results:train/image-smoke/released.ckpt
-smoke_depth: 2
+dataset_options:
+  depth: 2
