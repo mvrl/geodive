@@ -30,3 +30,19 @@ The jobs rely on Slurm's normal export of the submitting shell environment, incl
 Set `GEODIVE_REPO` if submission does not start in the checkout. `ZOOMEYE_ENGINE` accepts `llava` or `qwen3`. `VLLM_API_KEY` supplies an optional bearer token; unset defaults to `EMPTY` for the local launcher.
 
 The ZoomEye CUDA serving environment is managed separately. A Linux administrator must provide `zoomeye_runtime/uv.lock` and a synchronized `zoomeye_runtime/.venv`; the launcher checks both before uv runs. See [zoomeye_runtime/README.md](../zoomeye_runtime/README.md).
+
+Both `compare_zoomeye_llava.yaml` and `compare_zoomeye_qwen3.yaml` read
+`$GEODIVE_DATA_ROOT/references/zoomeye/zoomeye_500_manifest.jsonl`. Supply this file; no command builds it.
+
+| JSONL record | Fields |
+|---|---|
+| First row | `record_type: manifest_header`, `ordered_queries_sha256`, `subset_size`, `ordered_gallery_sha256`. |
+| Each query | `record_type: query`, `subset_index`, `parent_pool_index`, `inst_id`, `site_id`, `target_tile`, `root_tile`, `target_depth`, `query_image_sha256`, `bbox`. |
+
+`ordered_queries_sha256` hashes the ordered query rows without `record_type` through
+`geodive.comparisons.zoomeye.manifest.sha256_json`; `subset_size` equals their count.
+`ordered_gallery_sha256` uses the same helper on the image cache's ordered tile ids.
+`subset_index` values must be unique and cover `parameters.query_indices`. Query tiles and `bbox`
+crops in `xmin,ymin,xmax,ymax` pixel order must match the imagery. A non-null `query_image_sha256`
+must match the reconstructed crop's pixel digest from `geodive.comparisons.zoomeye.images.encode_image`.
+The launcher dry-run checks none of these files, fields, or alignments.
