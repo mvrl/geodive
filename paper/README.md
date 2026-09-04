@@ -24,7 +24,7 @@ The submitted profile is the default. See [Camera-ready profile](#camera-ready-p
 
 The table stage checks the complete source bundle before aggregation and reports missing paths as one `paper source bundle` error.
 
-External bundle summaries use legacy source-specific schemas. Current run summaries store retrieval tables under `metrics.table` and are not drop-in replacements; no general translator is shipped.
+External bundle summaries use source-specific schemas. Current run summaries store retrieval tables under `metrics.table` and are not drop-in replacements; no general translator is shipped.
 
 The qualitative stage exports reviewed qualitative cases from the configured manifest. Case mining is a library utility; this public stage exports ids already selected in the reviewed manifest.
 
@@ -44,7 +44,7 @@ These namespaces are distinct:
 
 | Form | Meaning |
 |---|---|
-| `results/<run>` | Historical source label embedded inside an external artifact. |
+| `results/<run>` | Source label embedded inside an external artifact. |
 | `results:<path>` | Deployment prefix resolved below `$GEODIVE_RESULTS_ROOT`. |
 | `results_pull/<path>` | Bundle path resolved below `$GEODIVE_DATA_ROOT`. |
 
@@ -65,7 +65,7 @@ These namespaces are distinct:
 
 The generated and reference table/ledger pairs are byte-identical requirements of the submitted snapshot. `tables.yaml` and `verify.yaml` select the submitted pair; `tables_camera_ready.yaml` and `verify_camera_ready.yaml` select the camera-ready pair.
 
-The [root artifact-id legend](../README.md#paper-artifact-map) maps public ids, file stems, and TeX labels.
+The [artifact map](#paper-artifact-map) maps public ids, file stems, and TeX labels.
 
 Keep normal table and figure builds under the usual results directory. Running `paper/tables.py` with `GEODIVE_RESULTS_ROOT="$PWD"` writes the ignored `paper/artifacts/` output directory in this checkout; it does not write the tracked snapshot.
 
@@ -159,9 +159,7 @@ seeded snapshot and records source-tree, configuration, and lock-file digests.
 Contributor size limits are enforced by the development test suite. The gate
 exits non-zero on any published-artifact mismatch.
 
-
-
-## Submitted verification
+## Figure verification and lineage
 
 Figure verification checks the frozen PDF inventory and the recorded identities. It does not certify
 a fresh rendering. Both publication profiles permit the unresolved provenance fields
@@ -171,3 +169,27 @@ field fails verification.
 `geodive.publication.lineage.lineage_rows()` links each paper asset to its normalized inputs, bundle
 keys, and producing recipe. `BUNDLE_SOURCES` maps a bundle key directly to its recipe path; an empty
 path marks an external source.
+
+## Additional comparisons
+
+Three comparison presets read inputs that the search pipeline does not produce. Their
+implementations live in `geodive/comparisons/archival/`.
+
+- `systems.paper` (`run/configs/compare_systems.yaml`) combines recorded traversal and ANN query
+  timings with a newly timed exhaustive matrix multiplication. The exhaustive samples are whole-batch
+  durations divided by the query count, so their percentiles describe batch-average throughput rather
+  than per-query latency. `ann_query_seconds.json` holds FAISS CPU (`IndexIVFFlat`, `IndexHNSWFlat`)
+  query timings measured outside this repository.
+- `adapter_overlap.paper` (`run/configs/compare_adapter_overlap.yaml`) compares matched canonical and
+  held-out record populations and reads `_systems_measurements_heldout_pool` from the pool JSON.
+  Distributional records keep their requested budget percentage during selection.
+  `train/config_heldout_overlap.yaml` trains the held-out-overlap adapter; the comparison consumes
+  record files rather than that checkpoint, so no cache or descent recipe links the two.
+- `synthetic_depth.paper` (`run/configs/compare_synthetic_depth.yaml`) is an explanatory experiment on
+  generated forests. Its `size_lift` arm adds calibrated constants per level and does not run a
+  learned bound head.
+
+`run/configs/rerank_canonical.yaml` records the published four-arm rerank (`sizeaware`, `cosine`,
+`direct_pinball`, `oracle`). Its adaptive source supplies only `sizeaware` and `direct_pinball`, so the
+recipe documents that arm list and does not run as written; `rerank_visited.yaml` is the runnable
+visited-set rerank.

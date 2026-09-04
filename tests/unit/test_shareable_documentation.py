@@ -19,7 +19,7 @@ from tools.make_shareable import (
 )
 
 ROOT = Path(__file__).parents[2]
-OPERATOR_PATHS = ("HANDOFF.md", "handoff/", "CLAUDE.md")
+OPERATOR_PATHS = ("CLAUDE.md",)
 PAPER_ID = re.compile(r"\b[MS]-[TF]\d+\b")
 PAPER_PATH = re.compile(r"paper/[A-Za-z0-9_.*-]+(?:/[A-Za-z0-9_.*-]+)*")
 YAML_TOKEN = re.compile(r"`([^`\n]+\.ya?ml)`")

@@ -29,8 +29,7 @@ that order is guaranteed to consume its predecessor's output.
 | Compare | Inputs listed by the selected preset | Preset-specific summary, records, and optional artifacts | Minutes to hours |
 
 Descent fits its own heads when `head_bundle` is empty, so a separate bound fit is optional.
-`fit_image.yaml` keeps the legacy `fit-sizeaware` run id, but its `head_spec: image.all` fits all
-eight registered image heads.
+`fit_image.yaml` fits all eight registered image heads (`head_spec: image.all`).
 
 Reranking a visited set requires a producer that wrote `record_mode: visited_csr`; a producer that
 recorded scalars only cannot feed it.
@@ -90,7 +89,7 @@ Null is typed absence only for the named nullable keys above; it is not a genera
 
 Text retrieval starts from an externally prepared caption parquet. Run one `text_cache_*.yaml`, then optional `text_subset_s74.yaml`, a `text_descent_*.yaml`, `text_rerank_gallery_s74.yaml`, and a `text_compare_*.yaml`. Here, `s74` means the 74-site text subset. Comparison presets select parameter schemas rather than datasets, so repoint the explicit cache and output paths for another dataset.
 
-The captions were short descriptions of query crops enriched with settlement, land-cover, and tag context. They were generated offline with the old caption pipeline before this repository was prepared. That pipeline is preserved in `mvrl/boundeo` at tag `archive/geodive-submission-2026-09-01` under `src/data_pipeline/caption.py`. Earlier research versions are preserved at tag `archive/boundeo_baseline_2026-07-30` under `scripts/cir_caption_mini.py`, `scripts/cir_caption_batch_manifest.py`, `scripts/cir_caption_accept.py`, and `scripts/build_context_labels.py`.
+The captions are short descriptions of query crops enriched with settlement, land-cover, and tag context. They ship with the caption parquet; this repository does not regenerate them.
 
 ## Comparison notes
 
@@ -101,9 +100,8 @@ Current preset tokens have stage-specific roles:
 | Image descent labels | `image.adaptive_maxsim`, `image.adaptive_fine`, `image.budget_sweep`, `image.direct_l2_control`, `image.mechanism_arms`, `image.router_all_arms`, `image.tdm_paper` | Free-form provenance copied into descent output metadata. |
 | Text descent/rerank labels | `text.ablation_s74`, `text.adaptive_s74`, `text.gallery_s74_ext`, `text.tower_s74` | Free-form provenance copied into descent or rerank output metadata. |
 | Paper rerank labels | `paper.adaptive`, `paper.canonical`, `paper.exhaustive`, `paper.visited` | Free-form provenance copied into rerank output metadata. |
-| Registered comparison dispatch | `adapter_overlap.paper`, `baselines.paper`, `cascade.paper`, `mechanisms.admissibility`, `mechanisms.paper`, `otm.image_fullgrid`, `otm.image_sizeaware_control`, `otm.text_s74`, `rl_pointer.image_ninecell`, `rl_pointer.text_s74`, `sampled_target_bias.paper`, `synthetic_depth.paper`, `systems.paper`, `tdm.paper`, `vas.paper_fullgrid`, `zoomeye.llava_caption_first_tiles4`, `zoomeye.qwen3_caption_first_tiles4` | Validated registry keys that select comparison code and an exact parameter schema. |
+| Registered comparison dispatch | `baselines.paper`, `cascade.paper`, `mechanisms.admissibility`, `mechanisms.paper`, `otm.image_fullgrid`, `otm.image_sizeaware_control`, `otm.text_s74`, `rl_pointer.image_ninecell`, `rl_pointer.text_s74`, `sampled_target_bias.paper`, `tdm.paper`, `vas.paper_fullgrid`, `zoomeye.llava_caption_first_tiles4`, `zoomeye.qwen3_caption_first_tiles4` | Validated registry keys that select comparison code and an exact parameter schema. |
 
-The external `ann_query_seconds.json` input was measured in the research tree by `scripts/ann_query_seconds.py` with FAISS CPU (`IndexIVFFlat` and `IndexHNSWFlat`).
 
 ### Reproducibility limit of the pointer comparison
 

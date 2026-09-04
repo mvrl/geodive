@@ -111,6 +111,14 @@ SUBMITTED_PROFILE_STRIP = (
     "run/smoke.md",
     "train/config_smoke.yaml",
     "run/configs/rerank_canonical.yaml",
+    "geodive/comparisons/archival",
+    "geodive/comparisons/systems.py",
+    "geodive/comparisons/adapter_overlap.py",
+    "geodive/comparisons/synthetic_depth.py",
+    "run/configs/compare_systems.yaml",
+    "run/configs/compare_adapter_overlap.yaml",
+    "run/configs/compare_synthetic_depth.yaml",
+    "train/config_heldout_overlap.yaml",
 )
 
 

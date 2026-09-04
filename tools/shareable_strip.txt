@@ -16,5 +16,3 @@ tools/shareable_strip.txt
 
 # Contributor notes for the development branch.
 CLAUDE.md
-HANDOFF.md
-handoff

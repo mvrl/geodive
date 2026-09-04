@@ -21,7 +21,6 @@ checkpoints/
 tmp/
 # Publication output when the checkout is used as the results root.
 paper/artifacts/
-paper/assets/static/boundeo_figures_autosaved.pptx
 paper/assets/static/fig1_components/fig1_site_vanilla_2048_grid16.png
 paper/assets/static/fig1_components/imagery_z15.png
 paper/assets/static/fig1_components/imagery_z16.png
