@@ -122,6 +122,7 @@ _SPECS = (
         ("query", "node"), _TRAPEZOID, hidden=256,
         fit_kwargs=_TWO_NEGATIVES,
     ),
+    # variance_shared is the frozen hashed seed-stream identity for variance_fixedk.
     _head(
         "variance_fixedk", "variance_shared", RungModule,
         ("query", "node"), _loss("beta_nll", beta=0.5),
@@ -139,6 +140,7 @@ _SPECS = (
         seed_owned_reset=True,
     ),
     # The text-adaptive protocol requires this distinct arm and seed identity.
+    # bound is the frozen hashed seed-stream identity for cv_adaptive.bound.
     _head(
         "cv_adaptive.bound", "bound", M1cModule,
         ("query", "node"), _PINBALL, hidden=256,

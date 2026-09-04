@@ -18,11 +18,6 @@ budget_pcts:
 - 15.0
 - 25.0
 record_mode: scalar
-tau_grid: []
-tau_source: ''
-stop_k: 1
-target_reach: 95.0
-cap_frac: 0.6
 folds:
   val_frac: 0.2
 fit:

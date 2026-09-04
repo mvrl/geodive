@@ -14,7 +14,7 @@ FIGURE_ASSETS = set(FIGURE_FILENAMES)
 
 @dataclass(frozen=True)
 class FigureInputs:
-    """Locate figure inputs relative to the result or repository root."""
+    """Locate result directories below results and case, corpus, static, and reference inputs from repository or configured roots."""
 
     unified: str
     crop: str

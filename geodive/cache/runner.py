@@ -68,15 +68,15 @@ def _evalset(config: CacheConfig):
 
 def execute(
     config: CacheConfig | TextCacheConfig | TextSubsetConfig,
-    mode: str,
+    write_mode: str,
 ) -> None:
     if isinstance(config, TextCacheConfig):
-        build_text_cache(config, mode)
+        build_text_cache(config, write_mode)
         return
     if config.mode == "subset":
         if not isinstance(config, TextSubsetConfig):
             raise ValueError(f"mode: expected n_sites and subset_seed for subset, got {type(config).__name__}")
-        build_cache_subset(config, mode)
+        build_cache_subset(config, write_mode)
         return
     output = Path(config.output)
     if config.batch.size <= 0 or config.batch.workers < 0:
@@ -88,12 +88,11 @@ def execute(
     if config.mode == "image":
         build_image_cache(
             evalset, encoder, output, batch_size=config.batch.size,
-            workers=config.batch.workers, mode=mode,
+            workers=config.batch.workers, mode=write_mode,
         )
         return
     if config.mode == "patch":
         source = validate_bound_cache(_source_cache(config))
-        write_mode = "replace" if mode == "replace" else mode
         build_patch_cache(
             evalset, encoder, source, output, batch_size=config.batch.size,
             workers=config.batch.workers, mode=write_mode,

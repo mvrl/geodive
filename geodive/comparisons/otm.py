@@ -231,14 +231,14 @@ def _score(module, request: OTMRequest, queries: np.ndarray) -> tuple[np.ndarray
     return priority, np.asarray(cosine, np.float32), elapsed
 
 
-def _evaluate_batch(rows, visits, request, fold, queries, module, arm_index, pcts, timings):
+def _evaluate_batch(rows, visits, request, fold, queries, module, arm_index, fractions, timings):
     priority, cosine, scorer_seconds = _score(module, request, queries)
     roots, children = request.data.tree.index_view().roots, request.data.tree.index_view().children
     targets, n_nodes = np.asarray(request.data.arrays["gt"]), len(request.data.tree.nodes)
     for local, query in enumerate(queries):
-        caps = _budgets(n_nodes, pcts, len(roots))
+        caps = _budgets(n_nodes, fractions, len(roots))
         target = int(targets[query]); site = int(fold.split.node_root[target])
-        for pct, cap in zip(pcts, caps):
+        for fraction, cap in zip(fractions, caps):
             start = time.perf_counter()
             visit = bestfirst_order(roots, children, priority[local], cap)
             selection_seconds = time.perf_counter() - start
@@ -251,14 +251,14 @@ def _evaluate_batch(rows, visits, request, fold, queries, module, arm_index, pct
                 timings["selection_seconds"].append(selection_seconds)
 
 
-def _evaluate_arm(rows, visits, request, fold, queries, module, arm_index, pcts, timings):
+def _evaluate_arm(rows, visits, request, fold, queries, module, arm_index, fractions, timings):
     step = int(request.parameters["query_batch"])
     if step <= 0:
         raise ValueError(f"query_batch: expected positive integer, got {step}")
     for start in range(0, len(queries), step):
         current = queries[start : start + step]
         _evaluate_batch(
-            rows, visits, request, fold, current, module, arm_index, pcts, timings,
+            rows, visits, request, fold, current, module, arm_index, fractions, timings,
         )
 
 
@@ -330,10 +330,10 @@ def _run_fold(request, fold, rows, visits, arms, members, fit, checkpoints, timi
     warm_arm = _warm_arm(request.preset)
     module, warm_fit = _warm_module(request, fold, warm_arm, members)
     fit.setdefault("otm_r0", []).append({"seed": fold.seed, "fold": fold.index, **warm_fit})
-    pcts = parameters["budget_fracs"]
-    _evaluate_arm(rows, visits, request, fold, test_q, module, 0, pcts, timings)
+    fractions = parameters["budget_fracs"]
+    _evaluate_arm(rows, visits, request, fold, test_q, module, 0, fractions, timings)
     train_roots, train_children, n_train = _training_forest(data, fold)
-    budgets = _budgets(n_train, pcts, len(train_roots))
+    budgets = _budgets(n_train, fractions, len(train_roots))
     previous = None
     for round_index in range(1, int(parameters["rounds"]) + 1):
         batch = _mine_onpolicy(
@@ -354,7 +354,9 @@ def _run_fold(request, fold, rows, visits, arms, members, fit, checkpoints, timi
                             "warm_valid_pct": warm_fit["valid_pct"]})
         arm = f"otm_r{round_index}"
         fit.setdefault(arm, []).append({"seed": fold.seed, "fold": fold.index, **metrics})
-        _evaluate_arm(rows, visits, request, fold, test_q, module, arms.index(arm), pcts, timings)
+        _evaluate_arm(
+            rows, visits, request, fold, test_q, module, arms.index(arm), fractions, timings,
+        )
         previous = batch
     checkpoints[f"s{fold.seed}f{fold.index}"] = {
         "architecture": warm_arm, "hparams": dict(module.hparams),

@@ -12,6 +12,7 @@ import numpy as np
 class BucketAxis(str, Enum):
     """Name each non-interchangeable report stratification axis."""
 
+    OBJECT_SIZE_FRACTION = "policy_fraction"
     POLICY_FRACTION = "policy_fraction"
     PIXEL_AREA = "pixel_area"
 
@@ -64,8 +65,8 @@ class RetrievalMetrics:
         return output
 
 
-POLICY_SIZE_BUCKETS = BucketSpec(
-    BucketAxis.POLICY_FRACTION,
+OBJECT_SIZE_BUCKETS = BucketSpec(
+    BucketAxis.OBJECT_SIZE_FRACTION,
     (
         Bucket("lt1", "<1%", 0.0, 0.01),
         Bucket("1-2", "1-2%", 0.01, 0.02),
@@ -74,6 +75,8 @@ POLICY_SIZE_BUCKETS = BucketSpec(
     ),
     clamp=True,
 )
+
+POLICY_SIZE_BUCKETS = OBJECT_SIZE_BUCKETS
 
 PIXEL_AREA_BUCKETS = BucketSpec(
     BucketAxis.PIXEL_AREA,
@@ -135,7 +138,7 @@ def retrieval_summary_schema() -> dict[str, str | int]:
 
 
 __all__ = [
-    "Bucket", "BucketAxis", "BucketSpec", "PIXEL_AREA_BUCKETS",
-    "POLICY_SIZE_BUCKETS", "RetrievalMetrics",
+    "Bucket", "BucketAxis", "BucketSpec", "OBJECT_SIZE_BUCKETS",
+    "PIXEL_AREA_BUCKETS", "POLICY_SIZE_BUCKETS", "RetrievalMetrics",
     "retrieval_metrics", "retrieval_summary_schema", "strict_ranks",
 ]

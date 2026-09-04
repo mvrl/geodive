@@ -1,8 +1,9 @@
-run_id: fit-sizeaware
+run_id: fit-sizeaware  # Legacy provenance label; head_spec: image.all fits the complete registered image-head group.
 output: heads/image-all.pt
 cache: results:caches/image
 device: cuda
 head_spec: image.all
+epochs: 400
 folds:
   k: 3
   seeds:
@@ -12,6 +13,10 @@ folds:
   val_frac: 0.2
   strict_nodes: true
 loss:
+  kind: default
   quantile: 0.99
+sample_sizes:
+  positives: 2048
+  descendants: 24
 optimizer:
   learning_rate: 0.001

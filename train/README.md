@@ -17,4 +17,10 @@ Both commands are safe configuration checks. Remove `--dry-run` only after suppl
 | `config_text.yaml` | Caption and tile parquet files, saved imagery, and the named OpenCLIP checkpoint | `$GEODIVE_RESULTS_ROOT/train/text/georsclip_git10m.pt` | GPU-hours |
 | `export.yaml` | `$GEODIVE_CKPT_ROOT/training.ckpt`, a Lightning checkpoint from an external run | `$GEODIVE_RESULTS_ROOT/checkpoints/released.ckpt` | Seconds to minutes |
 
+With `target_mode: parent`, `min_anchor_zoom` is the configurable lower anchor-zoom bound.
+
+The repository does not include the intermediate cache/descent recipes that consume the `config_heldout_overlap.yaml` checkpoint; the overlap comparison reads prebuilt external records.
+
+**Unsupported path.** `loss.bound.enabled` is reserved and must remain `false` because the current batches do not provide descendant-image fields. `RungModule.cont_head` is retained for bundle compatibility; current fitting and scoring do not train or consume it.
+
 Image training already writes a slim `released.ckpt`; export is a separate conversion path and is not the next step after `train.py`. Change `input` and `output` in a copy of `export.yaml` when converting another Lightning checkpoint.

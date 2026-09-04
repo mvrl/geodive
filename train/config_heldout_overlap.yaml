@@ -5,7 +5,7 @@ task: image
 device: cuda
 workers: 8
 data:
-  min_pixels: 4
+  min_pixels: 4  # Minimum per-side crop padding in pixels; recorded as min_pad_px.
   padding: 0.15
 instances:
   imagery: git10m/imagery
@@ -15,7 +15,7 @@ instances:
   max_val_samples: null
   metadata: git10m/instances/inst_metadata.npz
   min_anchor_zoom: 10
-  min_pixel_area: 10
+  min_pixel_area: 10  # Minimum training-object area in square pixels.
   spatial_split: git10m/splits/dense20k_answer_footprint_heldout.json
   spatial_split_key: train_caption_ids_heldout_dense20k_answer_footprints
   split_seed: 42

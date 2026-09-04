@@ -1,4 +1,4 @@
-"""Build site-blocked folds and bootstrap confidence intervals."""
+"""Build quadtree-root-blocked folds and bootstrap confidence intervals."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import numpy as np
 
 @dataclass(frozen=True)
 class SiteSplit:
-    """Store query, node, and root membership for one site split."""
+    """Store query, node, and root membership for one quadtree-root split."""
 
     train_q: np.ndarray
     val_q: np.ndarray
@@ -129,7 +129,7 @@ def site_kfold(
     val_frac: float = 0.2,
     strict_nodes: bool = True,
 ) -> list[Fold]:
-    """Replay the site-fold RNG and nested validation semantics."""
+    """Replay quadtree-root fold RNG and nested validation semantics."""
     if k < 2:
         raise ValueError(f"k: expected integer at least 2, got {k}")
     if not 0.0 < val_frac < 1.0:

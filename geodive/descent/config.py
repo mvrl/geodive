@@ -12,6 +12,12 @@ from geodive.bounds.config import FoldOptions
 DESCENT_DEFAULTS = {
     "k_values": [1, 5, 10],
     "n_boot": 1000,
+    "tau_grid": [],
+    "tau_source": "",
+    "stop_k": 1,
+    "target_reach": 95.0,
+    "cap_frac": 0.6,
+    "query_limit": None,
     "folds": {"k": 3, "seeds": [0, 1, 2], "strict_nodes": True},
     "fit": {
         "epochs": 400, "batch_pairs": 2048,
@@ -54,10 +60,26 @@ class DescentConfig(ScriptConfig):
     cache: str
     head_bundle: str
     record_mode: str
+    query_limit: int | None
+
+
+def _validate_query_limit(value: Any) -> None:
+    if value is not None and (
+        isinstance(value, bool) or not isinstance(value, int) or value <= 0
+    ):
+        raise ConfigError(
+            f"query_limit: expected positive integer or null, got {value}"
+        )
+
+
+def _validate_descent_mapping(values: dict[str, Any]) -> dict[str, Any]:
+    _validate_query_limit(values["query_limit"])
+    return values
 
 
 def validate_descent_config(config: Any) -> None:
     """Validate descent-only combinations without loading data or models."""
+    _validate_query_limit(config.query_limit)
     if config.mode not in {"fixed", "adaptive"}:
         raise ConfigError(f"mode: expected fixed or adaptive, got {config.mode}")
     if not config.policies or len(set(config.policies)) != len(config.policies):
@@ -95,7 +117,10 @@ def validate_descent_config(config: Any) -> None:
 
 def load_descent_config(path: str | Path) -> DescentConfig:
     """Load and validate one descent experiment."""
-    config = load_typed_config(path, DescentConfig, defaults=DESCENT_DEFAULTS)
+    config = load_typed_config(
+        path, DescentConfig, defaults=DESCENT_DEFAULTS,
+        transform=_validate_descent_mapping,
+    )
     validate_descent_config(config)
     return config
 

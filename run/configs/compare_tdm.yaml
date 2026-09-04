@@ -3,7 +3,7 @@ output: compare/tdm.paper.json
 preset: tdm.paper
 parameters:
   batch_pairs: 2048
-  budget_pcts:
+  budget_pcts:  # Percentage points in (0, 100].
   - 5.0
   - 10.0
   - 15.0
@@ -11,8 +11,8 @@ parameters:
   cache: results:caches/image
   epochs: 400
   head_bundle: ''
-  k: 3
-  k_values:
+  k: 3  # Number of cross-validation folds.
+  k_values:  # Retrieval metric cutoffs.
   - 1
   - 5
   - 10

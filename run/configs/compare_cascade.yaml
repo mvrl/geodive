@@ -7,8 +7,8 @@ parameters:
   cheap_flops: 5.68
   cheap_gallery: data:references/cascade/lores96.gallery.npy
   cheap_queries: data:references/cascade/lores96.query.npy
-  k: 3
-  k_values:
+  k: 3  # Number of cross-validation folds.
+  k_values:  # Retrieval metric cutoffs.
   - 1
   - 5
   - 10

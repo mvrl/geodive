@@ -20,7 +20,11 @@ def _parser(description: str, *, device: bool, seed: bool) -> argparse.ArgumentP
     if device:
         parser.add_argument("--device", help="Override the configured compute device.")
     if seed:
-        parser.add_argument("--seed", type=int, help="Override the configured run seed.")
+        parser.add_argument(
+            "--seed", type=int,
+            help=("Override run_seed and any config field named seed, including "
+                  "cache query sampling."),
+        )
     parser.add_argument("--output", help="Override the configured output path.")
     parser.add_argument("--overwrite", action="store_true", help="Replace existing outputs.")
     parser.add_argument("--dry-run", action="store_true", help="Print the resolved plan.")

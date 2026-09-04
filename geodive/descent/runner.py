@@ -31,6 +31,7 @@ def _runner_options(config: DescentConfig) -> RunnerOptions:
         baseline_policy=config.baseline_policy,
         record_visits=config.record_mode == "visited_csr", device=config.device, fit=fit,
         fit_seed_mode=config.fit.seed_mode,
+        query_limit=config.query_limit,
     )
 
 

@@ -8,8 +8,8 @@ parameters:
   depth_levels:
   - 1
   draw_seed: 42
-  k: 3
-  k_values:
+  k: 3  # Number of cross-validation folds.
+  k_values:  # Retrieval metric cutoffs.
   - 1
   - 5
   - 10

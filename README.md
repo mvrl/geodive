@@ -5,6 +5,7 @@ GeoDIVE performs hierarchical satellite-image retrieval with learned subtree bou
 ## Contents
 
 - [Scope](#scope)
+- [Glossary](#glossary)
 - [Where the method lives](#where-the-method-lives)
 - [Setup](#setup)
 - [Quick check](#quick-check)
@@ -21,6 +22,12 @@ GeoDIVE performs hierarchical satellite-image retrieval with learned subtree bou
 ## Scope
 
 This repository contains the training, cache, search, comparison, and publication code for GeoDIVE. It also contains a tracked snapshot of the submitted paper artifacts. The image and text retrieval lanes are supported; text runs consume caption parquet files prepared outside this repository. ZoomEye comparisons call a separately provisioned vLLM server.
+
+### Glossary
+
+An on-policy tree model (OTM) refits from its own traversal states; a tree-deep model (TDM) predicts whether a query target lies below a node; visual active search (VAS) learns a search policy; approximate nearest neighbor (ANN) search returns a non-exhaustive similarity shortlist; a reinforcement-learning (RL) pointer selects the next frontier node; Blom calibration estimates the expected maximum of Normal scores; and MaxSim is patch-token late interaction. The token `ext` marks the extended text budget/rank grid.
+
+An arm is the recorded name of one retrieval or scoring policy variant. The NPZ `arm` column indexes the sibling `arms` catalog. See the [descent policy implementation](geodive/descent/core.py) and [comparison registry](geodive/comparisons/__init__.py) for the executable definitions.
 
 ## Where the method lives
 
@@ -49,6 +56,8 @@ export GEODIVE_RESULTS_ROOT="$PWD/results"
 
 `GEODIVE_DATA_ROOT` is required. The checkpoint and results roots otherwise default to `checkpoints/` and `results/` below it. Copy [.env.example](.env.example) when a shell environment file is useful.
 
+Values prefixed with `data:`, `results:`, or `checkpoint:` resolve below the matching deployment root.
+
 ## Quick check
 
 ```bash
@@ -56,6 +65,8 @@ uv run --locked --no-sync python run/descent.py --config run/configs/descent_rou
 ```
 
 Run commands from the repository root. A dry-run parses the YAML, applies command-line overrides, resolves deployment roots, and prints every merged default. It does not check paths, open data, load a checkpoint, or prove that the stage can execute.
+
+`existing_output: fail` means the command would refuse to replace an existing output unless `--overwrite` is passed; it does not mean the dry-run failed or that the path already exists.
 
 Every pipeline Python entry point accepts `--config`, `--output`, `--overwrite`, and `--dry-run`; some also accept `--device` and `--seed`.
 
@@ -108,15 +119,19 @@ No download URL is claimed until the released files are hosted.
 | `git10m/spatial_split.json` | A mapping whose configured split key names non-empty instance-row ids in `[0,N)`. |
 | `<dataset>/imagery` | A saved Hugging Face dataset with unique `location`, `site_id`, and `image` columns. Images are 256 px square. |
 | `<dataset>/instances/inst_metadata.npz` | The five aligned arrays above. Optional `tag_ids` and `tag_ids_ptr` form CSR-style category tags. |
-| `<dataset>/instances/tag_vocab.pt` | Optional mapping from `(key, value)` pairs to tag indices. Without it, every query category is `other`. |
+| `<dataset>/instances/tag_vocab.pt` | Optional mapping from `(key, value)` pairs to tag indices used for category reporting. |
 | `caches/` | Image, text, and patch caches written below the results root. |
 | `heads/`, `descent/`, `rerank/`, `compare/` | Later stage outputs below the results root. |
 
-`<dataset>` is the cache recipe's `dataset` value. `site_id` groups tiles into complete gallery units; all tiles from a selected site enter together. Tile ids must use `zoom_x_y`, and the parent of `z_x_y` is `(z-1)_(x>>1)_(y>>1)`. Supply the parent tiles at every required level: the cache builder links existing rows and does not create a pyramid from a flat gallery.
+`<dataset>` is the cache recipe's `dataset` value. The imagery `site_id` groups gallery tiles only; all tiles from a selected gallery unit enter together. Cross-validation blocks by quadtree root, not by the imagery `site_id` mapping. The word `cluster` is reserved for compute and Slurm descriptions. Tile ids must use `zoom_x_y`, and the parent of `z_x_y` is `(z-1)_(x>>1)_(y>>1)`. Supply the parent tiles at every required level: the cache builder links existing rows and does not create a pyramid from a flat gallery.
 
-The current non-smoke builder keeps objects of at least 300 px², samples at most 5,000 queries with seed 42, and uses the full gallery. The command-line `--seed` does not change that non-smoke sample. A training recipe with `target_mode: parent` accepts anchor zooms above 10. Values prefixed with `data:`, `results:`, or `checkpoint:` resolve below the matching deployment root.
+The shipped image-cache recipe sets `num_queries: 5000`, `seed: 42`, `min_pixel_area: 300`, `gallery_size: null`, `tile_px: 256`, and `tag_vocab: instances/tag_vocab.pt`. These are recipe values, not fixed builder behavior. `--seed` overrides both `run_seed` and the cache sampling seed; leave it unset to reproduce the recipe's seed-42 query sample.
 
-To start with another dataset, copy `cache_image.yaml`, `fit_image.yaml`, `descent_router.yaml`, and `rerank_canonical.yaml`; change `dataset`, `encoder`, `output`, and `cache` as needed. Some values come from typed defaults, and `--dry-run` prints the complete resolved recipe. A comparison `preset` selects a parameter schema, not a dataset.
+`min_pixel_area` filters query objects by area, while `crop.min_pixels`/`data.min_pixels` set minimum padding on each side and are recorded as `min_pad_px`.
+
+For category reporting, `tag_vocab: null` disables categories and records `categories_source: disabled`. A non-null `tag_vocab` is a dataset-relative path that must exist; the instance NPZ must contain the CSR arrays `tag_ids` and `tag_ids_ptr`, and at least one query must carry a supported category. The validator calls this the `Tier-1` set: buildings, amenities, shops, offices, tourism, leisure, land use, natural features, waterways, railways, boundaries, places, power, sport, military, healthcare, public transport, aeroways, man-made features, historic features, religion, and barriers.
+
+To start with another dataset, copy `cache_image.yaml`, `fit_image.yaml`, `descent_router.yaml`, and `rerank_canonical.yaml`; change `dataset`, `encoder`, `output`, and `cache` as needed. Some values come from typed defaults, and `--dry-run` prints the complete resolved recipe. A comparison `preset` selects a parameter schema, not a dataset. A comparison preset is a registered dispatch key. Descent and rerank preset values are free-form labels copied into output metadata; they do not select behavior.
 
 ## Offline smoke chain
 
@@ -132,6 +147,17 @@ uv run --locked --no-sync python run/rerank.py --config run/configs/rerank_smoke
 ```
 
 Remove `--dry-run` and run the same commands in order to execute train → cache → patches → fit → descent → rerank. The cache feeds fit and descent; rerank consumes the descent records and patch cache. All outputs stay below `$GEODIVE_RESULTS_ROOT`.
+
+The consumable smoke outputs are:
+
+- Train: `train/image-smoke/released.ckpt` with `train/image-smoke/resolved.json`.
+- Image cache: `caches/smoke.npz` with `caches/smoke.json`.
+- Patch cache: `caches/smoke.patches.gallery.npy`, `caches/smoke.patches.query.npy`, and `caches/smoke.patches.patch.json`.
+- Fit: `heads/sizeaware-smoke.pt`.
+- Descent: `descent/smoke.json` with `descent/smoke.records.npz` and `descent/smoke.heads.pt`.
+- Rerank: `rerank/smoke.json` with `rerank/smoke.records.npz` and `rerank/smoke.universes.npz`.
+
+The five post-training commands normally print no success line; verify the listed files instead.
 
 ## Workflow
 
@@ -149,27 +175,39 @@ See [train/README.md](train/README.md), [run/README.md](run/README.md), [paper/R
 
 ## Paper artifact map
 
-The tracked [manifest](paper/submitted/manifest.json) records these producers.
+The tracked [manifest](paper/submitted/manifest.json) records these producers. Public ids use uppercase hyphenated prefixes while file stems use lowercase underscores: `M-T` is a main-paper table, `S-T` a supplementary table or ledger, `M-F` a main-paper figure, and `S-F` a supplementary figure.
 
-| Paper ids | Producer config | Output |
-|---|---|---|
-| M-T1 | `paper/configs/tables.yaml` | `inputs/m_t1_ablation.json`, `tables/tab_ablation_joint.tex` |
-| M-T2 | `paper/configs/tables.yaml` | `inputs/m_t2_rerank.json`, `tables/tab_rerank.tex` |
-| M-T3 | `paper/configs/tables.yaml` | `inputs/m_t3_size_strata.json`, `ledgers/m_t3.json` |
-| S-T1 | `paper/configs/tables.yaml` | `inputs/s_t1_text_grid.json`, `ledgers/s_t1.json` |
-| S-T2 | `paper/configs/tables.yaml` | `inputs/s_t2_text_encoders.json`, `tables/supp_tab_text_encoders.tex` |
-| S-T3 | `paper/configs/tables.yaml` | `inputs/s_t3_image_encoders.json`, `tables/supp_tab_encoders.tex` |
-| S-T4 | `paper/configs/tables.yaml` | `inputs/s_t4_strata.json`, `tables/supp_tab_strata.tex` |
-| S-T5 | `paper/configs/tables.yaml` | `inputs/s_t5_main_full.json`, `tables/supp_tab_main_full.tex` |
-| S-T6 | `paper/configs/tables.yaml` | `inputs/s_t6_blom.json`, `ledgers/s_t6.json` |
-| S-T7 | `paper/configs/tables.yaml` | `inputs/s_t7_zoomeye.json`, `ledgers/s_t7.json` |
-| S-T8 | `paper/configs/tables.yaml` | `inputs/s_t8_policies.json`, `ledgers/s_t8.json` |
-| S-T9 | `paper/configs/tables.yaml` | `inputs/s_t9_mechanisms.json`, `ledgers/s_t9.json` |
-| S-T10 | `paper/configs/tables.yaml` | `inputs/s_t10_synthetic_depth.json`, `ledgers/s_t10.json` |
-| M-F1–M-F5 | `paper/configs/figures.yaml` | `reference_figures/m_f1.pdf` through `m_f5.pdf` |
-| S-F1–S-F4 | `paper/configs/figures.yaml` | `reference_figures/s_f1.pdf` through `s_f4.pdf` |
+| Paper id | Producer config | Output | Paper/TeX label |
+|---|---|---|---|
+| M-T1 | `paper/configs/tables.yaml` | `inputs/m_t1_ablation.json`, `tables/tab_ablation_joint.tex` | `tab:router` |
+| M-T2 | `paper/configs/tables.yaml` | `inputs/m_t2_rerank.json`, `tables/tab_rerank.tex` | `tab:rerank` |
+| M-T3 | `paper/configs/tables.yaml` | `inputs/m_t3_size_strata.json`, `ledgers/m_t3.json` | ledger only |
+| S-T1 | `paper/configs/tables.yaml` | `inputs/s_t1_text_grid.json`, `ledgers/s_t1.json` | ledger only |
+| S-T2 | `paper/configs/tables.yaml` | `inputs/s_t2_text_encoders.json`, `tables/supp_tab_text_encoders.tex` | `tab:text-towers` |
+| S-T3 | `paper/configs/tables.yaml` | `inputs/s_t3_image_encoders.json`, `tables/supp_tab_encoders.tex` | `tab:encoders` |
+| S-T4 | `paper/configs/tables.yaml` | `inputs/s_t4_strata.json`, `tables/supp_tab_strata.tex` | `tab:strata` |
+| S-T5 | `paper/configs/tables.yaml` | `inputs/s_t5_main_full.json`, `tables/supp_tab_main_full.tex` | `tab:main-full` |
+| S-T6 | `paper/configs/tables.yaml` | `inputs/s_t6_blom.json`, `ledgers/s_t6.json` | ledger only |
+| S-T7 | `paper/configs/tables.yaml` | `inputs/s_t7_zoomeye.json`, `ledgers/s_t7.json` | ledger only |
+| S-T8 | `paper/configs/tables.yaml` | `inputs/s_t8_policies.json`, `ledgers/s_t8.json` | ledger only |
+| S-T9 | `paper/configs/tables.yaml` | `inputs/s_t9_mechanisms.json`, `ledgers/s_t9.json` | ledger only |
+| S-T10 | `paper/configs/tables.yaml` | `inputs/s_t10_synthetic_depth.json`, `ledgers/s_t10.json` | ledger only |
 
-M-F4 also consumes the cases produced by `paper/configs/qualitative.yaml`. Paths in the output column are below `$GEODIVE_RESULTS_ROOT/paper/artifacts/`.
+Table outputs are below `$GEODIVE_RESULTS_ROOT/paper/artifacts/`. Figure rendering and frozen comparison inputs use separate paths:
+
+| Paper id | Producer config | Rendered output | Frozen comparison input | Paper/TeX label |
+|---|---|---|---|---|
+| M-F1 | `paper/configs/figures.yaml` | `figures/rendered/hierarchical_search.pdf` | `paper/submitted/reference_figures/m_f1.pdf` | `fig:descent-trace` |
+| M-F2 | `paper/configs/figures.yaml` | `figures/rendered/geodive_arch.pdf` | `paper/submitted/reference_figures/m_f2.pdf` | `fig:architecture-bound` |
+| M-F3 | `paper/configs/figures.yaml` | `figures/rendered/pareto_pair.pdf` | `paper/submitted/reference_figures/m_f3.pdf` | `fig:pareto`, `fig:pareto-text` |
+| M-F4 | `paper/configs/figures.yaml` | `figures/rendered/qualitative_traversal.pdf` | `paper/submitted/reference_figures/m_f4.pdf` | `fig:qualitative-traversal` |
+| M-F5 | `paper/configs/figures.yaml` | `figures/rendered/rerank_frontier.pdf` | `paper/submitted/reference_figures/m_f5.pdf` | `fig:rerank-frontier` |
+| S-F1 | `paper/configs/figures.yaml` | `figures/rendered/corpus_map_quadtree.pdf` | `paper/submitted/reference_figures/s_f1.pdf` | `fig:corpus-map` |
+| S-F2 | `paper/configs/figures.yaml` | `figures/rendered/capability.pdf` | `paper/submitted/reference_figures/s_f2.pdf` | `fig:caption-example` |
+| S-F3 | `paper/configs/figures.yaml` | `figures/rendered/order_stats.pdf` | `paper/submitted/reference_figures/s_f3.pdf` | `fig:order-stats` |
+| S-F4 | `paper/configs/figures.yaml` | `figures/rendered/money_traversal.pdf` | `paper/submitted/reference_figures/s_f4.pdf` | `fig:money-traversal` |
+
+M-F4 also consumes the cases produced by `paper/configs/qualitative.yaml`.
 
 ## Verify
 

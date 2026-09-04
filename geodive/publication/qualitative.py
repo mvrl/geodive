@@ -17,7 +17,7 @@ def _result_path(config: QualitativeConfig, value: str) -> Path:
 
 
 def execute(config, mode: str) -> None:
-    """Export qualitative cases from configured artifacts."""
+    """Export GeoDIVE qualitative cases from the configured manifest."""
     if not isinstance(config, QualitativeConfig):
         raise TypeError(f"config: expected QualitativeConfig, got {type(config).__name__}")
     case_manifest = Path(config.inputs.cases)

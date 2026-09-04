@@ -19,7 +19,7 @@ from geodive.comparisons.zoomeye.images import ImageRepository
 from geodive.comparisons.zoomeye.manifest import load_manifest, sha256_json
 from geodive.comparisons.zoomeye.preflight import run_preflight
 from geodive.comparisons.zoomeye.search import EnginePolicy, arm_name, run_tiles4_search
-from geodive.costs import budget_fraction_to_cap
+from geodive.costs import budget_percent_to_cap
 from geodive.records import canonical_records, empty_rows
 from geodive.tree import tree_from_metadata
 
@@ -67,7 +67,7 @@ def _select_queries(
 def _budget_caps(tree: PyramidTree, budget_pcts: Sequence[float]) -> dict[float, int]:
     n_nodes, n_roots = len(tree.nodes), len(tree.natural_roots())
     return {
-        pct: budget_fraction_to_cap(pct, n_nodes, n_roots).realized_cap
+        pct: budget_percent_to_cap(pct, n_nodes, n_roots).realized_cap
         for pct in budget_pcts
     }
 
