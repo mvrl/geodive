@@ -22,7 +22,7 @@ from geodive.publication.inputs import (
     load_records,
     source_paths,
 )
-from geodive.publication.numbers_gate import (
+from geodive.publication.references import (
     MECHANISM_PROFILE_SOURCES,
     mechanism_profile_reference,
     mechanism_source_path,

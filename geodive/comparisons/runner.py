@@ -29,7 +29,7 @@ def _arm_spec(spec) -> dict[str, str]:
 def _comparison_source_map(preset: str) -> list[dict[str, str]] | None:
     if find_spec("geodive.publication") is None:
         return None
-    from geodive.publication.numbers_gate import comparison_source_map
+    from geodive.publication.references import comparison_source_map
 
     return comparison_source_map(preset)
 

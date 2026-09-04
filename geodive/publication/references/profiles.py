@@ -10,7 +10,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from geodive.publication.numbers_gate.cells import cells, display_equal, table
+from geodive.publication.references.cells import cells, display_equal, table
 
 
 @dataclass(frozen=True)

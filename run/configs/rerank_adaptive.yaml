@@ -14,5 +14,4 @@ cache: results:caches/image
 candidate_universes: []
 patch_cache: results:caches/image.patches
 records: ''
-reference_root: ''
 visited_batch: 32

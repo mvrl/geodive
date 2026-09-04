@@ -16,7 +16,6 @@ RERANK_DEFAULTS = {
     "gallery_batch": 256,
     "visited_batch": 32,
     "candidate_batch": 64,
-    "reference_root": "",
 }
 
 
@@ -42,7 +41,6 @@ class RerankConfig(ScriptConfig):
     candidate_batch: int
     gallery_residency: str
     allow_tf32: bool
-    reference_root: str
 
 
 def validate_rerank_config(config: Any) -> None:

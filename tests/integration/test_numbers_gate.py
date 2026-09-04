@@ -14,7 +14,7 @@ from geodive.descent import RunnerOptions, load_descent_data, run_descent
 from geodive.io import atomic_write
 from geodive.metrics import retrieval_metrics
 from geodive.records import make_canonical_records, write_canonical_records
-from geodive.publication.numbers_gate import (
+from geodive.publication.references import (
     BEAM_WIDTHS,
     COMPARISON_SOURCE_MAP,
     MECHANISM_PROFILE_SOURCES,
@@ -24,9 +24,8 @@ from geodive.publication.numbers_gate import (
     otm_profile_gate,
     router_profile_reference,
 )
-from geodive.publication.numbers_gate.cells import display_equal
-from geodive.publication.numbers_gate import profiles as profile_checks
-from geodive.publication.numbers_gate import rerank as rerank_checks
+from geodive.publication.references.cells import display_equal
+from geodive.publication.references import profiles as profile_checks
 import tests.gates as gate_checks
 from tests.gates import compare_numbers
 
@@ -261,7 +260,7 @@ def test_tdm_cells_require_all_metrics_and_replace_router_cells() -> None:
     assert selected["15.0"]["pass_through"] == 15.0
 
 
-def test_camera_ready_numbers_gate_rejects_topology_loss(tmp_path: Path) -> None:
+def test_camera_ready_references_rejects_topology_loss(tmp_path: Path) -> None:
     actual_summary, actual_records, reference_summary, reference_records = _synthetic_files(tmp_path)
     actual = json.loads(actual_summary.read_text(encoding="utf-8"))
     actual["metrics"]["table"]["cosine"]["5.0"].pop("R@5")
@@ -301,14 +300,6 @@ def test_selection_tau_is_exact_and_display_values_must_be_numeric() -> None:
     assert gate_checks.selection_gate(actual, reference)["status"] == "fail"
     with pytest.raises(ValueError, match="display values: expected numeric values"):
         display_equal("malformed", "malformed", 2)
-
-
-def test_required_rerank_table_rejects_missing_or_empty_mapping(tmp_path: Path) -> None:
-    path = tmp_path / "reference.json"
-    for payload in ({}, {"table": {}}):
-        _write_json(path, payload)
-        with pytest.raises(ValueError, match="reference.json.table: expected non-empty mapping"):
-            rerank_checks._required_table(path)
 
 
 def test_ranker_is_part_of_record_identity(tmp_path: Path) -> None:

@@ -14,8 +14,8 @@ import torch
 from geodive.bounds.bundle import HeadRecord, read_head_bundle
 from geodive.io import atomic_write
 from geodive.records import read_canonical_records
-from geodive.publication.numbers_gate.cells import cells, display_equal, load_json, table
-from geodive.publication.numbers_gate.profiles import (
+from geodive.publication.references.cells import cells, display_equal, load_json, table
+from geodive.publication.references.profiles import (
     router_gate_record_key,
     router_profile_reference,
 )

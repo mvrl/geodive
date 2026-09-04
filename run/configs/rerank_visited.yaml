@@ -17,5 +17,4 @@ cache: results:caches/image
 candidate_universes: []
 patch_cache: results:caches/image.patches
 records: results:descent/router_all_arms_visited.records.npz
-reference_root: ''
 visited_batch: 32

@@ -31,5 +31,4 @@ candidate_universes:
 - full_gallery
 patch_cache: results:caches/image.patches
 records: results:descent/budget_sweep.records.npz
-reference_root: ''
 visited_batch: 32

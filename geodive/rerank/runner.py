@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
@@ -135,20 +134,4 @@ def execute(config: RerankConfig, mode: str) -> None:
     output = Path(config.output)
     artifacts = _write_outputs(output, mode, fixed, adaptive, ranks)
     summary = _summary(config, info, patches, fixed, adaptive, universes, artifacts)
-    if config.reference_root:
-        if find_spec("geodive.publication") is None:
-            raise ValueError(
-                f"reference_root: expected a registered reference checker, got {config.reference_root!r}"
-            )
-        from geodive.publication.numbers_gate import compare_rerank_references
-
-        try:
-            gate = compare_rerank_references(summary, config.reference_root)
-        except ValueError as exc:
-            gate = {"status": "fail", "error": str(exc)}
-        summary["metrics"]["gate"] = gate
-        if summary["metrics"]["gate"]["status"] != "pass":
-            summary["status"] = "fail"
     atomic_write(output, summary, kind="json", mode=mode)
-    if summary["status"] != "ok":
-        raise ValueError("rerank gate: expected all reference cells to match, got differences")

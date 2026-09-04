@@ -71,7 +71,6 @@ Empty string, empty list, and null are field-specific values rather than interch
 
 | Sentinel field | Meaning enforced by the current loader or runner |
 |---|---|
-| `reference_root: ''` | Disable the rerank reference gate. |
 | `records: ''` / `adaptive_records: ''` | The corresponding fixed/adaptive record source is absent. At least one record source or candidate universe is still required. |
 | `tau_source: ''` | Defer to `tau_grid` in adaptive mode; an empty grid and empty source together are invalid there. |
 | `head_bundle: ''` / `baseline_head_bundle: ''` | No fitted bundle is loaded; stages that support local fitting fit their registered heads. |

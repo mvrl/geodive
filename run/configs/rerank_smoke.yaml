@@ -23,4 +23,3 @@ gallery_residency: streaming
 gallery_batch: 16
 visited_batch: 8
 candidate_batch: 8
-reference_root: ''

@@ -14,7 +14,7 @@ from geodive.publication.assets import (
     FIGURE_CUSTODY_INPUTS, FIGURE_DISPLAY_FILES, TABLE_FILES, TABLE_INPUTS,
     TABLE_SUPPORT_FILES,
 )
-from geodive.publication.numbers_gate import (
+from geodive.publication.references import (
     MECHANISM_PROFILE_SOURCES, ROUTER_PROFILE_SOURCES,
 )
 

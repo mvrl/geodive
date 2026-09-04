@@ -11,7 +11,7 @@ from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_
 from geodive.publication.config import ReportConfig
 from geodive.publication.inputs import load_json, source_paths
 from geodive.publication.assets import PROSE_FIELDS
-from geodive.publication.numbers_gate import mechanism_source_rows, router_source_rows
+from geodive.publication.references import mechanism_source_rows, router_source_rows
 
 
 UNRESOLVED_WAIVERS = MappingProxyType({
