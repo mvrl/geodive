@@ -38,7 +38,22 @@ class PointerPolicy(nn.Module):
                 if module.bias is not None: nn.init.zeros_(module.bias)
 
     def forward(self, node_features, state_features, mask):
-        """Return masked frontier logits and a scalar state value."""
+        """Return logits and the legacy state value on the camera-ready surface."""
+        try:
+            from geodive.comparisons.rl_pointer.critic import forward_with_value
+        except ModuleNotFoundError as exc:
+            if exc.name != "geodive.comparisons.rl_pointer.critic":
+                raise
+            raise RuntimeError(
+                "forward: expected camera_ready critic support, got stripped module; use forward_logits"
+            ) from exc
+        return forward_with_value(self, node_features, state_features, mask)
+
+    def forward_logits(self, node_features, state_features, mask):
+        """Return masked frontier logits without evaluating the compatibility critic."""
+        return self._forward_features(node_features, state_features, mask)[0]
+
+    def _forward_features(self, node_features, state_features, mask):
         if node_features.ndim != 3 or state_features.ndim != 2 or mask.ndim != 2:
             raise ValueError("inputs: expected node[B,F,D], state[B,G], mask[B,F], got invalid")
         if not bool(mask.any(1).all()):
@@ -51,8 +66,7 @@ class PointerPolicy(nn.Module):
         additive = self.node_pointer(node) + self.state_pointer(state).unsqueeze(1)
         additive = additive + self.frontier_pointer(frontier).unsqueeze(1)
         logits = self.pointer_out(torch.tanh(additive)).squeeze(-1).masked_fill(~mask, -torch.inf)
-        value = self.value_head(torch.cat((state, frontier), -1)).squeeze(-1)
-        return logits, value
+        return logits, state, frontier
 
 
 class PointwiseControl(nn.Module):

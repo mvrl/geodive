@@ -140,7 +140,7 @@ def _rollout_pointer(policy, tree, bank, row, builder, scaler, pct, device):
             node = torch.as_tensor(scaled.node[None], device=device)
             state = torch.as_tensor(scaled.state[None], device=device)
             mask = torch.ones((1, len(scaled.node)), dtype=torch.bool, device=device)
-            action = int(snapshot.frontier[int(policy(node, state, mask)[0].argmax(1).item())])
+            action = int(snapshot.frontier[int(policy.forward_logits(node, state, mask).argmax(1).item())])
             environment.expand(action)
     return np.asarray(environment.visit_order, dtype=np.int64)
 

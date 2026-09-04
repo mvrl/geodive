@@ -208,3 +208,80 @@ def test_rl_head_seed_override_owns_initialization_and_sampling() -> None:
     second = fit_head(*arguments, base_seed=0, fold=0, tree=tree, options=options)[0]
     for name, value in first.state_dict().items():
         torch.testing.assert_close(value, second.state_dict()[name], rtol=0, atol=0)
+
+
+def _chain_bank(n_nodes=160):
+    children = tuple((node + 1,) if node + 1 < n_nodes else () for node in range(n_nodes))
+    tree = TreeSpec.from_arrays((0,), children, np.arange(n_nodes))
+    cosine = np.linspace(0, 1, n_nodes, dtype=np.float32)[None]
+    return tree, FeatureBank(cosine, cosine + 0.1, np.full_like(cosine, 0.2))
+
+
+def test_logits_route_preserves_legacy_logits_rng_and_critic_state() -> None:
+    torch.manual_seed(91)
+    model = PointerPolicy(hidden=16)
+    node, state = torch.randn(2, 4, 9), torch.randn(2, 29)
+    mask = torch.tensor([[True, True, False, False], [True, True, True, True]])
+    calls = []
+    handle = model.value_head.register_forward_hook(lambda *args: calls.append(1))
+    for training in (False, True):
+        model.train(training)
+        torch.manual_seed(73)
+        expected, value = model(node, state, mask)
+        expected_rng = torch.get_rng_state()
+        torch.manual_seed(73)
+        actual = model.forward_logits(node, state, mask)
+        torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+        assert torch.equal(torch.get_rng_state(), expected_rng)
+        assert value.shape == (2,)
+    handle.remove()
+    assert calls == [1, 1]
+    expected_keys = {'value_head.0.weight', 'value_head.0.bias', 'value_head.2.weight', 'value_head.2.bias'}
+    assert {key for key in model.state_dict() if key.startswith('value_head.')} == expected_keys
+    restored = PointerPolicy(hidden=16)
+    result = restored.load_state_dict(model.state_dict(), strict=True)
+    assert not result.missing_keys and not result.unexpected_keys
+
+
+def test_training_validation_and_rollout_never_evaluate_critic() -> None:
+    tree, bank = _chain_bank()
+    oracle, examples = pointer_train.build_oracle_demonstrations(tree, bank, seed=3, per_bin=2)
+    builder = FeatureBuilder(tree)
+    scaler, _ = pointer_train.fit_training_scaler(examples, bank, builder)
+    model = PointerPolicy(hidden=16)
+    critic_before = {key: value.clone() for key, value in model.value_head.state_dict().items()}
+
+    def fail(*args):
+        pytest.fail('critic evaluated on logits-only path')
+
+    handle = model.value_head.register_forward_pre_hook(fail)
+    pointer_train.train_bc(
+        model, examples, examples, bank, bank, oracle, builder, scaler,
+        device='cpu', seed=3, max_epochs=1, patience=1, batch_size=8,
+        microbatch_states=4, learning_rate=0.0003, weight_decay=0.0001, use_tie_targets=False,
+    )
+    visits = pointer_evaluate._rollout_pointer(model, tree, bank, 0, builder, scaler, 25, 'cpu')
+    handle.remove()
+    assert len(visits) == int(0.25 * tree.n_nodes)
+    for key, value in model.value_head.state_dict().items():
+        torch.testing.assert_close(value, critic_before[key], rtol=0, atol=0)
+    assert all(value.grad is None for value in model.value_head.parameters())
+
+
+def test_stripped_critic_keeps_logits_and_reports_legacy_interface_error(monkeypatch) -> None:
+    import builtins
+
+    original = builtins.__import__
+
+    def without_critic(name, *args, **kwargs):
+        if name == 'geodive.comparisons.rl_pointer.critic':
+            raise ModuleNotFoundError(name=name)
+        return original(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, '__import__', without_critic)
+    policy = PointerPolicy(hidden=16).eval()
+    node, state = torch.zeros(1, 2, 9), torch.zeros(1, 29)
+    mask = torch.ones(1, 2, dtype=torch.bool)
+    assert policy.forward_logits(node, state, mask).shape == (1, 2)
+    with pytest.raises(RuntimeError, match='forward: expected camera_ready critic support.*forward_logits'):
+        policy(node, state, mask)

@@ -237,7 +237,7 @@ def materialize_batch(examples, bank, builder, scaler, device):
 
 def _loss(model, examples, bank, builder, scaler, device, use_tie, pointwise):
     node, state, mask = materialize_batch(examples, bank, builder, scaler, device)
-    logits = model(node[..., :POINTWISE_FEATURE_DIM], mask) if pointwise else model(node, state, mask)[0]
+    logits = model(node[..., :POINTWISE_FEATURE_DIM], mask) if pointwise else model.forward_logits(node, state, mask)
     target = torch.as_tensor(oracle_target_distributions(examples, logits.shape[1], use_tie_targets=use_tie),
                              device=device, dtype=logits.dtype)
     log_prob = torch.log_softmax(logits, 1).masked_fill(target == 0, 0.0)
