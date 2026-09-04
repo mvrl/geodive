@@ -5,10 +5,21 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from geodive.publication import figures
+from geodive.publication import assets, figure_config, figures
 from geodive.publication.figure_config import load_figure_config
 
 ROOT = Path(__file__).parents[2]
+
+
+def test_figure_asset_constants_have_distinct_preferred_names() -> None:
+    assert assets.FIGURE_ASSETS is assets.FIGURE_DISPLAY_FILES
+    assert figure_config.FIGURE_ASSETS is figure_config.FIGURE_MACHINE_IDS
+    assert isinstance(assets.FIGURE_DISPLAY_FILES, dict)
+    assert isinstance(figure_config.FIGURE_MACHINE_IDS, set)
+    assert set(assets.FIGURE_DISPLAY_FILES) == {
+        "M-F1", "M-F2", "M-F3", "M-F4", "M-F5",
+        "S-F1", "S-F2", "S-F3", "S-F4",
+    }
 
 
 def test_copy_through_reference_is_relative_to_results_root(

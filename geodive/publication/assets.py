@@ -18,7 +18,7 @@ TABLE_ASSETS = {
     "S-T10": ("s_t10_synthetic_depth", None),
 }
 
-FIGURE_ASSETS = {
+FIGURE_DISPLAY_FILES = {
     "M-F1": "hierarchical_search.pdf",
     "M-F2": "geodive_arch.pdf",
     "M-F3": "pareto_pair.pdf",
@@ -29,6 +29,7 @@ FIGURE_ASSETS = {
     "S-F3": "order_stats.pdf",
     "S-F4": "money_traversal.pdf",
 }
+FIGURE_ASSETS = FIGURE_DISPLAY_FILES
 
 FIGURE_CUSTODY_INPUTS = {"S-F4": "s_f4_money_traversal"}
 TABLE_SUPPORT_FILES = {"M-T1": ("submitted_values/tab_ablation_joint.json",)}
@@ -57,10 +58,12 @@ TABLE_INPUTS = {asset: values[0] for asset, values in TABLE_ASSETS.items()}
 TABLE_FILES = {asset: values[1] for asset, values in TABLE_ASSETS.items() if values[1]}
 TABLE_EMITTER_INPUTS = {filename: TABLE_INPUTS[asset] for asset, filename in TABLE_FILES.items()}
 FIGURE_FILENAMES = {
-    asset.lower().replace("-", "_"): filename for asset, filename in FIGURE_ASSETS.items()
+    asset.lower().replace("-", "_"): filename
+    for asset, filename in FIGURE_DISPLAY_FILES.items()
 }
 
 __all__ = [
-    "FIGURE_ASSETS", "FIGURE_CUSTODY_INPUTS", "FIGURE_FILENAMES", "PROSE_FIELDS", "TABLE_ASSETS",
-    "TABLE_EMITTER_INPUTS", "TABLE_FILES", "TABLE_INPUTS", "TABLE_SUPPORT_FILES",
+    "FIGURE_ASSETS", "FIGURE_CUSTODY_INPUTS", "FIGURE_DISPLAY_FILES", "FIGURE_FILENAMES",
+    "PROSE_FIELDS", "TABLE_ASSETS", "TABLE_EMITTER_INPUTS", "TABLE_FILES", "TABLE_INPUTS",
+    "TABLE_SUPPORT_FILES",
 ]

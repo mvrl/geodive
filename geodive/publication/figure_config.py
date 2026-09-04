@@ -9,7 +9,8 @@ from pathlib import Path
 from geodive.config import ConfigError, ScriptConfig, load_typed_config
 from geodive.publication.assets import FIGURE_FILENAMES
 
-FIGURE_ASSETS = set(FIGURE_FILENAMES)
+FIGURE_MACHINE_IDS = set(FIGURE_FILENAMES)
+FIGURE_ASSETS = FIGURE_MACHINE_IDS
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,7 @@ class FigureConfig(ScriptConfig):
 
 def validate_figure_config(config: FigureConfig) -> None:
     """Reject unsupported assets, bases, and comparison tolerances."""
-    unknown = sorted(set(config.asset_ids).difference(FIGURE_ASSETS))
+    unknown = sorted(set(config.asset_ids).difference(FIGURE_MACHINE_IDS))
     if unknown:
         raise ConfigError(f"asset_ids: expected registered figure ids, got {unknown}")
     if len(set(config.asset_ids)) != len(config.asset_ids):
@@ -79,6 +80,6 @@ def load_figure_config(path: str | Path) -> FigureConfig:
 
 
 __all__ = [
-    "FIGURE_ASSETS", "FigureConfig", "FigureInputs", "RenderTolerances",
-    "load_figure_config", "validate_figure_config",
+    "FIGURE_ASSETS", "FIGURE_MACHINE_IDS", "FigureConfig", "FigureInputs",
+    "RenderTolerances", "load_figure_config", "validate_figure_config",
 ]

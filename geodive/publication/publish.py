@@ -11,14 +11,14 @@ from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_
 from geodive.publication.config import ReportConfig
 from geodive.publication.aggregates import load_json, required_source_paths, source_paths
 from geodive.publication.assets import (
-    FIGURE_ASSETS, FIGURE_CUSTODY_INPUTS, TABLE_FILES, TABLE_INPUTS,
+    FIGURE_CUSTODY_INPUTS, FIGURE_DISPLAY_FILES, TABLE_FILES, TABLE_INPUTS,
     TABLE_SUPPORT_FILES,
 )
 from geodive.publication.numbers_gate import (
     MECHANISM_PROFILE_SOURCES, ROUTER_PROFILE_SOURCES,
 )
 
-FIGURES = tuple(FIGURE_ASSETS)
+FIGURES = tuple(FIGURE_DISPLAY_FILES)
 TABLE_INPUT = TABLE_INPUTS
 TABLE_FILE = TABLE_FILES
 DIRECTORY_SOURCES = {
