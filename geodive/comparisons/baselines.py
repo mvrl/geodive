@@ -11,7 +11,7 @@ import numpy as np
 from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
-from geodive.records import append_visit, canonical_records, empty_rows
+from geodive.records import append_visit, make_canonical_records, empty_rows
 from geodive.descent.search import cosine_matrices
 
 
@@ -128,7 +128,7 @@ def evaluate(request: BaselineRequest):
             ancestor.setdefault(f"coarse_depth:{level}", []).append(anc)
             _append_subset_rows(rows, data=data, fold=fold, queries=queries,
                                 selected=selected, cosine=cosine, arm=1, pct=pct)
-    records = canonical_records(arms, rows)
+    records = make_canonical_records(arms, rows)
     return comparison_output(records, preset="baselines.paper", dataset=str(data.metadata.get("dataset", "")),
                              k_values=parameters["k_values"], details=_control_details(records, ancestor))
 

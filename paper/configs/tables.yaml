@@ -2,49 +2,49 @@ run_id: report-bundle
 output: paper/artifacts
 profile: submitted
 bundle_inputs:
-  ablation_text: results_pull/text_probe_dan/ablation_text_s74.json
+  ablation_text: results_pull/text_probe/ablation_text_s74.json
   adapter_pool: results_pull/adapter_pool/git10m_dense20k_answer_footprint_heldout.json
-  adaptive_maxsim: results_pull/unified_2026-08-28/adaptive_maxsim.json
-  adaptive_oracle: results_pull/unified_2026-08-28/adaptive_oracle.json
-  adaptive_oracle_records: results_pull/unified_2026-08-28/adaptive_oracle.records.npz
-  adaptive_records: results_pull/unified_2026-08-28/adaptive_fine.records.npz
+  adaptive_maxsim: results_pull/unified/adaptive_maxsim.json
+  adaptive_oracle: results_pull/unified/adaptive_oracle.json
+  adaptive_oracle_records: results_pull/unified/adaptive_oracle.records.npz
+  adaptive_records: results_pull/unified/adaptive_fine.records.npz
   adaptive_stopk: results_pull/crop_v3/adaptive_stopk_sweep.json
-  adaptive_summary: results_pull/unified_2026-08-28/adaptive_fine.json
+  adaptive_summary: results_pull/unified/adaptive_fine.json
   ann: results_pull/crop_v3/ann_query_seconds.json
   blom: results_pull/crop_v3/true_blom_calibration.json
   blom_gaps: results_pull/crop_v3/lift_q99_reference.json
   bound_admissibility: results_pull/crop_v3/bound_admissibility_v3.json
   bound_cache: results/bound_cache/cropmid_final_dense20k.npz
-  budget_records: results_pull/unified_2026-08-28/budget_sweep.records.npz
-  budget_summary: results_pull/unified_2026-08-28/budget_sweep.json
+  budget_records: results_pull/unified/budget_sweep.records.npz
+  budget_summary: results_pull/unified/budget_sweep.json
   closure: results_pull/closure_check/full_budget_closure.json
-  direct_l2_control: results_pull/unified_2026-08-28/direct_l2_control.json
+  direct_l2_control: results_pull/unified/direct_l2_control.json
   embargo_comparison: results_pull/embargo_control/family_f_matched_comparison.json
   encoders: results_pull/crop_v3
   exhaustive_maxsim: results_pull/crop_v3/exhaustive_maxsim.json
-  head_decomposition: results_pull/unified_2026-08-28/head_decomposition.json
+  head_decomposition: results_pull/unified/head_decomposition.json
   latency: results_pull/crop_v3/latency_measured.json
   main_controls: results_pull/crop_v3
   mechanism_beam: results_pull/tdm_adopt_v2/r2/beam/ambient111.json
   mechanism_exact_cap: results_pull/camera_ready/s_t9_exact_cap.json
-  mechanism_records: results_pull/unified_2026-08-28/mechanism_arms.records.npz
-  mechanism_summary: results_pull/unified_2026-08-28/mechanism_arms.json
+  mechanism_records: results_pull/unified/mechanism_arms.records.npz
+  mechanism_summary: results_pull/unified/mechanism_arms.json
   mechanisms_submitted: results_pull/mechanisms
-  n_counterfactual: results_pull/unified_2026-08-28/n_counterfactual.json
+  n_counterfactual: results_pull/unified/n_counterfactual.json
   overlap: results_pull/crop_v3/leave64_ancestor_overlap_sensitivity.json
   policy_otm: results_pull/policy_fullgrid/otm_fullgrid.records.npz
   policy_otm_timing: results_pull/policy_timing_native/otm_timed.json
-  policy_pairs: results_pull/unified_2026-08-28/policies_paired_vs_unified_ref.json
+  policy_pairs: results_pull/unified/policies_paired_vs_unified_ref.json
   policy_vas: results_pull/policy_fullgrid/vas_fullgrid.records.npz
   policy_vas_timing: results_pull/policy_timing_native/vas_timed.json
-  rerank_canonical: results_pull/unified_2026-08-28/rerank_canonical.json
-  rerank_maxsim: results_pull/unified_2026-08-28/rerank_maxsim.json
-  rerank_maxsim_records: results_pull/unified_2026-08-28/rerank_maxsim.records.npz
-  rerank_plain: results_pull/unified_2026-08-28/rerank_plain.json
+  rerank_canonical: results_pull/unified/rerank_canonical.json
+  rerank_maxsim: results_pull/unified/rerank_maxsim.json
+  rerank_maxsim_records: results_pull/unified/rerank_maxsim.records.npz
+  rerank_plain: results_pull/unified/rerank_plain.json
   rl_pointer: results_pull/rl_pointer_v4
-  router_records: results_pull/unified_2026-08-28/router_all_arms.records.npz
-  router_summary: results_pull/unified_2026-08-28/router_all_arms.json
-  router_visited: results_pull/unified_2026-08-28/router_all_arms_visited.records.npz
+  router_records: results_pull/unified/router_all_arms.records.npz
+  router_summary: results_pull/unified/router_all_arms.json
+  router_visited: results_pull/unified/router_all_arms_visited.records.npz
   sampled_target: results_pull/value_targets/sampled_target_bias.json
   seed_variance: results_pull/seed_variance/three_way_comparison.json
   strata_submitted_basis_depth: results_pull/crop_v3/gain_by_depth_full.json
@@ -52,7 +52,7 @@ bundle_inputs:
   synthetic_depth: figures/dev/D10_synthetic_depth/synthetic_depth_v1.json
   tdm_records: results_pull/tdm_fix_verify/run_ambient111.records.npz
   tdm_verification: results_pull/tdm_fix_verify/verification.json
-  text_results: results_pull/text_probe_dan
+  text_results: results_pull/text_probe
   training_recipe: results_pull/seed_variance/resolved_training_recipe.json
   zoomeye: results_pull/zoomeye_system
   mechanisms_levelsync: results_pull/mechanisms_v3

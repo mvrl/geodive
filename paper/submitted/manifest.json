@@ -279,13 +279,13 @@
     "S-P1": {
       "artifacts": [
         {
-          "bytes": 221393,
+          "bytes": 221283,
           "consumers": [
             "S-P1"
           ],
           "external": false,
           "path": "results:paper/artifacts/PROVENANCE.json",
-          "sha256": "d3d0c45c7999c44fdaa82df77f146a5bb60a13d01946e4dd845ed8fe8f49d3ce"
+          "sha256": "73236d0cbeba3b469286c8913b549e8db607ae96043d04ee3f8feb649fb2936d"
         },
         {
           "bytes": 77247,
@@ -305,13 +305,13 @@
     "S-P2": {
       "artifacts": [
         {
-          "bytes": 221393,
+          "bytes": 221283,
           "consumers": [
             "S-P2"
           ],
           "external": false,
           "path": "results:paper/artifacts/PROVENANCE.json",
-          "sha256": "d3d0c45c7999c44fdaa82df77f146a5bb60a13d01946e4dd845ed8fe8f49d3ce"
+          "sha256": "73236d0cbeba3b469286c8913b549e8db607ae96043d04ee3f8feb649fb2936d"
         },
         {
           "bytes": 77247,
@@ -331,13 +331,13 @@
     "S-P3": {
       "artifacts": [
         {
-          "bytes": 221393,
+          "bytes": 221283,
           "consumers": [
             "S-P3"
           ],
           "external": false,
           "path": "results:paper/artifacts/PROVENANCE.json",
-          "sha256": "d3d0c45c7999c44fdaa82df77f146a5bb60a13d01946e4dd845ed8fe8f49d3ce"
+          "sha256": "73236d0cbeba3b469286c8913b549e8db607ae96043d04ee3f8feb649fb2936d"
         },
         {
           "bytes": 77247,
@@ -357,13 +357,13 @@
     "S-P4": {
       "artifacts": [
         {
-          "bytes": 221393,
+          "bytes": 221283,
           "consumers": [
             "S-P4"
           ],
           "external": false,
           "path": "results:paper/artifacts/PROVENANCE.json",
-          "sha256": "d3d0c45c7999c44fdaa82df77f146a5bb60a13d01946e4dd845ed8fe8f49d3ce"
+          "sha256": "73236d0cbeba3b469286c8913b549e8db607ae96043d04ee3f8feb649fb2936d"
         },
         {
           "bytes": 77247,
@@ -383,13 +383,13 @@
     "S-P5": {
       "artifacts": [
         {
-          "bytes": 221393,
+          "bytes": 221283,
           "consumers": [
             "S-P5"
           ],
           "external": false,
           "path": "results:paper/artifacts/PROVENANCE.json",
-          "sha256": "d3d0c45c7999c44fdaa82df77f146a5bb60a13d01946e4dd845ed8fe8f49d3ce"
+          "sha256": "73236d0cbeba3b469286c8913b549e8db607ae96043d04ee3f8feb649fb2936d"
         },
         {
           "bytes": 77247,
@@ -409,13 +409,13 @@
     "S-P6": {
       "artifacts": [
         {
-          "bytes": 221393,
+          "bytes": 221283,
           "consumers": [
             "S-P6"
           ],
           "external": false,
           "path": "results:paper/artifacts/PROVENANCE.json",
-          "sha256": "d3d0c45c7999c44fdaa82df77f146a5bb60a13d01946e4dd845ed8fe8f49d3ce"
+          "sha256": "73236d0cbeba3b469286c8913b549e8db607ae96043d04ee3f8feb649fb2936d"
         },
         {
           "bytes": 77247,
@@ -824,7 +824,7 @@
             "U-3"
           ],
           "external": true,
-          "path": "data:results_pull/text_probe_dan/gallery_s74_ext.json",
+          "path": "data:results_pull/text_probe/gallery_s74_ext.json",
           "sha256": "6d0d69cb72593bdd7a10cfbe03d95384f526e8039059e4bf263a676e00af0654"
         }
       ],
@@ -841,7 +841,7 @@
             "U-4"
           ],
           "external": true,
-          "path": "data:results_pull/unified_2026-08-28/mechanism_arms.records.npz",
+          "path": "data:results_pull/unified/mechanism_arms.records.npz",
           "sha256": "182a1f8cdc7c53854dda152ce064b236905eecb118b58f04f332eb55c47bd17a"
         }
       ],
@@ -858,7 +858,7 @@
             "U-5"
           ],
           "external": true,
-          "path": "data:results_pull/unified_2026-08-28/router_all_arms.records.npz",
+          "path": "data:results_pull/unified/router_all_arms.records.npz",
           "sha256": "e9855e449d1b1b844b0fb2fa11ef2df9479e31b633b32882c0a653dd0ae2fd73"
         },
         {
@@ -867,7 +867,7 @@
             "U-5"
           ],
           "external": true,
-          "path": "data:results_pull/unified_2026-08-28/budget_sweep.records.npz",
+          "path": "data:results_pull/unified/budget_sweep.records.npz",
           "sha256": "1f783e7644e1efae1698896ab534f493bfa5bbf347d15a30cd3e0c437e515c63"
         },
         {
@@ -876,7 +876,7 @@
             "U-5"
           ],
           "external": true,
-          "path": "data:results_pull/unified_2026-08-28/adaptive_fine.records.npz",
+          "path": "data:results_pull/unified/adaptive_fine.records.npz",
           "sha256": "8ab6d586ddce8970f5e2ba3735c990982e2d9298fd295abe3fbae56aa9558cea"
         }
       ],
@@ -936,7 +936,7 @@
         "verify"
       ],
       "name": "ablation_text",
-      "path": "data:results_pull/text_probe_dan/ablation_text_s74.json",
+      "path": "data:results_pull/text_probe/ablation_text_s74.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -966,7 +966,7 @@
         "verify"
       ],
       "name": "adaptive_maxsim",
-      "path": "data:results_pull/unified_2026-08-28/adaptive_maxsim.json",
+      "path": "data:results_pull/unified/adaptive_maxsim.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -981,7 +981,7 @@
         "verify"
       ],
       "name": "adaptive_oracle",
-      "path": "data:results_pull/unified_2026-08-28/adaptive_oracle.json",
+      "path": "data:results_pull/unified/adaptive_oracle.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -996,7 +996,7 @@
         "verify"
       ],
       "name": "adaptive_oracle_records",
-      "path": "data:results_pull/unified_2026-08-28/adaptive_oracle.records.npz",
+      "path": "data:results_pull/unified/adaptive_oracle.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1011,7 +1011,7 @@
         "verify"
       ],
       "name": "adaptive_records",
-      "path": "data:results_pull/unified_2026-08-28/adaptive_fine.records.npz",
+      "path": "data:results_pull/unified/adaptive_fine.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1041,7 +1041,7 @@
         "verify"
       ],
       "name": "adaptive_summary",
-      "path": "data:results_pull/unified_2026-08-28/adaptive_fine.json",
+      "path": "data:results_pull/unified/adaptive_fine.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1131,7 +1131,7 @@
         "verify"
       ],
       "name": "budget_records",
-      "path": "data:results_pull/unified_2026-08-28/budget_sweep.records.npz",
+      "path": "data:results_pull/unified/budget_sweep.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1146,7 +1146,7 @@
         "verify"
       ],
       "name": "budget_summary",
-      "path": "data:results_pull/unified_2026-08-28/budget_sweep.json",
+      "path": "data:results_pull/unified/budget_sweep.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1176,7 +1176,7 @@
         "verify"
       ],
       "name": "direct_l2_control",
-      "path": "data:results_pull/unified_2026-08-28/direct_l2_control.json",
+      "path": "data:results_pull/unified/direct_l2_control.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1296,7 +1296,7 @@
         "verify"
       ],
       "name": "head_decomposition",
-      "path": "data:results_pull/unified_2026-08-28/head_decomposition.json",
+      "path": "data:results_pull/unified/head_decomposition.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1400,7 +1400,7 @@
         "verify"
       ],
       "name": "mechanism_records",
-      "path": "data:results_pull/unified_2026-08-28/mechanism_arms.records.npz",
+      "path": "data:results_pull/unified/mechanism_arms.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1415,7 +1415,7 @@
         "verify"
       ],
       "name": "mechanism_summary",
-      "path": "data:results_pull/unified_2026-08-28/mechanism_arms.json",
+      "path": "data:results_pull/unified/mechanism_arms.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1472,7 +1472,7 @@
         "verify"
       ],
       "name": "n_counterfactual",
-      "path": "data:results_pull/unified_2026-08-28/n_counterfactual.json",
+      "path": "data:results_pull/unified/n_counterfactual.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1532,7 +1532,7 @@
         "verify"
       ],
       "name": "policy_pairs",
-      "path": "data:results_pull/unified_2026-08-28/policies_paired_vs_unified_ref.json",
+      "path": "data:results_pull/unified/policies_paired_vs_unified_ref.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1577,7 +1577,7 @@
         "verify"
       ],
       "name": "rerank_canonical",
-      "path": "data:results_pull/unified_2026-08-28/rerank_canonical.json",
+      "path": "data:results_pull/unified/rerank_canonical.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1592,7 +1592,7 @@
         "verify"
       ],
       "name": "rerank_maxsim",
-      "path": "data:results_pull/unified_2026-08-28/rerank_maxsim.json",
+      "path": "data:results_pull/unified/rerank_maxsim.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1607,7 +1607,7 @@
         "verify"
       ],
       "name": "rerank_maxsim_records",
-      "path": "data:results_pull/unified_2026-08-28/rerank_maxsim.records.npz",
+      "path": "data:results_pull/unified/rerank_maxsim.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1622,7 +1622,7 @@
         "verify"
       ],
       "name": "rerank_plain",
-      "path": "data:results_pull/unified_2026-08-28/rerank_plain.json",
+      "path": "data:results_pull/unified/rerank_plain.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1772,7 +1772,7 @@
         "verify"
       ],
       "name": "router_records",
-      "path": "data:results_pull/unified_2026-08-28/router_all_arms.records.npz",
+      "path": "data:results_pull/unified/router_all_arms.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1787,7 +1787,7 @@
         "verify"
       ],
       "name": "router_summary",
-      "path": "data:results_pull/unified_2026-08-28/router_all_arms.json",
+      "path": "data:results_pull/unified/router_all_arms.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1802,7 +1802,7 @@
         "verify"
       ],
       "name": "router_visited",
-      "path": "data:results_pull/unified_2026-08-28/router_all_arms_visited.records.npz",
+      "path": "data:results_pull/unified/router_all_arms_visited.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1920,7 +1920,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/gallery_s74_ext.json",
+      "path": "data:results_pull/text_probe/gallery_s74_ext.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1935,7 +1935,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/tower_clip_vitl14_s74.json",
+      "path": "data:results_pull/text_probe/tower_clip_vitl14_s74.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1950,7 +1950,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/tower_openclip_vitl14_s74.json",
+      "path": "data:results_pull/text_probe/tower_openclip_vitl14_s74.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1965,7 +1965,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/tower_remoteclip_vitl14_s74.json",
+      "path": "data:results_pull/text_probe/tower_remoteclip_vitl14_s74.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1980,7 +1980,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/tower_georsclip_vitl14_s74.json",
+      "path": "data:results_pull/text_probe/tower_georsclip_vitl14_s74.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -1995,7 +1995,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/siglip2_s74.json",
+      "path": "data:results_pull/text_probe/siglip2_s74.json",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2010,7 +2010,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/rlp_cells/s0f0.records.npz",
+      "path": "data:results_pull/text_probe/rlp_cells/s0f0.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2025,7 +2025,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/rlp_cells/s0f1.records.npz",
+      "path": "data:results_pull/text_probe/rlp_cells/s0f1.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2040,7 +2040,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/rlp_cells/s0f2.records.npz",
+      "path": "data:results_pull/text_probe/rlp_cells/s0f2.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2055,7 +2055,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/rlp_cells/s1f0.records.npz",
+      "path": "data:results_pull/text_probe/rlp_cells/s1f0.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2070,7 +2070,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/rlp_cells/s1f1.records.npz",
+      "path": "data:results_pull/text_probe/rlp_cells/s1f1.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2085,7 +2085,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/rlp_cells/s1f2.records.npz",
+      "path": "data:results_pull/text_probe/rlp_cells/s1f2.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2100,7 +2100,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/rlp_cells/s2f0.records.npz",
+      "path": "data:results_pull/text_probe/rlp_cells/s2f0.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2115,7 +2115,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/rlp_cells/s2f1.records.npz",
+      "path": "data:results_pull/text_probe/rlp_cells/s2f1.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"
@@ -2130,7 +2130,7 @@
         "verify"
       ],
       "name": "text_results",
-      "path": "data:results_pull/text_probe_dan/rlp_cells/s2f2.records.npz",
+      "path": "data:results_pull/text_probe/rlp_cells/s2f2.records.npz",
       "required_profiles": [
         "submitted",
         "camera_ready"

@@ -564,7 +564,7 @@
             "value": 93.22
           }
         ],
-        "path": "data:results_pull/unified_2026-08-28/mechanism_arms.json",
+        "path": "data:results_pull/unified/mechanism_arms.json",
         "sha256": "7b0d741e51d3e1d9c045943b517fbd81e3fcf3a877cd2f852dcd60e78236e26e"
       },
       {
@@ -636,7 +636,7 @@
             "value": 3.03
           }
         ],
-        "path": "data:results_pull/unified_2026-08-28/head_decomposition.json",
+        "path": "data:results_pull/unified/head_decomposition.json",
         "sha256": "8ada2bccd226200ef0428a343d211f0d4a7aaa4658e7113eb81700477fbff5c1"
       },
       {
@@ -772,7 +772,7 @@
             "value": -2.3
           }
         ],
-        "path": "data:results_pull/unified_2026-08-28/n_counterfactual.json",
+        "path": "data:results_pull/unified/n_counterfactual.json",
         "sha256": "cfb610ac09bdf97dc39db58866c7e72cc6889bed309e065cd6dbe82dec19e00d"
       }
     ],
@@ -846,7 +846,7 @@
             "value": 0.9916088117493523
           }
         ],
-        "path": "data:results_pull/unified_2026-08-28/direct_l2_control.json",
+        "path": "data:results_pull/unified/direct_l2_control.json",
         "sha256": "204abef5499dfaa7249e96cdf645845fb6692fa0747c67468cca389b5438b479"
       },
       {
@@ -1130,7 +1130,7 @@
             "value": 87.98
           }
         ],
-        "path": "data:results_pull/unified_2026-08-28/adaptive_fine.json",
+        "path": "data:results_pull/unified/adaptive_fine.json",
         "sha256": "b1ef1bbca20e528b3fbec8e15c54866de9f1efb1b471f97c54090115b77c6c4d"
       },
       {
@@ -2570,7 +2570,7 @@
             "value": 71.36
           }
         ],
-        "path": "data:results_pull/unified_2026-08-28/adaptive_oracle.json",
+        "path": "data:results_pull/unified/adaptive_oracle.json",
         "sha256": "23eca13be1ce16090e286410be8239e85de41187e93918180e46021659573f20"
       },
       {
@@ -7152,7 +7152,7 @@
             "value": 1000
           }
         ],
-        "path": "data:results_pull/unified_2026-08-28/router_all_arms.json",
+        "path": "data:results_pull/unified/router_all_arms.json",
         "sha256": "8f6cdd7b5b3ac065ba8c3f0564335ea17a777517e7aeec5642cab3eaa2051097"
       },
       {
@@ -7682,7 +7682,7 @@
             "value": 1000
           }
         ],
-        "path": "data:results_pull/unified_2026-08-28/rerank_canonical.json",
+        "path": "data:results_pull/unified/rerank_canonical.json",
         "sha256": "ac711cd1c6bf818c9ec476afabaa666c8e4a59df8b5db4ed2ca75c540120f246"
       },
       {
@@ -7978,7 +7978,7 @@
             "value": 98.88
           }
         ],
-        "path": "data:results_pull/unified_2026-08-28/rerank_maxsim.json",
+        "path": "data:results_pull/unified/rerank_maxsim.json",
         "sha256": "13b40a02543abd302f99cc228ce4264f764a2f6c2fe316e247b6b007148bf732"
       },
       {
@@ -8274,7 +8274,7 @@
             "value": 93.22
           }
         ],
-        "path": "data:results_pull/unified_2026-08-28/rerank_plain.json",
+        "path": "data:results_pull/unified/rerank_plain.json",
         "sha256": "e86ea19fb0ce1af4f18b9653c03cd4fad142b1ffda6fee9eb8251c1a364b10fe"
       }
     ]

@@ -40,10 +40,14 @@ caption parquet files. Custom datasets skip `data_validate.yaml` and begin with 
 
 ## Focused config reference
 
+`dataset` selects a registered dataset builder or one directory name below `$GEODIVE_DATA_ROOT`. Directory datasets use the imagery and instance-metadata layout described in the [root guide](../README.md#data-layout). `dataset_options` is a mapping validated by the selected builder and must be `{}` for directory datasets.
+
 The YAML surface is strict: unknown or missing keys fail during typed loading. This table covers the fields whose units or modes are easy to confuse; it is not an exhaustive schema. Baseline and reranking acronyms use the [root glossary](../README.md#glossary).
 
 | Field | Stage | Type and unit | Active modes | Empty/default meaning |
 |---|---|---|---|---|
+| `dataset` | Cache | Registered dataset builder name or one directory name below `$GEODIVE_DATA_ROOT` | All | Required; no empty form. |
+| `dataset_options` | Cache | Mapping validated by the selected dataset builder | Registered builders | Defaults to `{}`; directory datasets accept only `{}`. |
 | `cap_frac` | Descent | Float fraction of all tree nodes in `(0, 1]` | Adaptive | Maximum adaptive cap; no empty form. |
 | `target_reach` | Descent | Float percent in `[0, 100]` | Adaptive validation selection | Selects the first configured threshold that reaches this validation percentage; no empty form. |
 | `tau_grid` | Descent | List of unique finite float thresholds | Adaptive | `[]` requires a non-empty `tau_source`; fixed mode does not use the grid. |

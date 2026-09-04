@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
@@ -135,12 +136,12 @@ def execute(config: RerankConfig, mode: str) -> None:
     artifacts = _write_outputs(output, mode, fixed, adaptive, ranks)
     summary = _summary(config, info, patches, fixed, adaptive, universes, artifacts)
     if config.reference_root:
-        try:
-            from geodive.publication.numbers_gate import compare_rerank_references
-        except ImportError as exc:
+        if find_spec("geodive.publication") is None:
             raise ValueError(
-                f"reference_root: expected an available reference reader, got {config.reference_root!r}"
-            ) from exc
+                f"reference_root: expected a registered reference checker, got {config.reference_root!r}"
+            )
+        from geodive.publication.numbers_gate import compare_rerank_references
+
         try:
             gate = compare_rerank_references(summary, config.reference_root)
         except ValueError as exc:

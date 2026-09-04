@@ -26,7 +26,7 @@ from geodive.comparisons.rl_pointer.train import (
 )
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
-from geodive.records import append_visit, canonical_records, empty_rows
+from geodive.records import append_visit, make_canonical_records, empty_rows
 
 
 @dataclass(frozen=True)
@@ -252,7 +252,7 @@ def evaluate(request: PointerRequest):
         for fold in folds:
             if _selected_cell(parameters, seed, fold.index):
                 _run_cell(request, fold, full_tree, members, rows, visits, fits, checkpoints)
-    records = canonical_records(("rl_pointer_bc", "rl_pointer_ctrl"), rows, visits)
+    records = make_canonical_records(("rl_pointer_bc", "rl_pointer_ctrl"), rows, visits)
     checkpoint = {"schema_version": 1, "models": {"pointer": "PointerPolicy", "control": "PointwiseControl"},
                   "cells": checkpoints}
     details = {

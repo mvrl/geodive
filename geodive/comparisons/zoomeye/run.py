@@ -20,7 +20,7 @@ from geodive.comparisons.zoomeye.manifest import load_manifest, sha256_json
 from geodive.comparisons.zoomeye.preflight import run_preflight
 from geodive.comparisons.zoomeye.search import EnginePolicy, arm_name, run_tiles4_search
 from geodive.costs import budget_percent_to_cap
-from geodive.records import canonical_records, empty_rows
+from geodive.records import make_canonical_records, empty_rows
 from geodive.tree import tree_from_metadata
 
 
@@ -179,7 +179,7 @@ def _canonical_output(
             for key, value in values.items():
                 rows[key].append(value)
             prefixes.append(prefix)
-    return canonical_records((arm_name(request.parameters.engine),), rows, prefixes)
+    return make_canonical_records((arm_name(request.parameters.engine),), rows, prefixes)
 
 
 def _manifest(

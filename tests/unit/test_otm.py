@@ -15,7 +15,7 @@ import torch
 from geodive.bounds.heads import M1cModule
 from geodive.bounds.targets import subtree_member_rows
 from geodive.comparisons import otm as otm_module
-from geodive.records import canonical_records, empty_rows
+from geodive.records import make_canonical_records, empty_rows
 from geodive.comparisons.otm import (
     OTMRequest, OnPolicyBatch, evaluate, mine_onpolicy_from_matrices, train_onpolicy,
 )
@@ -235,7 +235,7 @@ def test_full_fold_records_match_frozen_cpu_golden(bound_cache_stem) -> None:
     rows, visits, fit, checkpoints = empty_rows(), [], {}, {}
     otm_module._run_fold(request, fold, rows, visits, arms, subtree_member_rows(data.tree),
                          fit, checkpoints, {"scorer_seconds": [], "selection_seconds": []})
-    columns = canonical_records(arms, rows, visits).columns
+    columns = make_canonical_records(arms, rows, visits).columns
     exact_platform = _platform_fingerprint() == golden["platform_fingerprint"]
     for index, arm in enumerate(arms):
         rows_seen, digest = _record_hash(columns, index)

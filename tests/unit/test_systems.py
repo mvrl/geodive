@@ -8,7 +8,7 @@ import numpy as np
 
 from geodive.comparisons.studies import systems
 from geodive.comparisons.cascade import cascade_visits
-from geodive.records import canonical_records, empty_rows
+from geodive.records import make_canonical_records, empty_rows
 
 
 def test_cached_exhaustive_timing() -> None:
@@ -35,7 +35,7 @@ def test_systems_summary_uses_measured_traversal(
         "reached": 1, "rank": 1,
     }.items():
         rows[key].append(value)
-    records = canonical_records(("sizeaware",), rows)
+    records = make_canonical_records(("sizeaware",), rows)
     traversal = {
         "definition": "measured",
         "budgets": {"5.0%": {"budget_nodes": 2, "wall_clock_ms": {"median": 4.0}}},

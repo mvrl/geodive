@@ -24,7 +24,7 @@ REFERENCE_ENTRIES: Mapping[str, Path] = MappingProxyType(
         "figure_unified": Path("results_pull/unified"),
         "figure_crop": Path("results_pull/crop_v3"),
         "figure_policy": Path("results_pull/policy_fullgrid"),
-        "figure_text": Path("results_pull/text_probe_dan"),
+        "figure_text": Path("results_pull/text_probe"),
         "figure_cases": Path("results_pull/qual_cases_*"),
         "figure_winners": Path("results_pull/qual_wins_bulk"),
         "figure_elite": Path("results_pull/qual_elite"),

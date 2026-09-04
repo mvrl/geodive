@@ -15,7 +15,7 @@ from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.protocol import paired_site_bootstrap
 from geodive.records import (
     CanonicalRecord,
-    canonical_records,
+    make_canonical_records,
     empty_rows,
     read_canonical_records,
     read_external_npz,
@@ -132,7 +132,7 @@ def evaluate(request: OverlapRequest):
                     site, heldout, canonical, n_boot=parameters["n_boot"],
                     seed=int(parameters["bootstrap_seed"]), scale=100.0,
                 ).as_dict()
-    records = canonical_records(arms, rows)
+    records = make_canonical_records(arms, rows)
     return comparison_output(records, preset="adapter_overlap.paper", dataset="adapter_overlap",
                              k_values=parameters["k_values"],
                              details={"paired_deltas": deltas, "heldout_pool": request.pool_facts})

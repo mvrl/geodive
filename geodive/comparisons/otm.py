@@ -17,7 +17,7 @@ from geodive.bounds.targets import subtree_member_rows
 from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
-from geodive.records import append_visit, canonical_records, empty_rows
+from geodive.records import append_visit, make_canonical_records, empty_rows
 from geodive.descent.search import bestfirst_order
 from geodive.tree import subtree_sizes
 
@@ -378,7 +378,7 @@ def evaluate(request: OTMRequest):
         for fold in site_kfold(data.tree, data.arrays["gt"], k=parameters["k"], seed=seed,
                                val_frac=parameters["val_frac"], strict_nodes=True):
             _run_fold(request, fold, rows, visits, arms, members, fit, checkpoints, timings)
-    records = canonical_records(arms, rows, visits)
+    records = make_canonical_records(arms, rows, visits)
     details = {"rounds": parameters["rounds"], "mining_policy": "updating",
                "target": "exact_subtree_max", "fit_seed": "outer",
                "update_seed": "outer_fold_round", "timed": request.timed,

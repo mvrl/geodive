@@ -17,7 +17,7 @@ from geodive.comparisons.rl_pointer import evaluate as pointer
 from geodive.bounds.targets import subtree_member_rows
 from geodive.protocol import node_root_index, site_kfold
 from geodive.records import (
-    CanonicalRecord, CapValue, canonical_records, empty_rows,
+    CanonicalRecord, CapValue, make_canonical_records, empty_rows,
     read_external_npz, write_canonical_records,
 )
 
@@ -75,7 +75,7 @@ def test_overlap_distributional_percentages_match_canonical_records(tmp_path) ->
         "arm": [0, 0], "budget_pct": [5.0, 10.0], "requested_cap": [1, 2],
         "realized_cap": [1, 2], "reached": [1, 1], "rank": [2, 1],
     }
-    write_canonical_records(canonical, canonical_records(("sizeaware",), rows))
+    write_canonical_records(canonical, make_canonical_records(("sizeaware",), rows))
     distributional_records = adapter_overlap._records(str(distributional))
     canonical_rows = adapter_overlap._records(str(canonical))
     request = replace(
@@ -105,11 +105,11 @@ def test_overlap_uses_requested_percentage_and_rejects_missing_budget() -> None:
 
 def test_comparison_summary_requires_rows_for_every_arm() -> None:
     with pytest.raises(ValueError, match="records: expected at least one comparison row, got 0"):
-        comparison_output(canonical_records(("a",), empty_rows()), preset="test", dataset="test", k_values=[1])
+        comparison_output(make_canonical_records(("a",), empty_rows()), preset="test", dataset="test", k_values=[1])
     row = {"seed": 0, "fold": 0, "query": 0, "site": 0, "arm": 0,
            "budget_pct": 5.0, "requested_cap": 1, "realized_cap": 1,
            "reached": 1, "rank": 1}
-    records = canonical_records(("a", "b"), {key: [value] for key, value in row.items()})
+    records = make_canonical_records(("a", "b"), {key: [value] for key, value in row.items()})
     with pytest.raises(ValueError, match="records.arm: expected rows for 'b', got 0"):
         comparison_output(records, preset="test", dataset="test", k_values=[1])
 

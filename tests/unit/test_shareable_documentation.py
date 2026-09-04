@@ -34,7 +34,6 @@ DATE = re.compile(r"\b20\d\d-\d\d-\d\d\b")
 TEXT_SUFFIXES = {"", ".py", ".md", ".yaml", ".yml", ".toml", ".txt", ".example", ".sbatch", ".sh", ".json"}
 VOCABULARY_EXEMPT = ("paper/submitted/", "LICENSE", "uv.lock")
 # The results bundle directory is an identity recorded inside the frozen provenance.
-BUNDLE_DIRECTORIES = ("unified_2026-08-28",)
 
 
 def _yaml_issues(tree: Path) -> list[str]:
@@ -132,7 +131,7 @@ def _vocabulary_issues(tree: Path, profile: str) -> list[str]:
             words = [match.group(0) for match in PROCESS_WORDS.finditer(line)]
             if profile == "submitted":
                 words += [match.group(0) for match in SUBMITTED_ONLY_WORDS.finditer(line)]
-            if DATE.search(line) and not any(name in line for name in BUNDLE_DIRECTORIES):
+            if DATE.search(line):
                 words.append(DATE.search(line).group(0))
             issues.extend(f"{relative}:{number}: {word}" for word in words)
     return issues

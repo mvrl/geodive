@@ -47,14 +47,6 @@ def append_visit(
     rows["rank"].append(rank)
 
 
-def canonical_records(
-    arms: Sequence[str], rows: Mapping[str, Sequence[Any]],
-    visits: Sequence[Sequence[int]] | None = None,
-) -> CanonicalRecords:
-    """Freeze comparison row builders into the shared record schema."""
-    return make_canonical_records(arms, rows, visits)
-
-
 @dataclass(frozen=True)
 class CapValue:
     """Represent a cap by count, percentage, or both."""

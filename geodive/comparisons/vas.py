@@ -18,7 +18,7 @@ from geodive.bounds.targets import subtree_member_rows
 from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
-from geodive.records import append_visit, canonical_records, empty_rows
+from geodive.records import append_visit, make_canonical_records, empty_rows
 from geodive.descent.search import bestfirst_order, cosine_matrices
 from geodive.tree import parse_tile_id, subtree_sizes
 
@@ -329,7 +329,7 @@ def evaluate(request: VASRequest):
         for fold in site_kfold(data.tree, data.arrays["gt"], k=parameters["k"], seed=seed,
                                val_frac=parameters["val_frac"], strict_nodes=True):
             _run_fold(request, fold, retrieval, rows, visits, fit, checkpoints, members, full_space)
-    records = canonical_records(("vas_flat_leaf", "sizeaware"), rows, visits)
+    records = make_canonical_records(("vas_flat_leaf", "sizeaware"), rows, visits)
     artifacts = {"checkpoint": ("torch", {"schema_version": 1, "cells": checkpoints})}
     details = {"action_space": "all_nodes_flat", "root_floor": 0, "reward": parameters["reward"],
                "timed": request.timed, "timing_identity_columns": list(empty_rows())}

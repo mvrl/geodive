@@ -17,7 +17,7 @@ from geodive.bounds.targets import oracle_priority, subtree_member_rows
 from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
-from geodive.records import append_visit, canonical_records, empty_rows
+from geodive.records import append_visit, make_canonical_records, empty_rows
 from geodive.descent.search import (
     AttentionSamplingSearch, GreedyPathSearch, LevelSyncTopKSearch,
     ZoomSearchTransplantSearch, beam_order, bestfirst_order, cosine_matrices,
@@ -323,7 +323,7 @@ def _evaluate_mechanisms(request: MechanismRequest):
         "seeds": list(parameters["seeds"]), "dtype": "float16",
         "row_order": "ascending query indices where query_fold_s{seed} equals fold",
     }, sort_keys=True))
-    records = canonical_records(arms, rows, visits)
+    records = make_canonical_records(arms, rows, visits)
     head_payload = {"records": tuple(head_records), "cache_identity": {
         "identity": data.identity, "n_nodes": len(data.tree.nodes),
         "n_queries": len(data.arrays["query_emb"]),
@@ -374,7 +374,7 @@ def _evaluate_admissibility(request: MechanismRequest):
                 rows["budget_pct"].append(100.0); rows["requested_cap"].append(len(data.tree.nodes))
                 rows["realized_cap"].append(len(data.tree.nodes)); rows["reached"].append(int(valid))
                 rows["rank"].append(1 if valid else 2)
-    records = canonical_records(arms, rows)
+    records = make_canonical_records(arms, rows)
     head_payload = {"records": tuple(heads), "cache_identity": {
         "identity": data.identity, "n_nodes": len(data.tree.nodes),
         "n_queries": len(data.arrays["query_emb"]),

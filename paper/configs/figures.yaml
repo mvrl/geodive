@@ -18,7 +18,7 @@ inputs:
   policy_results_root: policy_fullgrid
   qualitative: qualitative/cases
   reference_root: results:paper/artifacts/reference_figures
-  text_results_root: text_probe_dan
+  text_results_root: text_probe
   traversal_cases_root: qual_cases
   traversal_custody_manifest: results:paper/artifacts/inputs/s_f4_money_traversal.json
   traversal_tile_roots:

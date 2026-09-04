@@ -29,7 +29,7 @@ def test_figure_config_preserves_input_paths_and_custody_identity() -> None:
     assert config.inputs.unified_results_root == "unified"
     assert config.inputs.crop_results_root == "crop_v3"
     assert config.inputs.policy_results_root == "policy_fullgrid"
-    assert config.inputs.text_results_root == "text_probe_dan"
+    assert config.inputs.text_results_root == "text_probe"
     assert config.inputs.traversal_cases_root == "qual_cases"
     assert config.inputs.traversal_custody_manifest.endswith(
         "inputs/s_f4_money_traversal.json"

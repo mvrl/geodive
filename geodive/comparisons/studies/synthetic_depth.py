@@ -10,7 +10,7 @@ import numpy as np
 
 from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.descent.search import bestfirst_order
-from geodive.records import append_visit, canonical_records, empty_rows
+from geodive.records import append_visit, make_canonical_records, empty_rows
 
 
 @dataclass(frozen=True)
@@ -187,7 +187,7 @@ def run_experiment(parameters: Mapping[str, Any]):
                 key = f"{depth}/{arm}/{seed}"
                 cells[key] = _run_cell(tree, embedding, queries, tree_ids, leaf_ids, arm, lifts,
                                        parameters["budget_pcts"], rows, arm_index, int(seed))
-    return canonical_records(arms, rows), _reference_result(parameters, calibration, cells, arms)
+    return make_canonical_records(arms, rows), _reference_result(parameters, calibration, cells, arms)
 
 
 def _reference_result(parameters, calibration, cells, arms):
