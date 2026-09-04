@@ -145,9 +145,7 @@ def plain_rank(cosine: np.ndarray, target: int, visited: Sequence[int]) -> tuple
     return int(reached), rank
 
 
-def beam_order(
-    roots: Sequence[int], children: Sequence[Sequence[int]], priority: np.ndarray, width: int
-) -> list[int]:
+def beam_order(roots: Sequence[int], children: Sequence[Sequence[int]], priority: np.ndarray, width: int) -> list[int]:
     """Run width-only level-wise beam search to frontier exhaustion."""
     root_list, scores = _validate_order_inputs(roots, children, priority, len(priority))
     if width <= 0:
@@ -192,7 +190,9 @@ def _validate_search(
     retrieval = np.asarray(retr_mat, dtype=np.float32)
     expected = (bound.shape[0], len(tree.nodes)) if bound.ndim == 2 else None
     if bound.ndim != 2 or retrieval.shape != expected:
-        raise ValueError(f"score matrices: expected matching [Q, {len(tree.nodes)}], got {bound.shape} and {retrieval.shape}")
+        raise ValueError(
+            f"score matrices: expected matching [Q, {len(tree.nodes)}], got {bound.shape} and {retrieval.shape}"
+        )
     if not np.isfinite(bound).all() or not np.isfinite(retrieval).all():
         raise ValueError("score matrices: expected finite values, got non-finite values")
     if k <= 0:
@@ -205,9 +205,7 @@ def _search_result(visits: Sequence[Sequence[int]]) -> SearchResult:
     return SearchResult(rows)
 
 
-def _beam_capped(
-    roots: Sequence[int], view: TreeIndexView, priority: np.ndarray, width: int, cap: int
-) -> list[int]:
+def _beam_capped(roots: Sequence[int], view: TreeIndexView, priority: np.ndarray, width: int, cap: int) -> list[int]:
     root_list, scores = _validate_order_inputs(roots, view.children, priority, cap)
     order, frontier = list(root_list), list(root_list)
     while frontier and len(order) < cap:
@@ -270,7 +268,8 @@ def _sampling_probabilities(logits: np.ndarray, temperature: float) -> np.ndarra
 
 
 class AttentionSamplingSearch:
-    """Sample leaves from coarse-ancestor attention without replacement; the comparison factory map selects this class, and name is a descriptive label rather than a registration key."""
+    """Sample leaves from coarse-ancestor attention without replacement;
+    the comparison factory map selects this class, and name is a descriptive label rather than a registration key."""
 
     name = "attention_sampling"
 
@@ -300,7 +299,8 @@ class AttentionSamplingSearch:
 
 
 class LevelSyncTopKSearch(_CappedBeamSearch):
-    """Apply the named top-k-per-level beam rule; the comparison factory map selects this class, and name is a descriptive label rather than a registration key."""
+    """Apply the named top-k-per-level beam rule;
+    the comparison factory map selects this class, and name is a descriptive label rather than a registration key."""
 
     name = "levelsync_topk"
 
@@ -310,7 +310,8 @@ class LevelSyncTopKSearch(_CappedBeamSearch):
 
 
 class GreedyPathSearch(_CappedBeamSearch):
-    """Follow one global path while paying for every child choice; the comparison factory map selects this class, and name is a descriptive label rather than a registration key."""
+    """Follow one global path while paying for every child choice;
+    the comparison factory map selects this class, and name is a descriptive label rather than a registration key."""
 
     name = "greedy_path"
 
@@ -328,8 +329,14 @@ def _zoom_priorities(
 
 
 def _zoom_order(
-    roots: Sequence[int], view: TreeIndexView, bound: np.ndarray, retrieval: np.ndarray,
-    cap: int, threshold: float, bias: float, max_branches: int,
+    roots: Sequence[int],
+    view: TreeIndexView,
+    bound: np.ndarray,
+    retrieval: np.ndarray,
+    cap: int,
+    threshold: float,
+    bias: float,
+    max_branches: int,
 ) -> list[int]:
     order = list(roots)
     root_array = np.asarray(roots, dtype=np.int64)
@@ -357,7 +364,8 @@ def _zoom_order(
 
 
 class ZoomSearchTransplantSearch:
-    """Apply the sigmoid-threshold ZoomSearch branching schedule; the comparison factory map selects this class, and name is a descriptive label rather than a registration key."""
+    """Apply the sigmoid-threshold ZoomSearch branching schedule;
+    the comparison factory map selects this class, and name is a descriptive label rather than a registration key."""
 
     name = "zoomsearch_transplant"
 
@@ -379,8 +387,16 @@ class ZoomSearchTransplantSearch:
         requested = _requested_budget(budget, len(tree.nodes), len(root_idx))
         view = tree.index_view()
         visits = [
-            _zoom_order(root_idx, view, bound[row], retrieval[row], requested,
-                        self.threshold, self.depth_bias, self.max_branches)
+            _zoom_order(
+                root_idx,
+                view,
+                bound[row],
+                retrieval[row],
+                requested,
+                self.threshold,
+                self.depth_bias,
+                self.max_branches,
+            )
             for row in range(len(bound))
         ]
         return _search_result(visits)

@@ -56,7 +56,8 @@ def _column_values(frame: pd.DataFrame, column: str, fallback: Any) -> list[str]
 
 
 def _source_identity(
-    config: TextCacheConfig, source: BoundCacheInfo,
+    config: TextCacheConfig,
+    source: BoundCacheInfo,
 ) -> dict[str, Any]:
     return {
         "image_cache_identity": source.content_identity,
@@ -83,15 +84,22 @@ def _metadata(
     if not isinstance(dataset, str) or not dataset:
         raise ValueError(f"source.dataset: expected non-empty string, got {dataset!r}")
     metadata = dict(source.metadata)
-    metadata.update({
-        "schema_version": 1, "modality": "text", "query_modality": "text",
-        "dataset": f"text_{dataset}", "encoder": encoder.name,
-        "categories": categories, "query_ids": query_ids,
-        "source_query_indices": [int(value) for value in frame["source_query_index"]],
-        "n_queries": len(frame), "n_gap_rows": len(rows["gap"]),
-        "size_fracs_are_placeholder": True,
-        "source": _source_identity(config, source),
-    })
+    metadata.update(
+        {
+            "schema_version": 1,
+            "modality": "text",
+            "query_modality": "text",
+            "dataset": f"text_{dataset}",
+            "encoder": encoder.name,
+            "categories": categories,
+            "query_ids": query_ids,
+            "source_query_indices": [int(value) for value in frame["source_query_index"]],
+            "n_queries": len(frame),
+            "n_gap_rows": len(rows["gap"]),
+            "size_fracs_are_placeholder": True,
+            "source": _source_identity(config, source),
+        }
+    )
     metadata.pop("query_crop", None)
     return metadata
 
@@ -112,16 +120,20 @@ def build_text_cache(
     present = tuple(path.is_file() for path in paths)
     if mode == "resume" and all(present):
         expected = CacheExpectation(
-            modality="text", encoder=text_encoder.name,
+            modality="text",
+            encoder=text_encoder.name,
             source=_source_identity(config, source),
         )
         resumed = validate_bound_cache(output, expected)
         expected_query_ids = _column_values(
-            frame, config.query_id_column,
+            frame,
+            config.query_id_column,
             lambda index: frame.iloc[index]["source_query_index"],
         )
         expected_categories = _column_values(
-            frame, config.category_column, lambda index: "text",
+            frame,
+            config.category_column,
+            lambda index: "text",
         )
         if resumed.metadata.get("query_ids") != expected_query_ids:
             raise ValueError("query_ids: expected current caption rows, got mismatch")
@@ -137,17 +149,18 @@ def build_text_cache(
         raise ValueError(f"query_emb: expected width {node_embeddings.shape[1]}, got {query_embeddings.shape[1]}")
     position = {tile_id: index for index, tile_id in enumerate(node_ids)}
     target_ids = [str(value) for value in frame["anchor_tile_id"]]
-    rows = object_ancestor_gaps(
-        query_embeddings, target_ids, node_embeddings, tree_from_metadata(source.metadata)
-    )
+    rows = object_ancestor_gaps(query_embeddings, target_ids, node_embeddings, tree_from_metadata(source.metadata))
     arrays = {
-        "node_emb": node_embeddings, "query_emb": query_embeddings,
+        "node_emb": node_embeddings,
+        "query_emb": query_embeddings,
         "gt": np.asarray([position[value] for value in target_ids], dtype=np.int64),
         "size_fracs": np.ones(len(frame), dtype=np.float32),
         **{key: rows[key] for key in BOUND_ARRAYS if key in rows},
     }
     atomic_write(artifact_sibling(output, ".npz"), arrays, kind="npz", mode=mode)
-    atomic_write(artifact_sibling(output, ".json"), _metadata(config, source, frame, text_encoder, rows), kind="json", mode=mode)
+    atomic_write(
+        artifact_sibling(output, ".json"), _metadata(config, source, frame, text_encoder, rows), kind="json", mode=mode
+    )
     return validate_bound_cache(output, CacheExpectation(modality="text"))
 
 

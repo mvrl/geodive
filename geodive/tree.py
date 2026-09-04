@@ -35,11 +35,7 @@ def child_ids(tile: str) -> tuple[str, ...]:
     if parsed is None:
         return ()
     zoom, x, y = parsed
-    return tuple(
-        f"{zoom + 1}_{2 * x + dx}_{2 * y + dy}"
-        for dx in (0, 1)
-        for dy in (0, 1)
-    )
+    return tuple(f"{zoom + 1}_{2 * x + dx}_{2 * y + dy}" for dx in (0, 1) for dy in (0, 1))
 
 
 def _readonly(values: np.ndarray) -> np.ndarray:

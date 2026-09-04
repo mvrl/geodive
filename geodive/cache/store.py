@@ -27,8 +27,11 @@ def _preflight_pair(stem: Path, mode: str) -> BoundCacheInfo | None:
 
 
 def write_bound_cache(
-    stem: str | Path, arrays: Mapping[str, np.ndarray], metadata: Mapping[str, Any],
-    *, mode: str,
+    stem: str | Path,
+    arrays: Mapping[str, np.ndarray],
+    metadata: Mapping[str, Any],
+    *,
+    mode: str,
 ) -> BoundCacheInfo:
     """Atomically write and validate an NPZ and JSON cache pair."""
     target = Path(stem)

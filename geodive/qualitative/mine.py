@@ -56,7 +56,10 @@ def _site_levels(tree: PyramidTree, root: str, visited: set[str]) -> dict[int, l
 
 
 def _level_details(
-    tree: PyramidTree, chain: Sequence[str], visited: set[str], sizes: np.ndarray,
+    tree: PyramidTree,
+    chain: Sequence[str],
+    visited: set[str],
+    sizes: np.ndarray,
 ) -> tuple[TransitionLevel, ...]:
     levels = _site_levels(tree, chain[0], visited)
     details: list[TransitionLevel] = []
@@ -64,21 +67,28 @@ def _level_details(
         nodes = levels.get(level, [])
         carried = tuple(tile for tile in nodes if any(child in visited for child in tree.children(tile)))
         pruned = tuple(tile for tile in nodes if tile not in carried)
-        details.append(TransitionLevel(
-            level, chain[level], carried, pruned,
-            sum(int(sizes[tree.index_of[tile]]) for tile in pruned),
-            sum(int(sizes[tree.index_of[tile]]) for tile in carried),
-        ))
+        details.append(
+            TransitionLevel(
+                level,
+                chain[level],
+                carried,
+                pruned,
+                sum(int(sizes[tree.index_of[tile]]) for tile in pruned),
+                sum(int(sizes[tree.index_of[tile]]) for tile in carried),
+            )
+        )
     return tuple(details)
 
 
 def _eligible_best(
-    levels: Sequence[TransitionLevel], min_tiles: int, min_pruned_size: int,
+    levels: Sequence[TransitionLevel],
+    min_tiles: int,
+    min_pruned_size: int,
 ) -> TransitionLevel | None:
     eligible = [
-        level for level in levels
-        if len(level.carried) + len(level.pruned) >= min_tiles
-        and level.pruned_size >= min_pruned_size
+        level
+        for level in levels
+        if len(level.carried) + len(level.pruned) >= min_tiles and level.pruned_size >= min_pruned_size
     ]
     if not eligible:
         return None
@@ -86,7 +96,10 @@ def _eligible_best(
 
 
 def _case_payload(
-    query: int, rank: int, chain: Sequence[str], best: TransitionLevel,
+    query: int,
+    rank: int,
+    chain: Sequence[str],
+    best: TransitionLevel,
     levels: Sequence[TransitionLevel],
 ) -> dict:
     return {
@@ -96,13 +109,20 @@ def _case_payload(
         "target": chain[-1],
         "best_fraction": round(best.fraction_pruned, 4),
         "best_level": best.level,
-        "best_cut": [best.pruned_size, best.pruned_size + best.carried_size,
-                     len(best.pruned), len(best.pruned) + len(best.carried)],
+        "best_cut": [
+            best.pruned_size,
+            best.pruned_size + best.carried_size,
+            len(best.pruned),
+            len(best.pruned) + len(best.carried),
+        ],
         "levels": [
             {
-                "level": level.level, "ancestor": level.ancestor,
-                "carried": list(level.carried), "pruned": list(level.pruned),
-                "pruned_size": level.pruned_size, "carried_size": level.carried_size,
+                "level": level.level,
+                "ancestor": level.ancestor,
+                "carried": list(level.carried),
+                "pruned": list(level.pruned),
+                "pruned_size": level.pruned_size,
+                "carried_size": level.carried_size,
                 "fraction_pruned": round(level.fraction_pruned, 4),
             }
             for level in levels
@@ -114,7 +134,8 @@ def _matching_rows(records: CanonicalRecords, arm: str, seed: int, cap: int) -> 
     methods = np.asarray([records.method(index) for index in range(len(records))])
     columns = records.columns
     return np.flatnonzero(
-        (methods == arm) & (np.asarray(columns["seed"]) == seed)
+        (methods == arm)
+        & (np.asarray(columns["seed"]) == seed)
         & (np.asarray(columns["requested_cap"]) == cap)
         & (np.asarray(columns["reached"]) != 0)
     )
@@ -139,8 +160,7 @@ def mine_transition_cases(
     target_array = np.asarray(targets, dtype=np.int64)
     allowed = {int(value) for value in case_ids}
     sizes = subtree_sizes(tree)
-    output = {"arm": arm, "seed": seed, "min_tiles": min_tiles,
-              "min_pruned_size": min_pruned_size, "caps": {}}
+    output = {"arm": arm, "seed": seed, "min_tiles": min_tiles, "min_pruned_size": min_pruned_size, "caps": {}}
     for cap in caps:
         candidates = []
         for row in _matching_rows(records, arm, seed, int(cap)):

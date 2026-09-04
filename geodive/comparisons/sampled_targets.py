@@ -16,15 +16,22 @@ from geodive.records import make_canonical_records, empty_rows
 
 
 def sampled_target_gaps(
-    row_indices: np.ndarray, ancestor_indices: np.ndarray, query_indices: np.ndarray,
-    query_embeddings: np.ndarray, node_embeddings: np.ndarray, members: Sequence[np.ndarray],
-    sampled_members: np.ndarray, node_to_sample_row: Mapping[int, int],
+    row_indices: np.ndarray,
+    ancestor_indices: np.ndarray,
+    query_indices: np.ndarray,
+    query_embeddings: np.ndarray,
+    node_embeddings: np.ndarray,
+    members: Sequence[np.ndarray],
+    sampled_members: np.ndarray,
+    node_to_sample_row: Mapping[int, int],
 ) -> np.ndarray:
     """Return full-member maximum minus sampled-member maximum."""
-    rows = np.asarray(row_indices, dtype=np.int64); gaps = np.empty(len(rows), dtype=np.float32)
+    rows = np.asarray(row_indices, dtype=np.int64)
+    gaps = np.empty(len(rows), dtype=np.float32)
     selected_ancestors = ancestor_indices[rows]
     for ancestor in np.unique(selected_ancestors):
-        local = np.flatnonzero(selected_ancestors == ancestor); source_rows = rows[local]
+        local = np.flatnonzero(selected_ancestors == ancestor)
+        source_rows = rows[local]
         full_members = np.asarray(members[int(ancestor)], dtype=np.int64)
         scores = query_embeddings[query_indices[source_rows]] @ node_embeddings[full_members].T
         positions = {int(node): index for index, node in enumerate(full_members)}
@@ -42,13 +49,21 @@ def summarize(gaps: np.ndarray, sizes: np.ndarray, max_descendants: int) -> dict
     if values.ndim != 1 or values.shape != subtree.shape or not len(values):
         raise ValueError(f"inputs: expected aligned non-empty vectors, got {values.shape} and {subtree.shape}")
     large, understated = subtree > int(max_descendants), values > 0.0
-    if not large.any(): raise ValueError("sizes: expected at least one large subtree, got none")
+    if not large.any():
+        raise ValueError("sizes: expected at least one large subtree, got none")
     positive_mean = float(values[understated].mean()) if understated.any() else 0.0
-    return {"n_rows": len(values), "n_large": int(large.sum()), "n_understated": int(understated.sum()),
-            "share_understated": float(understated.mean()), "mean": float(values.mean()),
-            "p99": float(np.quantile(values, 0.99)), "large_mean": float(values[large].mean()),
-            "large_share_understated": float(understated[large].mean()),
-            "understated_mean": positive_mean, "maximum": float(values.max())}
+    return {
+        "n_rows": len(values),
+        "n_large": int(large.sum()),
+        "n_understated": int(understated.sum()),
+        "share_understated": float(understated.mean()),
+        "mean": float(values.mean()),
+        "p99": float(np.quantile(values, 0.99)),
+        "large_mean": float(values[large].mean()),
+        "large_share_understated": float(understated[large].mean()),
+        "understated_mean": positive_mean,
+        "maximum": float(values.max()),
+    }
 
 
 @dataclass(frozen=True)
@@ -66,17 +81,28 @@ def prepare(config: Any) -> SampledTargetRequest:
 
 def _one_seed(request: SampledTargetRequest, seed: int):
     data, parameters = request.data, request.parameters
-    members = subtree_member_rows(data.tree); mask = np.ones(len(members), dtype=np.bool_)
+    members = subtree_member_rows(data.tree)
+    mask = np.ones(len(members), dtype=np.bool_)
     internal, sampled, mapping = padded_members(
-        members, mask, parameters["max_descendants"], np.random.default_rng(int(seed)),
+        members,
+        mask,
+        parameters["max_descendants"],
+        np.random.default_rng(int(seed)),
     )
     ancestors = np.asarray(data.arrays["anc_idx"], dtype=np.int64)
     if not np.isin(np.unique(ancestors), internal).all():
         raise ValueError("anc_idx: expected internal nodes represented by sampler, got mismatch")
     rows = np.arange(len(ancestors), dtype=np.int64)
-    gaps = sampled_target_gaps(rows, ancestors, np.asarray(data.arrays["query_idx"], dtype=np.int64),
-                               np.asarray(data.arrays["query_emb"], np.float32),
-                               np.asarray(data.arrays["node_emb"], np.float32), members, sampled, mapping)
+    gaps = sampled_target_gaps(
+        rows,
+        ancestors,
+        np.asarray(data.arrays["query_idx"], dtype=np.int64),
+        np.asarray(data.arrays["query_emb"], np.float32),
+        np.asarray(data.arrays["node_emb"], np.float32),
+        members,
+        sampled,
+        mapping,
+    )
     sizes = np.asarray([len(row) for row in members], dtype=np.int64)[ancestors]
     return gaps, sizes
 
@@ -84,16 +110,25 @@ def _one_seed(request: SampledTargetRequest, seed: int):
 def _cv_cell(request, fold, seed, members, subtree_size):
     data, parameters = request.data, request.parameters
     internal, sampled, mapping = padded_members(
-        members, fold.split.train_node_mask, parameters["max_descendants"],
+        members,
+        fold.split.train_node_mask,
+        parameters["max_descendants"],
         np.random.default_rng(int(seed)),
     )
     query_rows = np.asarray(data.arrays["query_idx"], dtype=np.int64)
     ancestors = np.asarray(data.arrays["anc_idx"], dtype=np.int64)
-    train = np.zeros(len(data.arrays["query_emb"]), dtype=np.bool_); train[fold.split.train_q] = True
+    train = np.zeros(len(data.arrays["query_emb"]), dtype=np.bool_)
+    train[fold.split.train_q] = True
     rows = np.flatnonzero(train[query_rows] & np.isin(ancestors, internal))
     gaps = sampled_target_gaps(
-        rows, ancestors, query_rows, np.asarray(data.arrays["query_emb"], np.float32),
-        np.asarray(data.arrays["node_emb"], np.float32), members, sampled, mapping,
+        rows,
+        ancestors,
+        query_rows,
+        np.asarray(data.arrays["query_emb"], np.float32),
+        np.asarray(data.arrays["node_emb"], np.float32),
+        members,
+        sampled,
+        mapping,
     )
     sizes = subtree_size[ancestors[rows]]
     return gaps, sizes, summarize(gaps, sizes, parameters["max_descendants"])
@@ -105,38 +140,66 @@ def _cv_sensitivity(request: SampledTargetRequest):
     subtree_size = np.asarray([len(row) for row in members], dtype=np.int64)
     cells, pooled_gaps, pooled_sizes = {}, [], []
     for seed in parameters["sensitivity_seeds"]:
-        folds = site_kfold(data.tree, data.arrays["gt"], k=parameters["k"], seed=seed,
-                           val_frac=parameters["val_frac"], strict_nodes=True)
+        folds = site_kfold(
+            data.tree,
+            data.arrays["gt"],
+            k=parameters["k"],
+            seed=seed,
+            val_frac=parameters["val_frac"],
+            strict_nodes=True,
+        )
         for fold in folds:
             gaps, sizes, summary = _cv_cell(request, fold, seed, members, subtree_size)
             cells[f"s{seed}_f{fold.index}"] = summary
-            pooled_gaps.append(gaps); pooled_sizes.append(sizes)
-    return {"per_cell": cells, "pooled": summarize(
-        np.concatenate(pooled_gaps), np.concatenate(pooled_sizes), parameters["max_descendants"],
-    )}
+            pooled_gaps.append(gaps)
+            pooled_sizes.append(sizes)
+    return {
+        "per_cell": cells,
+        "pooled": summarize(
+            np.concatenate(pooled_gaps),
+            np.concatenate(pooled_sizes),
+            parameters["max_descendants"],
+        ),
+    }
 
 
 def evaluate(request: SampledTargetRequest):
     """Evaluate every fixed sampling seed over cached positive rows."""
-    parameters, data = request.parameters, request.data; rows = empty_rows(); cells = {}
+    parameters, data = request.parameters, request.data
+    rows = empty_rows()
+    cells = {}
     arms = tuple(f"sample_seed_{seed}" for seed in parameters["sensitivity_seeds"])
     ancestors, queries = np.asarray(data.arrays["anc_idx"]), np.asarray(data.arrays["query_idx"])
     roots = node_root_index(data.tree)
     for arm, seed in enumerate(parameters["sensitivity_seeds"]):
-        gaps, sizes = _one_seed(request, int(seed)); cells[str(seed)] = summarize(gaps, sizes, parameters["max_descendants"])
+        gaps, sizes = _one_seed(request, int(seed))
+        cells[str(seed)] = summarize(gaps, sizes, parameters["max_descendants"])
         for index, gap in enumerate(gaps):
             query, ancestor = int(queries[index]), int(ancestors[index])
-            rows["seed"].append(seed); rows["fold"].append(-1); rows["query"].append(query)
-            rows["site"].append(int(roots[ancestor])); rows["arm"].append(arm)
-            rows["budget_pct"].append(100.0); rows["requested_cap"].append(parameters["max_descendants"])
+            rows["seed"].append(seed)
+            rows["fold"].append(-1)
+            rows["query"].append(query)
+            rows["site"].append(int(roots[ancestor]))
+            rows["arm"].append(arm)
+            rows["budget_pct"].append(100.0)
+            rows["requested_cap"].append(parameters["max_descendants"])
             rows["realized_cap"].append(min(int(sizes[index]), parameters["max_descendants"]))
-            rows["reached"].append(int(gap == 0.0)); rows["rank"].append(1 if gap == 0.0 else 2)
+            rows["reached"].append(int(gap == 0.0))
+            rows["rank"].append(1 if gap == 0.0 else 2)
     records = make_canonical_records(arms, rows)
-    details = {"primary": cells[str(parameters["sampling_seed"])], "by_sampling_seed": cells,
-               "cv_training_exposure": _cv_sensitivity(request),
-               "population": "cached_positive_rows"}
-    return comparison_output(records, preset="sampled_target_bias.paper", dataset=str(data.metadata.get("dataset", "")),
-                             k_values=(1,), details=details)
+    details = {
+        "primary": cells[str(parameters["sampling_seed"])],
+        "by_sampling_seed": cells,
+        "cv_training_exposure": _cv_sensitivity(request),
+        "population": "cached_positive_rows",
+    }
+    return comparison_output(
+        records,
+        preset="sampled_target_bias.paper",
+        dataset=str(data.metadata.get("dataset", "")),
+        k_values=(1,),
+        details=details,
+    )
 
 
 PRESETS = (ComparisonSpec("sampled_target_bias.paper", "sampling_seed", "diagnostic", prepare, evaluate),)

@@ -32,11 +32,15 @@ def _subset_arrays(arrays: dict[str, np.ndarray], nodes: np.ndarray) -> tuple[di
     query_map[queries] = np.arange(len(queries))
     gap_mask = (query_map[arrays["query_idx"]] >= 0) & (node_map[arrays["anc_idx"]] >= 0)
     output = {
-        "node_emb": arrays["node_emb"][nodes], "query_emb": arrays["query_emb"][queries],
-        "gt": node_map[arrays["gt"][queries]], "size_fracs": arrays["size_fracs"][queries],
-        "anc_idx": node_map[arrays["anc_idx"][gap_mask]], "gap": arrays["gap"][gap_mask],
+        "node_emb": arrays["node_emb"][nodes],
+        "query_emb": arrays["query_emb"][queries],
+        "gt": node_map[arrays["gt"][queries]],
+        "size_fracs": arrays["size_fracs"][queries],
+        "anc_idx": node_map[arrays["anc_idx"][gap_mask]],
+        "gap": arrays["gap"][gap_mask],
         "query_idx": query_map[arrays["query_idx"][gap_mask]],
-        "target_score": arrays["target_score"][gap_mask], "dzoom": arrays["dzoom"][gap_mask],
+        "target_score": arrays["target_score"][gap_mask],
+        "dzoom": arrays["dzoom"][gap_mask],
     }
     if len(queries) == 0:
         raise ValueError("subset queries: expected at least one retained target, got zero")
@@ -59,17 +63,23 @@ def _subset_metadata(
             continue
         if not isinstance(values, list) or len(values) != query_count:
             actual = len(values) if isinstance(values, list) else type(values).__name__
-            raise ValueError(
-                f"metadata.{key}: expected {query_count} values, got {actual}"
-            )
+            raise ValueError(f"metadata.{key}: expected {query_count} values, got {actual}")
         metadata[key] = [values[int(index)] for index in queries]
-    metadata.update({
-        "node_ids": node_ids, "n_queries": len(queries), "n_gap_rows": len(arrays["gap"]),
-        "parent_query_indices": [int(index) for index in queries],
-        "subset": {"source_identity": source.content_identity, "seed": config.subset_seed,
-                   "n_sites": config.n_sites, "site_fraction": config.n_sites / total_sites},
-        "tree": PyramidTree(node_ids).stats(),
-    })
+    metadata.update(
+        {
+            "node_ids": node_ids,
+            "n_queries": len(queries),
+            "n_gap_rows": len(arrays["gap"]),
+            "parent_query_indices": [int(index) for index in queries],
+            "subset": {
+                "source_identity": source.content_identity,
+                "seed": config.subset_seed,
+                "n_sites": config.n_sites,
+                "site_fraction": config.n_sites / total_sites,
+            },
+            "tree": PyramidTree(node_ids).stats(),
+        }
+    )
     return metadata
 
 

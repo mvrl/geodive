@@ -14,10 +14,7 @@ FIT_FREE_POLICIES = {"cosine", "oracle"}
 
 
 def is_registered_policy(policy: str) -> bool:
-    return (
-        policy in HEAD_SPECS or policy in FIT_FREE_POLICIES
-        or policy in ZOOMEYE_BIASES or policy == "variance_blom"
-    )
+    return policy in HEAD_SPECS or policy in FIT_FREE_POLICIES or policy in ZOOMEYE_BIASES or policy == "variance_blom"
 
 
 def fit_policy_names(policies: Sequence[str]) -> tuple[str, ...]:
@@ -37,11 +34,13 @@ def _zscore(matrix: np.ndarray) -> np.ndarray:
 
 
 def zoomeye_priority(
-    cosine: np.ndarray, direct: np.ndarray, depth: np.ndarray, bias: float,
+    cosine: np.ndarray,
+    direct: np.ndarray,
+    depth: np.ndarray,
+    bias: float,
 ) -> np.ndarray:
     max_depth = float(depth.max())
-    weight = (np.full_like(depth, bias) if max_depth == 0.0 else
-              ((1.0 - bias) / max_depth**2) * depth**2 + bias)
+    weight = np.full_like(depth, bias) if max_depth == 0.0 else ((1.0 - bias) / max_depth**2) * depth**2 + bias
     return (_zscore(cosine) * weight[None, :] + _zscore(direct) * (1.0 - weight[None, :])).astype(np.float32)
 
 

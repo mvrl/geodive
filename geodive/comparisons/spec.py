@@ -51,14 +51,20 @@ def summary_table(records: CanonicalRecords, k_values: Sequence[int]) -> dict[st
         for pct in values:
             take = arm_budget_mask(arm_col, budget, arm_index, pct, atol=1e-9, rtol=0.0)
             output[arm][budget_label(pct)] = retrieval_metrics(
-                reached[take], rank[take], k_values,
+                reached[take],
+                rank[take],
+                k_values,
             ).summary()
     return output
 
 
 def comparison_output(
-    records: CanonicalRecords, *, preset: str, dataset: str,
-    k_values: Sequence[int], fit: Mapping[str, Any] | None = None,
+    records: CanonicalRecords,
+    *,
+    preset: str,
+    dataset: str,
+    k_values: Sequence[int],
+    fit: Mapping[str, Any] | None = None,
     details: Mapping[str, Any] | None = None,
     artifacts: Mapping[str, tuple[str, Any]] | None = None,
 ) -> ComparisonOutput:
@@ -77,5 +83,8 @@ def comparison_output(
 
 
 __all__ = [
-    "ComparisonSpec", "ComparisonOutput", "comparison_output", "summary_table",
+    "ComparisonSpec",
+    "ComparisonOutput",
+    "comparison_output",
+    "summary_table",
 ]

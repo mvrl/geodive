@@ -48,8 +48,11 @@ def ancestor_chains(data: DescentData) -> tuple[np.ndarray, ...]:
 
 
 def _subset_ancestor_ranks(
-    cosine: np.ndarray, targets: np.ndarray, selected: np.ndarray,
-    chains: Sequence[np.ndarray], miss_rank: int,
+    cosine: np.ndarray,
+    targets: np.ndarray,
+    selected: np.ndarray,
+    chains: Sequence[np.ndarray],
+    miss_rank: int,
 ) -> np.ndarray:
     """Rank each target's best selected ancestor within a subset."""
     positions = {int(node): index for index, node in enumerate(selected)}
@@ -64,24 +67,46 @@ def _subset_ancestor_ranks(
 
 def _folds(data: DescentData, parameters: Mapping[str, Any]) -> list[Fold]:
     targets = np.asarray(data.arrays["gt"], dtype=np.int64)
-    return [fold for seed in parameters["seeds"] for fold in site_kfold(
-        data.tree, targets, k=int(parameters["k"]), seed=int(seed),
-        val_frac=float(parameters["val_frac"]), strict_nodes=True,
-    )]
+    return [
+        fold
+        for seed in parameters["seeds"]
+        for fold in site_kfold(
+            data.tree,
+            targets,
+            k=int(parameters["k"]),
+            seed=int(seed),
+            val_frac=float(parameters["val_frac"]),
+            strict_nodes=True,
+        )
+    ]
 
 
 def _append_subset_rows(
-    rows: dict[str, list[Any]], *, data: DescentData, fold: Fold, queries: np.ndarray,
-    selected: np.ndarray, cosine: np.ndarray, arm: int, pct: float,
+    rows: dict[str, list[Any]],
+    *,
+    data: DescentData,
+    fold: Fold,
+    queries: np.ndarray,
+    selected: np.ndarray,
+    cosine: np.ndarray,
+    arm: int,
+    pct: float,
 ) -> None:
     targets = np.asarray(data.arrays["gt"], dtype=np.int64)
     for local, query in enumerate(queries):
         target = int(targets[query])
         append_visit(
-            rows, seed=fold.seed, fold=fold.index, query=int(query),
-            site=int(fold.split.node_root[target]), arm=arm, budget_pct=pct,
-            requested_cap=len(selected), visited=selected,
-            retrieval=cosine[local], target=target,
+            rows,
+            seed=fold.seed,
+            fold=fold.index,
+            query=int(query),
+            site=int(fold.split.node_root[target]),
+            arm=arm,
+            budget_pct=pct,
+            requested_cap=len(selected),
+            visited=selected,
+            retrieval=cosine[local],
+            target=target,
         )
 
 
@@ -110,27 +135,40 @@ def evaluate(request: BaselineRequest):
             rng = np.random.default_rng(1000 * fold.seed + int(parameters["draw_seed"]))
             selected = np.sort(rng.choice(n_nodes, size=count, replace=False))
             anc = _subset_ancestor_ranks(
-                cosine, data.arrays["gt"][queries], selected, chains, n_nodes + 1,
+                cosine,
+                data.arrays["gt"][queries],
+                selected,
+                chains,
+                n_nodes + 1,
             )
             ancestor.setdefault(f"uniform@{pct:g}", []).append(anc)
-            _append_subset_rows(rows, data=data, fold=fold, queries=queries,
-                                selected=selected, cosine=cosine, arm=0, pct=float(pct))
+            _append_subset_rows(
+                rows, data=data, fold=fold, queries=queries, selected=selected, cosine=cosine, arm=0, pct=float(pct)
+            )
         for level in parameters["depth_levels"]:
             selected = np.flatnonzero(view.depth == level)
             if not len(selected):
-                raise ValueError(
-                    f"depth_levels: expected a depth present in the tree, got {level}"
-                )
+                raise ValueError(f"depth_levels: expected a depth present in the tree, got {level}")
             pct = round(100.0 * len(selected) / n_nodes, 2)
             anc = _subset_ancestor_ranks(
-                cosine, data.arrays["gt"][queries], selected, chains, n_nodes + 1,
+                cosine,
+                data.arrays["gt"][queries],
+                selected,
+                chains,
+                n_nodes + 1,
             )
             ancestor.setdefault(f"coarse_depth:{level}", []).append(anc)
-            _append_subset_rows(rows, data=data, fold=fold, queries=queries,
-                                selected=selected, cosine=cosine, arm=1, pct=pct)
+            _append_subset_rows(
+                rows, data=data, fold=fold, queries=queries, selected=selected, cosine=cosine, arm=1, pct=pct
+            )
     records = make_canonical_records(arms, rows)
-    return comparison_output(records, preset="baselines.paper", dataset=str(data.metadata.get("dataset", "")),
-                             k_values=parameters["k_values"], details=_control_details(records, ancestor))
+    return comparison_output(
+        records,
+        preset="baselines.paper",
+        dataset=str(data.metadata.get("dataset", "")),
+        k_values=parameters["k_values"],
+        details=_control_details(records, ancestor),
+    )
 
 
 PRESETS = (ComparisonSpec("baselines.paper", "subsample_draw", "exact_selected_nodes", prepare, evaluate),)

@@ -18,13 +18,38 @@ def validate_train_config(config: TrainConfig) -> None:
     """Validate image-training combinations before model or data loading."""
     checks = (
         (config.task == "image", "task", "image", config.task),
-        (config.model.query_encoder in {"shared", "separate"}, "model.query_encoder", "shared or separate", config.model.query_encoder),
+        (
+            config.model.query_encoder in {"shared", "separate"},
+            "model.query_encoder",
+            "shared or separate",
+            config.model.query_encoder,
+        ),
         (config.loss.temperature_i2i > 0, "loss.temperature_i2i", "positive value", config.loss.temperature_i2i),
-        (config.optimizer.learning_rate > 0, "optimizer.learning_rate", "positive value", config.optimizer.learning_rate),
-        (config.optimizer.weight_decay >= 0, "optimizer.weight_decay", "non-negative value", config.optimizer.weight_decay),
-        (config.optimizer.warmup_steps >= 0, "optimizer.warmup_steps", "non-negative integer", config.optimizer.warmup_steps),
+        (
+            config.optimizer.learning_rate > 0,
+            "optimizer.learning_rate",
+            "positive value",
+            config.optimizer.learning_rate,
+        ),
+        (
+            config.optimizer.weight_decay >= 0,
+            "optimizer.weight_decay",
+            "non-negative value",
+            config.optimizer.weight_decay,
+        ),
+        (
+            config.optimizer.warmup_steps >= 0,
+            "optimizer.warmup_steps",
+            "non-negative integer",
+            config.optimizer.warmup_steps,
+        ),
         (config.trainer.batch_size > 0, "trainer.batch_size", "positive integer", config.trainer.batch_size),
-        (config.trainer.accumulate_grad_batches > 0, "trainer.accumulate_grad_batches", "positive integer", config.trainer.accumulate_grad_batches),
+        (
+            config.trainer.accumulate_grad_batches > 0,
+            "trainer.accumulate_grad_batches",
+            "positive integer",
+            config.trainer.accumulate_grad_batches,
+        ),
         (config.trainer.epochs > 0, "trainer.epochs", "positive integer", config.trainer.epochs),
         (config.workers >= 0, "workers", "non-negative integer", config.workers),
         (config.model.lora.rank > 0, "model.lora.rank", "positive integer", config.model.lora.rank),
@@ -42,9 +67,15 @@ class AdapterModule(pl.LightningModule):
     """Optimize one frozen-backbone adapter under the released loss recipe."""
 
     def __init__(
-        self, model: AdapterModel, checkpoint_hparams: Mapping[str, Any], *,
-        temperature: float, duplicate_anchor_mask: bool, learning_rate: float,
-        weight_decay: float, warmup_steps: int,
+        self,
+        model: AdapterModel,
+        checkpoint_hparams: Mapping[str, Any],
+        *,
+        temperature: float,
+        duplicate_anchor_mask: bool,
+        learning_rate: float,
+        weight_decay: float,
+        warmup_steps: int,
     ) -> None:
         super().__init__()
         self.model = model
@@ -65,12 +96,18 @@ class AdapterModule(pl.LightningModule):
         queries = self.model(batch["query_image"], role="query")
         owner = torch.arange(len(queries), device=queries.device)
         retrieval = one_way_infonce(
-            queries, tiles, owner, batch["location"], temperature=self.temperature,
+            queries,
+            tiles,
+            owner,
+            batch["location"],
+            temperature=self.temperature,
             mask_duplicates=self.duplicate_anchor_mask,
         )
         output = {
-            "loss": retrieval["loss"], "infonce": retrieval["loss"],
-            "i2i_acc": retrieval["accuracy"], "positive_cosine": retrieval["positive_cosine"],
+            "loss": retrieval["loss"],
+            "infonce": retrieval["loss"],
+            "i2i_acc": retrieval["accuracy"],
+            "positive_cosine": retrieval["positive_cosine"],
         }
         return output
 
@@ -78,8 +115,11 @@ class AdapterModule(pl.LightningModule):
         terms = self.compute_loss(batch)
         for name, value in terms.items():
             self.log(
-                f"{stage}/{name}", value, prog_bar=name == "loss",
-                on_step=stage == "train" and name == "loss", on_epoch=True,
+                f"{stage}/{name}",
+                value,
+                prog_bar=name == "loss",
+                on_step=stage == "train" and name == "loss",
+                on_epoch=True,
                 batch_size=len(batch["image"]),
             )
         return terms["loss"]
@@ -95,7 +135,9 @@ class AdapterModule(pl.LightningModule):
         if not parameters:
             raise ValueError("parameters: expected at least one trainable tensor, got empty")
         optimizer = torch.optim.AdamW(
-            parameters, lr=self.learning_rate, weight_decay=self.weight_decay,
+            parameters,
+            lr=self.learning_rate,
+            weight_decay=self.weight_decay,
         )
 
         def scale(step: int) -> float:

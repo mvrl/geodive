@@ -68,7 +68,12 @@ class CheckpointSpec:
             if feature != "logn":
                 raise ValueError(f"bound_head.feature: expected logn, got {feature!r}")
         return cls(
-            model_name, model_type, channels, embed_dim, query_encoder, names,
+            model_name,
+            model_type,
+            channels,
+            embed_dim,
+            query_encoder,
+            names,
             validate_lora_config(vision.get("lora")),
             None if bound_head is None else dict(bound_head),
         )
@@ -109,9 +114,7 @@ def map_state_key(key: str, mapping: Mapping[str, str] | None = None) -> str:
     rules = dict(SOURCE_STATE_KEY_MAP)
     if mapping:
         rules.update(mapping)
-    for source_prefix, target_prefix in sorted(
-        rules.items(), key=lambda item: len(item[0]), reverse=True
-    ):
+    for source_prefix, target_prefix in sorted(rules.items(), key=lambda item: len(item[0]), reverse=True):
         if key.startswith(source_prefix):
             return target_prefix + key[len(source_prefix) :]
     return key
@@ -203,8 +206,11 @@ def slim_hparams(hparams: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def export_model_state(
-    state_dict: Mapping[str, torch.Tensor], hparams: Mapping[str, Any],
-    output_path: str | Path, *, mode: str = "error",
+    state_dict: Mapping[str, torch.Tensor],
+    hparams: Mapping[str, Any],
+    output_path: str | Path,
+    *,
+    mode: str = "error",
 ) -> ArtifactInfo:
     """Export a trainable model state as dense shared or named-role adapters."""
     spec = CheckpointSpec.from_hparams(hparams)
@@ -215,8 +221,11 @@ def export_model_state(
         state = OrderedDict(state_dict)
         vision = dict(hparams["vision_config"])
         clean = {
-            "schema_version": 1, "vision_config": vision, "embed_dim": spec.embed_dim,
-            "query_encoder": "separate", "adapter_names": ["gallery", "query"],
+            "schema_version": 1,
+            "vision_config": vision,
+            "embed_dim": spec.embed_dim,
+            "query_encoder": "separate",
+            "adapter_names": ["gallery", "query"],
         }
         if spec.bound_head is not None:
             clean["bound_head"] = dict(spec.bound_head)

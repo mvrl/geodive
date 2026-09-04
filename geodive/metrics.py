@@ -104,7 +104,9 @@ def strict_ranks(scores: np.ndarray, targets: Sequence[int]) -> np.ndarray:
 
 
 def retrieval_metrics(
-    reached: Sequence[int | bool], ranks: Sequence[int], k_values: Sequence[int],
+    reached: Sequence[int | bool],
+    ranks: Sequence[int],
+    k_values: Sequence[int],
 ) -> RetrievalMetrics:
     """Build miss-masked per-query retrieval vectors for summaries and pairs."""
     reached_values = np.asarray(reached, dtype=np.bool_)
@@ -120,10 +122,7 @@ def retrieval_metrics(
     reciprocal = np.zeros(rank_values.shape, dtype=np.float64)
     np.divide(1.0, rank_values, out=reciprocal, where=reached_values & (rank_values > 0))
     vectors = {"reach": reached_values.astype(np.float64)}
-    vectors.update({
-        f"R@{value}": (reached_values & (rank_values <= value)).astype(np.float64)
-        for value in cutoffs
-    })
+    vectors.update({f"R@{value}": (reached_values & (rank_values <= value)).astype(np.float64) for value in cutoffs})
     vectors["MRR"] = reciprocal
     return RetrievalMetrics(vectors)
 
@@ -141,32 +140,56 @@ PERCENTAGE_SCALE = 100.0
 
 
 def arm_budget_mask(
-    arms: np.ndarray, budgets: np.ndarray, arm_index: int, budget: float,
-    *, atol: float, rtol: float,
+    arms: np.ndarray,
+    budgets: np.ndarray,
+    arm_index: int,
+    budget: float,
+    *,
+    atol: float,
+    rtol: float,
 ) -> np.ndarray:
     """Select the rows of one arm at one budget under the caller's tolerance."""
     return (np.asarray(arms) == arm_index) & np.isclose(
-        np.asarray(budgets), budget, atol=atol, rtol=rtol,
+        np.asarray(budgets),
+        budget,
+        atol=atol,
+        rtol=rtol,
     )
 
 
 def paired_percentage_cell(
-    site: np.ndarray, left: Mapping[str, np.ndarray], right: Mapping[str, np.ndarray],
-    *, n_boot: int, seed: int,
+    site: np.ndarray,
+    left: Mapping[str, np.ndarray],
+    right: Mapping[str, np.ndarray],
+    *,
+    n_boot: int,
+    seed: int,
 ) -> dict[str, Any]:
     """Bootstrap every paired metric difference in percentage points."""
     return {
         name: paired_site_bootstrap(
-            site, left[name], right[name],
-            n_boot=n_boot, seed=seed, scale=PERCENTAGE_SCALE,
+            site,
+            left[name],
+            right[name],
+            n_boot=n_boot,
+            seed=seed,
+            scale=PERCENTAGE_SCALE,
         ).as_dict()
         for name in left
     }
 
 
 __all__ = [
-    "Bucket", "BucketAxis", "BucketSpec", "OBJECT_SIZE_BUCKETS",
-    "PERCENTAGE_SCALE", "PIXEL_AREA_BUCKETS",
-    "RetrievalMetrics", "arm_budget_mask", "paired_percentage_cell",
-    "retrieval_metrics", "retrieval_summary_schema", "strict_ranks",
+    "Bucket",
+    "BucketAxis",
+    "BucketSpec",
+    "OBJECT_SIZE_BUCKETS",
+    "PERCENTAGE_SCALE",
+    "PIXEL_AREA_BUCKETS",
+    "RetrievalMetrics",
+    "arm_budget_mask",
+    "paired_percentage_cell",
+    "retrieval_metrics",
+    "retrieval_summary_schema",
+    "strict_ranks",
 ]

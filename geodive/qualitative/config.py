@@ -42,6 +42,8 @@ def load_qualitative_config(path: str | Path) -> QualitativeConfig:
 
 
 __all__ = [
-    "QualitativeConfig", "QualitativeInputs", "load_qualitative_config",
+    "QualitativeConfig",
+    "QualitativeInputs",
+    "load_qualitative_config",
     "validate_qualitative_config",
 ]

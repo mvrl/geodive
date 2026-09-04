@@ -40,8 +40,11 @@ def _write_artifacts(config: CompareConfig, result, output: Path, mode: str) -> 
         path = _artifact_path(output, name, kind)
         if kind == "head_records":
             write_head_bundle(
-                path, payload["records"], cache_identity=payload["cache_identity"],
-                config_identity={"preset": config.preset}, mode=mode,
+                path,
+                payload["records"],
+                cache_identity=payload["cache_identity"],
+                config_identity={"preset": config.preset},
+                mode=mode,
             )
         else:
             atomic_write(path, payload, kind=kind, mode=mode)
@@ -59,8 +62,13 @@ def execute(config: CompareConfig, mode: str) -> None:
     records_path = artifact_sibling(output, ".records.npz")
     write_canonical_records(records_path, result.records, mode=mode)
     artifacts = _write_artifacts(config, result, output, mode)
-    summary = {**result.summary, "run_id": config.run_id, "records": str(records_path),
-               "artifacts": artifacts, "arm_spec": _arm_spec(spec)}
+    summary = {
+        **result.summary,
+        "run_id": config.run_id,
+        "records": str(records_path),
+        "artifacts": artifacts,
+        "arm_spec": _arm_spec(spec),
+    }
     source_map = _comparison_source_map(config.preset)
     if source_map is not None:
         summary["source_map"] = source_map

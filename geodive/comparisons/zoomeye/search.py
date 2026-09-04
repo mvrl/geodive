@@ -91,15 +91,10 @@ def build_tree_index(tree: PyramidTree) -> TreeIndex:
 def confidence_weight(depth: int, root_max_depth: int, bias: float = 0.6) -> float:
     """Return the root-relative quadratic existence weight."""
     if depth < 0 or root_max_depth < 0:
-        raise ValueError(
-            f"depth: expected non-negative depth and root maximum, "
-            f"got {depth} and {root_max_depth}"
-        )
+        raise ValueError(f"depth: expected non-negative depth and root maximum, got {depth} and {root_max_depth}")
     if root_max_depth == 0:
         return 1.0
-    return bias + (1.0 - bias) * (
-        min(depth, root_max_depth, 5) / min(root_max_depth, 5)
-    ) ** 2
+    return bias + (1.0 - bias) * (min(depth, root_max_depth, 5) / min(root_max_depth, 5)) ** 2
 
 
 def canonical_children(tree: PyramidTree, tile: str) -> tuple[str, ...]:
@@ -139,12 +134,18 @@ class _Traversal:
         if tile in self.scores:
             return
         existence, latent = await asyncio.gather(
-            self.scorer.score(tile, "existence"), self.scorer.score(tile, "latent"),
+            self.scorer.score(tile, "existence"),
+            self.scorer.score(tile, "latent"),
         )
         root, depth = self.index.root_of[tile], self.index.depth[tile]
         weight = confidence_weight(depth, self.index.root_max_depth[root], self.policy.bias)
         score = NodeScore(
-            tile, root, depth, len(self.scores) + 1, float(existence), float(latent),
+            tile,
+            root,
+            depth,
+            len(self.scores) + 1,
+            float(existence),
+            float(latent),
             weight * float(existence) + (1.0 - weight) * float(latent),
         )
         self.scores[tile] = score
@@ -171,8 +172,7 @@ class _Traversal:
                 self.decrease_index += 1
             self.pop_limit += self.policy.interval
             eligible = any(
-                item.answering is not None and item.answering >= self.threshold
-                for item in self.scores.values()
+                item.answering is not None and item.answering >= self.threshold for item in self.scores.values()
             )
             if eligible:
                 reason = "threshold_drop_candidate"
@@ -180,15 +180,18 @@ class _Traversal:
                 reason = "threshold_below_lower"
         if reason is not None:
             self.natural_stop = {
-                "reason": reason, "visit_step": len(self.scores),
-                "pop_step": len(self.pop_order), "threshold": self.threshold,
+                "reason": reason,
+                "visit_step": len(self.scores),
+                "pop_step": len(self.pop_order),
+                "threshold": self.threshold,
             }
 
     def snapshot(self, target: str | None) -> dict[str, object]:
         """Summarize the exact current visited prefix."""
         rank = _target_rank(self.scores, target)
         return {
-            "unique_tiles_visited": len(self.scores), "target_reached": rank is not None,
+            "unique_tiles_visited": len(self.scores),
+            "target_reached": rank is not None,
             "native_rank": rank,
         }
 
@@ -203,12 +206,16 @@ class _Traversal:
         for pct, cap in caps.items():
             prefix = {score.tile: score for score in ordered[:cap]}
             checkpoints[str(float(pct))] = {
-                "unique_tiles_visited": len(prefix), "target_reached": target in prefix,
+                "unique_tiles_visited": len(prefix),
+                "target_reached": target in prefix,
                 "native_rank": _target_rank(prefix, target),
             }
         return SearchResult(
-            visits, tuple(score.tile for score in ordered), tuple(self.pop_order),
-            checkpoints, self.natural_stop,
+            visits,
+            tuple(score.tile for score in ordered),
+            tuple(self.pop_order),
+            checkpoints,
+            self.natural_stop,
         )
 
 
@@ -242,6 +249,12 @@ async def run_tiles4_search(
 
 
 __all__ = [
-    "EnginePolicy", "SearchResult", "TreeIndex", "arm_name", "build_tree_index", "canonical_children",
-    "confidence_weight", "run_tiles4_search",
+    "EnginePolicy",
+    "SearchResult",
+    "TreeIndex",
+    "arm_name",
+    "build_tree_index",
+    "canonical_children",
+    "confidence_weight",
+    "run_tiles4_search",
 ]

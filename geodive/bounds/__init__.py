@@ -13,7 +13,8 @@ _EXPORTS = {
     "HeadScorer": ("geodive.bounds.heads", "HeadScorer"),
     "HeadSpec": ("geodive.bounds.registry", "HeadSpec"),
     "exact_descendant_maxima": (
-        "geodive.bounds.targets", "exact_descendant_maxima",
+        "geodive.bounds.targets",
+        "exact_descendant_maxima",
     ),
     "expand_head_spec": ("geodive.bounds.registry", "expand_head_spec"),
     "fit_head": ("geodive.bounds.fit", "fit_head"),
@@ -33,6 +34,7 @@ def __getattr__(name: str):
     value = getattr(import_module(module), attribute)
     globals()[name] = value
     return value
+
 
 __all__ = [
     "HEAD_GROUPS",

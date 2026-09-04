@@ -12,8 +12,13 @@ from geodive.adapter.config import load_train_config
 def main(argv: Sequence[str] | None = None) -> int:
     """Run adapter training from one YAML configuration."""
     return run_script(
-        load_train_config, execute, argv, name="train/train.py",
-        description="Train a GeoDIVE adapter.", device=True, seed=True,
+        load_train_config,
+        execute,
+        argv,
+        name="train/train.py",
+        description="Train a GeoDIVE adapter.",
+        device=True,
+        seed=True,
     )
 
 

@@ -16,10 +16,7 @@ def _validate_revision(field: str, value: str | None) -> None:
     if value is None:
         return
     if len(value) != _COMMIT_LENGTH or set(value) - set("0123456789abcdef"):
-        raise ValueError(
-            f"{field}: expected a 40-character lowercase hexadecimal commit or null, "
-            f"got {value!r}"
-        )
+        raise ValueError(f"{field}: expected a 40-character lowercase hexadecimal commit or null, got {value!r}")
 
 
 def execute(config: DataConfig, mode: str) -> None:
@@ -40,9 +37,7 @@ def execute(config: DataConfig, mode: str) -> None:
     try:
         relative_metadata = metadata.relative_to(roots().data)
     except ValueError as exc:
-        raise ValueError(
-            f"datasets.instance_metadata: expected path under data_root, got {metadata}"
-        ) from exc
+        raise ValueError(f"datasets.instance_metadata: expected path under data_root, got {metadata}") from exc
     read_instance_metadata(metadata)
     payload = {
         "schema_version": 1,

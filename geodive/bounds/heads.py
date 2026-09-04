@@ -12,13 +12,12 @@ SIGMA_FLOOR = 1e-2
 
 
 def _mlp(inputs: int, hidden: int, outputs: int) -> nn.Sequential:
-    return nn.Sequential(
-        nn.Linear(inputs, hidden), nn.ReLU(inplace=True), nn.Linear(hidden, outputs)
-    )
+    return nn.Sequential(nn.Linear(inputs, hidden), nn.ReLU(inplace=True), nn.Linear(hidden, outputs))
 
 
 class M1cModule(nn.Module):
-    """Score the direct heads direct_pinball, direct_l2, direct_trapezoid and cv_adaptive.bound as node cosine plus a positive query-conditional residual."""
+    """Score the direct heads direct_pinball, direct_l2, direct_trapezoid and cv_adaptive.bound
+    as node cosine plus a positive query-conditional residual."""
 
     def __init__(self, dim: int, hidden: int = 256) -> None:
         super().__init__()
@@ -101,16 +100,22 @@ class SizeZoomBound(nn.Module):
         return torch.cat([log_size, scaled_zoom], dim=-1)
 
     def sim_upper(
-        self, query: torch.Tensor, node: torch.Tensor,
-        subtree_size: torch.Tensor, zoom: torch.Tensor,
+        self,
+        query: torch.Tensor,
+        node: torch.Tensor,
+        subtree_size: torch.Tensor,
+        zoom: torch.Tensor,
     ) -> torch.Tensor:
         """Return aligned query-node upper scores."""
         features = torch.cat([query, node, self._extra(subtree_size, zoom)], -1)
         return (query * node).sum(-1) + self.sp(self.head(features)).squeeze(-1)
 
     def bound_all(
-        self, query: torch.Tensor, nodes: torch.Tensor,
-        subtree_size: torch.Tensor, zoom: torch.Tensor,
+        self,
+        query: torch.Tensor,
+        nodes: torch.Tensor,
+        subtree_size: torch.Tensor,
+        zoom: torch.Tensor,
     ) -> torch.Tensor:
         """Return one query's upper score against all nodes."""
         queries = query.unsqueeze(0).expand(nodes.shape[0], -1)
@@ -123,7 +128,9 @@ class RungModule(nn.Module):
     def __init__(self, dim: int, hidden: int = 256, n_extra: int = 0) -> None:
         super().__init__()
         self.hparams = {
-            "dim": int(dim), "hidden": int(hidden), "n_extra": int(n_extra),
+            "dim": int(dim),
+            "hidden": int(hidden),
+            "n_extra": int(n_extra),
         }
         self.dim, self.hidden, self.n_extra = int(dim), int(hidden), int(n_extra)
         self.fc = nn.Linear(2 * self.dim + self.n_extra, self.hidden)
@@ -132,9 +139,7 @@ class RungModule(nn.Module):
         self.cont_head = nn.Linear(self.hidden, 1)
         self.sp = nn.Softplus()
 
-    def features(
-        self, query: torch.Tensor, node: torch.Tensor, extra: torch.Tensor | None = None
-    ) -> torch.Tensor:
+    def features(self, query: torch.Tensor, node: torch.Tensor, extra: torch.Tensor | None = None) -> torch.Tensor:
         """Return shared rectified features for aligned pairs."""
         parts = [query, node] if extra is None else [query, node, extra]
         return torch.relu(self.fc(torch.cat(parts, -1)))
@@ -244,13 +249,9 @@ class HeadScorer:
         count = len(self.nodes)
         if isinstance(module, (SizeAwareBound, SizeZoomBound)):
             if subtree_size is None:
-                raise ValueError(
-                    f"subtree_size: expected values for {type(module).__name__}, got None"
-                )
+                raise ValueError(f"subtree_size: expected values for {type(module).__name__}, got None")
             if node_zoom is None:
-                raise ValueError(
-                    f"node_zoom: expected values for {type(module).__name__}, got None"
-                )
+                raise ValueError(f"node_zoom: expected values for {type(module).__name__}, got None")
         sizes = np.ones(count, dtype=np.float32) if subtree_size is None else subtree_size
         zoom = np.zeros(count, dtype=np.float32) if node_zoom is None else node_zoom
         self.subtree_size = _as_float_tensor(sizes, self.device)
@@ -276,28 +277,28 @@ class HeadScorer:
         return priority.cpu().numpy(), cosine.cpu().numpy()
 
     def _optimized(
-        self, queries: torch.Tensor, cosine: torch.Tensor,
-        extra: torch.Tensor | None, variance_scale: float,
+        self,
+        queries: torch.Tensor,
+        cosine: torch.Tensor,
+        extra: torch.Tensor | None,
+        variance_scale: float,
     ) -> torch.Tensor:
         if isinstance(self.module, RungModule):
-            location, scale, _ = _optimized_rung_outputs(
-                self.module, queries, self.nodes, cosine, extra
-            )
+            location, scale, _ = _optimized_rung_outputs(self.module, queries, self.nodes, cosine, extra)
             return location + float(variance_scale) * scale
         structural = extra
         if isinstance(self.module, (SizeAwareBound, SizeZoomBound)):
-            structural = _structural_extra(
-                self.module, self.subtree_size, self.node_zoom
-            )
+            structural = _structural_extra(self.module, self.subtree_size, self.node_zoom)
         if isinstance(self.module, (M1cModule, SizeAwareBound, SizeZoomBound)):
-            return _optimized_scalar_priority(
-                self.module, queries, self.nodes, cosine, structural
-            )
+            return _optimized_scalar_priority(self.module, queries, self.nodes, cosine, structural)
         raise TypeError(f"module: expected registered head, got {type(self.module).__name__}")
 
     def _plain(
-        self, queries: torch.Tensor, cosine: torch.Tensor,
-        extra: torch.Tensor | None, variance_scale: float,
+        self,
+        queries: torch.Tensor,
+        cosine: torch.Tensor,
+        extra: torch.Tensor | None,
+        variance_scale: float,
     ) -> torch.Tensor:
         output = torch.empty_like(cosine)
         for index, query in enumerate(queries):
@@ -307,17 +308,13 @@ class HeadScorer:
                 location, scale, _ = self.module(aligned, self.nodes, row_extra)
                 output[index] = location + float(variance_scale) * scale
             elif isinstance(self.module, (SizeAwareBound, SizeZoomBound)):
-                output[index] = self.module.bound_all(
-                    query, self.nodes, self.subtree_size, self.node_zoom
-                )
+                output[index] = self.module.bound_all(query, self.nodes, self.subtree_size, self.node_zoom)
             elif isinstance(self.module, TDMHead):
                 output[index] = self.module.logit_all(query, self.nodes)
             elif isinstance(self.module, M1cModule):
                 output[index] = self.module.bound_all(query, self.nodes)
             else:
-                raise TypeError(
-                    f"module: expected registered head, got {type(self.module).__name__}"
-                )
+                raise TypeError(f"module: expected registered head, got {type(self.module).__name__}")
         return output
 
 

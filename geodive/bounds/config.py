@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from geodive.config import ConfigError, ScriptConfig, load_typed_config
+
 FIT_DEFAULTS = {
     "loss": {"kind": "default"},
     "sample_sizes": {"positives": 2048, "descendants": 24},
@@ -76,6 +77,10 @@ def _validate_head_spec(value: str) -> None:
 
 
 __all__ = [
-    "FitConfig", "FitLossOptions", "FitOptimizerOptions", "FoldOptions", "SampleSizeOptions",
+    "FitConfig",
+    "FitLossOptions",
+    "FitOptimizerOptions",
+    "FoldOptions",
+    "SampleSizeOptions",
     "load_fit_config",
 ]

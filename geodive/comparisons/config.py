@@ -11,7 +11,10 @@ from typing import Any
 from geodive.comparisons.registry import COMPARISON_PRESETS
 from geodive.comparisons.rl_pointer.recipe import PointerRecipe
 from geodive.config import (
-    ConfigError, ScriptConfig, load_typed_config, validate_positive_integer,
+    ConfigError,
+    ScriptConfig,
+    load_typed_config,
+    validate_positive_integer,
 )
 
 
@@ -28,6 +31,7 @@ _ZOOMEYE_PRESET_ENGINES = {
     "zoomeye.qwen3_caption_first_tiles4": QWEN3_MODEL,
 }
 _DERIVED_ZOOMEYE_KEYS = ("engine", "model_revision", "kind", "tiles")
+
 
 @dataclass(frozen=True)
 class ZoomEyeParameters:
@@ -62,15 +66,20 @@ class CompareConfig(ScriptConfig):
 def _validate_zoomeye(config: Any) -> None:
     values = config.parameters
     parameters = ZoomEyeParameters(
-        kind=str(values["kind"]), engine=str(values["engine"]),
-        model_revision=str(values["model_revision"]), endpoint=str(values["endpoint"]),
-        api_key=str(values["api_key"]), manifest=str(values["manifest"]),
-        cache=str(values["cache"]), imagery=str(values["imagery"]),
+        kind=str(values["kind"]),
+        engine=str(values["engine"]),
+        model_revision=str(values["model_revision"]),
+        endpoint=str(values["endpoint"]),
+        api_key=str(values["api_key"]),
+        manifest=str(values["manifest"]),
+        cache=str(values["cache"]),
+        imagery=str(values["imagery"]),
         query_indices=tuple(int(value) for value in values["query_indices"]),
         budget_pcts=tuple(float(value) for value in values["budget_pcts"]),
         query_concurrency=int(values["query_concurrency"]),
         request_concurrency=int(values["request_concurrency"]),
-        timeout_seconds=float(values["timeout_seconds"]), tiles=int(values["tiles"]),
+        timeout_seconds=float(values["timeout_seconds"]),
+        tiles=int(values["tiles"]),
         k_values=tuple(int(value) for value in values["k_values"]),
     )
     if parameters.kind != "zoomeye":
@@ -102,9 +111,7 @@ def _validate_parameters(config: Any) -> None:
     parameters = config.parameters
     validate_positive_integer("parameters.query_limit", parameters.get("query_limit"), nullable=True)
     if config.preset == "vas.paper_fullgrid" and parameters["reward"] not in {"target", "similarity"}:
-        raise ConfigError(
-            f"parameters.reward: expected target or similarity, got {parameters['reward']!r}"
-        )
+        raise ConfigError(f"parameters.reward: expected target or similarity, got {parameters['reward']!r}")
     if config.preset == "vas.paper_fullgrid":
         for field in ("epochs", "baseline_epochs"):
             validate_positive_integer(f"parameters.{field}", parameters[field])
@@ -115,14 +122,9 @@ def _validate_parameters(config: Any) -> None:
         for field in ("bc_epochs", "head_epochs"):
             validate_positive_integer(f"parameters.{field}", parameters[field])
         cells = tuple(str(value) for value in parameters["cells"])
-        expected = {
-            f"s{int(seed)}f{fold}"
-            for seed in parameters["seeds"] for fold in range(int(parameters["k"]))
-        }
+        expected = {f"s{int(seed)}f{fold}" for seed in parameters["seeds"] for fold in range(int(parameters["k"]))}
         if not cells or len(cells) != len(set(cells)) or not set(cells) <= expected:
-            raise ConfigError(
-                f"parameters.cells: expected unique configured seed-fold cells, got {cells}"
-            )
+            raise ConfigError(f"parameters.cells: expected unique configured seed-fold cells, got {cells}")
 
 
 def validate_compare_config(config: Any) -> None:
@@ -154,17 +156,17 @@ def _runtime_values(raw: dict[str, Any]) -> dict[str, Any]:
         return result
     for key in _DERIVED_ZOOMEYE_KEYS:
         if key in parameters:
-            raise ConfigError(
-                f"parameters.{key}: expected absent (derived from preset), got {parameters[key]!r}"
-            )
+            raise ConfigError(f"parameters.{key}: expected absent (derived from preset), got {parameters[key]!r}")
     engine = _ZOOMEYE_PRESET_ENGINES.get(preset)
     if engine is not None:
-        parameters.update({
-            "engine": engine,
-            "model_revision": ZOOMEYE_ENGINES[engine],
-            "kind": "zoomeye",
-            "tiles": 4,
-        })
+        parameters.update(
+            {
+                "engine": engine,
+                "model_revision": ZOOMEYE_ENGINES[engine],
+                "kind": "zoomeye",
+                "tiles": 4,
+            }
+        )
     parameters["api_key"] = os.environ.get("VLLM_API_KEY", "EMPTY")
     result["parameters"] = parameters
     return result
@@ -173,14 +175,23 @@ def _runtime_values(raw: dict[str, Any]) -> dict[str, Any]:
 def load_compare_config(path: str | Path) -> CompareConfig:
     """Load and validate one comparison experiment."""
     config = load_typed_config(
-        path, CompareConfig, defaults={"timed": False}, transform=_runtime_values,
+        path,
+        CompareConfig,
+        defaults={"timed": False},
+        transform=_runtime_values,
     )
     validate_compare_config(config)
     return config
 
 
 __all__ = [
-    "LLAVA_MODEL", "LLAVA_REVISION", "QWEN3_MODEL", "QWEN3_REVISION",
-    "ZOOMEYE_ENGINES", "CompareConfig", "ZoomEyeParameters",
-    "load_compare_config", "validate_compare_config",
+    "LLAVA_MODEL",
+    "LLAVA_REVISION",
+    "QWEN3_MODEL",
+    "QWEN3_REVISION",
+    "ZOOMEYE_ENGINES",
+    "CompareConfig",
+    "ZoomEyeParameters",
+    "load_compare_config",
+    "validate_compare_config",
 ]

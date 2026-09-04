@@ -12,8 +12,12 @@ from geodive.script import run_script
 def main(argv: Sequence[str] | None = None) -> int:
     """Run head fitting from one YAML configuration."""
     return run_script(
-        load_fit_config, execute, argv, name="run/fit.py",
-        description="Fit GeoDIVE bound heads.", device=True,
+        load_fit_config,
+        execute,
+        argv,
+        name="run/fit.py",
+        description="Fit GeoDIVE bound heads.",
+        device=True,
     )
 
 

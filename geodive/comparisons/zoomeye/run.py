@@ -48,15 +48,14 @@ def _parameters(values: Mapping[str, Any]) -> ZoomEyeParameters:
 
 
 def _select_queries(
-    rows: Sequence[Mapping[str, Any]], indices: Sequence[int],
+    rows: Sequence[Mapping[str, Any]],
+    indices: Sequence[int],
 ) -> tuple[Mapping[str, Any], ...]:
     by_index: dict[int, Mapping[str, Any]] = {}
     for row in rows:
         index = int(row["subset_index"])
         if index in by_index:
-            raise ValueError(
-                f"manifest.subset_index: expected unique values, got duplicate {index}"
-            )
+            raise ValueError(f"manifest.subset_index: expected unique values, got duplicate {index}")
         by_index[index] = row
     missing = [int(index) for index in indices if int(index) not in by_index]
     if missing:
@@ -66,10 +65,7 @@ def _select_queries(
 
 def _budget_caps(tree: PyramidTree, budget_pcts: Sequence[float]) -> dict[float, int]:
     n_nodes, n_roots = len(tree.nodes), len(tree.natural_roots())
-    return {
-        pct: budget_percent_to_cap(pct, n_nodes, n_roots).realized_cap
-        for pct in budget_pcts
-    }
+    return {pct: budget_percent_to_cap(pct, n_nodes, n_roots).realized_cap for pct in budget_pcts}
 
 
 def prepare(config: Any) -> ZoomEyeRequest:
@@ -81,25 +77,41 @@ def prepare(config: Any) -> ZoomEyeRequest:
     gallery_hash = sha256_json(list(tree.nodes))
     if header["ordered_gallery_sha256"] != gallery_hash:
         raise ValueError(
-            "manifest.ordered_gallery_sha256: expected "
-            f"{gallery_hash}, got {header['ordered_gallery_sha256']}"
+            f"manifest.ordered_gallery_sha256: expected {gallery_hash}, got {header['ordered_gallery_sha256']}"
         )
     queries = _select_queries(manifest_rows, parameters.query_indices)
     caps = _budget_caps(tree, parameters.budget_pcts)
     return ZoomEyeRequest(
-        config.preset, config.run_id, config.run_seed, parameters, tree, header,
-        queries, caps, str(info.metadata.get("dataset", "")),
+        config.preset,
+        config.run_id,
+        config.run_seed,
+        parameters,
+        tree,
+        header,
+        queries,
+        caps,
+        str(info.metadata.get("dataset", "")),
     )
 
 
 async def _run_query(
-    row: Mapping[str, Any], tree: PyramidTree, images: ImageRepository,
-    client: OpenAIClient, policy: EnginePolicy, caps: Mapping[float, int],
+    row: Mapping[str, Any],
+    tree: PyramidTree,
+    images: ImageRepository,
+    client: OpenAIClient,
+    policy: EnginePolicy,
+    caps: Mapping[float, int],
 ) -> tuple[dict[str, Any], list[dict[str, object]]]:
     started = time.perf_counter()
     keys = (
-        "subset_index", "parent_pool_index", "inst_id", "site_id", "target_tile",
-        "root_tile", "target_depth", "query_image_sha256",
+        "subset_index",
+        "parent_pool_index",
+        "inst_id",
+        "site_id",
+        "target_tile",
+        "root_tile",
+        "target_depth",
+        "query_image_sha256",
     )
     base = {key: row[key] for key in keys}
     try:
@@ -107,19 +119,29 @@ async def _run_query(
         scorer = QueryScorer(tree, images, query_image, client)
         caption = await scorer.generate_caption()
         result = await run_tiles4_search(
-            tree, scorer, query=int(row["subset_index"]), policy=policy,
-            caps=caps, target_tile=str(row["target_tile"]),
+            tree,
+            scorer,
+            query=int(row["subset_index"]),
+            policy=policy,
+            caps=caps,
+            target_tile=str(row["target_tile"]),
         )
         summary = {
-            **base, "complete": True, "caption": caption,
+            **base,
+            "complete": True,
+            "caption": caption,
             "wall_seconds": time.perf_counter() - started,
-            "natural_stop": result.natural_stop, "checkpoints": result.checkpoints,
+            "natural_stop": result.natural_stop,
+            "checkpoints": result.checkpoints,
         }
         return summary, list(result.visits)
     except Exception as exc:
         return {
-            **base, "complete": False, "error_type": type(exc).__name__,
-            "error": str(exc), "wall_seconds": time.perf_counter() - started,
+            **base,
+            "complete": False,
+            "error_type": type(exc).__name__,
+            "error": str(exc),
+            "wall_seconds": time.perf_counter() - started,
         }, []
 
 
@@ -131,8 +153,11 @@ async def _run_zoomeye(
     query_limit = asyncio.Semaphore(parameters.query_concurrency)
     policy = EnginePolicy.for_engine(parameters.engine)
     async with OpenAIClient(
-        parameters.endpoint, parameters.engine, parameters.api_key,
-        concurrency=parameters.request_concurrency, timeout=parameters.timeout_seconds,
+        parameters.endpoint,
+        parameters.engine,
+        parameters.api_key,
+        concurrency=parameters.request_concurrency,
+        timeout=parameters.timeout_seconds,
     ) as client:
         preflight = await run_preflight(client, images, request.tree, request.queries[0])
 
@@ -150,7 +175,8 @@ async def _run_zoomeye(
 
 
 def _canonical_output(
-    request: ZoomEyeRequest, summaries: Sequence[Mapping[str, Any]],
+    request: ZoomEyeRequest,
+    summaries: Sequence[Mapping[str, Any]],
     visits: Sequence[Mapping[str, object]],
 ):
     rows, prefixes = empty_rows(), []
@@ -170,10 +196,15 @@ def _canonical_output(
             prefix = [node_index[str(row["tile"])] for row in ordered[:realized]]
             rank = checkpoint["native_rank"]
             values = {
-                "seed": request.seed, "fold": -1, "query": query,
-                "site": site_index[str(summary["site_id"])], "arm": 0,
-                "budget_pct": pct, "requested_cap": request.caps[pct],
-                "realized_cap": realized, "reached": bool(checkpoint["target_reached"]),
+                "seed": request.seed,
+                "fold": -1,
+                "query": query,
+                "site": site_index[str(summary["site_id"])],
+                "arm": 0,
+                "budget_pct": pct,
+                "requested_cap": request.caps[pct],
+                "realized_cap": realized,
+                "reached": bool(checkpoint["target_reached"]),
                 "rank": realized + 1 if rank is None else int(rank),
             }
             for key, value in values.items():
@@ -183,18 +214,25 @@ def _canonical_output(
 
 
 def _manifest(
-    request: ZoomEyeRequest, summaries: Sequence[Mapping[str, Any]],
+    request: ZoomEyeRequest,
+    summaries: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
     complete = sum(bool(row["complete"]) for row in summaries)
     return {
-        "schema_version": 1, "run_id": request.run_id, "seed": request.seed,
-        "preset": request.preset, "arm": arm_name(request.parameters.engine),
+        "schema_version": 1,
+        "run_id": request.run_id,
+        "seed": request.seed,
+        "preset": request.preset,
+        "arm": arm_name(request.parameters.engine),
         "engine": request.parameters.engine,
         "model_revision": request.parameters.model_revision,
         "model_revision_source": "configured_request_not_endpoint_observation",
-        "variant": "caption_first", "tree_mode": "tiles4",
-        "n_nodes": len(request.tree.nodes), "n_roots": len(request.tree.natural_roots()),
-        "n_queries_requested": len(summaries), "n_queries_complete": complete,
+        "variant": "caption_first",
+        "tree_mode": "tiles4",
+        "n_nodes": len(request.tree.nodes),
+        "n_roots": len(request.tree.natural_roots()),
+        "n_queries_requested": len(summaries),
+        "n_queries_complete": complete,
         "n_queries_failed": len(summaries) - complete,
         "query_indices": list(request.parameters.query_indices),
         "budget_pcts": list(request.parameters.budget_pcts),
@@ -222,7 +260,9 @@ def evaluate(request: ZoomEyeRequest) -> ComparisonOutput:
     records = _canonical_output(request, summaries, visits)
     manifest = _manifest(request, summaries)
     result = comparison_output(
-        records, preset=request.preset, dataset=request.dataset,
+        records,
+        preset=request.preset,
+        dataset=request.dataset,
         k_values=request.parameters.k_values,
         details={"run_manifest": manifest, "preflight": preflight},
         artifacts={

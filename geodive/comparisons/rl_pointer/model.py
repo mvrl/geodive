@@ -14,16 +14,32 @@ class PointerPolicy(nn.Module):
     """Score a ragged frontier with value-head parameters untrained by the imitation objective."""
 
     def __init__(
-        self, node_dim: int = NODE_FEATURE_DIM, state_dim: int = STATE_FEATURE_DIM,
-        hidden: int = 128, dropout: float = 0.1,
+        self,
+        node_dim: int = NODE_FEATURE_DIM,
+        state_dim: int = STATE_FEATURE_DIM,
+        hidden: int = 128,
+        dropout: float = 0.1,
     ) -> None:
         super().__init__()
         self.node_dim, self.state_dim, self.hidden = int(node_dim), int(state_dim), int(hidden)
         self.dropout_p = float(dropout)
-        self.node_mlp = nn.Sequential(nn.Linear(node_dim, hidden), nn.GELU(), nn.Dropout(dropout),
-                                      nn.LayerNorm(hidden), nn.Linear(hidden, hidden), nn.GELU(), nn.Dropout(dropout))
-        self.state_mlp = nn.Sequential(nn.Linear(state_dim, hidden), nn.GELU(), nn.Dropout(dropout),
-                                       nn.Linear(hidden, hidden), nn.GELU(), nn.Dropout(dropout))
+        self.node_mlp = nn.Sequential(
+            nn.Linear(node_dim, hidden),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.LayerNorm(hidden),
+            nn.Linear(hidden, hidden),
+            nn.GELU(),
+            nn.Dropout(dropout),
+        )
+        self.state_mlp = nn.Sequential(
+            nn.Linear(state_dim, hidden),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden, hidden),
+            nn.GELU(),
+            nn.Dropout(dropout),
+        )
         self.frontier_mlp = nn.Sequential(nn.Linear(2 * hidden, hidden), nn.GELU())
         self.node_pointer, self.state_pointer = nn.Linear(hidden, hidden), nn.Linear(hidden, hidden)
         self.frontier_pointer, self.pointer_out = nn.Linear(hidden, hidden), nn.Linear(hidden, 1, bias=False)
@@ -35,7 +51,8 @@ class PointerPolicy(nn.Module):
         for module in self.modules():
             if isinstance(module, nn.Linear):
                 nn.init.xavier_uniform_(module.weight)
-                if module.bias is not None: nn.init.zeros_(module.bias)
+                if module.bias is not None:
+                    nn.init.zeros_(module.bias)
 
     def forward_logits(self, node_features, state_features, mask):
         """Return masked frontier logits from node, state, and frontier context."""
@@ -46,8 +63,10 @@ class PointerPolicy(nn.Module):
             raise ValueError("inputs: expected node[B,F,D], state[B,G], mask[B,F], got invalid")
         if not bool(mask.any(1).all()):
             raise ValueError("mask: expected one valid frontier entry per row, got empty row")
-        node = self.node_mlp(node_features); state = self.state_mlp(state_features)
-        valid = mask.unsqueeze(-1); count = valid.sum(1).clamp_min(1)
+        node = self.node_mlp(node_features)
+        state = self.state_mlp(state_features)
+        valid = mask.unsqueeze(-1)
+        count = valid.sum(1).clamp_min(1)
         mean = (node * valid).sum(1) / count
         maximum = node.masked_fill(~valid, -torch.inf).max(1).values
         frontier = self.frontier_mlp(torch.cat((mean, maximum), -1))
@@ -63,13 +82,21 @@ class PointwiseControl(nn.Module):
     def __init__(self, hidden: int = 128, dropout: float = 0.1) -> None:
         super().__init__()
         self.hidden, self.dropout_p = int(hidden), float(dropout)
-        self.network = nn.Sequential(nn.Linear(POINTWISE_FEATURE_DIM, hidden), nn.GELU(), nn.Dropout(dropout),
-                                     nn.LayerNorm(hidden), nn.Linear(hidden, hidden), nn.GELU(), nn.Dropout(dropout),
-                                     nn.Linear(hidden, 1))
+        self.network = nn.Sequential(
+            nn.Linear(POINTWISE_FEATURE_DIM, hidden),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.LayerNorm(hidden),
+            nn.Linear(hidden, hidden),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden, 1),
+        )
         for module in self.modules():
             if isinstance(module, nn.Linear):
                 nn.init.xavier_uniform_(module.weight)
-                if module.bias is not None: nn.init.zeros_(module.bias)
+                if module.bias is not None:
+                    nn.init.zeros_(module.bias)
 
     def forward(self, node_features, mask=None):
         """Return optional-mask pointwise logits."""

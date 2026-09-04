@@ -102,7 +102,7 @@ def preflight_torch_artifact() -> None:
 def artifact_sibling(summary: str | Path, suffix: str) -> Path:
     """Append an artifact suffix after an optional JSON summary extension."""
     path = Path(summary)
-    stem = str(path)[:-len(path.suffix)] if path.suffix == ".json" else str(path)
+    stem = str(path)[: -len(path.suffix)] if path.suffix == ".json" else str(path)
     if not suffix.startswith("."):
         raise ValueError(f"suffix: expected leading dot, got {suffix!r}")
     return Path(stem + suffix)
@@ -134,9 +134,7 @@ def resolve_portable_path(value: str, roots: Mapping[str, str | Path]) -> Path:
         try:
             target.resolve().relative_to(root.resolve())
         except ValueError as exc:
-            raise ValueError(
-                f"path: expected location under {name} root, got {relative!r}"
-            ) from exc
+            raise ValueError(f"path: expected location under {name} root, got {relative!r}") from exc
         return target
     return Path(value)
 
@@ -174,13 +172,14 @@ def resolve_tile(tile: str, roots: Sequence[Path]) -> tuple[Path, dict[str, Any]
         if len(set(digests)) > 1:
             raise ValueError(f"tile {tile}: expected one file in {root}, got {len(files)}")
         if files:
-            holdings.append({
-                "root": str(root),
-                "files": [
-                    {"path": str(path), "sha256": digest}
-                    for path, digest in zip(files, digests, strict=True)
-                ],
-            })
+            holdings.append(
+                {
+                    "root": str(root),
+                    "files": [
+                        {"path": str(path), "sha256": digest} for path, digest in zip(files, digests, strict=True)
+                    ],
+                }
+            )
     if not holdings:
         raise ValueError(f"tile: expected image for {tile}, got missing")
     used = Path(holdings[0]["files"][0]["path"])
@@ -192,11 +191,7 @@ def resolve_tile(tile: str, roots: Sequence[Path]) -> tuple[Path, dict[str, Any]
 
 def divergent_duplicate(duplicate: Mapping[str, Any]) -> bool:
     """Return whether a cross-root duplicate contains differing bytes."""
-    digests = {
-        file["sha256"]
-        for holding in duplicate["roots"]
-        for file in holding["files"]
-    }
+    digests = {file["sha256"] for holding in duplicate["roots"] for file in holding["files"]}
     return len(digests) > 1
 
 
@@ -290,7 +285,9 @@ def atomic_write(
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary: Path | None = None
     try:
-        with tempfile.NamedTemporaryFile(mode="w+b", dir=target.parent, prefix=f".{target.name}.", delete=False) as handle:
+        with tempfile.NamedTemporaryFile(
+            mode="w+b", dir=target.parent, prefix=f".{target.name}.", delete=False
+        ) as handle:
             temporary = Path(handle.name)
             _write_payload(handle, kind, payload)
             handle.flush()

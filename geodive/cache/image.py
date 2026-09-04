@@ -19,7 +19,10 @@ from geodive.tree import PyramidTree
 
 class _GalleryRows(Dataset):
     def __init__(
-        self, evalset: EvalSet, rows: list[int], preprocess: Callable,
+        self,
+        evalset: EvalSet,
+        rows: list[int],
+        preprocess: Callable,
     ) -> None:
         self.evalset, self.rows, self.preprocess = evalset, rows, preprocess
 
@@ -32,7 +35,10 @@ class _GalleryRows(Dataset):
 
 class _QueryRows(Dataset):
     def __init__(
-        self, evalset: EvalSet, queries: list[Any], preprocess: Callable,
+        self,
+        evalset: EvalSet,
+        queries: list[Any],
+        preprocess: Callable,
     ) -> None:
         self.evalset, self.queries, self.preprocess = evalset, queries, preprocess
 
@@ -45,7 +51,9 @@ class _QueryRows(Dataset):
 
 def _loader(dataset: Dataset, batch_size: int, workers: int) -> DataLoader:
     kwargs: dict[str, Any] = {
-        "batch_size": batch_size, "shuffle": False, "num_workers": workers,
+        "batch_size": batch_size,
+        "shuffle": False,
+        "num_workers": workers,
         "persistent_workers": workers > 0,
         "pin_memory": torch.cuda.is_available(),
     }
@@ -55,8 +63,10 @@ def _loader(dataset: Dataset, batch_size: int, workers: int) -> DataLoader:
 
 
 def _encode(
-    dataset: Dataset, encode_fn: Callable[[torch.Tensor], torch.Tensor],
-    batch_size: int, workers: int,
+    dataset: Dataset,
+    encode_fn: Callable[[torch.Tensor], torch.Tensor],
+    batch_size: int,
+    workers: int,
 ) -> torch.Tensor:
     chunks = [encode_fn(batch).detach().cpu() for batch in _loader(dataset, batch_size, workers)]
     if not chunks:
@@ -72,53 +82,78 @@ def _sorted_order(rows: list[int] | np.ndarray) -> tuple[np.ndarray, np.ndarray]
 
 
 def encode_gallery(
-    evalset: EvalSet, preprocess: Callable,
-    encode_fn: Callable[[torch.Tensor], torch.Tensor], batch_size: int, workers: int,
+    evalset: EvalSet,
+    preprocess: Callable,
+    encode_fn: Callable[[torch.Tensor], torch.Tensor],
+    batch_size: int,
+    workers: int,
 ) -> torch.Tensor:
     """Encode gallery rows in their frozen node order."""
     rows = np.asarray(evalset.gallery_rows)
     order, inverse = _sorted_order(rows)
     encoded = _encode(
         _GalleryRows(evalset, rows[order].tolist(), preprocess),
-        encode_fn, batch_size, workers,
+        encode_fn,
+        batch_size,
+        workers,
     )
     return encoded[inverse]
 
 
 def encode_queries(
-    evalset: EvalSet, preprocess: Callable,
-    encode_fn: Callable[[torch.Tensor], torch.Tensor], batch_size: int, workers: int,
+    evalset: EvalSet,
+    preprocess: Callable,
+    encode_fn: Callable[[torch.Tensor], torch.Tensor],
+    batch_size: int,
+    workers: int,
 ) -> torch.Tensor:
     """Encode crop queries in their frozen query order."""
     rows = [evalset.tile_to_row[query.target_id] for query in evalset.queries]
     order, inverse = _sorted_order(rows)
     queries = [evalset.queries[int(index)] for index in order]
     encoded = _encode(
-        _QueryRows(evalset, queries, preprocess), encode_fn, batch_size, workers,
+        _QueryRows(evalset, queries, preprocess),
+        encode_fn,
+        batch_size,
+        workers,
     )
     return encoded[inverse]
 
 
 def _cache_payload(
-    evalset: EvalSet, node_embeddings: np.ndarray,
-    query_embeddings: np.ndarray, encoder_name: str, tree: PyramidTree,
+    evalset: EvalSet,
+    node_embeddings: np.ndarray,
+    query_embeddings: np.ndarray,
+    encoder_name: str,
+    tree: PyramidTree,
 ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
     gaps = object_ancestor_gaps(query_embeddings, evalset.target_ids, node_embeddings, tree)
     arrays = {
         "node_emb": node_embeddings.astype(np.float32),
         "query_emb": query_embeddings.astype(np.float32),
-        "gt": evalset.ground_truth(), "size_fracs": evalset.size_fracs.astype(np.float32),
-        "anc_idx": gaps["anc_idx"], "gap": gaps["gap"], "query_idx": gaps["query_idx"],
-        "target_score": gaps["target_score"], "dzoom": gaps["dzoom"],
+        "gt": evalset.ground_truth(),
+        "size_fracs": evalset.size_fracs.astype(np.float32),
+        "anc_idx": gaps["anc_idx"],
+        "gap": gaps["gap"],
+        "query_idx": gaps["query_idx"],
+        "target_score": gaps["target_score"],
+        "dzoom": gaps["dzoom"],
     }
     metadata = {
-        "schema_version": 1, "modality": "image", "band": None,
+        "schema_version": 1,
+        "modality": "image",
+        "band": None,
         "node_ids": list(evalset.gallery_ids),
-        "query_ids": list(evalset.query_ids), "dataset": evalset.name, "encoder": encoder_name,
-        "categories": list(evalset.categories), "n_queries": len(evalset.queries),
-        "n_gap_rows": len(gaps["gap"]), "link_mode": "exact",
+        "query_ids": list(evalset.query_ids),
+        "dataset": evalset.name,
+        "encoder": encoder_name,
+        "categories": list(evalset.categories),
+        "n_queries": len(evalset.queries),
+        "n_gap_rows": len(gaps["gap"]),
+        "link_mode": "exact",
         "evalset_sampling": {
-            "num_queries": evalset.num_queries, "seed": evalset.seed,
+            "num_queries": evalset.num_queries,
+            "seed": evalset.seed,
             "min_pixel_area": evalset.min_pixel_area,
             "gallery_size": evalset.gallery_size,
         },
@@ -157,23 +192,30 @@ def _tree_metadata(tree: PyramidTree) -> dict[str, Any]:
     view = tree.index_view()
     branches = np.asarray([len(row) for row in view.children if len(row)], dtype=np.float64)
     output = dict(tree.stats())
-    output.update({
-        "median_branching": float(np.median(branches)) if len(branches) else 0.0,
-        "depth_hist": _histogram(view.depth), "zoom_hist": _histogram(view.zoom),
-    })
+    output.update(
+        {
+            "median_branching": float(np.median(branches)) if len(branches) else 0.0,
+            "depth_hist": _histogram(view.depth),
+            "zoom_hist": _histogram(view.zoom),
+        }
+    )
     return output
 
 
 def _validate_resumed_cache(
-    info: BoundCacheInfo, evalset: EvalSet, encoder_name: str,
+    info: BoundCacheInfo,
+    evalset: EvalSet,
+    encoder_name: str,
 ) -> None:
     metadata = info.metadata
     expected = {
-        "node_ids": list(evalset.gallery_ids), "categories": list(evalset.categories),
+        "node_ids": list(evalset.gallery_ids),
+        "categories": list(evalset.categories),
         "dataset": evalset.name,
         "encoder": encoder_name,
         "evalset_sampling": {
-            "num_queries": evalset.num_queries, "seed": evalset.seed,
+            "num_queries": evalset.num_queries,
+            "seed": evalset.seed,
             "min_pixel_area": evalset.min_pixel_area,
             "gallery_size": evalset.gallery_size,
         },
@@ -193,8 +235,13 @@ def _validate_resumed_cache(
 
 
 def build_image_cache(
-    evalset: EvalSet, encoder: Any, stem: str | Path, *,
-    batch_size: int = 256, workers: int = 8, mode: str = "error",
+    evalset: EvalSet,
+    encoder: Any,
+    stem: str | Path,
+    *,
+    batch_size: int = 256,
+    workers: int = 8,
+    mode: str = "error",
 ) -> BoundCacheInfo:
     """Encode one evaluation set and emit its bound-cache pair."""
     target = Path(stem)
@@ -204,19 +251,31 @@ def build_image_cache(
         return resumed
     tree = _gap_tree(evalset)
     gallery = encode_gallery(
-        evalset, encoder.preprocess,
-        lambda batch: encoder.encode(batch, role="gallery"), batch_size, workers,
+        evalset,
+        encoder.preprocess,
+        lambda batch: encoder.encode(batch, role="gallery"),
+        batch_size,
+        workers,
     )
     queries = encode_queries(
-        evalset, encoder.preprocess,
-        lambda batch: encoder.encode(batch, role="query"), batch_size, workers,
+        evalset,
+        encoder.preprocess,
+        lambda batch: encoder.encode(batch, role="query"),
+        batch_size,
+        workers,
     )
     arrays, metadata = _cache_payload(
-        evalset, gallery.float().numpy(), queries.float().numpy(), str(encoder.name), tree,
+        evalset,
+        gallery.float().numpy(),
+        queries.float().numpy(),
+        str(encoder.name),
+        tree,
     )
     return store.write_bound_cache(target, arrays, metadata, mode=mode)
 
 
 __all__ = [
-    "build_image_cache", "encode_gallery", "encode_queries",
+    "build_image_cache",
+    "encode_gallery",
+    "encode_queries",
 ]

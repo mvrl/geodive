@@ -14,12 +14,32 @@ from PIL import Image
 
 from geodive.data.crops import crop_with_padding, image_to_rgb
 
-TIER1_KEYS = frozenset({
-    "building", "amenity", "shop", "office", "tourism", "leisure", "landuse",
-    "natural", "waterway", "railway", "boundary", "place", "power", "sport",
-    "military", "healthcare", "public_transport", "aeroway", "man_made",
-    "historic", "religion", "barrier",
-})
+TIER1_KEYS = frozenset(
+    {
+        "building",
+        "amenity",
+        "shop",
+        "office",
+        "tourism",
+        "leisure",
+        "landuse",
+        "natural",
+        "waterway",
+        "railway",
+        "boundary",
+        "place",
+        "power",
+        "sport",
+        "military",
+        "healthcare",
+        "public_transport",
+        "aeroway",
+        "man_made",
+        "historic",
+        "religion",
+        "barrier",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -73,8 +93,11 @@ class EvalSet:
         """Create one query crop from its target tile."""
         image = self.fetch_image(self.tile_to_row[query.target_id])
         crop = crop_with_padding(
-            np.asarray(image), query.bbox_px, padding_frac=self.crop_padding,
-            min_pad_px=self.min_pad_px, fill_value=self.crop_fill_value,
+            np.asarray(image),
+            query.bbox_px,
+            padding_frac=self.crop_padding,
+            min_pad_px=self.min_pad_px,
+            fill_value=self.crop_fill_value,
         )
         if crop is None:
             raise ValueError(f"query.{query.query_id}.bbox_px: expected valid crop, got degenerate")
@@ -98,9 +121,7 @@ def load_tiled_imagery(ref: str | Path):
     local = isinstance(ref, Path) or path.exists() or "/" in value or "\\" in value
     if local:
         if not path.exists():
-            raise ValueError(
-                f"imagery: expected existing local path, got {value}"
-            )
+            raise ValueError(f"imagery: expected existing local path, got {value}")
         value = load_from_disk(str(path))
         if hasattr(value, "keys") and "train" in value.keys():
             value = value["train"]
@@ -129,15 +150,16 @@ def _tag_vocab_path(instances: str | Path, value: str | Path | None) -> Path | N
 
 
 def _validated_fetch(
-    imagery: Any, locations: Sequence[str], tile_px: int,
+    imagery: Any,
+    locations: Sequence[str],
+    tile_px: int,
 ) -> Callable[[int], Image.Image]:
     def fetch(row: int) -> Image.Image:
         tile = str(locations[int(row)])
         image = image_to_rgb(imagery[int(row)]["image"])
         if image.size != (tile_px, tile_px):
             raise ValueError(
-                f"imagery.image[{tile}]: expected {tile_px}x{tile_px} pixels, "
-                f"got {image.width}x{image.height}"
+                f"imagery.image[{tile}]: expected {tile_px}x{tile_px} pixels, got {image.width}x{image.height}"
             )
         return image
 
@@ -145,8 +167,10 @@ def _validated_fetch(
 
 
 def _validate_evalset_options(
-    num_queries: int | None, min_pixel_area: int,
-    gallery_size: int | None, tile_px: int,
+    num_queries: int | None,
+    min_pixel_area: int,
+    gallery_size: int | None,
+    tile_px: int,
 ) -> None:
     if num_queries is not None and num_queries <= 0:
         raise ValueError(f"num_queries: expected positive integer or null, got {num_queries}")
@@ -159,7 +183,9 @@ def _validate_evalset_options(
 
 
 def _category(
-    instance: int, tag_ids: np.ndarray | None, tag_ptr: np.ndarray | None,
+    instance: int,
+    tag_ids: np.ndarray | None,
+    tag_ptr: np.ndarray | None,
     vocabulary: Mapping[int, tuple[str, str]],
 ) -> str:
     if tag_ids is None or tag_ptr is None:
@@ -181,15 +207,16 @@ def _instance_arrays(path: str | Path, categories: bool) -> dict[str, np.ndarray
         if categories:
             absent = sorted({"tag_ids", "tag_ids_ptr"} - set(npz_file.files))
             if absent:
-                raise ValueError(
-                    f"instances: expected tag arrays with tag_vocab, got missing {absent}"
-                )
+                raise ValueError(f"instances: expected tag arrays with tag_vocab, got missing {absent}")
         return {key: np.asarray(npz_file[key]) for key in required + optional if key in npz_file.files}
 
 
 def _eligible_instances(
-    arrays: Mapping[str, np.ndarray], tile_to_row: Mapping[str, int],
-    min_pixel_area: int, num_queries: int | None, seed: int,
+    arrays: Mapping[str, np.ndarray],
+    tile_to_row: Mapping[str, int],
+    min_pixel_area: int,
+    num_queries: int | None,
+    seed: int,
 ) -> list[int]:
     eligible = []
     for index, zoom in enumerate(arrays["anchor_zoom"]):
@@ -204,38 +231,48 @@ def _eligible_instances(
 
 
 def _queries(
-    arrays: Mapping[str, np.ndarray], ids: Sequence[int],
-    tile_to_row: Mapping[str, int], vocabulary: Mapping[int, tuple[str, str]],
+    arrays: Mapping[str, np.ndarray],
+    ids: Sequence[int],
+    tile_to_row: Mapping[str, int],
+    vocabulary: Mapping[int, tuple[str, str]],
     tile_px: int,
 ) -> list[ImageQuery]:
     output = []
     tag_ids, tag_ptr = arrays.get("tag_ids"), arrays.get("tag_ids_ptr")
     for instance in ids:
-        tile = f"{int(arrays['anchor_zoom'][instance])}_{int(arrays['anchor_x'][instance])}_{int(arrays['anchor_y'][instance])}"
+        zoom, x, y = (int(arrays[key][instance]) for key in ("anchor_zoom", "anchor_x", "anchor_y"))
+        tile = f"{zoom}_{x}_{y}"
         bbox = np.asarray(arrays["bbox_px"][instance], dtype=np.float32)
         if tile not in tile_to_row or bbox[2] <= bbox[0] or bbox[3] <= bbox[1]:
             continue
-        output.append(ImageQuery(
-            int(instance), tile, bbox,
-            float(arrays["pixel_area_at_anchor"][instance]) / float(tile_px * tile_px),
-            _category(instance, tag_ids, tag_ptr, vocabulary),
-        ))
+        output.append(
+            ImageQuery(
+                int(instance),
+                tile,
+                bbox,
+                float(arrays["pixel_area_at_anchor"][instance]) / float(tile_px * tile_px),
+                _category(instance, tag_ids, tag_ptr, vocabulary),
+            )
+        )
     return output
 
 
 def _require_category_hits(
-    queries: Sequence[ImageQuery], vocabulary: Mapping[int, tuple[str, str]] | None,
+    queries: Sequence[ImageQuery],
+    vocabulary: Mapping[int, tuple[str, str]] | None,
 ) -> None:
     if vocabulary is not None and queries and all(query.category == "other" for query in queries):
         raise ValueError(
-            f"categories: expected at least one Tier-1 tag from tag_vocab, "
-            f"got 0 of {len(queries)} queries"
+            f"categories: expected at least one Tier-1 tag from tag_vocab, got 0 of {len(queries)} queries"
         )
 
 
 def _gallery_ids(
-    required: set[str], site_of: Mapping[str, str], members: Mapping[str, list[str]],
-    target_size: int | None, seed: int,
+    required: set[str],
+    site_of: Mapping[str, str],
+    members: Mapping[str, list[str]],
+    target_size: int | None,
+    seed: int,
 ) -> list[str]:
     required_sites = {site_of[tile] for tile in required}
     gallery = {tile for site in required_sites for tile in members[site]}
@@ -252,10 +289,17 @@ def _gallery_ids(
 
 
 def build_evalset(
-    imagery: Any, instances: str | Path, *, tag_vocab: str | Path | None,
-    num_queries: int | None, seed: int, min_pixel_area: int,
-    gallery_size: int | None, tile_px: int,
-    crop_padding: float = 0.15, min_pad_px: int = 4,
+    imagery: Any,
+    instances: str | Path,
+    *,
+    tag_vocab: str | Path | None,
+    num_queries: int | None,
+    seed: int,
+    min_pixel_area: int,
+    gallery_size: int | None,
+    tile_px: int,
+    crop_padding: float = 0.15,
+    min_pad_px: int = 4,
     crop_fill_value: Sequence[float] = (0.430, 0.411, 0.296),
     name: str = "dense20k",
 ) -> EvalSet:
@@ -268,13 +312,9 @@ def build_evalset(
     locations, site_ids = list(imagery["location"]), list(imagery["site_id"])
     normalized = [str(tile) for tile in locations]
     seen: set[str] = set()
-    duplicates = sorted(
-        {tile for tile in normalized if tile in seen or seen.add(tile)}
-    )
+    duplicates = sorted({tile for tile in normalized if tile in seen or seen.add(tile)})
     if duplicates:
-        raise ValueError(
-            f"imagery.location: expected unique tile ids, got duplicates {duplicates[:20]}"
-        )
+        raise ValueError(f"imagery.location: expected unique tile ids, got duplicates {duplicates[:20]}")
     tile_to_row = {str(tile): index for index, tile in enumerate(locations)}
     members: dict[str, list[str]] = {}
     site_of: dict[str, str] = {}
@@ -287,17 +327,25 @@ def build_evalset(
     queries = _queries(arrays, eligible, tile_to_row, vocabulary or {}, tile_px)
     if len(queries) != len(eligible):
         dropped = len(eligible) - len(queries)
-        raise ValueError(
-            f"instances.bbox_px: expected positive-area boxes, got {dropped} degenerate rows"
-        )
+        raise ValueError(f"instances.bbox_px: expected positive-area boxes, got {dropped} degenerate rows")
     _require_category_hits(queries, vocabulary)
     gallery = _gallery_ids(set(query.target_id for query in queries), site_of, members, gallery_size, seed)
     return EvalSet(
-        gallery, [tile_to_row[tile] for tile in gallery], queries,
-        _validated_fetch(imagery, normalized, tile_px), tile_to_row,
-        num_queries, seed, min_pixel_area, gallery_size, tile_px,
+        gallery,
+        [tile_to_row[tile] for tile in gallery],
+        queries,
+        _validated_fetch(imagery, normalized, tile_px),
+        tile_to_row,
+        num_queries,
+        seed,
+        min_pixel_area,
+        gallery_size,
+        tile_px,
         "disabled" if tag_vocab is None else str(tag_vocab),
-        crop_padding, min_pad_px, crop_fill_value, name,
+        crop_padding,
+        min_pad_px,
+        crop_fill_value,
+        name,
     )
 
 
@@ -323,6 +371,10 @@ def validate_dataset_options(dataset: str, options: Mapping[str, Any]) -> None:
 
 
 __all__ = [
-    "EvalSet", "ImageQuery", "build_evalset", "load_tiled_imagery",
-    "cache_evalset_factory", "validate_dataset_options",
+    "EvalSet",
+    "ImageQuery",
+    "build_evalset",
+    "load_tiled_imagery",
+    "cache_evalset_factory",
+    "validate_dataset_options",
 ]

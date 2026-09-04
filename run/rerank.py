@@ -12,8 +12,12 @@ from geodive.script import run_script
 def main(argv: Sequence[str] | None = None) -> int:
     """Run reranking from one YAML configuration."""
     return run_script(
-        load_rerank_config, execute, argv, name="run/rerank.py",
-        description="Evaluate GeoDIVE reranking.", device=True,
+        load_rerank_config,
+        execute,
+        argv,
+        name="run/rerank.py",
+        description="Evaluate GeoDIVE reranking.",
+        device=True,
     )
 
 

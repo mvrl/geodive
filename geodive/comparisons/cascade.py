@@ -40,7 +40,8 @@ def _load_array(path: str, expected_rows: int, field: str) -> np.ndarray:
 
 def prepare(config: Any) -> CascadeRequest:
     """Load and validate cheap embeddings against the expensive cache."""
-    parameters = config.parameters; data = load_descent_data(parameters["cache"])
+    parameters = config.parameters
+    data = load_descent_data(parameters["cache"])
     gallery = _load_array(parameters["cheap_gallery"], len(data.tree.nodes), "cheap_gallery")
     queries = _load_array(parameters["cheap_queries"], len(data.arrays["query_emb"]), "cheap_queries")
     if gallery.shape[1] != queries.shape[1]:
@@ -49,14 +50,17 @@ def prepare(config: Any) -> CascadeRequest:
 
 
 def cascade_visits(
-    cheap_scores: np.ndarray, expensive_scores: np.ndarray, shortlist: int,
+    cheap_scores: np.ndarray,
+    expensive_scores: np.ndarray,
+    shortlist: int,
 ) -> np.ndarray:
     """Return expensive-score ordering inside each cheap shortlist."""
     cheap, expensive = np.asarray(cheap_scores), np.asarray(expensive_scores)
     if cheap.shape != expensive.shape or cheap.ndim != 2:
         raise ValueError(f"scores: expected aligned [Q,N] matrices, got {cheap.shape} and {expensive.shape}")
     count = min(int(shortlist), cheap.shape[1])
-    if count <= 0: raise ValueError(f"shortlist: expected positive integer, got {shortlist}")
+    if count <= 0:
+        raise ValueError(f"shortlist: expected positive integer, got {shortlist}")
     partition = np.argpartition(-cheap, count - 1, axis=1)[:, :count]
     output = np.empty_like(partition)
     for row in range(len(cheap)):
@@ -70,7 +74,8 @@ def _score(left: np.ndarray, right: np.ndarray, device: str) -> np.ndarray:
     selected = torch.device(device)
     a = functional.normalize(torch.as_tensor(left, device=selected), dim=-1)
     b = functional.normalize(torch.as_tensor(right, device=selected), dim=-1)
-    with torch.no_grad(): return (a @ b.T).cpu().numpy()
+    with torch.no_grad():
+        return (a @ b.T).cpu().numpy()
 
 
 def evaluate(request: CascadeRequest):
@@ -80,8 +85,14 @@ def evaluate(request: CascadeRequest):
     rows, visits = empty_rows(), []
     flops_ratio = float(parameters["cheap_flops"]) / float(parameters["backbone_flops"])
     for seed in parameters["seeds"]:
-        folds = site_kfold(data.tree, data.arrays["gt"], k=parameters["k"], seed=seed,
-                           val_frac=parameters["val_frac"], strict_nodes=True)
+        folds = site_kfold(
+            data.tree,
+            data.arrays["gt"],
+            k=parameters["k"],
+            seed=seed,
+            val_frac=parameters["val_frac"],
+            strict_nodes=True,
+        )
         for fold in folds:
             queries = np.asarray(fold.split.test_q, dtype=np.int64)
             cheap = _score(request.cheap_queries[queries], request.cheap_gallery, request.device)
@@ -91,15 +102,33 @@ def evaluate(request: CascadeRequest):
                 pct = 100.0 * (flops_ratio + min(shortlist, len(data.tree.nodes)) / len(data.tree.nodes))
                 for local, query in enumerate(queries):
                     target = int(data.arrays["gt"][query])
-                    append_visit(rows, seed=seed, fold=fold.index, query=int(query),
-                                 site=int(fold.split.node_root[target]), arm=arm, budget_pct=pct,
-                                 requested_cap=min(shortlist, len(data.tree.nodes)), visited=selected[local],
-                                 retrieval=expensive[local], target=target); visits.append(selected[local])
+                    append_visit(
+                        rows,
+                        seed=seed,
+                        fold=fold.index,
+                        query=int(query),
+                        site=int(fold.split.node_root[target]),
+                        arm=arm,
+                        budget_pct=pct,
+                        requested_cap=min(shortlist, len(data.tree.nodes)),
+                        visited=selected[local],
+                        retrieval=expensive[local],
+                        target=target,
+                    )
+                    visits.append(selected[local])
     records = make_canonical_records(arms, rows, visits)
-    details = {"flops_ratio": flops_ratio, "latency_ratio": float(parameters["latency_ratio"]),
-               "cost_formula": "cheap_full_gallery_plus_expensive_shortlist"}
-    return comparison_output(records, preset="cascade.paper", dataset=str(data.metadata.get("dataset", "")),
-                             k_values=parameters["k_values"], details=details)
+    details = {
+        "flops_ratio": flops_ratio,
+        "latency_ratio": float(parameters["latency_ratio"]),
+        "cost_formula": "cheap_full_gallery_plus_expensive_shortlist",
+    }
+    return comparison_output(
+        records,
+        preset="cascade.paper",
+        dataset=str(data.metadata.get("dataset", "")),
+        k_values=parameters["k_values"],
+        details=details,
+    )
 
 
 PRESETS = (ComparisonSpec("cascade.paper", "fold_seed", "two_stage", prepare, evaluate),)

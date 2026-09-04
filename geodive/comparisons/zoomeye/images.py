@@ -71,8 +71,10 @@ def focus_rectangle(tree: PyramidTree, node: str, patch_scale: float = PATCH_SCA
     width, height = (x1 - x0) * patch_scale, (y1 - y0) * patch_scale
     center_x, center_y = (x0 + x1) / 2.0, (y0 + y1) / 2.0
     values = (
-        max(0.0, center_x - width / 2), max(0.0, center_y - height / 2),
-        min(255.0, center_x + width / 2), min(255.0, center_y + height / 2),
+        max(0.0, center_x - width / 2),
+        max(0.0, center_y - height / 2),
+        min(255.0, center_x + width / 2),
+        min(255.0, center_y + height / 2),
     )
     return tuple(int(round(value)) for value in values)
 
@@ -170,5 +172,10 @@ class ImageRepository:
 
 
 __all__ = [
-    "EncodedImage", "ImageRepository", "encode_image", "focus_rectangle", "prompt_messages", "root_of",
+    "EncodedImage",
+    "ImageRepository",
+    "encode_image",
+    "focus_rectangle",
+    "prompt_messages",
+    "root_of",
 ]

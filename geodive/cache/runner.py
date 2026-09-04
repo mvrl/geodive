@@ -47,11 +47,16 @@ def _evalset(config: CacheConfig):
         raise ValueError(f"dataset: expected a registered dataset or a directory name, got {config.dataset!r}")
     imagery = load_tiled_imagery(root / "imagery")
     return build_evalset(
-        imagery, root / "instances/inst_metadata.npz",
-        tag_vocab=config.tag_vocab, num_queries=config.num_queries,
-        seed=config.seed, min_pixel_area=config.min_pixel_area,
-        gallery_size=config.gallery_size, tile_px=config.tile_px,
-        crop_padding=config.crop.padding, min_pad_px=config.crop.min_pixels,
+        imagery,
+        root / "instances/inst_metadata.npz",
+        tag_vocab=config.tag_vocab,
+        num_queries=config.num_queries,
+        seed=config.seed,
+        min_pixel_area=config.min_pixel_area,
+        gallery_size=config.gallery_size,
+        tile_px=config.tile_px,
+        crop_padding=config.crop.padding,
+        min_pad_px=config.crop.min_pixels,
         name=config.dataset,
     )
 
@@ -70,22 +75,33 @@ def execute(
         return
     output = Path(config.output)
     if config.batch.size <= 0 or config.batch.workers < 0:
-        raise ValueError(f"batch: expected positive size and non-negative workers, got {(config.batch.size, config.batch.workers)!r}")
+        raise ValueError(
+            f"batch: expected positive size and non-negative workers, got {(config.batch.size, config.batch.workers)!r}"
+        )
     if config.mode == "patch" and not config.source_cache:
         raise ValueError("source_cache: expected non-empty path for patch, got empty")
     evalset = _evalset(config)
     encoder = CheckpointEncoder(str(_checkpoint_path(config)), device=config.device)
     if config.mode == "image":
         build_image_cache(
-            evalset, encoder, output, batch_size=config.batch.size,
-            workers=config.batch.workers, mode=write_mode,
+            evalset,
+            encoder,
+            output,
+            batch_size=config.batch.size,
+            workers=config.batch.workers,
+            mode=write_mode,
         )
         return
     if config.mode == "patch":
         source = validate_bound_cache(_source_cache(config))
         build_patch_cache(
-            evalset, encoder, source, output, batch_size=config.batch.size,
-            workers=config.batch.workers, mode=write_mode,
+            evalset,
+            encoder,
+            source,
+            output,
+            batch_size=config.batch.size,
+            workers=config.batch.workers,
+            mode=write_mode,
         )
         return
     raise ValueError(f"mode: expected image, patch, or subset, got {config.mode!r}")

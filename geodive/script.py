@@ -21,9 +21,9 @@ def _parser(description: str, *, device: bool, seed: bool) -> argparse.ArgumentP
         parser.add_argument("--device", help="Override the configured compute device.")
     if seed:
         parser.add_argument(
-            "--seed", type=int,
-            help=("Override run_seed and any config field named seed, including "
-                  "cache query sampling."),
+            "--seed",
+            type=int,
+            help=("Override run_seed and any config field named seed, including cache query sampling."),
         )
     parser.add_argument("--output", help="Override the configured output path.")
     parser.add_argument("--overwrite", action="store_true", help="Replace existing outputs.")
@@ -52,8 +52,11 @@ def run_script(
     config = override_config(loader(args.config), values)
     mode = "replace" if args.overwrite else "error"
     if args.dry_run:
-        plan = {"script": name, "existing_output": "replace" if args.overwrite else "fail",
-                "config": config_to_dict(config)}
+        plan = {
+            "script": name,
+            "existing_output": "replace" if args.overwrite else "fail",
+            "config": config_to_dict(config),
+        }
         if dry_run_details is not None:
             details = dict(dry_run_details(config))
             if details:

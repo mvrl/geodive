@@ -97,64 +97,113 @@ _TDM_FIT = MappingProxyType({"neg_mode": "level", "n_neg": 4})
 
 _SPECS = (
     _head(
-        "sizeaware", "sizeaware", SizeAwareBound,
-        ("query", "node", "logn"), _PINBALL,
-        hidden=256, feature="logn", fit_kwargs=_TWO_NEGATIVES,
+        "sizeaware",
+        "sizeaware",
+        SizeAwareBound,
+        ("query", "node", "logn"),
+        _PINBALL,
+        hidden=256,
+        feature="logn",
+        fit_kwargs=_TWO_NEGATIVES,
         seed_owned_reset=True,
     ),
     _head(
-        "zoomaware", "zoomaware", SizeAwareBound,
-        ("query", "node", "zoom"), _PINBALL,
-        hidden=256, feature="zoom", fit_kwargs=_TWO_NEGATIVES,
+        "zoomaware",
+        "zoomaware",
+        SizeAwareBound,
+        ("query", "node", "zoom"),
+        _PINBALL,
+        hidden=256,
+        feature="zoom",
+        fit_kwargs=_TWO_NEGATIVES,
         seed_owned_reset=True,
     ),
     _head(
-        "direct_pinball", "direct_pinball", M1cModule,
-        ("query", "node"), _PINBALL, hidden=256, fit_kwargs=_TWO_NEGATIVES,
-    ),
-    _head(
-        "direct_l2", "direct_l2", M1cModule,
-        ("query", "node"), _loss("l2"), hidden=256,
+        "direct_pinball",
+        "direct_pinball",
+        M1cModule,
+        ("query", "node"),
+        _PINBALL,
+        hidden=256,
         fit_kwargs=_TWO_NEGATIVES,
     ),
     _head(
-        "direct_trapezoid", "direct_trapezoid", M1cModule,
-        ("query", "node"), _TRAPEZOID, hidden=256,
+        "direct_l2",
+        "direct_l2",
+        M1cModule,
+        ("query", "node"),
+        _loss("l2"),
+        hidden=256,
+        fit_kwargs=_TWO_NEGATIVES,
+    ),
+    _head(
+        "direct_trapezoid",
+        "direct_trapezoid",
+        M1cModule,
+        ("query", "node"),
+        _TRAPEZOID,
+        hidden=256,
         fit_kwargs=_TWO_NEGATIVES,
     ),
     # variance_shared is the frozen hashed seed-stream identity for variance_fixedk.
     _head(
-        "variance_fixedk", "variance_shared", RungModule,
-        ("query", "node"), _loss("beta_nll", beta=0.5),
-        hidden=256, n_extra=0, fit_kwargs=_TWO_NEGATIVES,
+        "variance_fixedk",
+        "variance_shared",
+        RungModule,
+        ("query", "node"),
+        _loss("beta_nll", beta=0.5),
+        hidden=256,
+        n_extra=0,
+        fit_kwargs=_TWO_NEGATIVES,
     ),
     _head(
-        "tdm", "tdm", TDMHead,
-        ("query", "node", "depth"), _loss("bce"),
-        hidden=256, fit_kwargs=_TDM_FIT, seed_owned_reset=True,
+        "tdm",
+        "tdm",
+        TDMHead,
+        ("query", "node", "depth"),
+        _loss("bce"),
+        hidden=256,
+        fit_kwargs=_TDM_FIT,
+        seed_owned_reset=True,
     ),
     _head(
-        "sizezoom", "sizezoom", SizeZoomBound,
-        ("query", "node", "logn", "zoom"), _PINBALL,
-        hidden=256, fit_kwargs=_TWO_NEGATIVES,
+        "sizezoom",
+        "sizezoom",
+        SizeZoomBound,
+        ("query", "node", "logn", "zoom"),
+        _PINBALL,
+        hidden=256,
+        fit_kwargs=_TWO_NEGATIVES,
         seed_owned_reset=True,
     ),
     # The text-adaptive protocol requires this distinct arm and seed identity.
     # bound is the frozen hashed seed-stream identity for cv_adaptive.bound.
     _head(
-        "cv_adaptive.bound", "bound", M1cModule,
-        ("query", "node"), _PINBALL, hidden=256,
+        "cv_adaptive.bound",
+        "bound",
+        M1cModule,
+        ("query", "node"),
+        _PINBALL,
+        hidden=256,
         fit_kwargs=_TWO_NEGATIVES,
     ),
 )
 
 HEAD_SPECS = MappingProxyType({spec.name: spec for spec in _SPECS})
-HEAD_GROUPS = MappingProxyType({
-    "image.all": (
-        "tdm", "variance_fixedk", "zoomaware", "direct_pinball", "sizeaware",
-        "sizezoom", "direct_l2", "direct_trapezoid",
-    ),
-})
+HEAD_GROUPS = MappingProxyType(
+    {
+        "image.all": (
+            "tdm",
+            "variance_fixedk",
+            "zoomaware",
+            "direct_pinball",
+            "sizeaware",
+            "sizezoom",
+            "direct_l2",
+            "direct_trapezoid",
+        ),
+    }
+)
 
 
 def get_head_spec(name: str) -> HeadSpec:

@@ -7,7 +7,10 @@ from pathlib import Path
 from typing import Any
 
 from geodive.config import (
-    ConfigError, ScriptConfig, load_typed_config, validate_positive_integer,
+    ConfigError,
+    ScriptConfig,
+    load_typed_config,
+    validate_positive_integer,
 )
 from geodive.bounds.config import FoldOptions
 
@@ -23,8 +26,10 @@ DESCENT_DEFAULTS = {
     "query_limit": None,
     "folds": {"k": 3, "seeds": [0, 1, 2], "strict_nodes": True},
     "fit": {
-        "epochs": 400, "batch_pairs": 2048,
-        "max_descendants": 24, "seed_mode": "labeled",
+        "epochs": 400,
+        "batch_pairs": 2048,
+        "max_descendants": 24,
+        "seed_mode": "labeled",
     },
     "head_bundle": "",
 }
@@ -78,13 +83,9 @@ def validate_descent_config(config: Any) -> None:
     if config.mode not in {"fixed", "adaptive"}:
         raise ConfigError(f"mode: expected fixed or adaptive, got {config.mode}")
     if not config.policies or len(set(config.policies)) != len(config.policies):
-        raise ConfigError(
-            f"policies: expected unique non-empty names, got {list(config.policies)}"
-        )
+        raise ConfigError(f"policies: expected unique non-empty names, got {list(config.policies)}")
     if config.baseline_policy not in config.policies:
-        raise ConfigError(
-            f"baseline_policy: expected configured policy, got {config.baseline_policy!r}"
-        )
+        raise ConfigError(f"baseline_policy: expected configured policy, got {config.baseline_policy!r}")
     if config.record_mode not in {"scalar", "visited_csr"}:
         raise ConfigError(f"record_mode: expected scalar or visited_csr, got {config.record_mode}")
     if config.mode == "fixed" and not config.budget_pcts:
@@ -101,23 +102,19 @@ def validate_descent_config(config: Any) -> None:
     if config.n_boot <= 0:
         raise ConfigError(f"n_boot: expected positive integer, got {config.n_boot}")
     if config.bootstrap_seed < 0:
-        raise ConfigError(
-            f"bootstrap_seed: expected non-negative integer, got {config.bootstrap_seed}"
-        )
+        raise ConfigError(f"bootstrap_seed: expected non-negative integer, got {config.bootstrap_seed}")
     if config.fit.seed_mode not in {"labeled", "base"}:
-        raise ConfigError(
-            f"fit.seed_mode: expected labeled or base, got {config.fit.seed_mode}"
-        )
+        raise ConfigError(f"fit.seed_mode: expected labeled or base, got {config.fit.seed_mode}")
     if config.fit.seed_mode == "base" and tuple(config.policies) != ("tdm",):
-        raise ConfigError(
-            f"policies: expected tdm-only base seed mode, got {list(config.policies)}"
-        )
+        raise ConfigError(f"policies: expected tdm-only base seed mode, got {list(config.policies)}")
 
 
 def load_descent_config(path: str | Path) -> DescentConfig:
     """Load and validate one descent experiment."""
     config = load_typed_config(
-        path, DescentConfig, defaults=DESCENT_DEFAULTS,
+        path,
+        DescentConfig,
+        defaults=DESCENT_DEFAULTS,
         transform=_validate_descent_mapping,
     )
     validate_descent_config(config)
@@ -125,6 +122,8 @@ def load_descent_config(path: str | Path) -> DescentConfig:
 
 
 __all__ = [
-    "DescentConfig", "DescentFitOptions", "load_descent_config",
+    "DescentConfig",
+    "DescentFitOptions",
+    "load_descent_config",
     "validate_descent_config",
 ]

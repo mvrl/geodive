@@ -27,14 +27,9 @@ def _jsonl(path: str | Path) -> list[dict[str, Any]]:
             try:
                 row = json.loads(line)
             except json.JSONDecodeError as exc:
-                raise ValueError(
-                    f"jsonl.line: expected JSON at {line_number}, got invalid"
-                ) from exc
+                raise ValueError(f"jsonl.line: expected JSON at {line_number}, got invalid") from exc
             if not isinstance(row, dict):
-                raise ValueError(
-                    f"jsonl.line: expected mapping at {line_number}, "
-                    f"got {type(row).__name__}"
-                )
+                raise ValueError(f"jsonl.line: expected mapping at {line_number}, got {type(row).__name__}")
             rows.append(row)
     return rows
 
@@ -47,20 +42,12 @@ def load_manifest(path: str | Path) -> tuple[dict[str, Any], list[dict[str, Any]
     header, queries = records[0], records[1:]
     if any(row.get("record_type") != "query" for row in queries):
         raise ValueError("manifest.records: expected query records, got other record type")
-    hashed = [
-        {key: value for key, value in row.items() if key != "record_type"}
-        for row in queries
-    ]
+    hashed = [{key: value for key, value in row.items() if key != "record_type"} for row in queries]
     expected, actual = header.get("ordered_queries_sha256"), sha256_json(hashed)
     if expected != actual:
-        raise ValueError(
-            f"manifest.ordered_queries_sha256: expected {expected}, got {actual}"
-        )
+        raise ValueError(f"manifest.ordered_queries_sha256: expected {expected}, got {actual}")
     if int(header.get("subset_size", -1)) != len(queries):
-        raise ValueError(
-            f"manifest.subset_size: expected {len(queries)}, "
-            f"got {header.get('subset_size')}"
-        )
+        raise ValueError(f"manifest.subset_size: expected {len(queries)}, got {header.get('subset_size')}")
     return header, queries
 
 
