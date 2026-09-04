@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,28 @@ from geodive.publication.config import ReportConfig
 from geodive.publication.aggregates import load_json, source_paths
 from geodive.publication.assets import PROSE_FIELDS
 from geodive.publication.numbers_gate import mechanism_source_rows, router_source_rows
+
+
+@dataclass(frozen=True)
+class _UnresolvedWaiver:
+    asset: str
+    field: str
+    reason: str
+    scope: tuple[str, ...]
+
+
+UNRESOLVED_WAIVERS = (
+    _UnresolvedWaiver(
+        "S-P2", "learned_stop.encode_range",
+        "source artifact is not in the local compact bundle",
+        ("submitted", "camera_ready"),
+    ),
+    _UnresolvedWaiver(
+        "S-P4", "continental_tile_counts",
+        "source calculation is not in the published artifact bundle",
+        ("submitted", "camera_ready"),
+    ),
+)
 
 
 def _numeric_fields(value: Any, prefix: str = "") -> list[dict[str, Any]]:
@@ -68,6 +91,14 @@ def _camera_ready_flags() -> list[dict[str, Any]]:
     ]
 
 
+def unresolved_rows() -> list[dict[str, str]]:
+    """Return unresolved provenance rows in frozen payload order."""
+    return [
+        {"asset": waiver.asset, "field": waiver.field, "reason": waiver.reason}
+        for waiver in UNRESOLVED_WAIVERS
+    ]
+
+
 def build_provenance(config: ReportConfig, mode: str) -> ArtifactInfo:
     """Write source-field provenance for all prose sections and profile flags."""
     paths = source_paths(config)
@@ -79,15 +110,9 @@ def build_provenance(config: ReportConfig, mode: str) -> ArtifactInfo:
     assets["S-P5"].append(_source_record("size_strata", derived, (("bucket_counts",),)))
     costs = Path(config.output) / "inputs" / "s_t5_main_full.json"
     assets["S-P4"].append(_source_record("costs", costs, (("costs",),)))
-    unresolved = [
-        {"asset": "S-P2", "field": "learned_stop.encode_range",
-         "reason": "source artifact is not in the local compact bundle"},
-        {"asset": "S-P4", "field": "continental_tile_counts",
-         "reason": "source calculation is not in the published artifact bundle"},
-    ]
     payload = {
         "schema_version": 1, "profile": config.profile, "prose": assets,
-        "unresolved": unresolved, "camera_ready_flags": _camera_ready_flags(),
+        "unresolved": unresolved_rows(), "camera_ready_flags": _camera_ready_flags(),
         "profile_sources": {
             "router": router_source_rows(config.profile),
             "mechanisms": mechanism_source_rows(config.profile),
@@ -104,4 +129,4 @@ def build_provenance(config: ReportConfig, mode: str) -> ArtifactInfo:
     return atomic_write(Path(config.output) / config.provenance, payload, kind="json", mode=mode)
 
 
-__all__ = ["PROSE_FIELDS", "build_provenance"]
+__all__ = ["PROSE_FIELDS", "UNRESOLVED_WAIVERS", "build_provenance", "unresolved_rows"]

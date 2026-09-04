@@ -23,6 +23,7 @@ from geodive.publication.config import (
     load_report_config,
 )
 from geodive.publication.aggregates import load_json, source_paths
+from geodive.publication.provenance import UNRESOLVED_WAIVERS
 from geodive.publication.tables import non_comment_text
 
 
@@ -184,6 +185,15 @@ def _figures(report: ReportConfig) -> dict[str, Any]:
 def _camera_flags(report: ReportConfig) -> dict[str, Any]:
     provenance = load_json(Path(report.output) / report.provenance)
     declarations = provenance.get("camera_ready_flags", [])
+    unresolved = provenance.get("unresolved", [])
+    waived = {
+        (waiver.asset, waiver.field)
+        for waiver in UNRESOLVED_WAIVERS if report.profile in waiver.scope
+    }
+    unwaived = [
+        row for row in unresolved
+        if (row.get("asset"), row.get("field")) not in waived
+    ]
     paths = source_paths(report)
     flags, invalid = [], []
     for row in declarations:
@@ -206,10 +216,12 @@ def _camera_flags(report: ReportConfig) -> dict[str, Any]:
     unavailable = [row["field"] for row in flags if not row["available"]]
     ready = report.profile != "camera_ready" or not unavailable
     passed = (len(declarations) == 7 and len(set(fields)) == len(fields) and
-              not snapshot_availability and not invalid and Path("README.md").is_file() and ready)
+              not snapshot_availability and not invalid and not unwaived and
+              Path("README.md").is_file() and ready)
     return _check("camera_ready_flags", "pass" if passed else "fail",
                   active_profile=report.profile, flags=flags, unavailable=unavailable,
-                  invalid=invalid, snapshot_availability=snapshot_availability)
+                  invalid=invalid, snapshot_availability=snapshot_availability,
+                  unresolved=len(unresolved), unwaived=unwaived)
 
 
 def _digest(value: Any) -> str:
