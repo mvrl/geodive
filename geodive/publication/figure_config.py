@@ -9,22 +9,23 @@ from pathlib import Path
 from geodive.config import ConfigError, ScriptConfig, load_typed_config
 from geodive.publication.assets import FIGURE_FILENAMES
 
-FIGURE_ASSETS = set(FIGURE_FILENAMES)
+FIGURE_MACHINE_IDS = set(FIGURE_FILENAMES)
+FIGURE_ASSETS = FIGURE_MACHINE_IDS
 
 
 @dataclass(frozen=True)
 class FigureInputs:
-    """Locate result directories below results and case, corpus, static, and reference inputs from repository or configured roots."""
+    """Locate figure results plus qualitative, corpus, custody, and reference inputs."""
 
-    unified: str
-    crop: str
-    policy: str
-    text: str
+    unified_results_root: str
+    crop_results_root: str
+    policy_results_root: str
+    text_results_root: str
     qualitative: str
-    money_manifest: str
-    money_cases: str
-    money_winners: str
-    money_tiles: tuple[str, ...]
+    traversal_custody_manifest: str
+    traversal_cases_root: str
+    traversal_winners_root: str
+    traversal_tile_roots: tuple[str, ...]
     corpus_git: str
     corpus_dense: str
     reference_root: str
@@ -45,8 +46,6 @@ class FigureConfig(ScriptConfig):
     asset_ids: tuple[str, ...]
     pareto_basis: str
     input_manifest: str
-    static_root: str
-    static_manifest: str
     inputs: FigureInputs
     render_tolerances: RenderTolerances
 
@@ -56,7 +55,7 @@ class FigureConfig(ScriptConfig):
 
 def validate_figure_config(config: FigureConfig) -> None:
     """Reject unsupported assets, bases, and comparison tolerances."""
-    unknown = sorted(set(config.asset_ids).difference(FIGURE_ASSETS))
+    unknown = sorted(set(config.asset_ids).difference(FIGURE_MACHINE_IDS))
     if unknown:
         raise ConfigError(f"asset_ids: expected registered figure ids, got {unknown}")
     if len(set(config.asset_ids)) != len(config.asset_ids):
@@ -79,6 +78,6 @@ def load_figure_config(path: str | Path) -> FigureConfig:
 
 
 __all__ = [
-    "FIGURE_ASSETS", "FigureConfig", "FigureInputs", "RenderTolerances",
-    "load_figure_config", "validate_figure_config",
+    "FIGURE_ASSETS", "FIGURE_MACHINE_IDS", "FigureConfig", "FigureInputs",
+    "RenderTolerances", "load_figure_config", "validate_figure_config",
 ]

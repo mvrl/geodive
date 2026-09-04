@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import shutil
 import tempfile
 from pathlib import Path
 
-from geodive.publication.renderers import corpus_map, money_traversal, order_stats, pareto_pair
+from geodive.publication.renderers import budgeted_traversal, corpus_map, order_stats, pareto_pair
 from geodive.publication.renderers import qualitative_traversal, rerank_frontier
 
 from geodive.publication.figure_compare import compare_pdfs
@@ -60,50 +59,35 @@ def _validate_sources(config: FigureConfig) -> None:
     missing = [asset for asset in config.asset_ids if asset.upper().replace("_", "-") not in declared]
     if missing:
         raise ValueError(f"input_manifest.assets: expected configured ids, got missing {missing}")
-    static_root = _repo_path(config.static_root)
-    if not static_root.is_dir():
-        raise ValueError(f"static_root: expected directory, got {static_root}")
-    _validate_static_sources(static_root, _repo_path(config.static_manifest))
-
-
-def _validate_static_sources(static_root: Path, manifest_path: Path) -> None:
-    try:
-        sources = json.loads(manifest_path.read_text(encoding="utf-8"))["sources"]
-    except (OSError, json.JSONDecodeError, KeyError) as exc:
-        raise ValueError(f"static_manifest: expected readable JSON with sources, got {manifest_path}") from exc
-    for entry in sources:
-        path = static_root / entry["path"]
-        if not path.is_file():
-            if entry.get("location") == "archive":
-                continue
-            raise ValueError(f"static: expected {path}, got missing")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if digest != entry["sha256"]:
-            raise ValueError(f"static.{entry['path']}: expected sha256 {entry['sha256']}, got {digest}")
 
 
 def _render_generated(config: FigureConfig, asset: str, target: Path) -> dict:
     inputs = config.inputs
     if asset == "m_f3":
-        return pareto_pair.render(_result_path(config, inputs.unified), _result_path(config, inputs.crop),
-                                  _result_path(config, inputs.policy), _result_path(config, inputs.text),
-                                  target, basis=config.pareto_basis)
+        return pareto_pair.render(
+            _result_path(config, inputs.unified_results_root),
+            _result_path(config, inputs.crop_results_root),
+            _result_path(config, inputs.policy_results_root),
+            _result_path(config, inputs.text_results_root), target, basis=config.pareto_basis,
+        )
     if asset == "m_f4":
         return qualitative_traversal.render(_result_path(config, inputs.qualitative), target)
     if asset == "m_f5":
-        return rerank_frontier.render(_result_path(config, inputs.unified),
-                                      _result_path(config, inputs.crop), target)
+        return rerank_frontier.render(_result_path(config, inputs.unified_results_root),
+                                      _result_path(config, inputs.crop_results_root), target)
     if asset == "s_f1":
         return corpus_map.render(_repo_path(inputs.corpus_git), _repo_path(inputs.corpus_dense), target)
     if asset == "s_f3":
-        return order_stats.render(_result_path(config, inputs.crop), target)
+        return order_stats.render(_result_path(config, inputs.crop_results_root), target)
     if asset == "s_f4":
-        tiles = tuple(_result_path(config, value) for value in inputs.money_tiles)
-        manifest = _repo_path(inputs.money_manifest)
-        specs = money_traversal.load_specs(manifest)
-        return money_traversal.render(_result_path(config, inputs.money_cases),
-                                      _result_path(config, inputs.money_winners), tiles, target,
-                                      specs=specs, custody_manifest=manifest)
+        tiles = tuple(_result_path(config, value) for value in inputs.traversal_tile_roots)
+        manifest = _repo_path(inputs.traversal_custody_manifest)
+        specs = budgeted_traversal.load_specs(manifest)
+        return budgeted_traversal.render(
+            _result_path(config, inputs.traversal_cases_root),
+            _result_path(config, inputs.traversal_winners_root), tiles, target,
+            specs=specs, custody_manifest=manifest,
+        )
     raise ValueError(f"asset: expected generated figure id, got {asset}")
 
 
@@ -113,7 +97,7 @@ def _render_one(config: FigureConfig, asset: str, output: Path, mode: str) -> di
     reference = _repo_path(config.inputs.reference_root) / reference_name
     if asset in {"m_f1", "m_f2", "s_f2"}:
         _copy_pdf(reference, target, mode)
-        values = {"static_source": str(reference.relative_to(REPOSITORY_ROOT))}
+        values = {"static_source": str(reference.relative_to(roots().results))}
     elif target.exists() and mode == "resume":
         values = {"resumed": True}
     else:
