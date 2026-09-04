@@ -57,7 +57,7 @@ def test_stripped_tree_imports_and_every_script_dry_runs(tmp_path: Path) -> None
         )
         assert f'"script": "{script}"' in result.stdout
     subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "tests/test_smoke.py"],
+        [sys.executable, "-m", "pytest", "-q", "tests/test_import.py"],
         cwd=target, env=environment, check=True, capture_output=True, text=True,
     )
 

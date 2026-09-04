@@ -15,7 +15,7 @@ STRIP_LIST = ROOT / "tools/shareable_strip.txt"
 DEV_ONLY_START = "dev-only:start"
 DEV_ONLY_END = "dev-only:end"
 DEV_ONLY_SUFFIXES = (".md", ".example", ".sh", ".toml", ".yaml", ".yml")
-SMOKE_TEST = '''"""Smoke-test the installed shareable library."""
+IMPORT_TEST = '''"""Check that the library imports from this tree."""
 
 import geodive
 
@@ -173,7 +173,7 @@ def _remove(path: Path) -> None:
 
 
 def build_shareable(target: str | Path, root: Path = ROOT, profile: str = "submitted") -> Path:
-    """Copy repository files, remove development-only paths, and add one smoke test."""
+    """Copy repository files, remove development-only paths, and add one import test."""
     destination = Path(target).resolve()
     if destination == root.resolve() or root.resolve() in destination.parents:
         raise ValueError(f"target: expected path outside source tree, got {destination}")
@@ -202,9 +202,9 @@ def build_shareable(target: str | Path, root: Path = ROOT, profile: str = "submi
             path.write_text(rewritten, encoding="utf-8")
     if profile == "camera_ready":
         promote_camera_ready(destination)
-    smoke = destination / "tests/test_smoke.py"
-    smoke.parent.mkdir(parents=True, exist_ok=True)
-    smoke.write_text(SMOKE_TEST, encoding="ascii")
+    check = destination / "tests/test_import.py"
+    check.parent.mkdir(parents=True, exist_ok=True)
+    check.write_text(IMPORT_TEST, encoding="ascii")
     return destination
 
 
