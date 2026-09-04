@@ -5,10 +5,10 @@ The tracked `paper/submitted/` directory is the submitted snapshot. Publication 
 Run the publication stages from the repository root in this order:
 
 ```bash
-uv run --locked --no-sync python paper/tables.py --config paper/configs/tables.yaml --dry-run
-uv run --locked --no-sync python paper/qualitative.py --config paper/configs/qualitative.yaml --dry-run
-uv run --locked --no-sync python paper/figures.py --config paper/configs/figures.yaml --dry-run
-uv run --locked --no-sync python paper/verify.py --config paper/configs/verify.yaml --dry-run
+uv run python paper/tables.py --config paper/configs/tables.yaml --dry-run
+uv run python paper/qualitative.py --config paper/configs/qualitative.yaml --dry-run
+uv run python paper/figures.py --config paper/configs/figures.yaml --dry-run
+uv run python paper/verify.py --config paper/configs/verify.yaml --dry-run
 ```
 
 Remove `--dry-run` only after the bundle and qualitative image sources are present. The figure stage follows qualitative because M-F4 consumes the exported cases. Poppler's `pdftoppm` executable must be on `PATH` for figure comparison.
@@ -79,7 +79,7 @@ paper_results="$(mktemp -d)"
 mkdir -p "$paper_results/paper"
 cp -R paper/submitted "$paper_results/paper/artifacts"
 GEODIVE_DATA_ROOT="$paper_data" GEODIVE_RESULTS_ROOT="$paper_results" \
-  uv run --locked --no-sync python paper/verify.py --config paper/configs/verify.yaml \
+  uv run python paper/verify.py --config paper/configs/verify.yaml \
   --output "$paper_results/report.json"
 ```
 
@@ -94,11 +94,11 @@ paper_results="$(mktemp -d)"
 mkdir -p "$paper_results/paper"
 cp -R paper/submitted "$paper_results/paper/artifacts"
 GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
-  uv run --locked --no-sync python paper/tables.py --config paper/configs/tables.yaml --overwrite
+  uv run python paper/tables.py --config paper/configs/tables.yaml --overwrite
 GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
-  uv run --locked --no-sync python paper/tables.py --config paper/configs/tables_camera_ready.yaml --overwrite
+  uv run python paper/tables.py --config paper/configs/tables_camera_ready.yaml --overwrite
 GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
-  uv run --locked --no-sync python paper/verify.py --config paper/configs/verify_camera_ready.yaml
+  uv run python paper/verify.py --config paper/configs/verify_camera_ready.yaml
 ```
 
 Editable figure sources are archived outside this tree. `paper/submitted/static_manifest.json` records their checksums and archive paths; restored files below `paper/assets/static/` are checked before use.
@@ -154,7 +154,7 @@ paper_results="$(mktemp -d)"
 mkdir -p "$paper_results/paper"
 cp -R paper/submitted "$paper_results/paper/artifacts"
 GEODIVE_DATA_ROOT="$paper_data" GEODIVE_RESULTS_ROOT="$paper_results" \
-  uv run --locked --no-sync python paper/verify.py --config paper/configs/verify.yaml \
+  uv run python paper/verify.py --config paper/configs/verify.yaml \
   --output "$paper_results/report.json"
 ```
 
