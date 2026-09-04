@@ -1037,3 +1037,40 @@ reversible; items marked ASK are surfaced to the owner with a recommendation.
 217. Q46 canonical rerank rerun: deferred under the owner's readability-first
      reprioritization (ruling 95, HANDOFF item d); the deploy stays ready.
 218. Q47 camera-ready branch: not cut until the camera-ready numbers are final.
+
+### Owner rulings on the shipped-tree figure surface
+
+219. Public `main` tree contents: numbers, not figures. The submitted profile ships the
+     code and the README plus the numbers path — `paper/tables.py`, `paper/verify.py`,
+     `paper/configs/tables.yaml`, `tables_text.yaml`, `verify.yaml`, and the frozen
+     tables, ledgers, submitted values and manifest under `paper/submitted/` — so every
+     printed number is re-derivable and gated from the tree. It ships no figure surface:
+     `paper/figures.py`, `paper/qualitative.py`, `geodive/publication/figures.py`,
+     `geodive/publication/renderers/`, `geodive/publication/figure_compare.py`,
+     `geodive/publication/figure_config.py`, `paper/configs/figures.yaml`,
+     `paper/configs/qualitative.yaml`, `paper/assets/`,
+     `paper/submitted/reference_figures/` and `paper/submitted/static_manifest.json` are
+     stripped. Figures are not needed to run or use the repository.
+220. Camera-ready tree contents: the nine submitted figure PDFs and the figure-rendering
+     code and configs ship, so the six code-rendered assets rebuild and the three
+     hand-authored ones are present as frozen PDFs. The hand-authoring sources do not
+     ship.
+221. The hand-authoring source manifest is dropped from every shipped tree. The 58
+     entries of `static_manifest.json` — the editable deck, its component images and the
+     TikZ sources — are archive-only records of material no shipped tree can use;
+     `static_root` and `static_manifest` stop being figure-stage prerequisites, and
+     `paper/assets/static/` leaves the repository. The archived sources stay where they
+     are archived. `paper/submitted/static_manifest.json` keeps its bytes on `lean`
+     because the snapshot is frozen; it is stripped from the shipped trees by 219.
+222. The figure stage must run with a results root outside the repository.
+     `geodive/publication/figures.py:116` takes `relative_to(REPOSITORY_ROOT)` of a
+     reference path that resolves under the results root, so the three copy-through
+     assets raise `ValueError` under the documented seeded recipe and the stage cannot
+     complete. The recorded provenance value becomes a path expressed relative to the
+     root it actually lives under, and a test covers a results root outside the
+     repository. Frozen figure records may not change; if the stored value would change,
+     the record keeps its current string and only the resolution is fixed.
+223. Both profiles must be provable: after the strip, `uv sync --locked` and
+     `paper/verify.py` pass inside each built tree, the submitted build's gate certifies
+     the numbers with no figure material present, and neither README names a path absent
+     from its own tree.
