@@ -3,8 +3,7 @@
 from types import SimpleNamespace
 
 from geodive.comparisons import COMPARISON_SPECS
-from geodive.comparisons import config
-from run.compare import _dry_run_details
+from geodive.comparisons.registry import COMPARISON_PRESETS, dry_run_details
 
 
 PRESET_NAMES = {
@@ -66,15 +65,19 @@ RL_POINTER_DETAILS = {
 
 def test_config_and_dispatch_register_the_same_presets() -> None:
     assert set(COMPARISON_SPECS) == PRESET_NAMES
-    assert set(config._REQUIRED) == PRESET_NAMES
-    assert config._REQUIRED == REQUIRED_KEYS
+    assert set(COMPARISON_PRESETS) == PRESET_NAMES
+    assert {
+        name: metadata.required for name, metadata in COMPARISON_PRESETS.items()
+    } == {name: frozenset(keys) for name, keys in REQUIRED_KEYS.items()}
 
 
 def test_timed_preset_names_are_frozen() -> None:
-    assert config._TIMED_PRESETS == TIMED_NAMES
+    assert {
+        name for name, metadata in COMPARISON_PRESETS.items() if metadata.timed
+    } == TIMED_NAMES
 
 
 def test_dry_run_details_are_frozen() -> None:
     for preset in PRESET_NAMES:
         expected = RL_POINTER_DETAILS if preset.startswith("rl_pointer.") else {}
-        assert _dry_run_details(SimpleNamespace(preset=preset)) == expected
+        assert dry_run_details(SimpleNamespace(preset=preset)) == expected
