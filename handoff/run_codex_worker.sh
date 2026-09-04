@@ -1,17 +1,24 @@
 #!/usr/bin/env bash
-# usage: run_step_retry.sh <worktree> <brief.md> ; retries a step up to 3 times when codex reports model capacity errors
-SP=/private/tmp/claude-501/-Users-hamzaiqbal-grad-boundeo-dan/206c846c-d6d3-4da1-8408-37425fa9f81e/scratchpad
-wt="$1"; b="$2"; label=$(basename "$b" .md)
+# usage: run_codex_worker.sh <worktree-or-cwd> <brief.md> <label>
+# Runs one non-interactive codex worker (gpt-5.6-sol, xhigh, no sandbox) with nohup from the caller.
+# Writes $OPS/logs/<label>.log and $OPS/logs/<label>.done (exit code); retries capacity errors three times.
+# Set OPS to the session scratchpad; the default below is the last session's and will not exist later.
+set -u
+OPS="${OPS:-/private/tmp/claude-501/-Users-hamzaiqbal-grad-geodive-lean/e8033e39-c46e-4416-9fb0-f5647f276e84/scratchpad}"
+wt="$1"; brief="$2"; label="$3"
+mkdir -p "$OPS/logs"
 for attempt in 1 2 3; do
-  $SP/build/run_step_in.sh "$wt" "$b"
-  rc=$(cat $SP/build/logs/$label.done)
-  if [ "$rc" = "0" ]; then exit 0; fi
-  if tail -c 4000 $SP/build/logs/$label.log | grep -q "at capacity"; then
-    mv $SP/build/logs/$label.log $SP/build/logs/$label.attempt$attempt.log
-    printf '\nRESUME NOTE (attempt %s): the previous attempt was interrupted by a model-capacity error; continue from the uncommitted worktree state, do not restart.\n' "$((attempt+1))" >> "$b"
+  codex exec --model gpt-5.6-sol -c model_reasoning_effort=xhigh \
+    --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --cd "$wt" \
+    "$(cat "$brief")" > "$OPS/logs/$label.log" 2>&1
+  rc=$?
+  if [ "$rc" = "0" ]; then echo 0 > "$OPS/logs/$label.done"; exit 0; fi
+  if tail -c 6000 "$OPS/logs/$label.log" | grep -qi "at capacity\|rate limit\|overloaded\|stream disconnected"; then
+    mv "$OPS/logs/$label.log" "$OPS/logs/$label.attempt$attempt.log"
+    printf '\nRESUME NOTE (attempt %s): the previous attempt was interrupted by a capacity or network error; continue from the current uncommitted worktree state, do not restart.\n' "$((attempt+1))" >> "$brief"
     sleep 300
   else
-    exit 1
+    echo "$rc" > "$OPS/logs/$label.done"; exit "$rc"
   fi
 done
-exit 1
+echo 1 > "$OPS/logs/$label.done"; exit 1
