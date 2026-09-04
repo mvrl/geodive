@@ -30,5 +30,3 @@ pareto_basis: submitted
 render_tolerances:
   raster_dpi: 120
   structural_minimum: 0.3
-static_manifest: results:paper/artifacts/static_manifest.json
-static_root: paper/assets/static

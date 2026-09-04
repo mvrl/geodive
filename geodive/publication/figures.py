@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import shutil
@@ -60,26 +59,6 @@ def _validate_sources(config: FigureConfig) -> None:
     missing = [asset for asset in config.asset_ids if asset.upper().replace("_", "-") not in declared]
     if missing:
         raise ValueError(f"input_manifest.assets: expected configured ids, got missing {missing}")
-    static_root = _repo_path(config.static_root)
-    if not static_root.is_dir():
-        raise ValueError(f"static_root: expected directory, got {static_root}")
-    _validate_static_sources(static_root, _repo_path(config.static_manifest))
-
-
-def _validate_static_sources(static_root: Path, manifest_path: Path) -> None:
-    try:
-        sources = json.loads(manifest_path.read_text(encoding="utf-8"))["sources"]
-    except (OSError, json.JSONDecodeError, KeyError) as exc:
-        raise ValueError(f"static_manifest: expected readable JSON with sources, got {manifest_path}") from exc
-    for entry in sources:
-        path = static_root / entry["path"]
-        if not path.is_file():
-            if entry.get("location") == "archive":
-                continue
-            raise ValueError(f"static: expected {path}, got missing")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if digest != entry["sha256"]:
-            raise ValueError(f"static.{entry['path']}: expected sha256 {entry['sha256']}, got {digest}")
 
 
 def _render_generated(config: FigureConfig, asset: str, target: Path) -> dict:

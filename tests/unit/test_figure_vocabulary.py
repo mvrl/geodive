@@ -37,6 +37,8 @@ def test_figure_config_uses_role_based_input_names() -> None:
     names = {field.name for field in dataclasses.fields(FigureInputs)}
     assert names.isdisjoint({"unified", "crop", "policy", "text"})
     assert assets.FIGURE_ASSETS["S-F4"] == "money_traversal.pdf"
+    config_names = {field.name for field in dataclasses.fields(figure_config.FigureConfig)}
+    assert config_names.isdisjoint({"static_root", "static_manifest"})
 
 
 def test_historical_traversal_renderer_reexports_preferred_implementation() -> None:

@@ -46,8 +46,6 @@ class FigureConfig(ScriptConfig):
     asset_ids: tuple[str, ...]
     pareto_basis: str
     input_manifest: str
-    static_root: str
-    static_manifest: str
     inputs: FigureInputs
     render_tolerances: RenderTolerances
 
