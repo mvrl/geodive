@@ -224,7 +224,9 @@ def test_instance_rows_resolve_split_crop_and_collate(tmp_path: Path) -> None:
     assert batch["image"].shape == (2, 3, 32, 32)
     assert batch["query_image"].shape == (2, 3, 32, 32)
     assert batch["location"] == locations[:2]
-    assert torch.equal(batch["bound_descendant_owner"], torch.tensor([0, 1]))
+    assert torch.equal(batch["instance_id"], torch.tensor([0, 1]))
+    assert set(dataset[0]) == {"image", "query_image", "location", "instance_id"}
+    assert set(batch) == {"image", "query_image", "location", "instance_id"}
 
 
 def test_parent_target_uses_anchor_only_as_crop_source(tmp_path: Path) -> None:
@@ -263,3 +265,35 @@ def test_data_validation_opens_the_instance_metadata_schema() -> None:
     np.savez(metadata, anchor_zoom=np.asarray([10]))
     with pytest.raises(ValueError, match="instances.metadata: expected keys"):
         validate_data(config, "error")
+
+
+def test_optional_smoke_data_keeps_compatibility_names_and_cache_dispatch() -> None:
+    from geodive.data import gallery, instances, synthetic
+
+    assert instances._SyntheticInstances is synthetic._SyntheticInstances
+    assert instances.build_synthetic_datamodule is synthetic.build_synthetic_datamodule
+    config = load_cache_config(ROOT / "run/configs/cache_smoke_deep.yaml")
+    factory = gallery.cache_evalset_factory(config.dataset)
+    actual = factory(config)
+    expected = synthetic.build_smoke_evalset(
+        num_queries=config.num_queries, seed=config.seed,
+        min_pixel_area=config.min_pixel_area, gallery_size=config.gallery_size,
+        tile_px=config.tile_px, depth=config.smoke_depth,
+    )
+    assert actual.gallery_ids == expected.gallery_ids
+    assert actual.query_ids == expected.query_ids
+    for row in actual.gallery_rows:
+        np.testing.assert_array_equal(actual.fetch_image(row), expected.fetch_image(row))
+
+
+def test_missing_synthetic_dataset_rejects_reserved_name(monkeypatch) -> None:
+    from geodive.data import gallery
+
+    monkeypatch.delitem(gallery.CACHE_EVALSET_FACTORIES, "smoke")
+    with pytest.raises(ValueError, match="unknown dataset 'smoke'"):
+        gallery.cache_evalset_factory("smoke")
+    with pytest.raises(ValueError, match="unknown dataset 'smoke'"):
+        gallery.build_smoke_evalset(
+            num_queries=24, seed=0, min_pixel_area=0, gallery_size=None, tile_px=32,
+        )
+    assert gallery.cache_evalset_factory("my_tiles") is None

@@ -3,24 +3,22 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
 import torch
 import torch.nn as nn
 import pytest
+import yaml
 
 from geodive.adapter.checkpoint import export_model_state, load_checkpoint_payload, map_state_dict
 from geodive.adapter.encoders import CheckpointModel
-from geodive.adapter.losses import (
-    exact_descendant_s_star,
-    one_way_infonce,
-    pinball_loss,
-    trapezoid_loss,
-)
+from geodive.adapter.config import load_train_config
+from geodive.adapter.losses import one_way_infonce
 from geodive.adapter.lora import LoRALinear
 from geodive.adapter.model import AdapterModel, checkpoint_hparams
-from geodive.adapter.runner import _restore_best_state
+from geodive.adapter.runner import _build_module, _restore_best_state
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -140,14 +138,30 @@ def test_best_checkpoint_is_restored_before_release(tmp_path: Path) -> None:
     assert torch.equal(module.bias, torch.ones_like(module.bias))
 
 
-def test_exact_targets_and_bound_losses_cover_both_objectives() -> None:
-    query = torch.tensor([[1.0, 0.0], [0.0, 1.0]])
-    descendants = torch.tensor([[0.2, 0.8], [0.9, 0.1], [0.1, 0.7]])
-    target = exact_descendant_s_star(query, descendants, torch.tensor([0, 0, 1]))
-    assert torch.equal(target, torch.tensor([0.9, 0.7]))
-    prediction = torch.tensor([0.8, 0.9])
-    assert pinball_loss(prediction, target, 0.99).item() > 0
-    assert trapezoid_loss(prediction, target).item() > 0
+def test_retrieval_training_needs_no_descendants_and_keeps_legacy_metadata() -> None:
+    config = load_train_config(FIXTURES.parents[1] / "train/config_smoke.yaml")
+    config = replace(config, loss=replace(config.loss, bound=replace(
+        config.loss.bound, kind="trapezoid", quantile=0.7, weight=0.25,
+    )))
+    module = _build_module(config).eval()
+    batch = {
+        "image": torch.randn(2, 3, 32, 32),
+        "query_image": torch.randn(2, 3, 32, 32), "location": ["a", "b"],
+    }
+    tiles = module.model(batch["image"], role="gallery")
+    queries = module.model(batch["query_image"], role="query")
+    expected = one_way_infonce(
+        queries, tiles, torch.arange(2), batch["location"],
+        temperature=config.loss.temperature_i2i,
+    )
+    terms = module.compute_loss(batch)
+    assert set(terms) == {"loss", "infonce", "i2i_acc", "positive_cosine"}
+    assert torch.equal(terms["loss"], expected["loss"])
+    assert module.model.bound_head is None
+    assert {key: value for key, value in module.hparams.items() if key.startswith("bound_")} == {
+        "bound_enabled": False, "bound_kind": "trapezoid",
+        "bound_quantile": 0.7, "bound_weight": 0.25,
+    }
 
 
 def test_joint_bound_checkpoint_rejects_non_logn_feature() -> None:
@@ -158,3 +172,23 @@ def test_joint_bound_checkpoint_rejects_non_logn_feature() -> None:
     )
     with pytest.raises(ValueError, match="bound_head.feature: expected logn"):
         CheckpointModel(hparams, backbone=ParityBackbone())
+
+
+@pytest.mark.parametrize("missing", ["geodive.adapter.tiny", "geodive.data.synthetic"])
+def test_smoke_profile_is_unknown_when_an_implementation_is_absent(monkeypatch, missing) -> None:
+    import geodive.adapter.config as config_module
+
+    find_spec = config_module.find_spec
+    monkeypatch.setattr(config_module, "find_spec", lambda name: None if name == missing else find_spec(name))
+    with pytest.raises(ValueError, match="unknown preset 'smoke'"):
+        load_train_config(FIXTURES.parents[1] / "train/config_smoke.yaml")
+    assert load_train_config(FIXTURES.parents[1] / "train/config.yaml").profile == "paper"
+
+
+def test_enabled_bound_training_fails_at_config_load(tmp_path: Path) -> None:
+    raw = yaml.safe_load((FIXTURES.parents[1] / "train/config.yaml").read_text())
+    raw["loss"]["bound"]["enabled"] = True
+    path = tmp_path / "enabled.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    with pytest.raises(ValueError, match="loss.bound.enabled: expected false"):
+        load_train_config(path)

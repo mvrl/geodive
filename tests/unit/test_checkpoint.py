@@ -14,6 +14,8 @@ import yaml
 from geodive.adapter.checkpoint import (
     CheckpointSpec,
     export_checkpoint,
+    export_model_state,
+    load_checkpoint_payload,
     map_state_dict,
     map_state_key,
     merge_lora_state_dict,
@@ -207,3 +209,26 @@ def test_released_fixture_keeps_legacy_bound_head_width_default() -> None:
     model = CheckpointModel(hparams, backbone=FixtureBackbone())
     assert model.bound_head is not None
     assert model.bound_head.hparams["hidden"] == 256
+
+
+@pytest.mark.parametrize("bound", [{"feature": "logn"}, {"feature": "logn", "hidden": 4}])
+def test_optional_bound_head_roundtrip_preserves_metadata_state_and_predictions(
+    tmp_path: Path, bound: dict,
+) -> None:
+    hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
+    hparams["bound_head"] = bound
+    model = CheckpointModel(hparams, backbone=FixtureBackbone()).eval()
+    query, tile = torch.randn(2, 1024), torch.randn(2, 1024)
+    size = torch.tensor([1.0, 3.0])
+    expected = model.bound(query, tile, size)
+    path = tmp_path / "released.ckpt"
+    export_model_state(model.state_dict(), hparams, path)
+    payload = load_checkpoint_payload(path)
+    assert payload["hyper_parameters"]["bound_head"] == bound
+    restored = CheckpointModel(payload["hyper_parameters"], backbone=FixtureBackbone()).eval()
+    restored.load_state_dict(map_state_dict(payload["state_dict"]), strict=True)
+    assert model.state_dict().keys() == restored.state_dict().keys()
+    assert any(key.startswith("bound_head.") for key in restored.state_dict())
+    for key, value in model.state_dict().items():
+        assert torch.equal(value, restored.state_dict()[key])
+    assert torch.equal(restored.bound(query, tile, size), expected)

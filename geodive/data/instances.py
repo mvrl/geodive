@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import pickle
 from collections.abc import Callable, Mapping
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
@@ -200,41 +201,16 @@ class Git10MInstanceDataset(Dataset):
             "query_image": query,
             "location": location,
             "instance_id": instance_id,
-            "bound_descendant_images": query.unsqueeze(0),
-            "subtree_size": 1.0,
-        }
-
-
-class _SyntheticInstances(Dataset):
-    def __init__(self, count: int, image_size: int, seed: int) -> None:
-        generator = torch.Generator().manual_seed(seed)
-        self.tiles = torch.randn(count, 3, image_size, image_size, generator=generator)
-        self.queries = self.tiles.mul(0.75).add(0.1)
-
-    def __len__(self) -> int:
-        return len(self.tiles)
-
-    def __getitem__(self, index: int) -> dict[str, Any]:
-        query = self.queries[index]
-        return {
-            "image": self.tiles[index], "query_image": query,
-            "location": f"10_{index // 2}_{index // 2}", "instance_id": index,
-            "bound_descendant_images": query.unsqueeze(0), "subtree_size": 1.0,
         }
 
 
 def instance_collate(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Collate fixed tiles and variable descendant sets."""
-    descendants = [row["bound_descendant_images"] for row in rows]
-    owner = [torch.full((len(value),), index, dtype=torch.long) for index, value in enumerate(descendants)]
+    """Collate query crops, target tiles, and their instance identities."""
     return {
         "image": torch.stack([row["image"] for row in rows]),
         "query_image": torch.stack([row["query_image"] for row in rows]),
         "location": [row["location"] for row in rows],
         "instance_id": torch.tensor([row["instance_id"] for row in rows]),
-        "bound_descendant_images": torch.cat(descendants),
-        "bound_descendant_owner": torch.cat(owner),
-        "subtree_size": torch.tensor([row["subtree_size"] for row in rows]),
     }
 
 
@@ -285,15 +261,18 @@ def build_instance_datamodule(
     return InstanceDataModule(factory, batch_size, workers)
 
 
-def build_synthetic_datamodule(batch_size: int, seed: int) -> InstanceDataModule:
-    """Build the bounded CPU-only structural training fixture."""
-    factory = lambda split: _SyntheticInstances(8 if split == "train" else 4, 32, seed + (split == "val"))
-    return InstanceDataModule(factory, batch_size, 0)
+TRAIN_DATA_FACTORIES: dict[str, Callable] = {}
+if find_spec("geodive.data.synthetic") is not None:
+    from geodive.data.synthetic import (
+        TRAIN_DATA_FACTORIES, _SyntheticInstances, build_synthetic_datamodule,
+    )
 
 
 __all__ = [
     "Git10MInstanceDataset", "InstanceDataModule", "InstanceOptions",
     "build_instance_datamodule",
-    "build_synthetic_datamodule", "image_to_rgb", "instance_collate",
+    "image_to_rgb", "instance_collate",
     "load_git10m_imagery", "load_location_index", "read_instance_metadata", "split_mask",
 ]
+if TRAIN_DATA_FACTORIES:
+    __all__.append("build_synthetic_datamodule")
