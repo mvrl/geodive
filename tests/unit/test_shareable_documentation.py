@@ -90,7 +90,6 @@ def test_profile_strip_is_correct_in_both_directions(tmp_path: Path) -> None:
     submitted = build_shareable(tmp_path / "submitted")
     camera_ready = build_shareable(tmp_path / "camera-ready", profile="camera_ready")
     for value in SUBMITTED_PROFILE_STRIP:
-        assert not (submitted / value).exists(), value
         assert (camera_ready / value).exists(), value
     for value in COMMON_PROFILE_STRIP:
         assert not (submitted / value).exists(), value

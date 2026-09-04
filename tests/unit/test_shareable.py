@@ -185,5 +185,8 @@ def test_the_camera_ready_tree_publishes_the_camera_ready_profile(tmp_path: Path
 def test_the_submitted_tree_omits_paper_and_smoke_recipes(tmp_path: Path) -> None:
     """The submitted profile keeps only the operational non-paper surface."""
     destination = build_shareable(tmp_path / "tree")
+    assert not (destination / "paper").exists()
+    assert not (destination / "geodive/publication").exists()
     for path in destination.glob("run/configs/*_smoke.yaml"):
         raise AssertionError(f"submitted smoke recipe remains: {path.name}")
+    assert not (destination / "train/config_smoke.yaml").exists()
