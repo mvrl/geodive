@@ -23,7 +23,7 @@ class TDMRequest:
 
 
 def prepare(config: Any) -> TDMRequest:
-    """Load TDM inputs and an optional compatible head bundle."""
+    """Load TDM inputs and an optional head bundle matched to the cache."""
     parameters = config.parameters
     data = load_descent_data(parameters["cache"])
     source = str(parameters["head_bundle"])

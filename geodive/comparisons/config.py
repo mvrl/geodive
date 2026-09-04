@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from geodive.comparisons.registry import COMPARISON_PRESETS
+from geodive.comparisons.rl_pointer.recipe import PointerRecipe
 from geodive.config import (
     ConfigError, ScriptConfig, load_typed_config, validate_positive_integer,
 )
@@ -110,6 +111,7 @@ def _validate_parameters(config: Any) -> None:
     if config.preset == "mechanisms.paper":
         validate_positive_integer("parameters.levelsync_topk", parameters["levelsync_topk"])
     if config.preset.startswith("rl_pointer."):
+        PointerRecipe.from_parameters(parameters)
         for field in ("bc_epochs", "head_epochs"):
             validate_positive_integer(f"parameters.{field}", parameters[field])
         cells = tuple(str(value) for value in parameters["cells"])

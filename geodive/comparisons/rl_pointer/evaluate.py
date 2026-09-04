@@ -15,12 +15,12 @@ from geodive.bounds.heads import rung_matrices
 from geodive.bounds.targets import subtree_member_rows
 from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.comparisons.rl_pointer.features import (
-    BUDGET_PCTS, FeatureBuilder, SearchEnvironment, TreeSpec, derived_seed,
+    FeatureBuilder, SearchEnvironment, TreeSpec, derived_seed,
 )
 from geodive.comparisons.rl_pointer.model import PointwiseControl, PointerPolicy
 from geodive.comparisons.rl_pointer.recipe import PointerRecipe
 from geodive.comparisons.rl_pointer.train import (
-    CANONICAL_TARGET_RULE, TIE_PREVALENCE_THRESHOLD, UNIFORM_TARGET_RULE,
+    CANONICAL_TARGET_RULE, UNIFORM_TARGET_RULE,
     FeatureBank, build_oracle_demonstrations, fit_training_scaler, tie_statistics,
     train_pointer_and_control,
 )
@@ -277,4 +277,4 @@ PRESETS = tuple(
 )
 
 
-__all__ = ["PRESETS", "derived_seed", "policy_query_split"]
+__all__ = ["PRESETS", "policy_query_split"]

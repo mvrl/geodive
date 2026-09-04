@@ -12,7 +12,7 @@ import numpy as np
 import torch
 
 from geodive.comparisons.rl_pointer.features import (
-    BUDGET_PCTS, FeatureBuilder, FeatureScaler, RawFeatures, SearchEnvironment,
+    FeatureBuilder, FeatureScaler, RawFeatures, SearchEnvironment,
     SearchSnapshot, TreeSpec, derived_seed, fit_scaler,
 )
 from geodive.comparisons.rl_pointer.model import POINTWISE_FEATURE_DIM, PointwiseControl, PointerPolicy
@@ -148,7 +148,7 @@ def build_oracle_demonstrations(
     tree: TreeSpec, bank: FeatureBank, *, seed: int, per_bin: int | None = None,
     recipe: PointerRecipe = DEFAULT_RECIPE,
 ) -> tuple[np.ndarray, list[PointerExample]]:
-    """Build oracle values and demonstrations with the original query stream."""
+    """Build oracle values and demonstrations with the query-specific RNG stream."""
     oracle = np.empty_like(bank.cosine, dtype=np.float32)
     examples = []
     maximum = int((recipe.oracle_horizon_pct / 100.0) * tree.n_nodes)
@@ -181,13 +181,12 @@ def fit_training_scaler(
     return scaler, scaler.clip_rates(raw_features(examples, bank, builder))
 
 
-TIE_PREVALENCE_THRESHOLD = DEFAULT_RECIPE.tie_prevalence_threshold
 CANONICAL_TARGET_RULE = "canonical_smaller_node_index"
 UNIFORM_TARGET_RULE = "uniform_over_exact_argmax_set"
 
 
-def target_rule_from_prevalence(prevalence: float, *, threshold: float = TIE_PREVALENCE_THRESHOLD) -> str:
-    """Map measured exact-V* tie prevalence to the original target rule."""
+def target_rule_from_prevalence(prevalence: float, *, threshold: float = DEFAULT_RECIPE.tie_prevalence_threshold) -> str:
+    """Map measured exact-V* tie prevalence to the canonical or tie-uniform target rule."""
     validate_tie_threshold(threshold)
     return (
         UNIFORM_TARGET_RULE
@@ -197,7 +196,7 @@ def target_rule_from_prevalence(prevalence: float, *, threshold: float = TIE_PRE
 
 
 def tie_statistics(
-    examples: Sequence[PointerExample], *, threshold: float = TIE_PREVALENCE_THRESHOLD,
+    examples: Sequence[PointerExample], *, threshold: float = DEFAULT_RECIPE.tie_prevalence_threshold,
 ) -> dict[str, object]:
     """Measure exact-V* ties over unique retained oracle prefixes."""
     unique: dict[tuple[int, int, tuple[int, ...]], PointerExample] = {}
@@ -258,7 +257,7 @@ def _loss(model, examples, bank, builder, scaler, device, use_tie, pointwise):
 PROGRESS_BINS = ("roots_to_5", "5_to_10", "10_to_25")
 
 
-def _progress_bin(example: PointerExample, n_nodes: int, budget_pcts=BUDGET_PCTS) -> str:
+def _progress_bin(example: PointerExample, n_nodes: int, budget_pcts=DEFAULT_RECIPE.budget_pcts) -> str:
     used = int(example.snapshot.used)
     if used < int((budget_pcts[0] / 100.0) * int(n_nodes)):
         return PROGRESS_BINS[0]
@@ -267,7 +266,7 @@ def _progress_bin(example: PointerExample, n_nodes: int, budget_pcts=BUDGET_PCTS
     return PROGRESS_BINS[2]
 
 
-def _nll_by_progress_bin(examples, losses, n_nodes: int, budget_pcts=BUDGET_PCTS) -> dict[str, dict[str, float]]:
+def _nll_by_progress_bin(examples, losses, n_nodes: int, budget_pcts=DEFAULT_RECIPE.budget_pcts) -> dict[str, dict[str, float]]:
     values = np.asarray(losses, dtype=np.float64)
     if values.shape != (len(examples),):
         raise ValueError(f"losses: expected shape ({len(examples)},), got {values.shape}")
@@ -393,7 +392,7 @@ def train_pointer_and_control(
 
 __all__ = [
     "CANONICAL_TARGET_RULE", "FeatureBank", "OracleTrace", "PointerExample",
-    "TIE_PREVALENCE_THRESHOLD", "UNIFORM_TARGET_RULE", "build_demonstrations",
+    "UNIFORM_TARGET_RULE", "build_demonstrations",
     "build_oracle_demonstrations", "demonstrations_from_trace", "evaluate_bc",
     "fit_training_scaler", "materialize_batch", "oracle_subtree_values", "oracle_trace",
     "oracle_target_distributions", "sample_progress_steps", "target_rule_from_prevalence",

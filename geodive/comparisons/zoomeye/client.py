@@ -1,4 +1,4 @@
-"""Call a ready OpenAI-compatible endpoint with exact Yes/No scoring."""
+"""Call the OpenAI chat completions protocol with exact Yes/No scoring."""
 
 from __future__ import annotations
 

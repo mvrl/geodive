@@ -1,4 +1,4 @@
-"""Combine archived traversal and ANN timings with measured exhaustive batch throughput."""
+"""Combine recorded traversal and ANN timings with measured exhaustive batch throughput."""
 
 from __future__ import annotations
 

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from geodive.comparisons import systems
+from geodive.comparisons.studies import systems
 from geodive.comparisons.cascade import cascade_visits
 from geodive.records import canonical_records, empty_rows
 

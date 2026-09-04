@@ -10,12 +10,14 @@ from geodive.comparisons import (
 from geodive.comparisons.spec import ComparisonSpec, ComparisonOutput
 from geodive.comparisons.rl_pointer import PRESETS as POINTER_PRESETS
 
-if find_spec("geodive.comparisons.archival") is not None:
-    from geodive.comparisons import adapter_overlap, synthetic_depth, systems
+if find_spec("geodive.comparisons.studies") is not None:
+    from geodive.comparisons.studies import (
+        adapter_overlap as _overlap, synthetic_depth as _synthetic, systems as _systems,
+    )
 
-    _SYSTEMS_PRESETS = systems.PRESETS
-    _OVERLAP_PRESETS = adapter_overlap.PRESETS
-    _SYNTHETIC_PRESETS = synthetic_depth.PRESETS
+    _SYSTEMS_PRESETS = _systems.PRESETS
+    _OVERLAP_PRESETS = _overlap.PRESETS
+    _SYNTHETIC_PRESETS = _synthetic.PRESETS
 else:
     _SYSTEMS_PRESETS = _OVERLAP_PRESETS = _SYNTHETIC_PRESETS = ()
 
