@@ -6,6 +6,12 @@ import numpy as np
 
 from geodive.descent import DescentData, RunnerOptions, run_descent
 from geodive.descent import core, policies
+from geodive.descent.search import (
+    AttentionSamplingSearch,
+    GreedyPathSearch,
+    LevelSyncTopKSearch,
+    ZoomSearchTransplantSearch,
+)
 from geodive.tree import PyramidTree
 
 
@@ -83,3 +89,12 @@ def test_policy_fit_dependencies_and_unknown_name() -> None:
         ("cosine", "zoomeye_b04", "variance_blom", "oracle")
     ) == ("direct_pinball", "variance_fixedk")
     assert policies.is_registered_policy("nonsense") is False
+
+
+def test_search_names_are_descriptive_labels() -> None:
+    # The authoritative selector keys live in geodive/comparisons/mechanisms.py.
+    assert AttentionSamplingSearch.name == "attention_sampling"
+    assert LevelSyncTopKSearch.name == "levelsync_topk"
+    assert GreedyPathSearch.name == "greedy_path"
+    assert ZoomSearchTransplantSearch.name == "zoomsearch_transplant"
+    assert ZoomSearchTransplantSearch.name != "zoomsearch"

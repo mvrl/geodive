@@ -270,7 +270,7 @@ def _sampling_probabilities(logits: np.ndarray, temperature: float) -> np.ndarra
 
 
 class AttentionSamplingSearch:
-    """Sample leaves from coarse-ancestor attention without replacement."""
+    """Sample leaves from coarse-ancestor attention without replacement; the comparison factory map selects this class, and name is a descriptive label rather than a registration key."""
 
     name = "attention_sampling"
 
@@ -300,7 +300,7 @@ class AttentionSamplingSearch:
 
 
 class LevelSyncTopKSearch(_CappedBeamSearch):
-    """Apply the named top-k-per-level beam rule."""
+    """Apply the named top-k-per-level beam rule; the comparison factory map selects this class, and name is a descriptive label rather than a registration key."""
 
     name = "levelsync_topk"
 
@@ -310,7 +310,7 @@ class LevelSyncTopKSearch(_CappedBeamSearch):
 
 
 class GreedyPathSearch(_CappedBeamSearch):
-    """Follow one global path while paying for every child choice."""
+    """Follow one global path while paying for every child choice; the comparison factory map selects this class, and name is a descriptive label rather than a registration key."""
 
     name = "greedy_path"
 
@@ -357,7 +357,7 @@ def _zoom_order(
 
 
 class ZoomSearchTransplantSearch:
-    """Apply the sigmoid-threshold ZoomSearch branching schedule."""
+    """Apply the sigmoid-threshold ZoomSearch branching schedule; the comparison factory map selects this class, and name is a descriptive label rather than a registration key."""
 
     name = "zoomsearch_transplant"
 
