@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
 import numpy as np
@@ -101,28 +102,46 @@ def _matrix(module: Any, request: MechanismRequest, queries: np.ndarray) -> np.n
     return np.asarray(priority, dtype=np.float32)
 
 
+def _attention_sampling(parameters, seed, query_id, selected):
+    draw_seed = int(seed) * 10_000_019 + int(query_id)
+    return AttentionSamplingSearch(
+        parameters["attention_temperature"], parameters["attention_level"], draw_seed,
+    )
+
+
+def _greedy_path(parameters, seed, query_id, selected):
+    return GreedyPathSearch()
+
+
+def _levelsync_topk(parameters, seed, query_id, selected):
+    return LevelSyncTopKSearch(int(parameters["levelsync_topk"]))
+
+
+def _zoomsearch(parameters, seed, query_id, selected):
+    if selected is None:
+        raise ValueError("zoomsearch parameters: expected validation selection, got missing")
+    threshold, bias = selected["threshold"], selected["depth_bias"]
+    return ZoomSearchTransplantSearch(threshold, bias, parameters["zoom_max_branches"])
+
+
+MECHANISM_SELECTORS: Mapping[str, Callable[..., Any]] = MappingProxyType({
+    "attention_sampling": _attention_sampling,
+    "greedy_path": _greedy_path,
+    "levelsync_topk": _levelsync_topk,
+    "zoomsearch": _zoomsearch,
+})
+
+
 def _search_visit(
     name: str, priority: np.ndarray, cosine: np.ndarray, request: MechanismRequest,
     cap: int, query_id: int, seed: int, parameters: Mapping[str, Any],
     selected: Mapping[str, float] | None = None,
 ) -> list[int]:
-    tree, roots = request.data.tree, request.data.tree.natural_roots()
-    if name == "attention_sampling":
-        draw_seed = int(seed) * 10_000_019 + int(query_id)
-        strategy = AttentionSamplingSearch(
-            parameters["attention_temperature"], parameters["attention_level"], draw_seed,
-        )
-    elif name == "greedy_path":
-        strategy = GreedyPathSearch()
-    elif name == "levelsync_topk":
-        strategy = LevelSyncTopKSearch(int(parameters["levelsync_topk"]))
-    elif name == "zoomsearch":
-        if selected is None:
-            raise ValueError("zoomsearch parameters: expected validation selection, got missing")
-        threshold, bias = selected["threshold"], selected["depth_bias"]
-        strategy = ZoomSearchTransplantSearch(threshold, bias, parameters["zoom_max_branches"])
-    else:
+    factory = MECHANISM_SELECTORS.get(name)
+    if factory is None:
         raise ValueError(f"mechanism: expected registered name, got {name}")
+    tree, roots = request.data.tree, request.data.tree.natural_roots()
+    strategy = factory(parameters, seed, query_id, selected)
     stable_ids = [0] if name == "attention_sampling" else [query_id]
     result = strategy.search(priority[None], cosine[None], tree, roots, k=10,
                              budget=cap, query_ids=stable_ids)
@@ -237,7 +256,7 @@ def _arm_names(parameters: Mapping[str, Any]) -> tuple[str, ...]:
     names = ["sizeaware"]
     for width in parameters["beam_widths"]:
         names.extend((f"beam_w{width}", f"beam_w{width}_bestfirst"))
-    for name in ("attention_sampling", "greedy_path", "levelsync_topk", "zoomsearch"):
+    for name in tuple(MECHANISM_SELECTORS):
         names.extend((name, f"{name}_bestfirst"))
     return tuple(names)
 
@@ -267,7 +286,7 @@ def _fold_rows(request, fold, matrices, arm_ids, rows, visits, selections) -> No
             key = f"s{fold.seed}f{fold.index}@{pct:g}"
             _append_sizeaware(rows, visits, request, fold, int(query), float(pct), cap,
                               size[local], cosine[local], arm_ids)
-            for mechanism in ("attention_sampling", "greedy_path", "levelsync_topk", "zoomsearch"):
+            for mechanism in tuple(MECHANISM_SELECTORS):
                 selected = selections.get(key) if mechanism == "zoomsearch" else None
                 _append_pair(
                     rows, visits, request=request, fold=fold, query=int(query), pct=float(pct),
@@ -380,4 +399,4 @@ PRESETS = (
 )
 
 
-__all__ = ["PRESETS", "admissibility_statistics"]
+__all__ = ["MECHANISM_SELECTORS", "PRESETS", "admissibility_statistics"]
