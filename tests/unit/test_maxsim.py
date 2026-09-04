@@ -10,11 +10,13 @@ import pytest
 import torch
 
 import geodive.maxsim as maxsim
-from geodive.cache.schema import BoundCacheInfo
+from geodive.cache.schema import BoundCacheInfo, PatchCacheInfo
 from geodive.maxsim import (
+    PatchCache,
     cosine_shortlist_maxsim_ranks,
     full_gallery_maxsim_ranks,
     load_patch_cache,
+    prepare_patch_cache,
     visited_set_maxsim_ranks,
 )
 
@@ -122,6 +124,58 @@ def test_maxsim_matches_numpy_brute_force_for_every_universe() -> None:
         query_patches[1], gallery_patches, cosine[1], int(targets[1]), nodes,
         shortlist=3, candidate_batch=2,
     )[0] == expected_visit
+
+
+def test_streaming_and_device_resident_scores_are_bit_identical() -> None:
+    rng = np.random.default_rng(31)
+    query = rng.normal(size=(5, 7, 11)).astype(np.float16)
+    gallery = rng.normal(size=(13, 7, 11)).astype(np.float16)
+    targets = np.asarray([0, 3, 6, 9, 12], dtype=np.int64)
+    candidates = np.tile(np.arange(len(gallery)), (len(query), 1))
+    selected = torch.device("cpu")
+    info = PatchCacheInfo(
+        Path("synthetic"), gallery.shape, query.shape, "float16",
+        "image_patches", "bound", {},
+    )
+    resident = prepare_patch_cache(PatchCache(info, gallery, query), selected, "device")
+    streaming_scores = maxsim._maxsim_kernel(
+        maxsim._to_tensor(query, selected), maxsim._gather(gallery, candidates, selected),
+    ).numpy()
+    resident_scores = maxsim._maxsim_kernel(
+        maxsim._to_tensor(query, selected),
+        maxsim._gather(resident.gallery, candidates, selected),
+    ).numpy()
+    assert resident.gallery.dtype == torch.float16
+    assert resident.gallery_residency == "device"
+    assert np.array_equal(
+        streaming_scores.view(np.uint32), resident_scores.view(np.uint32),
+    )
+    streaming_ranks = full_gallery_maxsim_ranks(
+        query, gallery, targets, query_batch=2, gallery_batch=5,
+    )
+    resident_ranks = full_gallery_maxsim_ranks(
+        query, resident.gallery, targets, query_batch=2, gallery_batch=5,
+    )
+    assert np.array_equal(streaming_ranks, resident_ranks)
+
+
+def test_device_residency_fails_loudly_when_cuda_gallery_does_not_fit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    gallery = np.zeros((4, 5, 2), dtype=np.float16)
+    query = np.zeros((1, 5, 2), dtype=np.float16)
+    info = PatchCacheInfo(
+        Path("synthetic"), gallery.shape, query.shape, "float16",
+        "image_patches", "bound", {},
+    )
+    required = gallery.nbytes
+    monkeypatch.setattr(maxsim, "_validate_device", lambda _: torch.device("cuda"))
+    monkeypatch.setattr(torch.cuda, "mem_get_info", lambda _: (required - 1, required * 2))
+    with pytest.raises(
+        RuntimeError,
+        match=rf"gallery residency bytes: expected at most {required - 1} free on cuda, got {required}",
+    ):
+        prepare_patch_cache(PatchCache(info, gallery, query), "cuda", "device")
 
 
 def _shape_sensitive_tokens() -> tuple[np.ndarray, np.ndarray]:

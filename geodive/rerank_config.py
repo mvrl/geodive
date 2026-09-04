@@ -38,6 +38,7 @@ class RerankConfig(ScriptConfig):
     gallery_batch: int
     visited_batch: int
     candidate_batch: int
+    gallery_residency: str
     allow_tf32: bool
     reference_root: str
 
@@ -61,6 +62,12 @@ def validate_rerank_config(config: Any) -> None:
         raise ConfigError("arms: expected names for visited replay, got empty")
     if config.records and not config.budget_pcts:
         raise ConfigError("budget_pcts: expected values for fixed replay, got empty")
+    allowed_residency = {"device", "streaming"}
+    if config.gallery_residency not in allowed_residency:
+        raise ConfigError(
+            f"gallery_residency: expected one of {sorted(allowed_residency)}, "
+            f"got {config.gallery_residency!r}"
+        )
     widths = (config.shortlist, config.n_boot, config.query_batch,
               config.gallery_batch, config.visited_batch, config.candidate_batch,
               *config.k_values)

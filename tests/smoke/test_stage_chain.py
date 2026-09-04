@@ -65,6 +65,8 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     assert descended.arms == ("cosine", "sizeaware", "oracle")
     reranked = json.loads((result_root / "rerank/smoke.json").read_text())
     assert reranked["status"] == "ok"
+    assert reranked["config"]["gallery_residency"] == "streaming"
+    assert reranked["artifacts"]["gallery_residency"] == "streaming"
     universes = reranked["metrics"]["universes"]
     assert universes["cosine_shortlist"]["n"] == 24
     assert universes["paired"]["cosine_shortlist"]["R@1"]["n_boot"] == 32

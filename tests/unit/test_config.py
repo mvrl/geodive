@@ -251,7 +251,30 @@ def test_every_rerank_file_resolves(name: str) -> None:
     assert config.preset == f"paper.{name}"
     assert config.shortlist == 200
     assert config.visited_batch == 32
+    assert config.gallery_residency == "device"
     assert config.allow_tf32 is False
+
+
+def test_cpu_and_patchless_reranks_declare_streaming_residency() -> None:
+    smoke = load_rerank_config(CONFIGS / "rerank_smoke.yaml")
+    text = load_rerank_config(CONFIGS / "text_rerank_gallery_s74.yaml")
+    assert smoke.gallery_residency == "streaming"
+    assert text.gallery_residency == "streaming"
+
+
+def test_rerank_gallery_residency_is_required_and_validated(tmp_path: Path) -> None:
+    missing = _write_variant(
+        tmp_path, CONFIGS / "rerank_canonical.yaml",
+        lambda raw: raw.pop("gallery_residency"),
+    )
+    with pytest.raises(ConfigError, match="expected keys .*gallery_residency"):
+        load_rerank_config(missing)
+    invalid = _write_variant(
+        tmp_path, CONFIGS / "rerank_canonical.yaml",
+        lambda raw: raw.update({"gallery_residency": "automatic"}),
+    )
+    with pytest.raises(ConfigError, match="gallery_residency: expected one of"):
+        load_rerank_config(invalid)
 
 
 def test_unknown_rerank_universe_fails_before_loading_data(tmp_path: Path) -> None:

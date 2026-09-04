@@ -16,11 +16,12 @@ from geodive.io import artifact_sibling
 
 @dataclass(frozen=True)
 class PatchCache:
-    """Hold memory-mapped patch tensors and their validated schema."""
+    """Hold patch tensors, their validated schema, and gallery placement."""
 
     info: PatchCacheInfo
-    gallery: np.ndarray
+    gallery: Any
     query: np.ndarray
+    gallery_residency: str = "streaming"
 
     @property
     def patch_count(self) -> int:
@@ -47,6 +48,43 @@ def load_patch_cache(stem: str | Path, bound_cache: BoundCacheInfo) -> PatchCach
     gallery = np.load(artifact_sibling(info.stem, ".gallery.npy"), mmap_mode="r", allow_pickle=False)
     query = np.load(artifact_sibling(info.stem, ".query.npy"), mmap_mode="r", allow_pickle=False)
     return PatchCache(info, gallery, query)
+
+
+def prepare_patch_cache(
+    cache: PatchCache,
+    device: str | torch.device,
+    gallery_residency: str,
+) -> PatchCache:
+    """Apply the declared gallery-placement policy without implicit fallback."""
+    allowed = {"device", "streaming"}
+    if gallery_residency not in allowed:
+        raise ValueError(
+            f"gallery_residency: expected one of {sorted(allowed)}, got {gallery_residency!r}"
+        )
+    if gallery_residency == "streaming":
+        if isinstance(cache.gallery, torch.Tensor):
+            raise ValueError(
+                "gallery storage: expected host array for streaming, got torch.Tensor"
+            )
+        return cache
+    selected = _validate_device(device)
+    required_bytes = int(np.prod(cache.info.gallery_shape)) * np.dtype(np.float16).itemsize
+    if selected.type == "cuda":
+        free_bytes, _ = torch.cuda.mem_get_info(selected)
+        if required_bytes > free_bytes:
+            raise RuntimeError(
+                f"gallery residency bytes: expected at most {free_bytes} free on "
+                f"{selected}, got {required_bytes}"
+            )
+    try:
+        gallery = torch.tensor(
+            np.asarray(cache.gallery), device=selected, dtype=torch.float16,
+        )
+    except (MemoryError, RuntimeError) as exc:
+        raise RuntimeError(
+            f"gallery residency: expected fp16 tensor on {selected}, got allocation failure"
+        ) from exc
+    return PatchCache(cache.info, gallery, cache.query, "device")
 
 
 def _validate_device(device: str | torch.device) -> torch.device:
@@ -91,8 +129,10 @@ def _to_tensor(values: Any, device: torch.device) -> torch.Tensor:
 
 def _gather(values: Any, indices: np.ndarray, device: torch.device) -> torch.Tensor:
     if isinstance(values, torch.Tensor):
-        selected = torch.as_tensor(indices, device=values.device, dtype=torch.long)
-        return values[selected].to(device=device, dtype=torch.float32)
+        index = torch.as_tensor(indices, device=values.device, dtype=torch.long).reshape(-1)
+        shape = (*indices.shape, *values.shape[1:])
+        selected = torch.index_select(values, 0, index).reshape(shape)
+        return selected.to(device=device, dtype=torch.float32)
     return _to_tensor(np.asarray(values)[indices], device)
 
 
@@ -338,5 +378,6 @@ __all__ = [
     "cosine_shortlist_maxsim_ranks",
     "full_gallery_maxsim_ranks",
     "load_patch_cache",
+    "prepare_patch_cache",
     "visited_set_maxsim_ranks",
 ]

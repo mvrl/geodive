@@ -4,6 +4,7 @@ preset: paper.canonical
 device: cuda
 query_batch: 4
 allow_tf32: false
+gallery_residency: device
 adaptive_records: results:descent/adaptive_maxsim.records.npz
 arms:
 - sizeaware
