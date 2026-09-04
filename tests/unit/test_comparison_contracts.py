@@ -312,10 +312,17 @@ def test_fixed_and_fail_closed_comparison_configuration() -> None:
 
 def test_shipped_comparison_outputs_and_sidecars_are_disjoint() -> None:
     configs = [load_compare_config(path) for path in sorted((ROOT / "run/configs").glob("compare_*.yaml"))]
-    assert len(configs) == 15
+    assert len(configs) == 16
     outputs = [Path(config.output) for config in configs]
     records = [path.with_name(path.name.removesuffix(".json") + ".records.npz") for path in outputs]
     assert len(outputs) == len(set(outputs))
     assert len(records) == len(set(records))
+    manifest_config = next(config for config in configs if config.preset == "zoomeye.manifest")
+    output = Path(manifest_config.output)
+    manifest = output.with_name(output.name.removesuffix(".json") + ".manifest.jsonl")
+    assert manifest not in outputs + records
+    for config in configs:
+        if "manifest" in config.parameters:
+            assert Path(config.parameters["manifest"]) == manifest
     systems_config = next(config for config in configs if config.preset == "systems.paper")
     assert Path(systems_config.parameters["records"]) != records[configs.index(systems_config)]

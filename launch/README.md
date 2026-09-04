@@ -33,7 +33,7 @@ The ZoomEye CUDA serving environment is managed separately. A Linux administrato
 
 Both `compare_zoomeye_llava.yaml` and `compare_zoomeye_qwen3.yaml` read
 `$GEODIVE_RESULTS_ROOT/compare/zoomeye_500.manifest.jsonl`. Build the image cache, then run
-`run/compare.py --config run/configs/compare_zoomeye_manifest.yaml` before launching a comparison.
+`run/compare.py` with `run/configs/compare_zoomeye_manifest.yaml` before launching a comparison.
 See the [comparison commands](../run/README.md#comparison-notes).
 
 | JSONL record | Fields |
