@@ -1,4 +1,4 @@
-"""Test comparison randomness sources and entry-point seed overrides."""
+"""Test comparison randomness sources and configured seed fields."""
 
 from dataclasses import replace
 import json
@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 import pytest
+import yaml
 
 from geodive.comparisons import COMPARISON_SPECS, get_comparison_spec
 from geodive.comparisons import runner
@@ -46,14 +47,18 @@ def test_arm_spec_keeps_the_serialized_seed_label() -> None:
     }
 
 
-def test_compare_seed_overrides_only_the_shared_header(capsys) -> None:
+def test_compare_dry_run_reports_configured_seeds(tmp_path, capsys) -> None:
     recipe = Path("run/configs/compare_tdm.yaml")
-    assert compare_main(["--config", str(recipe), "--dry-run", "--seed", "7"]) == 0
-    overridden = json.loads(capsys.readouterr().out)
-    assert overridden["config"]["run_seed"] == 7
-    assert compare_main(["--config", str(recipe), "--dry-run"]) == 0
-    default = json.loads(capsys.readouterr().out)
-    assert default["config"]["run_seed"] == 0
+    configured = yaml.safe_load(recipe.read_text())
+    configured["run_seed"] = 7
+    configured["parameters"].update(seeds=[13], bootstrap_seed=11)
+    path = tmp_path / recipe.name
+    path.write_text(yaml.safe_dump(configured))
+    assert compare_main(["--config", str(path), "--dry-run"]) == 0
+    resolved = json.loads(capsys.readouterr().out)["config"]
+    assert resolved["run_seed"] == 7
+    assert resolved["parameters"]["seeds"] == [13]
+    assert resolved["parameters"]["bootstrap_seed"] == 11
 
 
 def test_comparison_runner_import_does_not_load_publication() -> None:

@@ -388,7 +388,7 @@ def visited_set_maxsim_ranks(
     visited_batch: int = 32,
     candidate_batch: int = 64,
 ) -> np.ndarray:
-    """Rank targets by MaxSim over the cosine top-shortlist candidates within each visited set."""
+    """Rank targets by MaxSim over at most `shortlist` highest-cosine candidates in each visited set."""
     return _batched_visited_result(
         query_patches,
         gallery_patches,
