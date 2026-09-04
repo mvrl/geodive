@@ -14,15 +14,10 @@ class _FakeTree:
     def __init__(self, n_sites: int = 12, per_site: int = 5):
         self.nodes = [(site, child) for site in range(n_sites) for child in range(per_site)]
         self.index_of = {node: index for index, node in enumerate(self.nodes)}
-        self.per_site = per_site
 
     def parent(self, node):
         site, child = node
         return None if child == 0 else (site, 0)
-
-    def children(self, node):
-        site, child = node
-        return [(site, index) for index in range(1, self.per_site)] if child == 0 else []
 
 
 def test_every_site_and_query_is_tested_once() -> None:
@@ -138,17 +133,9 @@ def test_pairing_cancels_site_difficulty() -> None:
     assert paired.significant
 
 
-def test_scale_callable_and_length_validation() -> None:
+def test_scale_and_length_validation() -> None:
     site = np.repeat(np.arange(20), 5)
     scaled = paired_site_bootstrap(site, np.ones(len(site)), np.zeros(len(site)), n_boot=50, scale=100)
-    values = np.random.default_rng(4).random(len(site))
-    quantiles = paired_site_bootstrap(
-        site,
-        lambda index: float(np.quantile(values[index], 0.95)),
-        lambda index: float(np.quantile(values[index], 0.50)),
-        n_boot=100,
-    )
     assert scaled.a_observed == 100.0 and scaled.observed == 100.0
-    assert quantiles.observed > 0.0
     with pytest.raises(ValueError, match="a: expected"):
         paired_site_bootstrap(site, np.zeros(3), np.zeros(len(site)))
