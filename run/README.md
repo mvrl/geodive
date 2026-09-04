@@ -20,7 +20,7 @@ that order is guaranteed to consume its predecessor's output.
 
 | Stage | Needs | Writes | Rough cost |
 |---|---|---|---|
-| Dataset provenance check | The configured `datasets.instance_metadata` file | `manifests/data.json` with its size and hash | Seconds |
+| Dataset check | The configured `datasets.instance_metadata` file | `manifests/data.json` with its size and hash | Seconds |
 | Image cache | Evaluation imagery and instances plus the released adapter | `caches/image.npz` and `caches/image.json` | GPU-hours |
 | Patch cache | Image cache, imagery, instances, and adapter | Gallery/query arrays and patch metadata beside its output stem | GPU-hours |
 | Bound fit | Image or text cache | A head bundle below `heads/` | Minutes to hours |
@@ -34,8 +34,8 @@ Descent fits its own heads when `head_bundle` is empty, so a separate bound fit 
 Reranking a visited set requires a producer that wrote `record_mode: visited_csr`; a producer that
 recorded scalars only cannot feed it.
 
-The dataset provenance check opens only the configured instance metadata file. Dataset ids and
-revisions are recorded as provenance; it does not inspect imagery, the split, the location index, or
+The dataset check opens only the configured instance metadata file. It records the dataset ids and
+revisions in the manifest; it does not inspect imagery, the split, the location index, or
 caption parquet files. Custom datasets skip `data_validate.yaml` and begin with `cache_image.yaml`.
 
 ## Focused config reference
@@ -100,9 +100,9 @@ Current preset tokens have stage-specific roles:
 
 | Role | Current values | Effect |
 |---|---|---|
-| Image descent labels | `image.adaptive_maxsim`, `image.adaptive_fine`, `image.budget_sweep`, `image.direct_l2_control`, `image.mechanism_arms`, `image.router_all_arms`, `image.tdm_paper` | Free-form provenance copied into descent output metadata. |
-| Text descent/rerank labels | `text.ablation_s74`, `text.adaptive_s74`, `text.gallery_s74_ext`, `text.tower_s74` | Free-form provenance copied into descent or rerank output metadata. |
-| Paper rerank labels | `paper.adaptive`, `paper.canonical`, `paper.exhaustive`, `paper.visited` | Free-form provenance copied into rerank output metadata. |
+| Image descent labels | `image.adaptive_maxsim`, `image.adaptive_fine`, `image.budget_sweep`, `image.direct_l2_control`, `image.mechanism_arms`, `image.router_all_arms`, `image.tdm_paper` | Free-form labels copied into descent output metadata. |
+| Text descent/rerank labels | `text.ablation_s74`, `text.adaptive_s74`, `text.gallery_s74_ext`, `text.tower_s74` | Free-form labels copied into descent or rerank output metadata. |
+| Paper rerank labels | `paper.adaptive`, `paper.canonical`, `paper.exhaustive`, `paper.visited` | Free-form labels copied into rerank output metadata. |
 | Registered comparison dispatch | `baselines.paper`, `cascade.paper`, `mechanisms.admissibility`, `mechanisms.paper`, `otm.image_fullgrid`, `otm.image_sizeaware_control`, `otm.text_s74`, `rl_pointer.image_ninecell`, `rl_pointer.text_s74`, `sampled_target_bias.paper`, `tdm.paper`, `vas.paper_fullgrid`, `zoomeye.llava_caption_first_tiles4`, `zoomeye.qwen3_caption_first_tiles4` | Validated registry keys that select comparison code and an exact parameter schema. |
 
 ### Pointer recipe
