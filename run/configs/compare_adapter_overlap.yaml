@@ -4,6 +4,7 @@ preset: adapter_overlap.paper
 parameters:
   arms:
   - sizeaware
+  bootstrap_seed: 0
   budget_pcts:
   - 5.0
   - 10.0

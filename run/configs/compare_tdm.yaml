@@ -3,6 +3,7 @@ output: compare/tdm.paper.json
 preset: tdm.paper
 parameters:
   batch_pairs: 2048
+  bootstrap_seed: 0
   budget_pcts:  # Percentage points in (0, 100].
   - 5.0
   - 10.0
