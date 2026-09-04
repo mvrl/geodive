@@ -1,6 +1,6 @@
 # GeoDIVE repo cleanup — handoff
 
-Updated 2026-09-04 morning CDT. Everything below is verified state, not plan,
+Updated 2026-09-04 midday CDT. Everything below is verified state, not plan,
 except where a paragraph says a worker is still running.
 
 ---
@@ -9,17 +9,17 @@ except where a paragraph says a worker is still running.
 
 | Thing | State |
 |---|---|
-| `github.com/mvrl/geodive` branch `lean` | `71e0d73` — full dev tree, all tests. **Local is 6 commits ahead, not pushed.** |
-| `github.com/mvrl/geodive` branch `main` | `b7d6969` — stripped shareable tree, built from lean `21f2820` (**stale**) |
-| `~/grad/geodive_lean` | worktree of the shared boundeo repo, on `geodive_lean` = `a526d28`, clean, remote `geodive` |
-| `~/grad/geodive_submitted` | separate git repo, clone of `mvrl/geodive` `main`, clean |
+| `github.com/mvrl/geodive` branch `lean` | `71e0d73` — full dev tree, all tests. **Local is ahead (reorg, fix chain, handoff), not pushed.** |
+| `github.com/mvrl/geodive` branch `main` | `b7d6969` — stripped shareable tree, built from lean `21f2820` (**stale**); the regenerated tree `26954ab` (from lean `a39034b`) is committed in the local clone and **not pushed** |
+| `~/grad/geodive_lean` | worktree of the shared boundeo repo, on `geodive_lean` (HEAD = this file's commit; code state `a39034b`), clean, remote `geodive` |
+| `~/grad/geodive_submitted` | separate git repo, clone of `mvrl/geodive` `main`, at `26954ab` = shareable tree from lean `a39034b` (283 files, no machine paths, seeded gate passes inside), clean, two commits ahead of the remote |
 | `~/grad/boundeo_dan` | **READ-ONLY** reference data + the original implementation. Never write here. |
 | Cluster queue | nothing of ours running |
 
-`lean` at `a526d28`, verified in this checkout: fast suite **548 passed / 42 skipped**;
+`lean` at `a39034b` (code state), verified in this checkout: fast suite **561 passed / 42 skipped**;
 full reference suite (both `GEODIVE_REFERENCE_ROOT=~/grad/boundeo_dan` and
 `GEODIVE_TEXT_REFERENCE_ROOT=~/grad/boundeo_dan/results_pull/text_probe_dan`)
-**588 passed / 1 skipped** at `e4b64ef`, plus one added seeded-gate test since;
+**602 passed / 1 skipped** at `a39034b`;
 submitted gate `62 artifacts, 307 cells, 6 tables, 9 figures, 7 camera-ready flags`;
 camera-ready gate `154 artifacts, 307 cells, 6 tables, 9 figures, 7 camera-ready flags`;
 all 70 files of the tracked snapshot byte-identical to their pre-reorg hashes;
@@ -65,6 +65,20 @@ seeding a scratch directory and using it as **both** `GEODIVE_DATA_ROOT` and
 bundle and fail `identities`. The recipe in §4 uses an empty data root and a
 separately seeded results root.
 
+### Cold review, synthesis, and the mechanical fix chain (done, merged)
+
+Thirteen review lenses (three triage readers over the earlier reviews, ten fresh
+cold readers) produced 320 findings; deduplication left 198, adversarial
+verification of the 140 structural and confusing ones confirmed 95 (38 mechanical,
+57 owner decisions) and rejected 45; 58 polish leads stayed unverified.
+Synthesis: `handoff/review_synthesis.md` (status of every earlier review item,
+the A/B split, the rejected list, and the 42 owner questions with options and a
+recommendation each). The 38 mechanical findings landed as four commits
+`5d96c5d`, `4c27ff0`, `56e1b7a`, `a39034b` (57 files, documentation, aliases,
+explicit config defaults, one new validated key with a null default, test
+isolation); details and verification in `handoff/fix_chain_report.md`. The owner
+decisions are `handoff/owner_questions.md`.
+
 ### The RL pointer residual (diagnosed; decision pending)
 
 Full report: `handoff/rl_residual_diagnosis.md` (gate behind it:
@@ -96,14 +110,12 @@ references, artifact round-trip fix, GPU-resident MaxSim gallery. Decision log:
 
 ## 3. Open items
 
-**a. Review synthesis and fix briefs.** A thirteen-lens cold review (three
-triage readers over `handoff/review_*.md`, ten fresh lenses), deduplicated and
-adversarially verified, was running at the time of writing; its synthesis and
-ready-to-run fix briefs go into the session scratchpad first and, if they land,
-into `handoff/` and `lean`. If this file still says "running", the session that
-wrote it did not get to finish; the findings files are the recoverable material.
+**a. Review synthesis and fix chain: done.** Everything mechanical is merged;
+everything else is a numbered owner question in `handoff/owner_questions.md`.
+The 58 unverified polish leads (synthesis, Coverage section) were never checked
+and are candidates for a later cold pass, not work to schedule blind.
 
-**b. Owner decisions never ruled on** (ask, do not do): descent `preset` key
+**b. Owner decisions never ruled on** (ask, do not do; the complete list with options and recommendations is `handoff/owner_questions.md`): descent `preset` key
 semantics and the `dataset` field it yields; the `zoomeye_bNN` depth-bias policy
 names colliding with the ZoomEye MLLM baseline; the head class codenames
 `M1cModule` and `RungModule`; per-config `run_id`; the `s74` suffix; deleting or
