@@ -1,6 +1,5 @@
 """Test that every comparison preset is registered once for validation and for dispatch."""
 
-from importlib import import_module
 from pathlib import Path
 import subprocess
 import sys
@@ -8,6 +7,7 @@ import textwrap
 from types import SimpleNamespace
 
 import pytest
+import yaml
 
 from geodive.comparisons import COMPARISON_SPECS
 from geodive.comparisons.registry import COMPARISON_PRESETS, dry_run_details
@@ -64,7 +64,38 @@ def test_timed_preset_names_are_frozen() -> None:
 def test_dry_run_details_are_frozen() -> None:
     for preset in PRESET_NAMES:
         expected = RL_POINTER_DETAILS if preset.startswith("rl_pointer.") else {}
-        assert dry_run_details(SimpleNamespace(preset=preset)) == expected
+        assert dry_run_details(SimpleNamespace(preset=preset, parameters={"tie_prevalence_threshold": 0.001})) == expected
+
+
+@pytest.mark.parametrize("recipe_name", ["compare_rl.yaml", "text_compare_rl_s74.yaml"])
+def test_pointer_recipe_resolves_explicit_and_omitted_defaults(tmp_path, recipe_name) -> None:
+    from geodive.comparisons.config import load_compare_config
+    from geodive.comparisons.rl_pointer.recipe import recipe_defaults
+    from geodive.config import config_to_dict
+
+    recipe = Path("run/configs") / recipe_name
+    explicit = config_to_dict(load_compare_config(recipe))
+    raw = yaml.safe_load(recipe.read_text())
+    for key, value in recipe_defaults().items():
+        assert raw["parameters"].pop(key) == (list(value) if isinstance(value, tuple) else value)
+    omitted = tmp_path / recipe_name
+    omitted.write_text(yaml.safe_dump(raw))
+    assert config_to_dict(load_compare_config(omitted)) == explicit
+
+
+@pytest.mark.parametrize("recipe_name", ["compare_rl.yaml", "text_compare_rl_s74.yaml"])
+def test_pointer_dry_run_uses_resolved_tie_threshold(tmp_path, capsys, recipe_name) -> None:
+    import json
+    from run.compare import main
+
+    raw = yaml.safe_load((Path("run/configs") / recipe_name).read_text())
+    raw["parameters"]["tie_prevalence_threshold"] = 0.25
+    recipe = tmp_path / recipe_name
+    recipe.write_text(yaml.safe_dump(raw))
+    assert main(["--config", str(recipe), "--dry-run"]) == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["config"]["parameters"]["tie_prevalence_threshold"] == 0.25
+    assert output["resolved_protocol"]["tie_targets"]["threshold"] == 0.25
 
 
 def test_bootstrap_recipes_resolve_explicit_and_default_seeds(tmp_path) -> None:
@@ -99,17 +130,7 @@ def test_other_comparison_recipes_have_no_bootstrap_seed() -> None:
         assert present == (recipe.name in bootstrap)
 
 
-@pytest.mark.parametrize("name", ["systems", "adapter_overlap", "synthetic_depth"])
-def test_archival_modules_preserve_compatibility_imports(name) -> None:
-    legacy = import_module(f"geodive.comparisons.{name}")
-    archived = import_module(f"geodive.comparisons.archival.{name}")
-    assert legacy is archived
-    assert COMPARISON_SPECS[f"{name}.paper"] is legacy.PRESETS[0]
-    assert legacy.PRESETS[0].prepare is archived.prepare
-    assert legacy.PRESETS[0].evaluate is archived.evaluate
-
-
-def test_missing_archival_package_rejects_presets_at_config_load() -> None:
+def test_absent_preset_package_rejects_presets_at_config_load() -> None:
     code = textwrap.dedent('''
         from dataclasses import replace
         from importlib.util import find_spec
@@ -117,7 +138,7 @@ def test_missing_archival_package_rejects_presets_at_config_load() -> None:
         import sys
 
         def available(name, package=None):
-            if name == "geodive.comparisons.archival":
+            if name == "geodive.comparisons.studies":
                 return None
             return find_spec(name, package)
 
@@ -136,25 +157,25 @@ def test_missing_archival_package_rejects_presets_at_config_load() -> None:
                 except ConfigError as exc:
                     assert str(exc) == f"preset: expected registered preset, got {preset}"
                 else:
-                    raise AssertionError(f"accepted stripped preset {preset}")
+                    raise AssertionError(f"accepted unregistered preset {preset}")
                 try:
                     get_comparison_spec(preset)
                 except ValueError as exc:
                     assert preset in str(exc)
                 else:
-                    raise AssertionError(f"dispatched stripped preset {preset}")
+                    raise AssertionError(f"dispatched unregistered preset {preset}")
 
-            retained = load_compare_config("run/configs/compare_baselines.yaml")
-            parameters = dict(retained.parameters)
+            baseline = load_compare_config("run/configs/compare_baselines.yaml")
+            parameters = dict(baseline.parameters)
             del parameters["cache"]
-            for broken, field in ((replace(retained, parameters=parameters), "parameters"),
-                                  (replace(retained, timed=True), "timed")):
+            for broken, field in ((replace(baseline, parameters=parameters), "parameters"),
+                                  (replace(baseline, timed=True), "timed")):
                 try:
                     validate_compare_config(broken)
                 except ConfigError as exc:
                     assert str(exc).startswith(f"{field}: expected")
                 else:
                     raise AssertionError(f"accepted invalid {field}")
-            assert not any(name.startswith("geodive.comparisons.archival") for name in sys.modules)
+            assert not any(name.startswith("geodive.comparisons.studies") for name in sys.modules)
     ''')
     subprocess.run([sys.executable, "-c", code], check=True, capture_output=True, text=True)

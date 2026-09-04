@@ -1,4 +1,4 @@
-"""Pin complete submitted comparison record populations by semantic cell hashes."""
+"""Pin complete comparison record populations by semantic cell hashes."""
 
 from __future__ import annotations
 
@@ -30,21 +30,21 @@ def _stable_bytes(values: np.ndarray) -> bytes:
 
 
 def _record_summary(path: Path, selected_arm: str | None) -> dict[str, int | str]:
-    with np.load(path, allow_pickle=False) as archive:
-        arms = tuple(map(str, archive["arms"]))
-        total = len(archive["seed"])
+    with np.load(path, allow_pickle=False) as payload:
+        arms = tuple(map(str, payload["arms"]))
+        total = len(payload["seed"])
         selected = None if selected_arm is None else arms.index(selected_arm)
-        arm = np.asarray(archive["arm"], dtype=np.int64)
+        arm = np.asarray(payload["arm"], dtype=np.int64)
         keep = np.ones(total, dtype=np.bool_) if selected is None else arm == selected
-        seed = np.asarray(archive["seed"], dtype=np.int64)
-        pct = np.asarray(archive["pct"], dtype=np.float64)
+        seed = np.asarray(payload["seed"], dtype=np.int64)
+        pct = np.asarray(payload["pct"], dtype=np.float64)
         row_fields = sorted(
-            key for key in archive.files
-            if np.asarray(archive[key]).ndim > 0 and len(archive[key]) == total
+            key for key in payload.files
+            if np.asarray(payload[key]).ndim > 0 and len(payload[key]) == total
             and key not in {"seed", "arm", "pct"}
         )
         metadata = {
-            key: np.asarray(archive[key]).tolist() for key in sorted(archive.files)
+            key: np.asarray(payload[key]).tolist() for key in sorted(payload.files)
             if key not in row_fields and key not in {"seed", "arm", "pct", "arms"}
         }
         keys = sorted({
@@ -57,7 +57,7 @@ def _record_summary(path: Path, selected_arm: str | None) -> dict[str, int | str
             digest = hashlib.sha256()
             for field in row_fields:
                 digest.update(field.encode("ascii"))
-                digest.update(_stable_bytes(np.asarray(archive[field])[mask]))
+                digest.update(_stable_bytes(np.asarray(payload[field])[mask]))
             cells.append({"key": key, "rows": int(mask.sum()), "sha256": digest.hexdigest()})
         payload = {
             "arms": list(arms if selected is None else (selected_arm,)),
@@ -87,7 +87,7 @@ def test_complete_comparison_records_match_all_cell_hashes(
         key: expected[key] for key in ("rows", "record_cells", "cell_digest")
     }
     metric_count = {"otm": 3, "vas": 4, "tdm": 4}[name]
-    with np.load(path, allow_pickle=False) as archive:
-        budget_count = len(np.unique(archive["pct"]))
-        arm_count = len(archive["arms"]) if selected_arm is None else 1
+    with np.load(path, allow_pickle=False) as payload:
+        budget_count = len(np.unique(payload["pct"]))
+        arm_count = len(payload["arms"]) if selected_arm is None else 1
     assert budget_count * arm_count * metric_count == expected["metric_cells"]

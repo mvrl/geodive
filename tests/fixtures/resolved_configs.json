@@ -371,6 +371,11 @@
   "parameters": {
    "batch_size": 256,
    "bc_epochs": 30,
+   "budget_pcts": [
+    5,
+    10,
+    25
+   ],
    "cache": "fixture-data/results/caches/image",
    "cells": [
     "s0f0",
@@ -394,7 +399,9 @@
     10
    ],
    "learning_rate": 0.0003,
+   "max_depth": 4,
    "microbatch_states": 32,
+   "oracle_horizon_pct": 25,
    "patience": 5,
    "policy_val_frac": 0.2,
    "query_limit": null,
@@ -403,6 +410,8 @@
     1,
     2
    ],
+   "states_per_bin": 32,
+   "tie_prevalence_threshold": 0.001,
    "val_frac": 0.2,
    "weight_decay": 0.0001
   },
@@ -1726,6 +1735,11 @@
   "parameters": {
    "batch_size": 256,
    "bc_epochs": 30,
+   "budget_pcts": [
+    5,
+    10,
+    25
+   ],
    "cache": "fixture-data/results/caches/text_adapted_s74",
    "cells": [
     "s0f0",
@@ -1752,7 +1766,9 @@
     100
    ],
    "learning_rate": 0.0003,
+   "max_depth": 4,
    "microbatch_states": 32,
+   "oracle_horizon_pct": 25,
    "patience": 5,
    "policy_val_frac": 0.2,
    "query_limit": null,
@@ -1761,6 +1777,8 @@
     1,
     2
    ],
+   "states_per_bin": 32,
+   "tie_prevalence_threshold": 0.001,
    "val_frac": 0.2,
    "weight_decay": 0.0001
   },

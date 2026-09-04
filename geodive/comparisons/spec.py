@@ -23,11 +23,6 @@ class ComparisonSpec:
     prepare: Callable[[Any], Any]
     evaluate: Callable[[Any], "ComparisonOutput"]
 
-    @property
-    def seed_label(self) -> str:
-        """Return the compatibility name for one release."""
-        return self.randomness_source
-
 
 @dataclass(frozen=True)
 class ComparisonOutput:

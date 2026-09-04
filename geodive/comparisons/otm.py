@@ -334,7 +334,7 @@ def _run_fold(request, fold, rows, visits, arms, members, fit, checkpoints, timi
     _evaluate_arm(rows, visits, request, fold, test_q, module, 0, fractions, timings)
     train_roots, train_children, n_train = _training_forest(data, fold)
     budgets = _budgets(n_train, fractions, len(train_roots))
-    previous = None
+    prior_batch = None
     for round_index in range(1, int(parameters["rounds"]) + 1):
         batch = _mine_onpolicy(
             request, module, train_q, train_roots, train_children, budgets,
@@ -347,8 +347,8 @@ def _run_fold(request, fold, rows, visits, arms, members, fit, checkpoints, timi
             device=request.device, seed=_update_seed(fold, round_index),
         )
         metrics.update(_support_stats(batch, train_children, n_train))
-        if previous is not None:
-            metrics["support_jaccard_prev"] = _support_jaccard(previous, batch)
+        if prior_batch is not None:
+            metrics["support_jaccard_prev"] = _support_jaccard(prior_batch, batch)
         if round_index == 1 and "loss" in warm_fit:
             metrics.update({"warm_loss": warm_fit["loss"],
                             "warm_valid_pct": warm_fit["valid_pct"]})
@@ -357,7 +357,7 @@ def _run_fold(request, fold, rows, visits, arms, members, fit, checkpoints, timi
         _evaluate_arm(
             rows, visits, request, fold, test_q, module, arms.index(arm), fractions, timings,
         )
-        previous = batch
+        prior_batch = batch
     checkpoints[f"s{fold.seed}f{fold.index}"] = {
         "architecture": warm_arm, "hparams": dict(module.hparams),
         "state_dict": {key: value.detach().cpu() for key, value in module.state_dict().items()},

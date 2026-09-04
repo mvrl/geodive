@@ -1,4 +1,4 @@
-"""Describe optional archival comparison presets without loading their implementations."""
+"""Describe comparison study presets without loading their implementations."""
 
 from types import MappingProxyType
 

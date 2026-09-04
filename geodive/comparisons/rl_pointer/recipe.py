@@ -14,7 +14,7 @@ CHECKPOINT_MAX_DEPTH = 4
 
 
 def validate_feature_contract(budget_pcts=CHECKPOINT_BUDGET_PCTS, max_depth=CHECKPOINT_MAX_DEPTH):
-    """Reject feature vocabularies that reinterpret existing checkpoint weights."""
+    """Require the feature vocabulary encoded by the checkpoint weights."""
     if (not isinstance(budget_pcts, (list, tuple)) or tuple(budget_pcts) != CHECKPOINT_BUDGET_PCTS
             or any(isinstance(value, bool) or not isinstance(value, int) for value in budget_pcts)):
         raise ConfigError(f"parameters.budget_pcts: expected checkpoint order {CHECKPOINT_BUDGET_PCTS}, got {budget_pcts}")
@@ -52,7 +52,7 @@ class PointerRecipe:
 
     @classmethod
     def from_parameters(cls, parameters: Mapping[str, Any]) -> PointerRecipe:
-        """Resolve optional recipe keys while preserving omitted-key behavior."""
+        """Resolve supplied recipe keys with defaults for omitted keys."""
         return cls(**{field.name: parameters[field.name] for field in fields(cls) if field.name in parameters})
 
 
@@ -60,5 +60,5 @@ DEFAULT_RECIPE = PointerRecipe()
 
 
 def recipe_defaults() -> dict[str, Any]:
-    """Return the additive parameter defaults for comparison preset registration."""
+    """Return parameter defaults for comparison preset registration."""
     return asdict(DEFAULT_RECIPE)

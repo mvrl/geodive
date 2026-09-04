@@ -9,14 +9,16 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 import torch
+import yaml
 
 import geodive.comparisons.rl_pointer.evaluate as pointer_evaluate
 import geodive.comparisons.rl_pointer.train as pointer_train
 from geodive.bounds.fit import FitOptions, fit_head
 from geodive.bounds.targets import subtree_member_rows
 from geodive.records import empty_rows
-from geodive.comparisons.rl_pointer.evaluate import derived_seed, policy_query_split
-from geodive.comparisons.rl_pointer.features import FeatureBuilder, SearchEnvironment, TreeSpec
+from geodive.comparisons.rl_pointer.evaluate import policy_query_split
+from geodive.comparisons.rl_pointer.critic import forward_with_value
+from geodive.comparisons.rl_pointer.features import FeatureBuilder, SearchEnvironment, TreeSpec, derived_seed
 from geodive.comparisons.rl_pointer.model import PointwiseControl, PointerPolicy
 from geodive.comparisons.rl_pointer.train import (
     FeatureBank, build_demonstrations, oracle_subtree_values, oracle_trace,
@@ -70,11 +72,8 @@ def test_demonstrations_compute_each_oracle_row_once(monkeypatch) -> None:
     assert len(calls) == len(cosine)
 
 
-def test_original_oracle_demo_seed_and_sample_fixture() -> None:
-    # Frozen by importing scripts.rl_pointer.{features,bc} from the read-only
-    # boundeo_dan tree and calling its derived_seed(..., "oracle-demo") plus
-    # sample_progress_steps on used_before=np.arange(1, 125), n_nodes=500,
-    # n_roots=1, and per_bin=4. This test does not import that old tree.
+def test_oracle_demo_seed_and_sample_fixture() -> None:
+    # The fixture pins the oracle-demo RNG stream and sampled progress states.
     fixture = json.loads(
         (Path(__file__).parents[1] / "fixtures/rl_pointer_sampler.json").read_text()
     )
@@ -96,7 +95,7 @@ def test_original_oracle_demo_seed_and_sample_fixture() -> None:
         assert indices == expected["sampled_state_indices"]
 
 
-def test_tie_prevalence_derives_original_target_rule() -> None:
+def test_tie_prevalence_selects_target_rule() -> None:
     assert target_rule_from_prevalence(2e-5) == "canonical_smaller_node_index"
     assert target_rule_from_prevalence(2e-3) == "uniform_over_exact_argmax_set"
 
@@ -189,7 +188,7 @@ def test_models_are_seed_deterministic_and_control_is_pointwise() -> None:
     torch.manual_seed(91); first = PointerPolicy(dropout=0).eval()
     torch.manual_seed(91); second = PointerPolicy(dropout=0).eval()
     with torch.no_grad():
-        torch.testing.assert_close(first(node, state, mask)[0], second(node, state, mask)[0], rtol=0, atol=0)
+        torch.testing.assert_close(first.forward_logits(node, state, mask), second.forward_logits(node, state, mask), rtol=0, atol=0)
         control = PointwiseControl(dropout=0).eval(); points = torch.randn(5, 7); permutation = torch.tensor([3, 0, 4, 1, 2])
         torch.testing.assert_close(control(points[permutation]), control(points)[permutation])
 
@@ -217,7 +216,7 @@ def _chain_bank(n_nodes=160):
     return tree, FeatureBank(cosine, cosine + 0.1, np.full_like(cosine, 0.2))
 
 
-def test_logits_route_preserves_legacy_logits_rng_and_critic_state() -> None:
+def test_logits_match_critic_route_rng_and_strict_checkpoint_state() -> None:
     torch.manual_seed(91)
     model = PointerPolicy(hidden=16)
     node, state = torch.randn(2, 4, 9), torch.randn(2, 29)
@@ -227,7 +226,7 @@ def test_logits_route_preserves_legacy_logits_rng_and_critic_state() -> None:
     for training in (False, True):
         model.train(training)
         torch.manual_seed(73)
-        expected, value = model(node, state, mask)
+        expected, value = forward_with_value(model, node, state, mask)
         expected_rng = torch.get_rng_state()
         torch.manual_seed(73)
         actual = model.forward_logits(node, state, mask)
@@ -268,7 +267,7 @@ def test_training_validation_and_rollout_never_evaluate_critic() -> None:
     assert all(value.grad is None for value in model.value_head.parameters())
 
 
-def test_stripped_critic_keeps_logits_and_reports_legacy_interface_error(monkeypatch) -> None:
+def test_logits_do_not_import_critic(monkeypatch) -> None:
     import builtins
 
     original = builtins.__import__
@@ -283,8 +282,6 @@ def test_stripped_critic_keeps_logits_and_reports_legacy_interface_error(monkeyp
     node, state = torch.zeros(1, 2, 9), torch.zeros(1, 29)
     mask = torch.ones(1, 2, dtype=torch.bool)
     assert policy.forward_logits(node, state, mask).shape == (1, 2)
-    with pytest.raises(RuntimeError, match='forward: expected camera_ready critic support.*forward_logits'):
-        policy(node, state, mask)
 
 
 @pytest.mark.parametrize('parameters,field', [
@@ -301,8 +298,10 @@ def test_stripped_critic_keeps_logits_and_reports_legacy_interface_error(monkeyp
     ({'tie_prevalence_threshold': -0.1}, 'tie_prevalence_threshold'),
     ({'tie_prevalence_threshold': float('nan')}, 'tie_prevalence_threshold'),
 ])
-def test_pointer_recipe_rejects_invalid_values_before_loading_cache(monkeypatch, parameters, field):
+def test_pointer_recipe_rejects_invalid_values_at_config_load(monkeypatch, tmp_path, parameters, field):
+    from geodive.comparisons.config import load_compare_config
     from geodive.config import ConfigError
+    from run.compare import main
 
     def fail(*args):
         pytest.fail('invalid recipe reached cache loading')
@@ -310,6 +309,15 @@ def test_pointer_recipe_rejects_invalid_values_before_loading_cache(monkeypatch,
     monkeypatch.setattr(pointer_evaluate, 'load_descent_data', fail)
     with pytest.raises(ConfigError, match=f'parameters.{field}: expected'):
         pointer_evaluate.prepare(SimpleNamespace(parameters=parameters))
+    for name in ('compare_rl.yaml', 'text_compare_rl_s74.yaml'):
+        raw = yaml.safe_load((Path('run/configs') / name).read_text())
+        raw['parameters'].update(parameters)
+        config = tmp_path / name
+        config.write_text(yaml.safe_dump(raw))
+        with pytest.raises(ConfigError, match=f'parameters.{field}: expected'):
+            load_compare_config(config)
+        with pytest.raises(ConfigError, match=f'parameters.{field}: expected'):
+            main(['--config', str(config), '--dry-run'])
 
 
 def test_explicit_recipe_preserves_feature_tokens_and_default_demonstrations():
@@ -323,18 +331,18 @@ def test_explicit_recipe_preserves_feature_tokens_and_default_demonstrations():
     first = pointer_train.build_demonstrations(tree, bank, seed=3)
     second = pointer_train.build_demonstrations(tree, bank, seed=3, recipe=recipe)
     assert len(first) == len(second)
-    for old, new in zip(first, second):
-        assert (old.action, old.budget, old.budget_pct, old.argmax_actions) == (
-            new.action, new.budget, new.budget_pct, new.argmax_actions)
-        np.testing.assert_array_equal(old.snapshot.frontier, new.snapshot.frontier)
+    for implicit, explicit in zip(first, second):
+        assert (implicit.action, implicit.budget, implicit.budget_pct, implicit.argmax_actions) == (
+            explicit.action, explicit.budget, explicit.budget_pct, explicit.argmax_actions)
+        np.testing.assert_array_equal(implicit.snapshot.frontier, explicit.snapshot.frontier)
     snapshot = SearchEnvironment(tree, bank.cosine[0], 125).snapshot()
     for index, pct in enumerate(recipe.budget_pcts):
         args = (snapshot, bank.cosine[0], bank.mu[0], bank.sigma[0])
-        old = FeatureBuilder(tree).raw(*args, budget=125, budget_pct=pct)
-        new = FeatureBuilder(tree, recipe=recipe).raw(*args, budget=125, budget_pct=pct)
-        np.testing.assert_array_equal(old.node, new.node)
-        np.testing.assert_array_equal(old.state, new.state)
-        np.testing.assert_array_equal(new.state[-3:], np.eye(3, dtype=np.float32)[index])
+        implicit = FeatureBuilder(tree).raw(*args, budget=125, budget_pct=pct)
+        explicit = FeatureBuilder(tree, recipe=recipe).raw(*args, budget=125, budget_pct=pct)
+        np.testing.assert_array_equal(implicit.node, explicit.node)
+        np.testing.assert_array_equal(implicit.state, explicit.state)
+        np.testing.assert_array_equal(explicit.state[-3:], np.eye(3, dtype=np.float32)[index])
     with pytest.raises(ValueError, match='budget_pct: expected checkpoint token'):
         FeatureBuilder(tree).raw(*args, budget=125, budget_pct=5.9)
 

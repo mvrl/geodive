@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from geodive.comparisons.synthetic_depth import (
+from geodive.comparisons.studies.synthetic_depth import (
     _priorities, build_tree_arrays, run_experiment, sample_forest, subtree_leaf_max,
 )
 from tests.reference_inventory import require

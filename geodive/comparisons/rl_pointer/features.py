@@ -13,8 +13,6 @@ from geodive.comparisons.rl_pointer.recipe import DEFAULT_RECIPE, PointerRecipe,
 
 NODE_FEATURE_DIM = 9
 STATE_FEATURE_DIM = 29
-BUDGET_PCTS = DEFAULT_RECIPE.budget_pcts
-MAX_DEPTH = DEFAULT_RECIPE.max_depth
 
 
 def _postorder(children: Sequence[Sequence[int]]) -> np.ndarray:
@@ -129,7 +127,7 @@ class SearchSnapshot:
 class SearchEnvironment:
     """Materialize exact-cap child expansions with roots charged at reset."""
 
-    def __init__(self, tree: TreeSpec, cosine: np.ndarray, budget: int, *, max_depth: int = MAX_DEPTH) -> None:
+    def __init__(self, tree: TreeSpec, cosine: np.ndarray, budget: int, *, max_depth: int = DEFAULT_RECIPE.max_depth) -> None:
         validate_feature_contract(max_depth=max_depth)
         self.max_depth = max_depth
         self.tree, self.cosine = tree, np.asarray(cosine, dtype=np.float32)
@@ -273,7 +271,7 @@ class FeatureScaler:
 
 
 class _RunningMoments:
-    """Accumulate float64 pooled moments in original demonstration order."""
+    """Accumulate float64 pooled moments in demonstration order."""
 
     def __init__(self, dim: int) -> None:
         self.dim, self.count = int(dim), 0
@@ -311,13 +309,13 @@ def fit_scaler(raws: Iterable[RawFeatures]) -> FeatureScaler:
 
 
 def derived_seed(base_seed: int, fold: int, stream: str) -> int:
-    """Derive the original stable RNG stream independent of salted hashes."""
+    """Derive a stable RNG stream independent of salted hashes."""
     payload = f"rl-pointer|{int(base_seed)}|{int(fold)}|{stream}".encode()
     return int.from_bytes(hashlib.sha256(payload).digest()[:4], "little")
 
 
 __all__ = [
-    "BUDGET_PCTS", "FeatureBuilder", "FeatureScaler", "NODE_FEATURE_DIM", "RawFeatures",
+    "FeatureBuilder", "FeatureScaler", "NODE_FEATURE_DIM", "RawFeatures",
     "STATE_FEATURE_DIM", "SearchEnvironment", "SearchSnapshot", "TreeSpec", "derived_seed",
     "fit_scaler",
 ]
