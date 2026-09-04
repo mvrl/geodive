@@ -10,10 +10,10 @@ from geodive.adapter import runner as train_runner
 from geodive.cache import runner as cache_runner
 from geodive.cache.config import load_cache_config
 from geodive.comparisons.config import CompareConfig, load_compare_config
-from geodive.descent_config import DescentConfig, load_descent_config
+from geodive.descent.config import DescentConfig, load_descent_config
 from geodive.io import roots
 from geodive.reports.config import load_report_config
-from geodive.rerank_config import RerankConfig, load_rerank_config
+from geodive.rerank.config import RerankConfig, load_rerank_config
 from geodive.text_config import (
     TextCacheConfig,
     TextReportConfig,

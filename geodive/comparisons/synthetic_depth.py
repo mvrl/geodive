@@ -11,7 +11,7 @@ import numpy as np
 from geodive.comparisons.common import (
     ArmSpec, append_visit, canonical_records, comparison_output, empty_rows,
 )
-from geodive.search import bestfirst_order
+from geodive.descent.search import bestfirst_order
 
 
 @dataclass(frozen=True)

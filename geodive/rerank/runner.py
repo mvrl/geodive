@@ -9,15 +9,15 @@ import numpy as np
 import torch
 
 from geodive.cache.schema import validate_bound_cache
-from geodive.rerank_config import RerankConfig
+from geodive.rerank.config import RerankConfig
 from geodive.io import artifact_sibling, atomic_write
-from geodive.maxsim import load_patch_cache, prepare_patch_cache
+from geodive.rerank.maxsim import load_patch_cache, prepare_patch_cache
 from geodive.metrics import retrieval_summary_schema
 from geodive.protocol import node_root_index
 from geodive.records import read_visited_records, write_canonical_records
 from geodive.rerank import evaluate_maxsim_universes, evaluate_visited
 from geodive.reports.numbers_gate import compare_rerank_references
-from geodive.search import cosine_matrices
+from geodive.descent.search import cosine_matrices
 from geodive.tree import PyramidTree, tree_from_metadata
 
 

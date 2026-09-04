@@ -24,10 +24,10 @@ This repository contains the training, cache, search, comparison, and publicatio
 
 ## Where the method lives
 
-- `geodive/descent.py` runs fixed-budget and validation-selected adaptive descent.
-- `geodive/search.py` contains the exact-cap and whole-child-batch frontier searches.
+- `geodive/descent/core.py` runs fixed-budget and validation-selected adaptive descent.
+- `geodive/descent/search.py` contains the exact-cap and whole-child-batch frontier searches.
 - `geodive/bounds/` defines, fits, calibrates, and loads the subtree-bound heads.
-- `geodive/rerank.py` replays visited sets and applies cosine or MaxSim reranking.
+- `geodive/rerank/core.py` replays visited sets and applies cosine or MaxSim reranking.
 
 ## Setup
 

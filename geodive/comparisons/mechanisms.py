@@ -18,7 +18,7 @@ from geodive.comparisons.common import (
 )
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
-from geodive.search import (
+from geodive.descent.search import (
     AttentionSamplingSearch, GreedyPathSearch, LevelSyncTopKSearch,
     ZoomSearchTransplantSearch, beam_order, bestfirst_order, cosine_matrices,
 )

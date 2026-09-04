@@ -13,9 +13,9 @@ import yaml
 from geodive.cache.schema import PatchCacheInfo, validate_bound_cache
 from geodive.descent import load_descent_data
 from geodive.io import artifact_sibling
-from geodive.maxsim import PatchCache
+from geodive.rerank.maxsim import PatchCache
 from geodive.records import make_canonical_records, read_visited_records, write_canonical_records
-from geodive import rerank_runner
+from geodive.rerank import runner as rerank_runner
 from geodive.rerank import (
     evaluate_visited,
     expand_budget_prefixes,
@@ -25,7 +25,7 @@ from geodive.rerank import (
     select_visited,
     summarize_visited,
 )
-from geodive.search import cosine_matrices
+from geodive.descent.search import cosine_matrices
 from eval.rerank import main
 
 

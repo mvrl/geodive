@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 import torch
 
-import geodive.maxsim as maxsim
+import geodive.rerank.maxsim as maxsim
 from geodive.cache.schema import BoundCacheInfo, PatchCacheInfo
-from geodive.maxsim import (
+from geodive.rerank.maxsim import (
     PatchCache,
     cosine_shortlist_maxsim_ranks,
     full_gallery_maxsim_ranks,

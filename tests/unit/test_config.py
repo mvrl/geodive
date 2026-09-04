@@ -11,10 +11,10 @@ import yaml
 from geodive.cache.config import CacheConfig, load_cache_config
 from geodive.comparisons.config import load_compare_config
 from geodive.config import ConfigError, config_to_dict, override_config
-from geodive.descent_config import DescentConfig, load_descent_config
+from geodive.descent.config import DescentConfig, load_descent_config
 from geodive.bounds.config import load_fit_config
 from geodive.io import resolve_portable_path, roots
-from geodive.rerank_config import RerankConfig, load_rerank_config
+from geodive.rerank.config import RerankConfig, load_rerank_config
 
 ROOT = Path(__file__).parents[2]
 CONFIGS = ROOT / "eval/configs"

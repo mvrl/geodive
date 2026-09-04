@@ -13,7 +13,7 @@ from geodive.comparisons.common import (
 )
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
-from geodive.search import cosine_matrices
+from geodive.descent.search import cosine_matrices
 
 
 @dataclass(frozen=True)

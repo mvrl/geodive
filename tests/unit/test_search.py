@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from geodive.search import (
+from geodive.descent.search import (
     AttentionSamplingSearch,
     GreedyPathSearch,
     LevelSyncTopKSearch,

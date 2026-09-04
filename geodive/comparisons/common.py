@@ -11,7 +11,7 @@ import numpy as np
 from geodive.costs import budget_label
 from geodive.metrics import retrieval_metrics
 from geodive.records import CanonicalRecords, make_canonical_records
-from geodive.search import plain_rank
+from geodive.descent.search import plain_rank
 
 
 @dataclass(frozen=True)

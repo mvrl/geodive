@@ -16,20 +16,19 @@ from geodive.cache.image import write_bound_cache
 from geodive.descent import (
     DescentData,
     RunnerOptions,
-    _score_head,
-    _zoomeye_priority,
     load_descent_data,
     resolve_tau_grid,
     run_descent,
     summarize_records,
 )
+from geodive.descent.core import _score_head, _zoomeye_priority
 from geodive.records import (
     make_canonical_records,
     read_canonical_records,
     write_canonical_records,
 )
-from geodive.descent_runner import _summary
-from geodive.search import cosine_matrices
+from geodive.descent.runner import _summary
+from geodive.descent.search import cosine_matrices
 from geodive.tree import PyramidTree
 from eval.descent import main
 
@@ -183,7 +182,7 @@ def test_adaptive_tau_grid_can_come_from_artifact(tmp_path: Path) -> None:
 
 
 def test_adaptive_summary_reuses_the_grid_consumed_by_the_run() -> None:
-    from geodive.descent_config import load_descent_config
+    from geodive.descent.config import load_descent_config
 
     root = Path(__file__).parents[2]
     config = load_descent_config(root / "eval/configs/descent_adaptive.yaml")

@@ -12,13 +12,13 @@ import pytest
 from geodive.cache.config import CacheConfig, load_cache_config
 from geodive.comparisons.config import load_compare_config
 from geodive.config import config_to_dict
-from geodive.descent_config import load_descent_config
+from geodive.descent.config import load_descent_config
 from geodive.reports.figure_config import load_figure_config
 from geodive.bounds.config import load_fit_config
 from geodive.io import artifact_sibling
 from geodive.qualitative.config import load_qualitative_config
 from geodive.reports.config import ReportConfig, load_report_config, load_verify_config
-from geodive.rerank_config import load_rerank_config
+from geodive.rerank.config import load_rerank_config
 from geodive.reports.aggregates import source_paths
 from geodive.text_config import TextCacheConfig, TextSubsetConfig
 from geodive.adapter.config import load_export_config, load_train_config

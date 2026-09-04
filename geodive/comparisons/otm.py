@@ -19,7 +19,7 @@ from geodive.comparisons.common import (
 )
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
-from geodive.search import bestfirst_order
+from geodive.descent.search import bestfirst_order
 from geodive.tree import subtree_sizes
 
 

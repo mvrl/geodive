@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 
 from geodive.costs import budget_fraction_to_cap, budget_label
-from geodive.maxsim import (
+from geodive.rerank.maxsim import (
     PatchCache,
     cosine_shortlist_maxsim_ranks,
     full_gallery_maxsim_ranks,
@@ -19,7 +19,7 @@ from geodive.maxsim import (
 from geodive.metrics import retrieval_metrics, strict_ranks
 from geodive.protocol import paired_site_bootstrap
 from geodive.records import CanonicalRecords, make_canonical_records
-from geodive.search import plain_rank
+from geodive.descent.search import plain_rank
 
 
 @dataclass(frozen=True)

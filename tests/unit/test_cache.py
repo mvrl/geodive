@@ -19,7 +19,7 @@ from geodive.cache.schema import (
     validate_patch_cache,
 )
 from geodive.data.evalset import Dense20KEvalSet, ImageQuery
-from geodive.maxsim import load_patch_cache
+from geodive.rerank.maxsim import load_patch_cache
 
 
 @pytest.mark.reference

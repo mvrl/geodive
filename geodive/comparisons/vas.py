@@ -20,7 +20,7 @@ from geodive.comparisons.common import (
 )
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
-from geodive.search import bestfirst_order, cosine_matrices
+from geodive.descent.search import bestfirst_order, cosine_matrices
 from geodive.tree import parse_tile_id, subtree_sizes
 
 

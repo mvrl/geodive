@@ -24,7 +24,7 @@ from geodive.costs import CapAccounting, budget_fraction_to_cap, budget_label
 from geodive.metrics import retrieval_metrics
 from geodive.protocol import Fold, paired_site_bootstrap, site_kfold
 from geodive.records import CanonicalRecords, make_canonical_records
-from geodive.search import adaptive_order, bestfirst_order, cosine_matrices, plain_rank
+from geodive.descent.search import adaptive_order, bestfirst_order, cosine_matrices, plain_rank
 from geodive.tree import PyramidTree, subtree_sizes, tree_from_metadata
 
 ZOOMEYE_BIASES = {f"zoomeye_b{value:02d}": value / 10.0 for value in range(0, 11, 2)}

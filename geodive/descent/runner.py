@@ -6,7 +6,7 @@ from pathlib import Path
 
 from geodive.bounds.bundle import read_head_bundle, write_head_bundle
 from geodive.bounds.fit import FitOptions
-from geodive.descent_config import DescentConfig
+from geodive.descent.config import DescentConfig
 from geodive.descent import RunnerOptions, load_descent_data, run_descent
 from geodive.io import artifact_sibling, atomic_write
 from geodive.metrics import retrieval_summary_schema

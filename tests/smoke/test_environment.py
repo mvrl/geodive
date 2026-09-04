@@ -41,7 +41,7 @@ import pytest
         "geodive.records",
         "geodive.rng",
         "geodive.metrics",
-        "geodive.search",
+        "geodive.descent.search",
         "geodive.tree",
         "geodive.data.crops",
         "geodive.data.evalset",

@@ -23,7 +23,7 @@ from geodive.bounds.targets import (
     sampled_subtree_max_targets,
 )
 from geodive.rng import fit_seed
-from geodive.search import beam_order, bestfirst_order, plain_rank
+from geodive.descent.search import beam_order, bestfirst_order, plain_rank
 from geodive.tree import PyramidTree, subtree_members, subtree_sizes
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
