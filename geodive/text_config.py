@@ -125,9 +125,14 @@ def validate_text_config(config: ScriptConfig) -> None:
         if config.encoder.type != "open_clip":
             raise ConfigError(f"encoder.type: expected open_clip, got {config.encoder.type}")
         _positive("lora.rank", config.lora.rank)
-        expected = ("q_proj", "k_proj", "v_proj", "out_proj", "c_fc", "c_proj")
-        if config.lora.targets != expected:
-            raise ConfigError(f"lora.targets: expected {list(expected)}, got {list(config.lora.targets)}")
+        if not config.lora.targets:
+            raise ConfigError(
+                f"lora.targets: expected non-empty list, got {list(config.lora.targets)}"
+            )
+        if len(set(config.lora.targets)) != len(config.lora.targets):
+            raise ConfigError(
+                f"lora.targets: expected unique suffixes, got {list(config.lora.targets)}"
+            )
     if isinstance(config, TextCacheConfig):
         _positive("batch_size", config.batch_size)
         _positive("max_queries", config.max_queries)
@@ -135,8 +140,10 @@ def validate_text_config(config: ScriptConfig) -> None:
             raise ConfigError(f"sampling_seed: expected non-negative integer, got {config.sampling_seed}")
     if isinstance(config, TextSubsetConfig):
         _positive("n_sites", config.n_sites)
-        if config.subset_seed != 0:
-            raise ConfigError(f"subset_seed: expected 0, got {config.subset_seed}")
+        if config.subset_seed < 0:
+            raise ConfigError(
+                f"subset_seed: expected non-negative integer, got {config.subset_seed}"
+            )
 
 
 __all__ = [
