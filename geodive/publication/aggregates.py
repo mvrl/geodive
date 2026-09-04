@@ -11,7 +11,9 @@ import numpy as np
 
 from geodive.io import ArtifactInfo, atomic_write, portable_payload, roots
 from geodive.publication.config import ReportConfig
-from geodive.metrics import OBJECT_SIZE_BUCKETS, PIXEL_AREA_BUCKETS
+from geodive.metrics import (
+    OBJECT_SIZE_BUCKETS, PERCENTAGE_SCALE, PIXEL_AREA_BUCKETS, arm_budget_mask,
+)
 from geodive.protocol import paired_site_bootstrap, site_bootstrap_ci
 from geodive.publication.assets import PROSE_FIELDS
 from geodive.publication.inputs import (
@@ -106,7 +108,9 @@ def _arm_mask(records: Mapping[str, Any], arm: str, budget: float) -> np.ndarray
     if arm not in records["arms"]:
         raise ValueError(f"arm: expected one of {list(records['arms'])}, got {arm}")
     arm_id = records["arms"].index(arm)
-    return (records["arm"] == arm_id) & np.isclose(records["budget"], budget, atol=1e-8)
+    return arm_budget_mask(
+        records["arm"], records["budget"], arm_id, budget, atol=1e-8, rtol=1e-05,
+    )
 
 
 def _metric(records: Mapping[str, Any], mask: np.ndarray, name: str) -> np.ndarray:
@@ -200,7 +204,9 @@ def _paired_policy(
         raise ValueError(f"policy.{arm}.{budget:g}: expected identical sites, got mismatch")
     a = (policy["rank"][left] <= 10).astype(np.float64)
     b = (reference["rank"][right] <= 10).astype(np.float64)
-    result = paired_site_bootstrap(policy["site"][left], a, b, n_boot=1000, seed=0, scale=100.0)
+    result = paired_site_bootstrap(
+        policy["site"][left], a, b, n_boot=1000, seed=0, scale=PERCENTAGE_SCALE,
+    )
     return {**result.as_dict(), "n": len(left)}
 
 
@@ -234,7 +240,9 @@ def _pair_cell(
     records: Mapping[str, Any], left: np.ndarray, right: np.ndarray, metric: str,
 ) -> dict[str, Any]:
     a, b = _metric(records, left, metric), _metric(records, right, metric)
-    result = paired_site_bootstrap(records["site"][left], a, b, n_boot=1000, seed=0, scale=100.0)
+    result = paired_site_bootstrap(
+        records["site"][left], a, b, n_boot=1000, seed=0, scale=PERCENTAGE_SCALE,
+    )
     return {"delta": round(result.observed, 2), "ci": [round(result.lo, 2), round(result.hi, 2)]}
 
 

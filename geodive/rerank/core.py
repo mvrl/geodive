@@ -16,8 +16,9 @@ from geodive.rerank.maxsim import (
     full_gallery_maxsim_ranks,
     visited_set_maxsim_ranks,
 )
-from geodive.metrics import retrieval_metrics, strict_ranks
-from geodive.protocol import paired_site_bootstrap
+from geodive.metrics import (
+    arm_budget_mask, paired_percentage_cell, retrieval_metrics, strict_ranks,
+)
 from geodive.records import CanonicalRecords, make_canonical_records
 from geodive.descent.search import plain_rank
 
@@ -236,13 +237,9 @@ def _paired(
     mask = np.ones(len(left), dtype=bool) if reached is None else np.asarray(reached, dtype=bool)
     left_values = retrieval_metrics(mask, left, k_values).vectors
     right_values = retrieval_metrics(mask, right, k_values).vectors
-    return {
-        name: paired_site_bootstrap(
-            site, left_values[name], right_values[name],
-            n_boot=n_boot, seed=bootstrap_seed, scale=100.0,
-        ).as_dict()
-        for name in left_values
-    }
+    return paired_percentage_cell(
+        site, left_values, right_values, n_boot=n_boot, seed=bootstrap_seed,
+    )
 
 
 def _summary_cell(
@@ -280,7 +277,8 @@ def summarize_visited(
     arms, budget = np.asarray(batch.columns["arm"]), np.asarray(batch.columns["budget_pct"])
     output: dict[str, Any] = {}
     for name in batch.arm_names:
-        arm_mask = arms == batch.source.arms.index(name)
+        arm_index = batch.source.arms.index(name)
+        arm_mask = arms == arm_index
         finite = np.isfinite(budget[arm_mask])
         if not finite.any():
             cell = _summary_cell(
@@ -296,7 +294,7 @@ def summarize_visited(
             continue
         cells = {}
         for pct in sorted(set(float(value) for value in budget[arm_mask])):
-            mask = arm_mask & np.isclose(budget, pct, atol=1e-9, rtol=0.0)
+            mask = arm_budget_mask(arms, budget, arm_index, pct, atol=1e-9, rtol=0.0)
             cell = _summary_cell(
                 batch, scores, mask, k_values, n_boot,
                 bootstrap_seed=bootstrap_seed,

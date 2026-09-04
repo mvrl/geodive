@@ -20,8 +20,10 @@ from geodive.bounds.targets import oracle_priority, subtree_member_rows
 from geodive.cache.schema import validate_bound_cache
 from geodive.io import artifact_sibling
 from geodive.costs import CapAccounting, budget_label, budget_percent_to_cap
-from geodive.metrics import retrieval_metrics
-from geodive.protocol import Fold, paired_site_bootstrap, site_kfold
+from geodive.metrics import (
+    arm_budget_mask, paired_percentage_cell, retrieval_metrics,
+)
+from geodive.protocol import Fold, site_kfold
 from geodive.records import CanonicalRecords, make_canonical_records
 from geodive.descent.policies import (
     BLOM_SCALES, FIT_FREE_POLICIES, VARIANCE_KAPPAS, VARIANCE_POLICIES, ZOOMEYE_BIASES,
@@ -348,7 +350,7 @@ def _fixed_table(records: CanonicalRecords, options: RunnerOptions) -> dict[str,
     for arm_index, arm in enumerate(records.arms):
         table[arm] = {}
         for pct in sorted(options.budget_pcts):
-            mask = (arm_col == arm_index) & np.isclose(budget, pct, rtol=0.0, atol=1e-9)
+            mask = arm_budget_mask(arm_col, budget, arm_index, pct, atol=1e-9, rtol=0.0)
             table[arm][budget_label(pct)] = _summary_cell(records, mask, options.k_values)
     return table
 
@@ -394,13 +396,10 @@ def _paired_cell(
     site = np.asarray(records.columns["site"])[left]
     left_values = retrieval_metrics(reached[left], rank[left], options.k_values).vectors
     right_values = retrieval_metrics(reached[right], rank[right], options.k_values).vectors
-    return {
-        name: paired_site_bootstrap(
-            site, left_values[name], right_values[name], n_boot=options.n_boot,
-            seed=options.bootstrap_seed, scale=100.0,
-        ).as_dict()
-        for name in left_values
-    }
+    return paired_percentage_cell(
+        site, left_values, right_values,
+        n_boot=options.n_boot, seed=options.bootstrap_seed,
+    )
 
 
 def _paired_summary(records: CanonicalRecords, options: RunnerOptions) -> dict[str, Any]:

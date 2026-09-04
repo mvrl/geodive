@@ -5,8 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
+from typing import Any
 
 import numpy as np
+
+from geodive.protocol import paired_site_bootstrap
 
 
 class BucketAxis(str, Enum):
@@ -137,8 +140,36 @@ def retrieval_summary_schema() -> dict[str, str | int]:
     }
 
 
+PERCENTAGE_SCALE = 100.0
+
+
+def arm_budget_mask(
+    arms: np.ndarray, budgets: np.ndarray, arm_index: int, budget: float,
+    *, atol: float, rtol: float,
+) -> np.ndarray:
+    """Select the rows of one arm at one budget under the caller's tolerance."""
+    return (np.asarray(arms) == arm_index) & np.isclose(
+        np.asarray(budgets), budget, atol=atol, rtol=rtol,
+    )
+
+
+def paired_percentage_cell(
+    site: np.ndarray, left: Mapping[str, np.ndarray], right: Mapping[str, np.ndarray],
+    *, n_boot: int, seed: int,
+) -> dict[str, Any]:
+    """Bootstrap every paired metric difference in percentage points."""
+    return {
+        name: paired_site_bootstrap(
+            site, left[name], right[name],
+            n_boot=n_boot, seed=seed, scale=PERCENTAGE_SCALE,
+        ).as_dict()
+        for name in left
+    }
+
+
 __all__ = [
     "Bucket", "BucketAxis", "BucketSpec", "OBJECT_SIZE_BUCKETS",
-    "PIXEL_AREA_BUCKETS", "POLICY_SIZE_BUCKETS", "RetrievalMetrics",
+    "PERCENTAGE_SCALE", "PIXEL_AREA_BUCKETS", "POLICY_SIZE_BUCKETS",
+    "RetrievalMetrics", "arm_budget_mask", "paired_percentage_cell",
     "retrieval_metrics", "retrieval_summary_schema", "strict_ranks",
 ]
