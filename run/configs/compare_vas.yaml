@@ -5,7 +5,7 @@ preset: vas.paper_fullgrid
 parameters:
   baseline_epochs: 400
   batch_queries: 16
-  budget_fracs:
+  budget_fracs:  # Fractions in (0, 1].
   - 0.015
   - 0.02
   - 0.03

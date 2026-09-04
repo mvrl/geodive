@@ -20,7 +20,7 @@ from geodive.bounds.registry import HEAD_SPECS
 from geodive.bounds.targets import oracle_priority, subtree_member_rows
 from geodive.cache.schema import validate_bound_cache
 from geodive.io import artifact_sibling
-from geodive.costs import CapAccounting, budget_fraction_to_cap, budget_label
+from geodive.costs import CapAccounting, budget_label, budget_percent_to_cap
 from geodive.metrics import retrieval_metrics
 from geodive.protocol import Fold, paired_site_bootstrap, site_kfold
 from geodive.records import CanonicalRecords, make_canonical_records
@@ -269,7 +269,7 @@ def _variance_outputs(
 def _budget_points(options: RunnerOptions, data: DescentData) -> tuple[CapAccounting, ...]:
     view = data.tree.index_view()
     points = tuple(
-        budget_fraction_to_cap(value, len(data.tree.nodes), len(view.roots))
+        budget_percent_to_cap(value, len(data.tree.nodes), len(view.roots))
         for value in sorted(options.budget_pcts)
     )
     caps = [point.requested_cap for point in points]
@@ -473,7 +473,7 @@ def _variance_priorities(
     mu_val, sigma_val = _variance_outputs(module, data, val_q, options.device)
     mu_test, sigma_test = _variance_outputs(module, data, test_q, options.device)
     view = data.tree.index_view()
-    cap = budget_fraction_to_cap(5.0, len(data.tree.nodes), len(view.roots)).requested_cap
+    cap = budget_percent_to_cap(5.0, len(data.tree.nodes), len(view.roots)).requested_cap
     targets = np.asarray(data.arrays["gt"], dtype=np.int64)
     scale = np.asarray(kappa_blom(subtree_sizes(data.tree)), np.float32) if policy == "variance_blom" else 1.0
     grid = BLOM_SCALES if policy == "variance_blom" else VARIANCE_KAPPAS

@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 
-from geodive.costs import budget_fraction_to_cap, budget_label
+from geodive.costs import budget_label, budget_percent_to_cap
 from geodive.rerank.maxsim import (
     PatchCache,
     cosine_shortlist_maxsim_ranks,
@@ -127,7 +127,7 @@ def expand_budget_prefixes(
         raise ValueError("visits: expected CSR storage for prefix expansion, got none")
     ids = _arm_ids(records, arms)
     groups = _source_groups(records, ids)
-    points = tuple(budget_fraction_to_cap(value, n_nodes, n_roots) for value in budget_pcts)
+    points = tuple(budget_percent_to_cap(value, n_nodes, n_roots) for value in budget_pcts)
     if not points or len({point.requested_cap for point in points}) != len(points):
         raise ValueError(f"budget_pcts: expected non-aliasing non-empty values, got {budget_pcts}")
     source_index, caps, rows = [], [], {key: [] for key in records.columns}

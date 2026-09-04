@@ -3,7 +3,7 @@ output: compare/systems.paper.json
 preset: systems.paper
 parameters:
   ann_query_seconds: data:references/systems/ann_query_seconds.json
-  budgets:
+  budgets:  # Measured node counts.
   - 1030
   - 2060
   - 5152

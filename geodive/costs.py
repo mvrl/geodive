@@ -1,4 +1,4 @@
-"""Convert budget fractions into exact traversal caps."""
+"""Convert budget percentages into exact traversal caps."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ class CapAccounting:
         return PERCENT_DENOMINATOR * self.realized_cap / self.n_nodes
 
 
-def budget_fraction_to_cap(percent: float, n_nodes: int, n_roots: int) -> CapAccounting:
+def budget_percent_to_cap(percent: float, n_nodes: int, n_roots: int) -> CapAccounting:
     """Floor a requested percentage and enforce the all-roots floor."""
     if not math.isfinite(percent) or not 0.0 < percent <= PERCENT_DENOMINATOR:
         raise ValueError(f"percent: expected finite value in (0, 100], got {percent}")
@@ -43,6 +43,11 @@ def budget_fraction_to_cap(percent: float, n_nodes: int, n_roots: int) -> CapAcc
         floor_percent = PERCENT_DENOMINATOR * n_roots / n_nodes
         raise ValueError(f"percent: expected at least root floor {floor_percent:.6f}, got {percent}")
     return CapAccounting(float(percent), int(cap), int(cap), int(n_nodes), int(n_roots))
+
+
+def budget_fraction_to_cap(percent: float, n_nodes: int, n_roots: int) -> CapAccounting:
+    """Call :func:`budget_percent_to_cap` under the compatibility name."""
+    return budget_percent_to_cap(percent, n_nodes, n_roots)
 
 
 def budget_label(value: float) -> str:

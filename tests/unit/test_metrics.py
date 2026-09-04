@@ -6,8 +6,10 @@ import numpy as np
 import pytest
 
 from geodive.metrics import (
+    OBJECT_SIZE_BUCKETS,
     PIXEL_AREA_BUCKETS,
     POLICY_SIZE_BUCKETS,
+    BucketAxis,
     retrieval_metrics,
     strict_ranks,
 )
@@ -48,6 +50,13 @@ def test_retrieval_metrics_requires_positive_cutoffs(cutoff: int) -> None:
 
 
 def test_bucket_axes_remain_distinct() -> None:
-    assert POLICY_SIZE_BUCKETS.assign([0.015, 0.04, 0.07]).tolist() == [1, 2, 3]
+    assert OBJECT_SIZE_BUCKETS.assign([0.015, 0.04, 0.07]).tolist() == [1, 2, 3]
     assert PIXEL_AREA_BUCKETS.assign([127, 128, 299, 300, 2400]).tolist() == [-1, 0, 0, 1, 4]
-    assert POLICY_SIZE_BUCKETS.axis != PIXEL_AREA_BUCKETS.axis
+    assert OBJECT_SIZE_BUCKETS.axis != PIXEL_AREA_BUCKETS.axis
+
+
+def test_object_size_bucket_compatibility_aliases_preserve_values() -> None:
+    assert POLICY_SIZE_BUCKETS is OBJECT_SIZE_BUCKETS
+    assert BucketAxis.POLICY_FRACTION is BucketAxis.OBJECT_SIZE_FRACTION
+    assert BucketAxis.OBJECT_SIZE_FRACTION.value == "policy_fraction"
+    assert OBJECT_SIZE_BUCKETS.assign([-1.0, 0.01, 0.02, 0.05]).tolist() == [0, 1, 2, 3]

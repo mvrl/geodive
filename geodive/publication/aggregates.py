@@ -12,7 +12,7 @@ import numpy as np
 
 from geodive.io import ArtifactInfo, atomic_write, portable_payload, roots
 from geodive.publication.config import ReportConfig
-from geodive.metrics import PIXEL_AREA_BUCKETS, POLICY_SIZE_BUCKETS
+from geodive.metrics import OBJECT_SIZE_BUCKETS, PIXEL_AREA_BUCKETS
 from geodive.protocol import paired_site_bootstrap, site_bootstrap_ci
 from geodive.publication.assets import PROSE_FIELDS
 from geodive.publication.numbers_gate import (
@@ -204,7 +204,7 @@ def nine_cell_summary(root: str | Path, expected_queries: int = 5000) -> dict[st
 
 def _size_row(records: Mapping[str, Any], arm: str, bucket: np.ndarray) -> dict[str, Any]:
     mask = _arm_mask(records, arm, 5.0)
-    labels = [item.label for item in POLICY_SIZE_BUCKETS.buckets]
+    labels = [item.label for item in OBJECT_SIZE_BUCKETS.buckets]
     row = {}
     for index, label in enumerate(labels):
         selected = mask & (bucket[np.asarray(records["query"], dtype=np.int64)] == index)
@@ -219,7 +219,7 @@ def size_policy_table(paths: Mapping[str, Path], pointer: Mapping[str, Any]) -> 
     """Recompute the size-stratified policy table from record endpoints."""
     with np.load(paths["bound_cache"], allow_pickle=False) as archive:
         fractions = np.asarray(archive["size_fracs"], dtype=np.float64)
-    bucket = POLICY_SIZE_BUCKETS.assign(fractions)
+    bucket = OBJECT_SIZE_BUCKETS.assign(fractions)
     base = load_records(paths["budget_records"])
     otm, vas = load_records(paths["policy_otm"]), load_records(paths["policy_vas"])
     sources = {
@@ -230,7 +230,7 @@ def size_policy_table(paths: Mapping[str, Path], pointer: Mapping[str, Any]) -> 
         "vas_flat_leaf": (vas, "vas_flat_leaf"),
     }
     table = {name: _size_row(records, arm, bucket) for name, (records, arm) in sources.items()}
-    counts = {item.label: int((bucket == index).sum()) for index, item in enumerate(POLICY_SIZE_BUCKETS.buckets)}
+    counts = {item.label: int((bucket == index).sum()) for index, item in enumerate(OBJECT_SIZE_BUCKETS.buckets)}
     if tuple(counts.values()) != (2582, 1311, 783, 324):
         raise ValueError(f"size buckets: expected [2582, 1311, 783, 324], got {list(counts.values())}")
     return {"schema_version": 1, "bucket_counts": counts, "table": table}
