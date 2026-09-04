@@ -161,12 +161,26 @@ def apply_lora(
         raise ValueError(
             f"lora targets: expected {expected} wrapped projections, got {count}"
         )
+    for block in blocks:
+        block._lora_target_count = len(targets)
     return count
 
 
 def merge_lora(tower: Iterable[nn.Module]) -> int:
     """Merge every low-rank update into its frozen linear layer."""
     blocks = _blocks(tower)
+    expected_per_block = 0
+    if blocks:
+        expected_per_block = sum(
+            isinstance(child, LoRALinear)
+            for parent in (getattr(blocks[0], "attn", None), getattr(blocks[0], "mlp", None))
+            if parent is not None
+            for child in parent.children()
+        )
+        expected_per_block = int(
+            getattr(blocks[0], "_lora_target_count", expected_per_block)
+        )
+    expected = len(blocks) * expected_per_block
     count = 0
     for block in blocks:
         for parent in (getattr(block, "attn", None), getattr(block, "mlp", None)):
@@ -178,7 +192,6 @@ def merge_lora(tower: Iterable[nn.Module]) -> int:
                         child.base.weight.copy_(child.merged_weight())
                     setattr(parent, name, child.base)
                     count += 1
-    expected = len(blocks) * 6
     if count != expected:
         raise ValueError(
             f"lora targets: expected {expected} wrapped projections, got {count}"

@@ -149,6 +149,12 @@ _SPECS = (
 )
 
 HEAD_SPECS = MappingProxyType({spec.name: spec for spec in _SPECS})
+HEAD_GROUPS = MappingProxyType({
+    "image.all": (
+        "tdm", "variance_fixedk", "zoomaware", "direct_pinball", "sizeaware",
+        "sizezoom", "direct_l2", "direct_trapezoid",
+    ),
+})
 
 
 def get_head_spec(name: str) -> HeadSpec:
@@ -162,9 +168,18 @@ def get_head_spec(name: str) -> HeadSpec:
         raise ValueError(f"name: expected one of {choices}, got {name!r}") from exc
 
 
+def expand_head_spec(value: str) -> tuple[str, ...]:
+    """Return the ordered heads that one registered name or group expands to."""
+    if value in HEAD_GROUPS:
+        return HEAD_GROUPS[value]
+    return (get_head_spec(value).name,)
+
+
 __all__ = [
+    "HEAD_GROUPS",
     "HEAD_SPECS",
     "HeadSpec",
     "LossSpec",
+    "expand_head_spec",
     "get_head_spec",
 ]

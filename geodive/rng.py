@@ -28,7 +28,7 @@ def reset_rngs(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def seed_fit(
+def reset_fit_rngs(
     base_seed: int,
     fold: int,
     seed_label: str,
@@ -41,3 +41,10 @@ def seed_fit(
     for reset in reset_hooks:
         reset()
     return seed
+
+
+# seed_fit is the compatibility name for reset_fit_rngs.
+seed_fit = reset_fit_rngs
+
+
+__all__ = ["fit_seed", "reset_fit_rngs", "reset_rngs", "seed_fit"]

@@ -19,6 +19,7 @@
   "run_id": "cache-image",
   "run_seed": 0,
   "seed": 42,
+  "smoke_depth": 1,
   "source_cache": "",
   "tag_vocab": "instances/tag_vocab.pt",
   "tile_px": 256
@@ -43,6 +44,7 @@
   "run_id": "cache-patches",
   "run_seed": 0,
   "seed": 42,
+  "smoke_depth": 1,
   "source_cache": "fixture-data/results/caches/image",
   "tag_vocab": "instances/tag_vocab.pt",
   "tile_px": 256
@@ -67,6 +69,7 @@
   "run_id": "cache-patches-smoke",
   "run_seed": 0,
   "seed": 0,
+  "smoke_depth": 1,
   "source_cache": "fixture-data/results/caches/smoke",
   "tag_vocab": null,
   "tile_px": 32
@@ -91,6 +94,32 @@
   "run_id": "cache-image-smoke",
   "run_seed": 0,
   "seed": 0,
+  "smoke_depth": 1,
+  "source_cache": "",
+  "tag_vocab": null,
+  "tile_px": 32
+ },
+ "run/configs/cache_smoke_deep.yaml": {
+  "batch": {
+   "size": 8,
+   "workers": 0
+  },
+  "crop": {
+   "min_pixels": 4,
+   "padding": 0.15
+  },
+  "dataset": "smoke",
+  "device": "cpu",
+  "encoder": "fixture-data/results/train/image-smoke/released.ckpt",
+  "gallery_size": null,
+  "min_pixel_area": 0,
+  "mode": "image",
+  "num_queries": 24,
+  "output": "fixture-data/results/caches/smoke_deep",
+  "run_id": "cache-image-smoke-deep",
+  "run_seed": 0,
+  "seed": 0,
+  "smoke_depth": 2,
   "source_cache": "",
   "tag_vocab": null,
   "tile_px": 32
@@ -710,9 +739,9 @@
  "run/configs/data_validate.yaml": {
   "datasets": {
    "dense20k_id": "dcher95/global-dense-satellite",
-   "dense20k_revision": "pinned",
+   "dense20k_revision": "48546236010aadd582471478cc48e60a0c7164e7",
    "git10m_id": "dcher95/git10m",
-   "git10m_revision": "pinned",
+   "git10m_revision": null,
    "instance_metadata": "fixture-data/git10m/instances/inst_metadata.npz"
   },
   "device": "cpu",

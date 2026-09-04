@@ -18,7 +18,7 @@ def _mlp(inputs: int, hidden: int, outputs: int) -> nn.Sequential:
 
 
 class M1cModule(nn.Module):
-    """Predict the direct bound heads' positive query-conditional residual over node cosine."""
+    """Score the direct heads direct_pinball, direct_l2, direct_trapezoid and cv_adaptive.bound as node cosine plus a positive query-conditional residual."""
 
     def __init__(self, dim: int, hidden: int = 256) -> None:
         super().__init__()
@@ -118,7 +118,7 @@ class SizeZoomBound(nn.Module):
 
 
 class RungModule(nn.Module):
-    """Predict variance-head location and positive scale while retaining the compatibility containment output."""
+    """Score the variance head variance_fixedk as a location and a positive scale while retaining the compatibility containment logit."""
 
     def __init__(self, dim: int, hidden: int = 256, n_extra: int = 0) -> None:
         super().__init__()

@@ -12,6 +12,7 @@ CACHE_DEFAULTS = {
     "crop": {"padding": 0.15, "min_pixels": 4},
     "batch": {"size": 128, "workers": 8},
     "source_cache": "",
+    "smoke_depth": 1,
 }
 
 
@@ -47,6 +48,7 @@ class CacheConfig(ScriptConfig):
     crop: CropOptions
     batch: BatchOptions
     source_cache: str
+    smoke_depth: int = 1
 
 
 def _validate_dataset(value: str) -> None:
@@ -85,6 +87,14 @@ def load_cache_config(path: str | Path) -> ScriptConfig:
         raise ConfigError(f"mode: expected image or patch, got {config.mode}")
     if isinstance(config, CacheConfig):
         _validate_dataset(config.dataset)
+        if config.smoke_depth < 1:
+            raise ConfigError(
+                f"smoke_depth: expected positive integer, got {config.smoke_depth}"
+            )
+        if config.dataset != "smoke" and config.smoke_depth != 1:
+            raise ConfigError(
+                f"smoke_depth: expected 1 for a dataset directory, got {config.smoke_depth}"
+            )
     return config
 
 
