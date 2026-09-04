@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from geodive.qualitative_config import load_qualitative_config
-from geodive.reports.qualitative import execute
+from geodive.qualitative.config import load_qualitative_config
+from geodive.publication.qualitative import execute
 from geodive.script import run_script
 
 

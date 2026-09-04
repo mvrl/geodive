@@ -7,7 +7,7 @@ import heapq
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from geodive.compare_config import LLAVA_MODEL, QWEN3_MODEL
+from geodive.comparisons.config import LLAVA_MODEL, QWEN3_MODEL
 from geodive.tree import PyramidTree, child_ids
 
 ZOOMEYE_ARMS = {

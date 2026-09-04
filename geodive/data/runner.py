@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from geodive.cache_config import DataConfig
+from geodive.cache.config import DataConfig
 from geodive.data.instances import _read_metadata
 from geodive.io import atomic_write, roots, sha256_file
 

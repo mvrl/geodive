@@ -3,18 +3,35 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 import numpy as np
 import torch
 
 WRITE_MODES = {"error", "replace", "resume"}
 ARTIFACT_KINDS = {"bytes", "json", "npz", "parquet", "text", "torch"}
+TORCH_NUMPY_DTYPES = (
+    "bool",
+    "int8",
+    "int16",
+    "int32",
+    "int64",
+    "uint8",
+    "uint16",
+    "uint32",
+    "uint64",
+    "float16",
+    "float32",
+    "float64",
+    "complex64",
+    "complex128",
+)
 
 
 @dataclass(frozen=True)
@@ -48,13 +65,35 @@ class ArtifactInfo:
     written: bool
 
 
-def load_torch_artifact(path: str | Path) -> Any:
-    """Load tensor and plain-data artifacts without executing arbitrary globals."""
+def _torch_safe_globals() -> list[Any]:
     from numpy.core.multiarray import _reconstruct
 
-    safe_types = [_reconstruct, np.ndarray, np.dtype, type(np.dtype(np.int64))]
-    with torch.serialization.safe_globals(safe_types):
-        return torch.load(Path(path), map_location="cpu", mmap=True, weights_only=True)
+    dtype_types = {type(np.dtype(name)) for name in TORCH_NUMPY_DTYPES}
+    return [_reconstruct, np.ndarray, np.dtype, *sorted(dtype_types, key=str)]
+
+
+def _load_torch(source: Any, *, mmap: bool) -> Any:
+    with torch.serialization.safe_globals(_torch_safe_globals()):
+        return torch.load(source, map_location="cpu", mmap=mmap, weights_only=True)
+
+
+def load_torch_artifact(path: str | Path) -> Any:
+    """Load tensor and plain-data artifacts without executing arbitrary globals."""
+    return _load_torch(Path(path), mmap=True)
+
+
+def preflight_torch_artifact() -> None:
+    """Check safe NumPy-in-Torch serialization before expensive computation."""
+    buffer = io.BytesIO()
+    arrays = {name: np.zeros(1, dtype=np.dtype(name)) for name in TORCH_NUMPY_DTYPES}
+    torch.save({"arrays": arrays}, buffer)
+    buffer.seek(0)
+    try:
+        _load_torch(buffer, mmap=False)
+    except Exception as exc:
+        raise ValueError(
+            "torch serialization: expected safe numpy round trip, got incompatible runtime"
+        ) from exc
 
 
 def artifact_sibling(summary: str | Path, suffix: str) -> Path:
@@ -122,6 +161,42 @@ def sha256_file(path: str | Path, chunk_bytes: int = 1024 * 1024) -> str:
     return digest.hexdigest()
 
 
+def resolve_tile(tile: str, roots: Sequence[Path]) -> tuple[Path, dict[str, Any] | None]:
+    """Return the first-root tile and custody metadata when roots overlap."""
+    holdings = []
+    for root in roots:
+        candidates = [root / f"{tile}{suffix}" for suffix in (".jpg", ".png", ".jpeg")]
+        files = [path for path in candidates if path.is_file()]
+        digests = [sha256_file(path) for path in files]
+        if len(set(digests)) > 1:
+            raise ValueError(f"tile {tile}: expected one file in {root}, got {len(files)}")
+        if files:
+            holdings.append({
+                "root": str(root),
+                "files": [
+                    {"path": str(path), "sha256": digest}
+                    for path, digest in zip(files, digests, strict=True)
+                ],
+            })
+    if not holdings:
+        raise ValueError(f"tile: expected image for {tile}, got missing")
+    used = Path(holdings[0]["files"][0]["path"])
+    duplicate = None
+    if len(holdings) > 1:
+        duplicate = {"tile": tile, "roots": holdings, "used_root": holdings[0]["root"]}
+    return used, duplicate
+
+
+def divergent_duplicate(duplicate: Mapping[str, Any]) -> bool:
+    """Return whether a cross-root duplicate contains differing bytes."""
+    digests = {
+        file["sha256"]
+        for holding in duplicate["roots"]
+        for file in holding["files"]
+    }
+    return len(digests) > 1
+
+
 def _validate_contents(path: Path, kind: str) -> None:
     if kind == "json":
         with path.open("r", encoding="utf-8") as handle:
@@ -160,7 +235,7 @@ def validate_artifact(
         raise ValueError(f"path: expected non-empty artifact, got {target}")
     try:
         _validate_contents(target, kind)
-    except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as exc:
+    except Exception as exc:
         raise ValueError(f"path: expected valid {kind} artifact, got {target}") from exc
     digest = sha256_file(target)
     if expected_sha256 is not None and digest != expected_sha256:

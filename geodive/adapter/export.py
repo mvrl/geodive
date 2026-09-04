@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from geodive.adapter.checkpoint import export_checkpoint
-from geodive.train_config import ExportCheckpointConfig
+from geodive.adapter.config import ExportCheckpointConfig
 
 
 def execute(config: ExportCheckpointConfig, mode: str) -> None:

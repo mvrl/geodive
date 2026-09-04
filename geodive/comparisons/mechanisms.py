@@ -13,12 +13,11 @@ from geodive.bounds.bundle import HeadBundle, HeadRecord, make_head_record, read
 from geodive.bounds.fit import FitOptions, fit_head
 from geodive.bounds.heads import HeadScorer
 from geodive.bounds.targets import oracle_priority, subtree_member_rows
-from geodive.comparisons.common import (
-    ArmSpec, append_visit, canonical_records, comparison_output, empty_rows,
-)
+from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
-from geodive.search import (
+from geodive.records import append_visit, canonical_records, empty_rows
+from geodive.descent.search import (
     AttentionSamplingSearch, GreedyPathSearch, LevelSyncTopKSearch,
     ZoomSearchTransplantSearch, beam_order, bestfirst_order, cosine_matrices,
 )
@@ -376,8 +375,8 @@ def evaluate(request: MechanismRequest):
 
 
 PRESETS = (
-    ArmSpec("mechanisms.paper", "fit_seed", "whole_child_batch", prepare, evaluate),
-    ArmSpec("mechanisms.admissibility", "fit_seed", "diagnostic", prepare, evaluate),
+    ComparisonSpec("mechanisms.paper", "fit_seed", "whole_child_batch", prepare, evaluate),
+    ComparisonSpec("mechanisms.admissibility", "fit_seed", "diagnostic", prepare, evaluate),
 )
 
 

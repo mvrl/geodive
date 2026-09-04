@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from geodive.figure_config import load_figure_config
-from geodive.reports.figures import execute
+from geodive.publication.figure_config import load_figure_config
+from geodive.publication.figures import execute
 from geodive.script import run_script
 
 

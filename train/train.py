@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 from geodive.adapter.runner import execute
 from geodive.script import run_script
-from geodive.train_config import load_train_config
+from geodive.adapter.config import load_train_config
 
 
 def main(argv: Sequence[str] | None = None) -> int:

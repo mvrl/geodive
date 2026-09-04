@@ -16,7 +16,7 @@ from geodive.data.instances import build_instance_datamodule, build_synthetic_da
 from geodive.io import atomic_write, load_torch_artifact
 from geodive.rng import reset_rngs
 from geodive.text_config import TextTrainConfig
-from geodive.train_config import TrainConfig
+from geodive.adapter.config import TrainConfig
 from geodive.io import roots
 
 

@@ -1,0 +1,37 @@
+run_id: descent-text
+output: descent/adaptive_s74.json
+mode: adaptive
+preset: text.adaptive_s74
+device: cuda
+policies:
+- cosine
+- cv_adaptive.bound
+- sizeaware
+baseline_policy: cosine
+budget_pcts: []
+cache: results:caches/text_adapted_s74
+k_values:
+- 1
+- 5
+- 10
+- 50
+- 100
+record_mode: scalar
+tau_grid:
+- 0.02
+- 0.05
+- 0.1
+- 0.15
+- 0.2
+- 0.25
+- 0.3
+- 0.4
+tau_source: ''
+stop_k: 1
+target_reach: 95.0
+cap_frac: 0.6
+folds:
+  val_frac: 0.2
+fit:
+  learning_rate: 0.001
+  quantile: 0.99

@@ -10,7 +10,7 @@ from geodive.bounds.bundle import make_head_record, read_head_bundle, write_head
 from geodive.bounds.fit import FitOptions, fit_head
 from geodive.cache.image import load_bound_cache
 from geodive.config import config_to_dict
-from geodive.fit_config import FitConfig
+from geodive.bounds.config import FitConfig
 from geodive.protocol import site_kfold
 from geodive.tree import subtree_members
 

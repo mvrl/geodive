@@ -13,9 +13,7 @@ from geodive.bounds.bundle import HeadBundle, read_head_bundle, restore_head
 from geodive.bounds.fit import FitOptions, fit_head
 from geodive.bounds.heads import rung_matrices
 from geodive.bounds.targets import subtree_member_rows
-from geodive.comparisons.common import (
-    ArmSpec, append_visit, canonical_records, comparison_output, empty_rows,
-)
+from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.comparisons.rl_pointer.features import (
     BUDGET_PCTS, FeatureBuilder, SearchEnvironment, TreeSpec, derived_seed,
 )
@@ -27,6 +25,7 @@ from geodive.comparisons.rl_pointer.train import (
 )
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
+from geodive.records import append_visit, canonical_records, empty_rows
 
 
 @dataclass(frozen=True)
@@ -266,7 +265,7 @@ def evaluate(request: PointerRequest):
 
 
 PRESETS = tuple(
-    ArmSpec(name, "cell_stream", "exact_cap", prepare, evaluate)
+    ComparisonSpec(name, "cell_stream", "exact_cap", prepare, evaluate)
     for name in ("rl_pointer.image_ninecell", "rl_pointer.text_s74")
 )
 

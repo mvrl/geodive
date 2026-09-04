@@ -9,9 +9,10 @@ from typing import Any
 import numpy as np
 
 from geodive.bounds.targets import padded_members, subtree_member_rows
-from geodive.comparisons.common import ArmSpec, canonical_records, comparison_output, empty_rows
+from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import node_root_index, site_kfold
+from geodive.records import canonical_records, empty_rows
 
 
 def sampled_target_gaps(
@@ -138,7 +139,7 @@ def evaluate(request: SampledTargetRequest):
                              k_values=(1,), details=details)
 
 
-PRESETS = (ArmSpec("sampled_target_bias.paper", "sampling_seed", "diagnostic", prepare, evaluate),)
+PRESETS = (ComparisonSpec("sampled_target_bias.paper", "sampling_seed", "diagnostic", prepare, evaluate),)
 
 
 __all__ = ["PRESETS", "sampled_target_gaps", "summarize"]

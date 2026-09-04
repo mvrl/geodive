@@ -10,10 +10,49 @@ import numpy as np
 
 from geodive.io import ArtifactInfo, atomic_write
 
+# "arm" is the record column and remains part of the stable NPZ schema.
 CANONICAL_COLUMNS = (
     "seed", "fold", "query", "site", "arm", "budget_pct", "requested_cap",
     "realized_cap", "reached", "rank",
 )
+
+
+def empty_rows() -> dict[str, list[Any]]:
+    """Return mutable builders for every required canonical column."""
+    return {
+        "seed": [], "fold": [], "query": [], "site": [], "arm": [],
+        "budget_pct": [], "requested_cap": [], "realized_cap": [],
+        "reached": [], "rank": [],
+    }
+
+
+def append_visit(
+    rows: dict[str, list[Any]], *, seed: int, fold: int, query: int, site: int,
+    arm: int, budget_pct: float, requested_cap: int, visited: Sequence[int],
+    retrieval: np.ndarray, target: int,
+) -> None:
+    """Append one traversal outcome to canonical column builders."""
+    from geodive.descent.search import plain_rank
+
+    reached, rank = plain_rank(retrieval, int(target), visited)
+    rows["seed"].append(int(seed))
+    rows["fold"].append(int(fold))
+    rows["query"].append(int(query))
+    rows["site"].append(int(site))
+    rows["arm"].append(int(arm))
+    rows["budget_pct"].append(float(budget_pct))
+    rows["requested_cap"].append(int(requested_cap))
+    rows["realized_cap"].append(len(visited))
+    rows["reached"].append(reached)
+    rows["rank"].append(rank)
+
+
+def canonical_records(
+    arms: Sequence[str], rows: Mapping[str, Sequence[Any]],
+    visits: Sequence[Sequence[int]] | None = None,
+) -> CanonicalRecords:
+    """Freeze comparison row builders into the shared record schema."""
+    return make_canonical_records(arms, rows, visits)
 
 
 @dataclass(frozen=True)

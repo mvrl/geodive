@@ -14,3 +14,5 @@ tools/freeze_resolved_configs.py
 
 # Contributor notes for the development branch.
 CLAUDE.md
+HANDOFF.md
+handoff

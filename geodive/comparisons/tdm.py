@@ -1,4 +1,4 @@
-"""Run the registered tree-deep model comparison arm."""
+"""Run the registered tree-deep model comparison preset."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 
 from geodive.bounds.bundle import HeadBundle, read_head_bundle
 from geodive.bounds.fit import FitOptions
-from geodive.comparisons.common import ArmSpec, ComparisonOutput
+from geodive.comparisons.spec import ComparisonSpec, ComparisonOutput
 from geodive.descent import DescentData, RunnerOptions, load_descent_data, run_descent
 
 
@@ -47,11 +47,11 @@ def _options(request: TDMRequest) -> RunnerOptions:
         max_descendants=int(parameters["max_descendants"]),
     )
     return RunnerOptions(
-        mode="fixed", arms=("tdm",), seeds=tuple(parameters["seeds"]),
+        mode="fixed", policies=("tdm",), seeds=tuple(parameters["seeds"]),
         k=int(parameters["k"]), val_frac=float(parameters["val_frac"]),
         strict_nodes=True, budget_pcts=tuple(parameters["budget_pcts"]),
         k_values=tuple(parameters["k_values"]), n_boot=int(parameters["n_boot"]),
-        baseline_arm="tdm", record_visits=True, device=request.device, fit=fit,
+        baseline_policy="tdm", record_visits=True, device=request.device, fit=fit,
         query_limit=parameters["query_limit"],
     )
 
@@ -82,7 +82,7 @@ def evaluate(request: TDMRequest) -> ComparisonOutput:
     return ComparisonOutput(result.records, summary, artifacts)
 
 
-PRESETS = (ArmSpec("tdm.paper", "fit_seed", "exact_cap", prepare, evaluate),)
+PRESETS = (ComparisonSpec("tdm.paper", "fit_seed", "exact_cap", prepare, evaluate),)
 
 
 __all__ = ["PRESETS"]

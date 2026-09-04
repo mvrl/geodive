@@ -1,0 +1,44 @@
+run_id: descent-image
+output: descent/budget_sweep.json
+cache: results:caches/image
+mode: fixed
+preset: image.budget_sweep
+device: cuda
+policies:
+- sizeaware
+- direct_pinball
+- cosine
+- zoomeye_b00
+- oracle
+baseline_policy: sizeaware
+budget_pcts:
+- 1.5
+- 1.75
+- 2.0
+- 2.25
+- 2.5
+- 3.0
+- 4.0
+- 5.0
+- 6.0
+- 7.0
+- 8.0
+- 9.0
+- 10.0
+- 12.5
+- 15.0
+- 20.0
+- 25.0
+- 40.0
+- 60.0
+record_mode: visited_csr
+tau_grid: []
+tau_source: ''
+stop_k: 1
+target_reach: 95.0
+cap_frac: 0.6
+folds:
+  val_frac: 0.2
+fit:
+  learning_rate: 0.001
+  quantile: 0.99

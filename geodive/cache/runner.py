@@ -10,7 +10,7 @@ from geodive.cache.patches import build_patch_cache
 from geodive.cache.schema import validate_bound_cache
 from geodive.cache.subset import build_cache_subset
 from geodive.cache.text import build_text_cache
-from geodive.cache_config import CacheConfig
+from geodive.cache.config import CacheConfig
 from geodive.data.evalset import (
     build_dense20k_evalset,
     build_smoke_evalset,

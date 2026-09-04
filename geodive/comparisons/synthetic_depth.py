@@ -8,10 +8,9 @@ from typing import Any
 
 import numpy as np
 
-from geodive.comparisons.common import (
-    ArmSpec, append_visit, canonical_records, comparison_output, empty_rows,
-)
-from geodive.search import bestfirst_order
+from geodive.comparisons.spec import ComparisonSpec, comparison_output
+from geodive.descent.search import bestfirst_order
+from geodive.records import append_visit, canonical_records, empty_rows
 
 
 @dataclass(frozen=True)
@@ -221,7 +220,7 @@ def evaluate(request: SyntheticRequest):
                              k_values=(1,), details={"experiment": experiment})
 
 
-PRESETS = (ArmSpec("synthetic_depth.paper", "forest_seed", "exact_cap", prepare, evaluate),)
+PRESETS = (ComparisonSpec("synthetic_depth.paper", "forest_seed", "exact_cap", prepare, evaluate),)
 
 
 __all__ = [
