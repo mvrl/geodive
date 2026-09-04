@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import Any
 
 from geodive.comparisons.registry import COMPARISON_PRESETS
-from geodive.config import ConfigError, ScriptConfig, load_typed_config
+from geodive.config import (
+    ConfigError, ScriptConfig, load_typed_config, validate_positive_integer,
+)
 
 
 LLAVA_MODEL = "llava-hf/llava-onevision-qwen2-7b-ov-hf"
@@ -97,27 +99,19 @@ def _validate_zoomeye(config: Any) -> None:
 
 def _validate_parameters(config: Any) -> None:
     parameters = config.parameters
-    limit = parameters.get("query_limit")
-    if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit <= 0):
-        raise ConfigError(f"parameters.query_limit: expected positive integer or null, got {limit}")
+    validate_positive_integer("parameters.query_limit", parameters.get("query_limit"), nullable=True)
     if config.preset == "vas.paper_fullgrid" and parameters["reward"] not in {"target", "similarity"}:
         raise ConfigError(
             f"parameters.reward: expected target or similarity, got {parameters['reward']!r}"
         )
     if config.preset == "vas.paper_fullgrid":
         for field in ("epochs", "baseline_epochs"):
-            value = parameters[field]
-            if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
-                raise ConfigError(f"parameters.{field}: expected positive integer, got {value}")
+            validate_positive_integer(f"parameters.{field}", parameters[field])
     if config.preset == "mechanisms.paper":
-        width = parameters["levelsync_topk"]
-        if not isinstance(width, int) or isinstance(width, bool) or width <= 0:
-            raise ConfigError(f"parameters.levelsync_topk: expected positive integer, got {width}")
+        validate_positive_integer("parameters.levelsync_topk", parameters["levelsync_topk"])
     if config.preset.startswith("rl_pointer."):
         for field in ("bc_epochs", "head_epochs"):
-            value = parameters[field]
-            if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
-                raise ConfigError(f"parameters.{field}: expected positive integer, got {value}")
+            validate_positive_integer(f"parameters.{field}", parameters[field])
         cells = tuple(str(value) for value in parameters["cells"])
         expected = {
             f"s{int(seed)}f{fold}"
