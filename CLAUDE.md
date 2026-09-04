@@ -17,9 +17,9 @@ Regenerate the resolved-config fixture with `uv run --locked --no-sync python to
 Two branches ship, both built from this one by `tools/make_shareable.py`, which
 copies the tracked files, drops everything named by `tools/shareable_strip.txt`,
 and removes each `dev-only` block. The tests, fixtures and this file stay here.
-`tools/` ships with the published trees so they can rebuild themselves; the one
-exception is the fixture generator, which reads the config inventory from the
-stripped tests.
+The builder and its strip list are development-tree tools and do not ship.
+`tools/config_inventory.py` does ship as the recipe inventory, but a published
+tree cannot rebuild another published tree.
 
 ```bash
 uv run --locked --no-sync python tools/make_shareable.py <dir>                          # geodive_submitted
@@ -43,5 +43,5 @@ GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
   uv run --locked --no-sync python paper/verify.py --config paper/configs/verify_camera_ready.yaml
 ```
 
-Each tree is publishable once `uv sync --locked` and `paper/verify.py` both pass
-inside it.
+The submitted tree is publishable once `uv sync --locked` and its import smoke
+pass. The camera-ready tree additionally runs the full publication gate.

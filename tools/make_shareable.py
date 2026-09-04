@@ -35,8 +35,6 @@ def strip_paths(root: Path = ROOT) -> tuple[Path, ...]:
         relative = Path(value)
         if relative.is_absolute() or ".." in relative.parts:
             raise ValueError(f"strip path: expected safe relative path, got {value}")
-        if not (root / relative).exists():
-            raise ValueError(f"strip path: expected existing path, got {value}")
         paths.append(relative)
     if len(paths) != len(set(paths)):
         raise ValueError("strip paths: expected unique paths, got duplicates")
@@ -96,6 +94,41 @@ PROFILE_CONFIGS = {
     "paper/configs/verify_camera_ready.yaml": "paper/configs/verify.yaml",
 }
 
+COMMON_PROFILE_STRIP = (
+    "paper/assets/static",
+    "paper/submitted/static_manifest.json",
+)
+SUBMITTED_PROFILE_STRIP = (
+    "paper",
+    "geodive/publication",
+    "run/configs/cache_smoke.yaml",
+    "run/configs/cache_patches_smoke.yaml",
+    "run/configs/descent_smoke.yaml",
+    "run/configs/fit_smoke.yaml",
+    "run/configs/fit_all_smoke.yaml",
+    "run/configs/rerank_smoke.yaml",
+    "train/config_smoke.yaml",
+)
+
+
+def _rewrite_camera_ready_documents(destination: Path) -> None:
+    replacements = {
+        "paper/configs/tables_camera_ready.yaml": "paper/configs/tables.yaml",
+        "paper/configs/verify_camera_ready.yaml": "paper/configs/verify.yaml",
+        "tables_camera_ready.yaml": "tables.yaml",
+        "verify_camera_ready.yaml": "verify.yaml",
+    }
+    for path in destination.rglob("*.md"):
+        relative = path.relative_to(destination)
+        if relative.parts[:2] == ("paper", "submitted"):
+            continue
+        text = path.read_text(encoding="utf-8")
+        rewritten = text
+        for old, new in replacements.items():
+            rewritten = rewritten.replace(old, new)
+        if rewritten != text:
+            path.write_text(rewritten, encoding="utf-8")
+
 
 def promote_camera_ready(destination: Path) -> None:
     """Give the camera-ready configs the names the published commands use.
@@ -115,6 +148,7 @@ def promote_camera_ready(destination: Path) -> None:
             text = text.replace(other, renamed)
         (destination / default).write_text(text, encoding="utf-8")
         source.unlink()
+    _rewrite_camera_ready_documents(destination)
 
 
 def _remove(path: Path) -> None:
@@ -131,6 +165,8 @@ def build_shareable(target: str | Path, root: Path = ROOT, profile: str = "submi
         raise ValueError(f"target: expected path outside source tree, got {destination}")
     if destination.exists() and any(destination.iterdir()):
         raise ValueError(f"target: expected absent or empty directory, got {destination}")
+    if profile not in {"submitted", "camera_ready"}:
+        raise ValueError(f"profile: expected submitted or camera_ready, got {profile}")
     destination.mkdir(parents=True, exist_ok=True)
     for relative in _source_files(root):
         source = root / relative
@@ -138,6 +174,11 @@ def build_shareable(target: str | Path, root: Path = ROOT, profile: str = "submi
             _copy_file(source, destination / relative)
     for relative in strip_paths(root):
         _remove(destination / relative)
+    profile_strip = COMMON_PROFILE_STRIP
+    if profile == "submitted":
+        profile_strip = (*profile_strip, *SUBMITTED_PROFILE_STRIP)
+    for value in profile_strip:
+        _remove(destination / value)
     for path in sorted(destination.rglob("*")):
         if not path.is_file() or path.suffix not in DEV_ONLY_SUFFIXES:
             continue

@@ -9,9 +9,11 @@ tests/gates.py
 tests/state_isolation.py
 tests/reference_inventory.py
 
-# The fixture generator is a development-tree tool; the dependency-light
-# config inventory remains in published trees as the shipped recipe inventory.
+# Development-tree tools; the dependency-light config inventory remains in
+# published trees as the shipped recipe inventory.
 tools/freeze_resolved_configs.py
+tools/make_shareable.py
+tools/shareable_strip.txt
 
 # Contributor notes for the development branch.
 CLAUDE.md
