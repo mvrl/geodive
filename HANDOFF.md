@@ -64,9 +64,17 @@ Full decision log: `<scratchpad>/acct/DECISIONS.md`, rulings 155–170.
 Per-worker reports: `<scratchpad>/build/fix/*_report.md`.
 Cold-reader reviews: `<scratchpad>/review/cold_{first_time,own_data,structure}.md`.
 
-`<scratchpad>` =
-`/private/tmp/claude-501/-Users-hamzaiqbal-grad-boundeo-dan/206c846c-d6d3-4da1-8408-37425fa9f81e/scratchpad`
-(**session-local and will not survive**; copy anything you need to keep).
+The session scratchpad they came from is gone, so the material that matters is
+copied into `handoff/` in this repo (stripped from shareable trees):
+
+| File | What it is |
+|---|---|
+| `handoff/NEXT_TASK_reorg.md` | the ready-to-run brief for the next task (§3) |
+| `handoff/OPS.md` | cluster state, surviving artifacts, prepared resubmit |
+| `handoff/rl_onecell_gate.md` | the RL gate result behind §4a |
+| `handoff/rerank_timeout_diagnosis.md` | why the rerank took 8 hours (§4b) |
+| `handoff/DECISIONS.md` | the full decision log, rulings 1–170 |
+| `handoff/review_*.md` | the three cold-reader reviews of the shareable tree |
 
 ---
 
