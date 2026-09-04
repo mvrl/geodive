@@ -182,3 +182,27 @@ def test_cuda_math_policy_enables_float32_tensor_cores() -> None:
         torch.backends.cuda.matmul.allow_tf32 = previous[0]
         torch.backends.cudnn.allow_tf32 = previous[1]
         torch.set_float32_matmul_precision(previous[2])
+
+
+def test_tiny_backbone_keeps_compatibility_alias_and_normalization() -> None:
+    from geodive.adapter.encoders import TinyVisionBackbone
+    from geodive.adapter.tiny import TinyVisionBackbone as ExtractedBackbone
+    from geodive.adapter.model import resolve_backbone
+
+    assert TinyVisionBackbone is ExtractedBackbone
+    assert resolve_backbone("smoke") == "geodive/tiny-patch16"
+    assert get_normalization("geodive/tiny-patch16") == (IMAGENET_MEAN, IMAGENET_STD)
+
+
+def test_missing_tiny_backbone_fails_before_transformers_loading(monkeypatch) -> None:
+    from geodive.adapter.encoders import BACKBONE_FACTORIES, build_backbone
+    from geodive.adapter.model import resolve_backbone
+
+    monkeypatch.delitem(BACKBONE_FACTORIES, "geodive/tiny-patch16")
+    with pytest.raises(ValueError, match="unknown backbone 'geodive/tiny-patch16'"):
+        resolve_backbone("geodive/tiny-patch16")
+    with pytest.raises(ValueError, match="unknown backbone 'geodive/tiny-patch16'"):
+        build_backbone("geodive/tiny-patch16", 16, pretrained=True)
+    hparams = {"vision_config": {"model_name": "geodive/tiny-patch16"}, "embed_dim": 16}
+    with pytest.raises(ValueError, match="unknown backbone 'geodive/tiny-patch16'"):
+        CheckpointModel(hparams)

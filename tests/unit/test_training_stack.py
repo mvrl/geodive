@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import torch
 import torch.nn as nn
 import pytest
+import yaml
 
 from geodive.adapter.checkpoint import export_model_state, load_checkpoint_payload, map_state_dict
 from geodive.adapter.encoders import CheckpointModel
@@ -171,3 +172,23 @@ def test_joint_bound_checkpoint_rejects_non_logn_feature() -> None:
     )
     with pytest.raises(ValueError, match="bound_head.feature: expected logn"):
         CheckpointModel(hparams, backbone=ParityBackbone())
+
+
+@pytest.mark.parametrize("missing", ["geodive.adapter.tiny", "geodive.data.synthetic"])
+def test_smoke_profile_is_unknown_when_an_implementation_is_absent(monkeypatch, missing) -> None:
+    import geodive.adapter.config as config_module
+
+    find_spec = config_module.find_spec
+    monkeypatch.setattr(config_module, "find_spec", lambda name: None if name == missing else find_spec(name))
+    with pytest.raises(ValueError, match="unknown preset 'smoke'"):
+        load_train_config(FIXTURES.parents[1] / "train/config_smoke.yaml")
+    assert load_train_config(FIXTURES.parents[1] / "train/config.yaml").profile == "paper"
+
+
+def test_enabled_bound_training_fails_at_config_load(tmp_path: Path) -> None:
+    raw = yaml.safe_load((FIXTURES.parents[1] / "train/config.yaml").read_text())
+    raw["loss"]["bound"]["enabled"] = True
+    path = tmp_path / "enabled.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    with pytest.raises(ValueError, match="loss.bound.enabled: expected false"):
+        load_train_config(path)
