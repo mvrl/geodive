@@ -19,10 +19,7 @@ from geodive.io import (
 
 
 def test_torch_numpy_dtype_payload_round_trip(tmp_path: Path) -> None:
-    arrays = {
-        name: np.asarray([0, 1], dtype=np.dtype(name))
-        for name in TORCH_NUMPY_DTYPES
-    }
+    arrays = {name: np.asarray([0, 1], dtype=np.dtype(name)) for name in TORCH_NUMPY_DTYPES}
     payload = {"arrays": arrays, "nested": {"items": [arrays["float32"], {"ok": True}]}}
     path = tmp_path / "numpy-dtypes.pt"
     info = atomic_write(path, payload, kind="torch")
@@ -54,9 +51,7 @@ def test_corrupt_torch_artifact_uses_house_error(tmp_path: Path) -> None:
     ("kind", "contents"),
     [("npz", b"PK\x03\x04broken zip payload"), ("parquet", b"broken parquet payload")],
 )
-def test_corrupt_binary_artifacts_use_house_error(
-    tmp_path: Path, kind: str, contents: bytes
-) -> None:
+def test_corrupt_binary_artifacts_use_house_error(tmp_path: Path, kind: str, contents: bytes) -> None:
     path = tmp_path / f"corrupt.{kind}"
     path.write_bytes(contents)
     with pytest.raises(ValueError, match=f"path: expected valid {kind} artifact, got {path}"):

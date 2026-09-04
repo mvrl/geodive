@@ -38,9 +38,16 @@ def _synthetic_fit_inputs():
     nodes /= np.linalg.norm(nodes, axis=1, keepdims=True)
     queries = rng.normal(size=(5, 4)).astype(np.float32)
     queries /= np.linalg.norm(queries, axis=1, keepdims=True)
-    tree = PyramidTree([
-        "0_0_0", "1_0_0", "1_0_1", "0_1_0", "1_2_0", "1_2_1",
-    ])
+    tree = PyramidTree(
+        [
+            "0_0_0",
+            "1_0_0",
+            "1_0_1",
+            "0_1_0",
+            "1_2_0",
+            "1_2_1",
+        ]
+    )
     rows = {
         "anc_idx": np.asarray([0, 0, 3, 3, 0], dtype=np.int64),
         "query_idx": np.asarray([0, 1, 2, 3, 4], dtype=np.int64),

@@ -49,9 +49,7 @@ def display_equal(left: Any, right: Any, decimals: int) -> bool:
     try:
         return round(float(left), decimals) == round(float(right), decimals)
     except (TypeError, ValueError) as exc:
-        raise ValueError(
-            f"display values: expected numeric values, got {left!r} and {right!r}"
-        ) from exc
+        raise ValueError(f"display values: expected numeric values, got {left!r} and {right!r}") from exc
 
 
 __all__ = ["cells", "display_equal", "load_json", "table"]

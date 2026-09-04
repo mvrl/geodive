@@ -53,10 +53,14 @@ def _validate_identity(evalset: EvalSet, bound_cache: BoundCacheInfo) -> None:
 
 
 def _preflight(
-    stem: Path, bound_cache: BoundCacheInfo, source: str, mode: str,
+    stem: Path,
+    bound_cache: BoundCacheInfo,
+    source: str,
+    mode: str,
 ) -> PatchCacheInfo | None:
     paths = (
-        artifact_sibling(stem, ".gallery.npy"), artifact_sibling(stem, ".query.npy"),
+        artifact_sibling(stem, ".gallery.npy"),
+        artifact_sibling(stem, ".query.npy"),
         artifact_sibling(stem, ".patch.json"),
     )
     present = tuple(path.is_file() for path in paths)
@@ -70,8 +74,13 @@ def _preflight(
 
 
 def build_patch_cache(
-    evalset: EvalSet, encoder: Any, bound_cache: BoundCacheInfo,
-    stem: str | Path, *, batch_size: int = 128, workers: int = 8,
+    evalset: EvalSet,
+    encoder: Any,
+    bound_cache: BoundCacheInfo,
+    stem: str | Path,
+    *,
+    batch_size: int = 128,
+    workers: int = 8,
     mode: str = "error",
 ) -> PatchCacheInfo:
     """Write one fp16 patch tensor pair with inferred token count."""
@@ -83,31 +92,44 @@ def build_patch_cache(
     if resumed is not None:
         return resumed
     gallery = encode_gallery(
-        evalset, encoder.preprocess,
+        evalset,
+        encoder.preprocess,
         lambda batch: encoder.model.encode_with_patches(batch.to(encoder.device), role="gallery")[1].cpu(),
-        batch_size, workers,
+        batch_size,
+        workers,
     )
     queries = encode_queries(
-        evalset, encoder.preprocess,
+        evalset,
+        encoder.preprocess,
         lambda batch: encoder.model.encode_with_patches(batch.to(encoder.device), role="query")[1].cpu(),
-        batch_size, workers,
+        batch_size,
+        workers,
     )
     if gallery.shape[1:] != queries.shape[1:] or gallery.shape[2] != bound_cache.dimension:
-        raise ValueError(f"patches: expected aligned [N,P,{bound_cache.dimension}], got {gallery.shape} and {queries.shape}")
+        raise ValueError(
+            f"patches: expected aligned [N,P,{bound_cache.dimension}], got {gallery.shape} and {queries.shape}"
+        )
     _write_npy(
-        artifact_sibling(target, ".gallery.npy"), gallery.numpy().astype(np.float16), mode,
+        artifact_sibling(target, ".gallery.npy"),
+        gallery.numpy().astype(np.float16),
+        mode,
     )
     _write_npy(
-        artifact_sibling(target, ".query.npy"), queries.numpy().astype(np.float16), mode,
+        artifact_sibling(target, ".query.npy"),
+        queries.numpy().astype(np.float16),
+        mode,
     )
     metadata = {
-        "schema_version": 1, "modality": "image_patches",
+        "schema_version": 1,
+        "modality": "image_patches",
         "bound_identity": bound_cache.identity,
         "source": str(encoder.name),
     }
     atomic_write(artifact_sibling(target, ".patch.json"), metadata, kind="json", mode=mode)
     return validate_patch_cache(
-        target, bound_cache, expected_patches=int(gallery.shape[1]),
+        target,
+        bound_cache,
+        expected_patches=int(gallery.shape[1]),
         expected_source=str(encoder.name),
     )
 

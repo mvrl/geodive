@@ -13,7 +13,10 @@ from geodive.adapter.openclip_lora import apply_lora, merge_lora, split_attentio
 from geodive.cache.config import load_cache_config
 from geodive.config import ConfigError
 from geodive.text_config import (
-    TextReportConfig, TextSubsetConfig, TextTrainConfig, validate_text_config,
+    TextReportConfig,
+    TextSubsetConfig,
+    TextTrainConfig,
+    validate_text_config,
 )
 
 ROOT = Path(__file__).parents[2]
@@ -52,10 +55,17 @@ def _train(targets: tuple[str, ...]) -> TextTrainConfig:
 
 def _report(cells_dir: str) -> TextReportConfig:
     return TextReportConfig(
-        run_id="report-text", run_seed=0, device="cpu",
-        output="report/rlp_text_s74.json", mode="rlp_text",
-        input_root="results:compare", cells_dir=cells_dir,
-        seeds=(0,), folds=(0,), budget_pcts=(5.0,), expected_queries=4522,
+        run_id="report-text",
+        run_seed=0,
+        device="cpu",
+        output="report/rlp_text_s74.json",
+        mode="rlp_text",
+        input_root="results:compare",
+        cells_dir=cells_dir,
+        seeds=(0,),
+        folds=(0,),
+        budget_pcts=(5.0,),
+        expected_queries=4522,
     )
 
 

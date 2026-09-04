@@ -42,8 +42,7 @@ def _external_root_mounted(value: str, path_roots: Mapping[str, Path]) -> bool:
 def _artifact_identities(report: ReportConfig) -> dict[str, Any]:
     manifest = load_json(Path(report.output) / report.manifest)
     deployed = roots()
-    path_roots = {"data": deployed.data, "results": deployed.results,
-                  "repo": Path(__file__).parents[2]}
+    path_roots = {"data": deployed.data, "results": deployed.results, "repo": Path(__file__).parents[2]}
     failures, checked = [], 0
     if len(manifest.get("assets", {})) != 33:
         failures.append(f"asset count {len(manifest.get('assets', {}))}")
@@ -69,9 +68,7 @@ def _artifact_identities(report: ReportConfig) -> dict[str, Any]:
         path = resolve_portable_path(source["path"], path_roots)
         if not path.is_file():
             if _external_root_mounted(source["path"], path_roots):
-                failures.append(
-                    f"external_inputs.{source.get('name')}: expected file, got missing {path}"
-                )
+                failures.append(f"external_inputs.{source.get('name')}: expected file, got missing {path}")
             continue
         checked += 1
         if path.stat().st_size != source["bytes"] or sha256_file(path) != source["sha256"]:
@@ -79,19 +76,24 @@ def _artifact_identities(report: ReportConfig) -> dict[str, Any]:
     if checked == 0:
         failures.append("identities.artifacts: expected at least one checked artifact, got 0")
     status = "pass" if not failures else "fail"
-    return _check("identities", status, assets=len(manifest.get("assets", {})),
-                  artifacts=checked, external_available=sum(
-                      resolve_portable_path(source["path"], path_roots).is_file()
-                      for source in manifest.get("external_inputs", [])
-                  ), failures=failures)
+    return _check(
+        "identities",
+        status,
+        assets=len(manifest.get("assets", {})),
+        artifacts=checked,
+        external_available=sum(
+            resolve_portable_path(source["path"], path_roots).is_file()
+            for source in manifest.get("external_inputs", [])
+        ),
+        failures=failures,
+    )
 
 
 def _cells(report: ReportConfig) -> dict[str, Any]:
     root = Path(report.output) / "ledgers"
     ledgers = {path.stem: load_json(path) for path in root.glob("*.json")}
     counts = {name: ledger["count"] for name, ledger in ledgers.items()}
-    expected = {"m_t3": 45, "s_t1": 56, "s_t6": 20, "s_t7": 18,
-                "s_t8": 93, "s_t9": 40, "s_t10": 35}
+    expected = {"m_t3": 45, "s_t1": 56, "s_t6": 20, "s_t7": 18, "s_t8": 93, "s_t9": 40, "s_t10": 35}
     failures = {name: counts.get(name) for name, count in expected.items() if counts.get(name) != count}
     missing = sorted(set(report.inline_ledgers).difference(counts))
     unexpected_ledgers = sorted(set(counts).difference(report.inline_ledgers))
@@ -99,20 +101,35 @@ def _cells(report: ReportConfig) -> dict[str, Any]:
     comparison = _ledger_changes(ledgers, reference_root)
     changes = comparison["changes"]
     literal_mismatches = sorted({row["ledger"] for row in changes})
-    passed = (comparison["compared"] > 0 and not failures and not missing and
-              not unexpected_ledgers and not comparison["missing_references"] and
-              not comparison["missing_actual"] and not changes)
-    return _check("cells", "pass" if passed else "fail", counts=counts, expected=expected,
-                  compared=comparison["compared"], failures=failures, missing=missing,
-                  unexpected_ledgers=unexpected_ledgers,
-                  missing_references=comparison["missing_references"],
-                  missing_actual=comparison["missing_actual"],
-                  literal_mismatches=literal_mismatches, changes=changes,
-                  unexpected_changes=changes)
+    passed = (
+        comparison["compared"] > 0
+        and not failures
+        and not missing
+        and not unexpected_ledgers
+        and not comparison["missing_references"]
+        and not comparison["missing_actual"]
+        and not changes
+    )
+    return _check(
+        "cells",
+        "pass" if passed else "fail",
+        counts=counts,
+        expected=expected,
+        compared=comparison["compared"],
+        failures=failures,
+        missing=missing,
+        unexpected_ledgers=unexpected_ledgers,
+        missing_references=comparison["missing_references"],
+        missing_actual=comparison["missing_actual"],
+        literal_mismatches=literal_mismatches,
+        changes=changes,
+        unexpected_changes=changes,
+    )
 
 
 def _ledger_changes(
-    ledgers: Mapping[str, Mapping[str, Any]], reference_root: Path,
+    ledgers: Mapping[str, Mapping[str, Any]],
+    reference_root: Path,
 ) -> dict[str, Any]:
     reference_names = {path.stem for path in reference_root.glob("*.json")}
     actual_names = set(ledgers)
@@ -125,11 +142,19 @@ def _ledger_changes(
                 compared += 1
             if key in submitted and key in current and submitted[key] == current[key]:
                 continue
-            rows.append({"ledger": name, "field": key, "submitted": submitted.get(key),
-                         "current": current.get(key), "tolerance": "exact display literal",
-                         "expected_change": False})
+            rows.append(
+                {
+                    "ledger": name,
+                    "field": key,
+                    "submitted": submitted.get(key),
+                    "current": current.get(key),
+                    "tolerance": "exact display literal",
+                    "expected_change": False,
+                }
+            )
     return {
-        "changes": rows, "compared": compared,
+        "changes": rows,
+        "compared": compared,
         "missing_references": sorted(actual_names.difference(reference_names)),
         "missing_actual": sorted(reference_names.difference(actual_names)),
     }
@@ -147,23 +172,34 @@ def _tables(report: ReportConfig) -> dict[str, Any]:
         current_text = non_comment_text(path.read_text(encoding="utf-8"))
         reference_text = non_comment_text(reference.read_text(encoding="utf-8"))
         if current_text != reference_text:
-            differences[filename] = {"generated_sha256": sha256_file(path),
-                                     "reference_sha256": sha256_file(reference)}
+            differences[filename] = {"generated_sha256": sha256_file(path), "reference_sha256": sha256_file(reference)}
     unexpected = sorted(differences)
     missing_actual = sorted(expected.difference(actual))
     missing_references = sorted(expected.difference(references))
     unexpected_actual = sorted(actual.difference(expected))
     unconfigured_references = sorted(references.difference(expected))
-    passed = (compared > 0 and compared == len(report.emitters) and not unexpected and
-              not missing_actual and not missing_references and not unexpected_actual and
-              not unconfigured_references)
-    return _check("tables", "pass" if passed else "fail", profile=report.profile,
-                  compared=compared, non_comment_differences=differences,
-                  expected_changes=[],
-                  unexpected_changes=unexpected, missing_actual=missing_actual,
-                  missing_references=missing_references,
-                  unexpected_actual=unexpected_actual,
-                  unconfigured_references=unconfigured_references)
+    passed = (
+        compared > 0
+        and compared == len(report.emitters)
+        and not unexpected
+        and not missing_actual
+        and not missing_references
+        and not unexpected_actual
+        and not unconfigured_references
+    )
+    return _check(
+        "tables",
+        "pass" if passed else "fail",
+        profile=report.profile,
+        compared=compared,
+        non_comment_differences=differences,
+        expected_changes=[],
+        unexpected_changes=unexpected,
+        missing_actual=missing_actual,
+        missing_references=missing_references,
+        unexpected_actual=unexpected_actual,
+        unconfigured_references=unconfigured_references,
+    )
 
 
 def _figures(report: ReportConfig) -> dict[str, Any]:
@@ -176,10 +212,7 @@ def _camera_flags(report: ReportConfig) -> dict[str, Any]:
     sources = load_json(Path(report.output) / report.sources)
     declarations = sources.get("camera_ready_flags", [])
     unresolved = sources.get("unresolved", [])
-    unwaived = [
-        row for row in unresolved
-        if (row.get("asset"), row.get("field")) not in UNRESOLVED_WAIVERS
-    ]
+    unwaived = [row for row in unresolved if (row.get("asset"), row.get("field")) not in UNRESOLVED_WAIVERS]
     paths = source_paths(report)
     flags, invalid = [], []
     for row in declarations:
@@ -201,13 +234,26 @@ def _camera_flags(report: ReportConfig) -> dict[str, Any]:
     snapshot_availability = [row.get("field") for row in declarations if "available" in row]
     unavailable = [row["field"] for row in flags if not row["available"]]
     ready = report.profile != "camera_ready" or not unavailable
-    passed = (len(declarations) == 7 and len(set(fields)) == len(fields) and
-              not snapshot_availability and not invalid and not unwaived and
-              Path("README.md").is_file() and ready)
-    return _check("camera_ready_flags", "pass" if passed else "fail",
-                  active_profile=report.profile, flags=flags, unavailable=unavailable,
-                  invalid=invalid, snapshot_availability=snapshot_availability,
-                  unresolved=len(unresolved), unwaived=unwaived)
+    passed = (
+        len(declarations) == 7
+        and len(set(fields)) == len(fields)
+        and not snapshot_availability
+        and not invalid
+        and not unwaived
+        and Path("README.md").is_file()
+        and ready
+    )
+    return _check(
+        "camera_ready_flags",
+        "pass" if passed else "fail",
+        active_profile=report.profile,
+        flags=flags,
+        unavailable=unavailable,
+        invalid=invalid,
+        snapshot_availability=snapshot_availability,
+        unresolved=len(unresolved),
+        unwaived=unwaived,
+    )
 
 
 def _digest(value: Any) -> str:
@@ -234,11 +280,12 @@ def _identities(config: VerifyConfig, report: ReportConfig) -> dict[str, Any]:
     return {
         "source_tree_sha256": _source_digest(Path(config.references["source_root"])),
         "lock_sha256": sha256_file(config.references["lock"]),
-        "config_sha256": {"report": _digest(config_to_dict(report)),
-                          "verify": _digest(config_to_dict(config))},
-        "input_counts": {"external": len(sources),
-                         "available": sum(bool(row.get("available")) for row in sources),
-                         "assets": len(manifest.get("assets", {}))},
+        "config_sha256": {"report": _digest(config_to_dict(report)), "verify": _digest(config_to_dict(config))},
+        "input_counts": {
+            "external": len(sources),
+            "available": sum(bool(row.get("available")) for row in sources),
+            "assets": len(manifest.get("assets", {})),
+        },
     }
 
 
@@ -261,14 +308,21 @@ def run_verification(config: VerifyConfig, report: ReportConfig, mode: str) -> A
     """Run all mandatory local checks and write their combined status."""
     checks = {
         "identities": lambda: _artifact_identities(report),
-        "cells": lambda: _cells(report), "tables": lambda: _tables(report),
-        "figures": lambda: _figures(report), "camera_ready_flags": lambda: _camera_flags(report),
+        "cells": lambda: _cells(report),
+        "tables": lambda: _tables(report),
+        "figures": lambda: _figures(report),
+        "camera_ready_flags": lambda: _camera_flags(report),
     }
     rows = [checks[name]() for name in VERIFY_CHECKS]
     failures = [row["name"] for row in rows if row["status"] != "pass"]
-    payload = {"schema_version": 1, "profile": report.profile,
-               "identities": _identities(config, report),
-               "status": "pass" if not failures else "fail", "failures": failures, "checks": rows}
+    payload = {
+        "schema_version": 1,
+        "profile": report.profile,
+        "identities": _identities(config, report),
+        "status": "pass" if not failures else "fail",
+        "failures": failures,
+        "checks": rows,
+    }
     artifact = atomic_write(config.output, payload, kind="json", mode=mode)
     if failures:
         raise ValueError(f"verification: expected pass, got failures {failures}")
@@ -279,14 +333,10 @@ def run_verification(config: VerifyConfig, report: ReportConfig, mode: str) -> A
 def execute(config, mode: str) -> None:
     """Validate schemas and run the complete publication bundle verification."""
     if not isinstance(config, VerifyConfig):
-        raise NotImplementedError(
-            f"verify config: expected verify schema, got {type(config).__name__}"
-        )
+        raise NotImplementedError(f"verify config: expected verify schema, got {type(config).__name__}")
     report = load_report_config(config.report_config)
     if not isinstance(report, ReportConfig):
-        raise ValueError(
-            f"report config: expected report schema, got {type(report).__name__}"
-        )
+        raise ValueError(f"report config: expected report schema, got {type(report).__name__}")
     run_verification(config, report, mode)
 
 

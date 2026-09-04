@@ -12,7 +12,10 @@ from geodive.script import run_script
 def main(argv: Sequence[str] | None = None) -> int:
     """Export qualitative cases from one YAML configuration."""
     return run_script(
-        load_qualitative_config, execute, argv, name="paper/qualitative.py",
+        load_qualitative_config,
+        execute,
+        argv,
+        name="paper/qualitative.py",
         description="Export GeoDIVE qualitative cases from the configured manifest.",
     )
 

@@ -101,20 +101,19 @@ def _array_schema(path: Path) -> tuple[dict[str, tuple[int, ...]], dict[str, str
                 shapes[key] = tuple(int(value) for value in array.shape)
                 dtypes[key] = str(array.dtype)
             expected_dtypes = {
-                "node_emb": "float32", "query_emb": "float32",
-                "size_fracs": "float32", "gap": "float32",
-                "target_score": "float32", "gt": "int64", "anc_idx": "int64",
-                "query_idx": "int64", "dzoom": "int64",
+                "node_emb": "float32",
+                "query_emb": "float32",
+                "size_fracs": "float32",
+                "gap": "float32",
+                "target_score": "float32",
+                "gt": "int64",
+                "anc_idx": "int64",
+                "query_idx": "int64",
+                "dzoom": "int64",
             }
-            bad = {
-                key: dtypes[key]
-                for key in BOUND_ARRAYS
-                if dtypes[key] != expected_dtypes[key]
-            }
+            bad = {key: dtypes[key] for key in BOUND_ARRAYS if dtypes[key] != expected_dtypes[key]}
             if bad:
-                raise ValueError(
-                    f"arrays.dtype: expected {expected_dtypes}, got {bad}"
-                )
+                raise ValueError(f"arrays.dtype: expected {expected_dtypes}, got {bad}")
     except OSError as exc:
         raise ValueError(f"arrays: expected readable NPZ, got {path}") from exc
     return shapes, dtypes
@@ -233,11 +232,17 @@ def validate_bound_cache(
     if expected is not None:
         _check_expectation(metadata, modality, expected)
     content_identity = _content_identity(
-        metadata, artifact_sibling(stem_path, ".npz"),
+        metadata,
+        artifact_sibling(stem_path, ".npz"),
     )
     return BoundCacheInfo(
-        stem_path, _identity(metadata, modality), modality, shapes, dtypes,
-        metadata, content_identity,
+        stem_path,
+        _identity(metadata, modality),
+        modality,
+        shapes,
+        dtypes,
+        metadata,
+        content_identity,
     )
 
 
@@ -267,9 +272,13 @@ def validate_patch_cache(
         raise ValueError(f"patch shape: expected 3-D arrays, got {gallery.shape} and {queries.shape}")
     expected_counts = (bound_cache.n_nodes, bound_cache.n_queries)
     if (gallery.shape[0], queries.shape[0]) != expected_counts:
-        raise ValueError(f"patch identity: expected counts {expected_counts}, got {(gallery.shape[0], queries.shape[0])}")
+        raise ValueError(
+            f"patch identity: expected counts {expected_counts}, got {(gallery.shape[0], queries.shape[0])}"
+        )
     if gallery.shape[1:] != queries.shape[1:] or gallery.shape[2] != bound_cache.dimension:
-        raise ValueError(f"patch layout: expected shared width {bound_cache.dimension}, got {gallery.shape} and {queries.shape}")
+        raise ValueError(
+            f"patch layout: expected shared width {bound_cache.dimension}, got {gallery.shape} and {queries.shape}"
+        )
     if gallery.dtype != queries.dtype:
         raise ValueError(f"patch dtype: expected equal dtypes, got {gallery.dtype} and {queries.dtype}")
     if expected_patches is not None and gallery.shape[1] != expected_patches:

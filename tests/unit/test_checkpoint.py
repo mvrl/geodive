@@ -148,17 +148,22 @@ def test_exported_dense_forward_matches_unmerged_lora(tmp_path: Path) -> None:
 def test_export_checkpoint_cli_invokes_stage_wrapper(tmp_path: Path) -> None:
     source = tmp_path / "source.ckpt"
     output = tmp_path / "results/checkpoints/released.ckpt"
-    torch.save({
-        "state_dict": {"model.vision_encoder.vision_encoder.weight": torch.ones(1)},
-        "hyper_parameters": {
-            "vision_config": {"model_name": "smoke", "model_type": "dinov3",
-                              "input_channels": 3},
-            "embed_dim": 1,
+    torch.save(
+        {
+            "state_dict": {"model.vision_encoder.vision_encoder.weight": torch.ones(1)},
+            "hyper_parameters": {
+                "vision_config": {"model_name": "smoke", "model_type": "dinov3", "input_channels": 3},
+                "embed_dim": 1,
+            },
         },
-    }, source)
+        source,
+    )
     raw = {
-        "run_id": "probe", "output": str(output), "input": str(source),
-        "source_key_mapping": {}, "adapter_names": ["gallery"],
+        "run_id": "probe",
+        "output": str(output),
+        "input": str(source),
+        "source_key_mapping": {},
+        "adapter_names": ["gallery"],
     }
     config = tmp_path / "export.yaml"
     config.write_text(yaml.safe_dump(raw, sort_keys=False))
@@ -173,22 +178,37 @@ def test_lightning_export_ignores_nonconstructor_hparams(tmp_path: Path) -> None
 
     module = _build_module(load_train_config(FIXTURES.parents[1] / "train/config_smoke.yaml"))
     module.hparams.update(module.checkpoint_hparams)
-    module.hparams.update({
-        "bound_enabled": False, "bound_kind": "pinball",
-        "bound_quantile": 0.99, "bound_weight": 1.0,
-    })
+    module.hparams.update(
+        {
+            "bound_enabled": False,
+            "bound_kind": "pinball",
+            "bound_quantile": 0.99,
+            "bound_weight": 1.0,
+        }
+    )
     trainer = pl.Trainer(
-        accelerator="cpu", devices=1, logger=False, enable_checkpointing=False,
-        enable_model_summary=False, enable_progress_bar=False,
+        accelerator="cpu",
+        devices=1,
+        logger=False,
+        enable_checkpointing=False,
+        enable_model_summary=False,
+        enable_progress_bar=False,
     )
     trainer.strategy.connect(module)
     source, output = tmp_path / "training.ckpt", tmp_path / "released.ckpt"
     trainer.save_checkpoint(source)
     config = tmp_path / "export.yaml"
-    config.write_text(yaml.safe_dump({
-        "run_id": "export-test", "input": str(source), "output": str(output),
-        "source_key_mapping": {"model.": ""}, "adapter_names": ["shared"],
-    }))
+    config.write_text(
+        yaml.safe_dump(
+            {
+                "run_id": "export-test",
+                "input": str(source),
+                "output": str(output),
+                "source_key_mapping": {"model.": ""},
+                "adapter_names": ["shared"],
+            }
+        )
+    )
     assert main(["--config", str(config)]) == 0
     expected = tmp_path / "dense.ckpt"
     export_model_state(module.model.state_dict(), module.checkpoint_hparams, expected)
@@ -205,16 +225,16 @@ def test_declared_lora_requires_adapter_tensors() -> None:
         "vision_config": {
             "model_name": "fixture",
             "lora": {
-                "enabled": True, "r": 1, "alpha": 1.0,
+                "enabled": True,
+                "r": 1,
+                "alpha": 1.0,
                 "target_modules": ["q_proj"],
             },
         },
         "embed_dim": 2,
     }
     with pytest.raises(ValueError, match="expected tensors for 'shared', got none"):
-        merge_lora_state_dict(
-            {"q_proj.weight": torch.eye(2)}, hparams, adapter="shared"
-        )
+        merge_lora_state_dict({"q_proj.weight": torch.eye(2)}, hparams, adapter="shared")
 
 
 def test_missing_role_metadata_defaults_to_shared_adapter() -> None:
@@ -229,10 +249,14 @@ def test_missing_role_metadata_defaults_to_shared_adapter() -> None:
 def test_lora_dropout_defaults_to_zero() -> None:
     hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
     assert "lora" not in hparams["vision_config"]
-    config = validate_lora_config({
-        "enabled": True, "r": 1, "alpha": 1.0,
-        "target_modules": ["q_proj"],
-    })
+    config = validate_lora_config(
+        {
+            "enabled": True,
+            "r": 1,
+            "alpha": 1.0,
+            "target_modules": ["q_proj"],
+        }
+    )
     assert config is not None and config["dropout"] == 0.0
 
 
@@ -247,7 +271,8 @@ def test_bound_head_width_defaults_to_256() -> None:
 
 @pytest.mark.parametrize("bound", [{"feature": "logn"}, {"feature": "logn", "hidden": 4}])
 def test_optional_bound_head_roundtrip_preserves_metadata_state_and_predictions(
-    tmp_path: Path, bound: dict,
+    tmp_path: Path,
+    bound: dict,
 ) -> None:
     hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
     hparams["bound_head"] = bound

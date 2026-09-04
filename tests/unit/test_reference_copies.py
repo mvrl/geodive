@@ -29,7 +29,8 @@ def test_submitted_generated_and_reference_copies_are_identical() -> None:
 
 
 def test_verification_compares_generated_against_reference(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     data_root = tmp_path / "data"
     results_root = tmp_path / "results"
@@ -45,7 +46,11 @@ def test_verification_compares_generated_against_reference(
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(data_root))
     monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(results_root))
     with pytest.raises(ValueError, match="tables"):
-        verify_main([
-            "--config", str(ROOT / "paper/configs/verify.yaml"),
-            "--output", str(results_root / "report.json"),
-        ])
+        verify_main(
+            [
+                "--config",
+                str(ROOT / "paper/configs/verify.yaml"),
+                "--output",
+                str(results_root / "report.json"),
+            ]
+        )

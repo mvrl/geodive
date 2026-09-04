@@ -8,10 +8,9 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import Rectangle
 from PIL import Image
 
-from geodive.publication.renderers.style import BLUE, INK, MUTED, ORANGE, apply_style, save_figure
+from geodive.publication.renderers.style import BLUE, INK, ORANGE, apply_style, save_figure
 from geodive.data.crops import crop_query
 from geodive.io import divergent_duplicate, resolve_tile, sha256_file
 from geodive.tree import child_ids, parent_id, parse_tile_id
@@ -109,35 +108,59 @@ def _build_case(traversals: dict, winners: dict, spec: tuple[int, int, int]) -> 
     chain = _chain(node_ids, source["ancestors"])
     order = source["orders"][str(seed)]
     if len(order) < CAPS[budget]:
-        raise ValueError(
-            f"case {query}.orders.{seed}: expected at least {CAPS[budget]} visits, got {len(order)}"
-        )
-    visited = {node_ids[int(index)] for index in order[:CAPS[budget]]}
+        raise ValueError(f"case {query}.orders.{seed}: expected at least {CAPS[budget]} visits, got {len(order)}")
+    visited = {node_ids[int(index)] for index in order[: CAPS[budget]]}
     metadata = winners[str(query)]
     site = _site_nodes(node_ids, chain[0])
     root_zoom = _coords(chain[0])[0]
     depth = max(_coords(tile)[0] for tile in site) - root_zoom
-    counts = {str(level): sum(tile in visited and _coords(tile)[0] - root_zoom == level for tile in site)
-              for level in range(depth + 1)}
+    counts = {
+        str(level): sum(tile in visited and _coords(tile)[0] - root_zoom == level for tile in site)
+        for level in range(depth + 1)
+    }
     return {
-        "query": query, "budget": budget, "seed": seed, "rank": int(metadata["rank"]),
-        "reached": chain[-1] in visited, "bbox": [float(value) for value in metadata["bbox"]],
-        "crop_window": list(_square_window(metadata["bbox"])), "chain": chain,
-        "visited": visited, "site": site, "depth": depth, "alive_per_level": counts,
+        "query": query,
+        "budget": budget,
+        "seed": seed,
+        "rank": int(metadata["rank"]),
+        "reached": chain[-1] in visited,
+        "bbox": [float(value) for value in metadata["bbox"]],
+        "crop_window": list(_square_window(metadata["bbox"])),
+        "chain": chain,
+        "visited": visited,
+        "site": site,
+        "depth": depth,
+        "alive_per_level": counts,
     }
 
 
-def load_values(cases_root: Path, winners_root: Path,
-                specs: tuple[tuple[int, int, int], ...] = DEFAULT_CASES) -> tuple[dict, list[dict]]:
+def load_values(
+    cases_root: Path, winners_root: Path, specs: tuple[tuple[int, int, int], ...] = DEFAULT_CASES
+) -> tuple[dict, list[dict]]:
     """Load traversal cases and return their exact plotted custody values."""
     traversals = _json(cases_root / "traversals.json")
     winners = _json(winners_root / "wins_summary.json")
     cases = [_build_case(traversals, winners, spec) for spec in specs]
-    values = {"cases": [
-        {key: case[key] for key in ("query", "budget", "seed", "rank", "reached", "bbox",
-                                    "crop_window", "chain", "depth", "alive_per_level")}
-        for case in cases
-    ]}
+    values = {
+        "cases": [
+            {
+                key: case[key]
+                for key in (
+                    "query",
+                    "budget",
+                    "seed",
+                    "rank",
+                    "reached",
+                    "bbox",
+                    "crop_window",
+                    "chain",
+                    "depth",
+                    "alive_per_level",
+                )
+            }
+            for case in cases
+        ]
+    }
     return values, cases
 
 
@@ -159,21 +182,28 @@ def _dfs_index(node: str, root: str) -> int:
 def _draw_tree(axis: plt.Axes, case: dict) -> None:
     root, target = case["chain"][0], case["chain"][-1]
     root_zoom = _coords(root)[0]
-    positions = {tile: ((_dfs_index(tile, root) + 0.5) / 4 ** (_coords(tile)[0] - root_zoom),
-                        -(_coords(tile)[0] - root_zoom)) for tile in case["site"]}
+    positions = {
+        tile: ((_dfs_index(tile, root) + 0.5) / 4 ** (_coords(tile)[0] - root_zoom), -(_coords(tile)[0] - root_zoom))
+        for tile in case["site"]
+    }
     for highlighted in (False, True):
         for tile in case["site"]:
             parent = parent_id(tile)
             if tile == root or (tile in case["visited"]) != highlighted or parent not in positions:
                 continue
             start, stop = positions[parent], positions[tile]
-            axis.plot((start[0], stop[0]), (start[1], stop[1]),
-                      color=BLUE if highlighted else EDGE, linewidth=0.7 if highlighted else 0.35)
+            axis.plot(
+                (start[0], stop[0]),
+                (start[1], stop[1]),
+                color=BLUE if highlighted else EDGE,
+                linewidth=0.7 if highlighted else 0.35,
+            )
     visited = [positions[tile] for tile in case["site"] if tile in case["visited"]]
     axis.scatter([point[0] for point in visited], [point[1] for point in visited], s=3, color=BLUE, linewidth=0)
     target_x, target_y = positions[target]
-    axis.scatter([target_x], [target_y], s=16, facecolor=ORANGE if case["reached"] else "white",
-                 edgecolor=ORANGE, linewidth=0.8)
+    axis.scatter(
+        [target_x], [target_y], s=16, facecolor=ORANGE if case["reached"] else "white", edgecolor=ORANGE, linewidth=0.8
+    )
     axis.set(xlim=(-0.01, 1.01), ylim=(-case["depth"] - 0.9, 0.35))
     axis.axis("off")
 
@@ -207,7 +237,7 @@ def _neighborhood(case: dict, ancestor: str, roots: tuple[Path, ...]) -> np.ndar
     center_x, center_y = object_left + object_width / 2, object_top + object_height / 2
     x0, y0 = int(max(0, center_x - side / 2)), int(max(0, center_y - side / 2))
     x1, y1 = int(min(256, center_x + side / 2)), int(min(256, center_y + side / 2))
-    return _image(ancestor, roots)[y0:max(y0 + 1, y1), x0:max(x0 + 1, x1)]
+    return _image(ancestor, roots)[y0 : max(y0 + 1, y1), x0 : max(x0 + 1, x1)]
 
 
 def _draw_case(figure: plt.Figure, cell, case: dict, roots: tuple[Path, ...]) -> None:
@@ -216,8 +246,13 @@ def _draw_case(figure: plt.Figure, cell, case: dict, roots: tuple[Path, ...]) ->
     tree_axis = figure.add_subplot(grid[0, :])
     _draw_tree(tree_axis, case)
     status = f"rank {case['rank']}" if case["reached"] else "not reached"
-    tree_axis.set_title(f"query {case['query']}, {case['budget']}% encode, {status}",
-                        fontsize=7, color=INK if case["reached"] else ORANGE, loc="left", pad=2)
+    tree_axis.set_title(
+        f"query {case['query']}, {case['budget']}% encode, {status}",
+        fontsize=7,
+        color=INK if case["reached"] else ORANGE,
+        loc="left",
+        pad=2,
+    )
     for level, ancestor in enumerate(case["chain"]):
         top = figure.add_subplot(grid[1, level])
         top.imshow(_root_level_image(case, level, roots))
@@ -231,8 +266,7 @@ def _draw_case(figure: plt.Figure, cell, case: dict, roots: tuple[Path, ...]) ->
         zoom.axis("off")
 
 
-def _assert_canonical_crops(cases: list[dict], winners_root: Path,
-                            tile_roots: tuple[Path, ...]) -> None:
+def _assert_canonical_crops(cases: list[dict], winners_root: Path, tile_roots: tuple[Path, ...]) -> None:
     for case in cases:
         target = np.asarray(_image(case["chain"][-1], tile_roots) * 255, dtype=np.uint8)
         crop = crop_query(target, case["bbox"], preset="image")
@@ -242,13 +276,10 @@ def _assert_canonical_crops(cases: list[dict], winners_root: Path,
         with Image.open(reference_path) as reference:
             expected_shape = np.asarray(reference.convert("RGB")).shape
         if crop.shape != expected_shape:
-            raise ValueError(
-                f"case {case['query']}.crop_shape: expected {expected_shape}, got {crop.shape}"
-            )
+            raise ValueError(f"case {case['query']}.crop_shape: expected {expected_shape}, got {crop.shape}")
 
 
-def _validate_custody(manifest_path: Path, values: dict, winners_root: Path,
-                      tile_roots: tuple[Path, ...]) -> None:
+def _validate_custody(manifest_path: Path, values: dict, winners_root: Path, tile_roots: tuple[Path, ...]) -> None:
     specification = _json(manifest_path)
     expected = {int(case["query"]): case for case in specification["cases"]}
     for case in values["cases"]:
@@ -261,14 +292,18 @@ def _validate_custody(manifest_path: Path, values: dict, winners_root: Path,
         crop_path = winners_root / "true_crops" / f"q{case['query']}.jpg"
         actual_crop = sha256_file(crop_path)
         if actual_crop != frozen["crop_sha256"]:
-            raise ValueError(
-                f"case {case['query']}.crop_sha256: expected {frozen['crop_sha256']}, got {actual_crop}"
-            )
+            raise ValueError(f"case {case['query']}.crop_sha256: expected {frozen['crop_sha256']}, got {actual_crop}")
 
 
-def render(cases_root: Path, winners_root: Path, tile_roots: tuple[Path, ...], output: Path,
-           *, specs: tuple[tuple[int, int, int], ...] = DEFAULT_CASES,
-           custody_manifest: Path | None = None) -> dict:
+def render(
+    cases_root: Path,
+    winners_root: Path,
+    tile_roots: tuple[Path, ...],
+    output: Path,
+    *,
+    specs: tuple[tuple[int, int, int], ...] = DEFAULT_CASES,
+    custody_manifest: Path | None = None,
+) -> dict:
     """Render the three traversal cases and return exact case values."""
     apply_style()
     values, cases = load_values(cases_root, winners_root, specs)

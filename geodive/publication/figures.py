@@ -37,7 +37,9 @@ def _copy_pdf(source: Path, target: Path, mode: str) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile(dir=target.parent, prefix=f".{target.name}.", suffix=".pdf", delete=False) as handle:
+        with tempfile.NamedTemporaryFile(
+            dir=target.parent, prefix=f".{target.name}.", suffix=".pdf", delete=False
+        ) as handle:
             temporary = Path(handle.name)
         shutil.copyfile(source, temporary)
         os.replace(temporary, target)
@@ -68,13 +70,16 @@ def _render_generated(config: FigureConfig, asset: str, target: Path) -> dict:
             _result_path(config, inputs.unified_results_root),
             _result_path(config, inputs.crop_results_root),
             _result_path(config, inputs.policy_results_root),
-            _result_path(config, inputs.text_results_root), target, basis=config.pareto_basis,
+            _result_path(config, inputs.text_results_root),
+            target,
+            basis=config.pareto_basis,
         )
     if asset == "m_f4":
         return qualitative_traversal.render(_result_path(config, inputs.qualitative), target)
     if asset == "m_f5":
-        return rerank_frontier.render(_result_path(config, inputs.unified_results_root),
-                                      _result_path(config, inputs.crop_results_root), target)
+        return rerank_frontier.render(
+            _result_path(config, inputs.unified_results_root), _result_path(config, inputs.crop_results_root), target
+        )
     if asset == "s_f1":
         return corpus_map.render(_repo_path(inputs.corpus_git), _repo_path(inputs.corpus_dense), target)
     if asset == "s_f3":
@@ -85,8 +90,11 @@ def _render_generated(config: FigureConfig, asset: str, target: Path) -> dict:
         specs = budgeted_traversal.load_specs(manifest)
         return budgeted_traversal.render(
             _result_path(config, inputs.traversal_cases_root),
-            _result_path(config, inputs.traversal_winners_root), tiles, target,
-            specs=specs, custody_manifest=manifest,
+            _result_path(config, inputs.traversal_winners_root),
+            tiles,
+            target,
+            specs=specs,
+            custody_manifest=manifest,
         )
     raise ValueError(f"asset: expected generated figure id, got {asset}")
 
@@ -107,10 +115,15 @@ def _render_one(config: FigureConfig, asset: str, output: Path, mode: str) -> di
     score = compare_pdfs(target, reference, dpi=config.render_tolerances.raster_dpi)
     if score < config.render_tolerances.structural_minimum:
         raise ValueError(
-            f"{asset}.structural_score: expected at least {config.render_tolerances.structural_minimum}, got {score:.6f}"
+            f"{asset}.structural_score: expected at least {config.render_tolerances.structural_minimum}, "
+            f"got {score:.6f}"
         )
-    return {"file": FIGURE_FILENAMES[asset], "reference": reference_name,
-            "structural_score": score, "plotted_values": values}
+    return {
+        "file": FIGURE_FILENAMES[asset],
+        "reference": reference_name,
+        "structural_score": score,
+        "plotted_values": values,
+    }
 
 
 def execute(config, mode: str) -> None:
@@ -120,5 +133,4 @@ def execute(config, mode: str) -> None:
     _validate_sources(config)
     output = Path(config.output)
     records = {asset: _render_one(config, asset, output, mode) for asset in config.asset_ids}
-    atomic_write(output / "figure_manifest.json", {"schema_version": 1, "figures": records},
-                 kind="json", mode=mode)
+    atomic_write(output / "figure_manifest.json", {"schema_version": 1, "figures": records}, kind="json", mode=mode)

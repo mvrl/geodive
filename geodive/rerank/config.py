@@ -51,9 +51,7 @@ def validate_rerank_config(config: Any) -> None:
     if unknown:
         raise ConfigError(f"candidate_universes: expected registered names, got {unknown}")
     if not config.candidate_universes and not has_records:
-        raise ConfigError(
-            "candidate_universes: expected registered names or record sources, got empty"
-        )
+        raise ConfigError("candidate_universes: expected registered names or record sources, got empty")
     if len(set(config.candidate_universes)) != len(config.candidate_universes):
         raise ConfigError(f"candidate_universes: expected unique names, got {config.candidate_universes}")
     if config.candidate_universes and not config.patch_cache:
@@ -65,18 +63,21 @@ def validate_rerank_config(config: Any) -> None:
     allowed_residency = {"device", "streaming"}
     if config.gallery_residency not in allowed_residency:
         raise ConfigError(
-            f"gallery_residency: expected one of {sorted(allowed_residency)}, "
-            f"got {config.gallery_residency!r}"
+            f"gallery_residency: expected one of {sorted(allowed_residency)}, got {config.gallery_residency!r}"
         )
-    widths = (config.shortlist, config.n_boot, config.query_batch,
-              config.gallery_batch, config.visited_batch, config.candidate_batch,
-              *config.k_values)
+    widths = (
+        config.shortlist,
+        config.n_boot,
+        config.query_batch,
+        config.gallery_batch,
+        config.visited_batch,
+        config.candidate_batch,
+        *config.k_values,
+    )
     if any(value <= 0 for value in widths):
         raise ConfigError(f"compute widths: expected positive values, got {widths}")
     if config.bootstrap_seed < 0:
-        raise ConfigError(
-            f"bootstrap_seed: expected non-negative integer, got {config.bootstrap_seed}"
-        )
+        raise ConfigError(f"bootstrap_seed: expected non-negative integer, got {config.bootstrap_seed}")
 
 
 def load_rerank_config(path: str | Path) -> RerankConfig:

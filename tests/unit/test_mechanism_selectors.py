@@ -15,7 +15,10 @@ from geodive.descent.search import (
 
 def test_mechanism_selector_order_and_classes() -> None:
     assert tuple(MECHANISM_SELECTORS) == (
-        "attention_sampling", "greedy_path", "levelsync_topk", "zoomsearch",
+        "attention_sampling",
+        "greedy_path",
+        "levelsync_topk",
+        "zoomsearch",
     )
     parameters = {
         "attention_temperature": 0.1,
@@ -42,9 +45,16 @@ def test_zoomsearch_class_label_is_descriptive_only() -> None:
 
 def test_mechanism_arm_order_is_frozen() -> None:
     assert mechanisms._arm_names({"beam_widths": [1]}) == (
-        "sizeaware", "beam_w1", "beam_w1_bestfirst", "attention_sampling",
-        "attention_sampling_bestfirst", "greedy_path", "greedy_path_bestfirst",
-        "levelsync_topk", "levelsync_topk_bestfirst", "zoomsearch",
+        "sizeaware",
+        "beam_w1",
+        "beam_w1_bestfirst",
+        "attention_sampling",
+        "attention_sampling_bestfirst",
+        "greedy_path",
+        "greedy_path_bestfirst",
+        "levelsync_topk",
+        "levelsync_topk_bestfirst",
+        "zoomsearch",
         "zoomsearch_bestfirst",
     )
 
@@ -52,5 +62,12 @@ def test_mechanism_arm_order_is_frozen() -> None:
 def test_search_visit_rejects_an_unregistered_selector() -> None:
     with pytest.raises(ValueError, match="mechanism: expected registered name, got"):
         mechanisms._search_visit(
-            "missing", np.empty(0), np.empty(0), None, 1, 0, 0, {},
+            "missing",
+            np.empty(0),
+            np.empty(0),
+            None,
+            1,
+            0,
+            0,
+            {},
         )

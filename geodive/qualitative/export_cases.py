@@ -30,9 +30,7 @@ def _case_sources(case: Mapping[str, Any], winners: Mapping[str, Any], elite: Ma
     required = ("query", "label", "budget", "root", "target", "bbox", "panel_sha256")
     missing = sorted(set(required).difference(case))
     if missing:
-        raise ValueError(
-            f"case {case.get('query')}: expected {list(required)}, got missing {missing}"
-        )
+        raise ValueError(f"case {case.get('query')}: expected {list(required)}, got missing {missing}")
     query = int(case["query"])
     sources = [dict(winners[str(query)])] if str(query) in winners else []
     for budget, group in elite.get("budgets", {}).items():
@@ -44,7 +42,8 @@ def _case_sources(case: Mapping[str, Any], winners: Mapping[str, Any], elite: Ma
                 break
     for source in sources:
         for field, aliases in {
-            "root": ("root", "root_tile"), "target": ("target", "target_tile"),
+            "root": ("root", "root_tile"),
+            "target": ("target", "target_tile"),
             "bbox": ("bbox",),
         }.items():
             expected = next((source[name] for name in aliases if source.get(name) is not None), None)
@@ -52,9 +51,13 @@ def _case_sources(case: Mapping[str, Any], winners: Mapping[str, Any], elite: Ma
             if expected is not None and expected != actual:
                 raise ValueError(f"case {query}.{field}: expected {expected!r}, got {actual!r}")
     return {
-        **case, "query": query, "label": str(case["label"]),
-        "budget": int(case["budget"]), "target": str(case["target"]),
-        "root": str(case["root"]), "bbox": case["bbox"],
+        **case,
+        "query": query,
+        "label": str(case["label"]),
+        "budget": int(case["budget"]),
+        "target": str(case["target"]),
+        "root": str(case["root"]),
+        "bbox": case["bbox"],
     }
 
 
@@ -85,7 +88,9 @@ def _save_image(path: Path, image: Image.Image, mode: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.", suffix=path.suffix, delete=False) as handle:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, prefix=f".{path.name}.", suffix=path.suffix, delete=False
+        ) as handle:
             temporary = Path(handle.name)
         image.save(temporary, format="PNG", optimize=False, compress_level=9)
         os.replace(temporary, path)
@@ -134,8 +139,12 @@ def _export_one(metadata: Mapping[str, Any], tile_paths: Mapping[str, Path], out
     query_crop = _canonical_crop(target_tile, metadata["bbox"])
     case_dir = output / f"q{query}"
     chain = _chain(str(metadata["root"]), str(metadata["target"]))
-    images = {"query": query_crop, "root": root_tile, "target": target_tile,
-              "panel": _case_panel(metadata, root_tile, query_crop, target_tile)}
+    images = {
+        "query": query_crop,
+        "root": root_tile,
+        "target": target_tile,
+        "panel": _case_panel(metadata, root_tile, query_crop, target_tile),
+    }
     for index, tile in enumerate(chain):
         images[f"path_{index:02d}"] = _open_tile(tile, tile_paths)
     hashes = {}
@@ -149,15 +158,20 @@ def _export_one(metadata: Mapping[str, Any], tile_paths: Mapping[str, Path], out
     if hashes["panel"] != expected_panel:
         raise ValueError(f"case {query}.panel_sha256: expected {expected_panel}, got {hashes['panel']}")
     return {
-        "query": query, "label": metadata["label"],
-        "budget": int(metadata["budget"]), "root": metadata["root"],
-        "target": metadata["target"], "bbox": [float(value) for value in metadata["bbox"]],
-        "chain": list(chain), "hashes": hashes,
+        "query": query,
+        "label": metadata["label"],
+        "budget": int(metadata["budget"]),
+        "root": metadata["root"],
+        "target": metadata["target"],
+        "bbox": [float(value) for value in metadata["bbox"]],
+        "chain": list(chain),
+        "hashes": hashes,
     }
 
 
 def _resolve_tiles(
-    cases: Sequence[Mapping[str, Any]], roots: Sequence[Path],
+    cases: Sequence[Mapping[str, Any]],
+    roots: Sequence[Path],
 ) -> tuple[dict[str, Path], list[dict[str, Any]]]:
     paths: dict[str, Path] = {}
     duplicates = []

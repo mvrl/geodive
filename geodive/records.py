@@ -12,24 +12,48 @@ from geodive.io import ArtifactInfo, atomic_write
 
 # "arm" is the column storing an index into the serialized arm catalog.
 CANONICAL_COLUMNS = (
-    "seed", "fold", "query", "site", "arm", "budget_pct", "requested_cap",
-    "realized_cap", "reached", "rank",
+    "seed",
+    "fold",
+    "query",
+    "site",
+    "arm",
+    "budget_pct",
+    "requested_cap",
+    "realized_cap",
+    "reached",
+    "rank",
 )
 
 
 def empty_rows() -> dict[str, list[Any]]:
     """Return mutable builders for every required canonical column."""
     return {
-        "seed": [], "fold": [], "query": [], "site": [], "arm": [],
-        "budget_pct": [], "requested_cap": [], "realized_cap": [],
-        "reached": [], "rank": [],
+        "seed": [],
+        "fold": [],
+        "query": [],
+        "site": [],
+        "arm": [],
+        "budget_pct": [],
+        "requested_cap": [],
+        "realized_cap": [],
+        "reached": [],
+        "rank": [],
     }
 
 
 def append_visit(
-    rows: dict[str, list[Any]], *, seed: int, fold: int, query: int, site: int,
-    arm: int, budget_pct: float, requested_cap: int, visited: Sequence[int],
-    retrieval: np.ndarray, target: int,
+    rows: dict[str, list[Any]],
+    *,
+    seed: int,
+    fold: int,
+    query: int,
+    site: int,
+    arm: int,
+    budget_pct: float,
+    requested_cap: int,
+    visited: Sequence[int],
+    retrieval: np.ndarray,
+    target: int,
 ) -> None:
     """Append one traversal outcome to canonical column builders."""
     from geodive.descent.search import plain_rank
@@ -80,6 +104,7 @@ class CanonicalRecord:
 
     def to_dict(self) -> dict[str, Any]:
         """Return the at-most-twelve-key serialized view."""
+
         def cap(value: CapValue | None) -> dict[str, int | float | None] | None:
             return None if value is None else {"count": value.count, "percent": value.percent}
 
@@ -166,7 +191,9 @@ class CanonicalRecords:
         count = next(iter(lengths.values()))
         for key in self.columns:
             if np.asarray(self.columns[key]).ndim != 1:
-                raise ValueError(f"columns.{key}: expected one-dimensional array, got {np.asarray(self.columns[key]).shape}")
+                raise ValueError(
+                    f"columns.{key}: expected one-dimensional array, got {np.asarray(self.columns[key]).shape}"
+                )
         arm = np.asarray(self.columns["arm"])
         if np.any((arm < 0) | (arm >= len(self.arms))):
             raise ValueError(f"columns.arm: expected indices in [0, {len(self.arms)}), got invalid values")
@@ -215,14 +242,19 @@ def make_canonical_records(
 ) -> CanonicalRecords:
     """Normalize record columns to compact stable dtypes."""
     dtypes = {
-        "seed": np.int16, "fold": np.int8, "query": np.int32, "site": np.int32,
-        "arm": np.int16, "budget_pct": np.float64, "requested_cap": np.int32,
-        "realized_cap": np.int32, "reached": np.int8, "rank": np.int32,
+        "seed": np.int16,
+        "fold": np.int8,
+        "query": np.int32,
+        "site": np.int32,
+        "arm": np.int16,
+        "budget_pct": np.float64,
+        "requested_cap": np.int32,
+        "realized_cap": np.int32,
+        "reached": np.int8,
+        "rank": np.int32,
         "tau": np.float64,
     }
-    normalized = {
-        key: np.asarray(value, dtype=dtypes.get(key)) for key, value in columns.items()
-    }
+    normalized = {key: np.asarray(value, dtype=dtypes.get(key)) for key, value in columns.items()}
     packed = None if visits is None else pack_visits(visits)
     return CanonicalRecords(tuple(str(value) for value in arms), normalized, packed)
 
@@ -263,10 +295,7 @@ def _external_visited_records(path: Path) -> CanonicalRecords:
         count = len(query)
         visits = CSRVisits(np.asarray(npz_file["visited_nodes"]), np.asarray(npz_file["visited_offsets"]))
         caps = np.diff(visits.offsets)
-        requested = (
-            np.asarray(npz_file["requested_cap"])
-            if "requested_cap" in npz_file.files else np.full(count, -1)
-        )
+        requested = np.asarray(npz_file["requested_cap"]) if "requested_cap" in npz_file.files else np.full(count, -1)
         columns = {
             "seed": np.asarray(npz_file["seed"]),
             "fold": np.asarray(npz_file["fold"]) if "fold" in npz_file.files else np.full(count, -1),
@@ -295,9 +324,7 @@ def read_visited_records(path: str | Path) -> CanonicalRecords:
     return records
 
 
-def write_canonical_records(
-    path: str | Path, records: CanonicalRecords, *, mode: str = "error"
-) -> ArtifactInfo:
+def write_canonical_records(path: str | Path, records: CanonicalRecords, *, mode: str = "error") -> ArtifactInfo:
     """Atomically write canonical scalar records and optional CSR visits."""
     return atomic_write(path, records.payload(), kind="npz", mode=mode)
 

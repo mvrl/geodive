@@ -18,14 +18,10 @@ def padded_members(
 ) -> tuple[np.ndarray, np.ndarray, dict[int, int]]:
     """Sample or edge-pad each internal training subtree to one width."""
     if max_descendants <= 0:
-        raise ValueError(
-            f"max_descendants: expected positive integer, got {max_descendants}"
-        )
+        raise ValueError(f"max_descendants: expected positive integer, got {max_descendants}")
     train_mask = np.asarray(train_node_mask, dtype=np.bool_)
     if train_mask.shape != (len(members),):
-        raise ValueError(
-            f"train_node_mask: expected shape ({len(members)},), got {train_mask.shape}"
-        )
+        raise ValueError(f"train_node_mask: expected shape ({len(members)},), got {train_mask.shape}")
     internal = np.asarray(
         [index for index, row in enumerate(members) if train_mask[index] and len(row) > 1],
         dtype=np.int64,
@@ -36,9 +32,7 @@ def padded_members(
         if len(values) >= max_descendants:
             padded[row] = rng.choice(values, max_descendants, replace=False)
         else:
-            padded[row] = np.pad(
-                values, (0, max_descendants - len(values)), mode="edge"
-            )
+            padded[row] = np.pad(values, (0, max_descendants - len(values)), mode="edge")
     return internal, padded, {int(node): row for row, node in enumerate(internal)}
 
 
@@ -57,9 +51,7 @@ def exact_descendant_maxima(cosine: np.ndarray, tree: PyramidTree) -> np.ndarray
     """Max-pool node cosine over each inclusive subtree bottom-up."""
     values = np.asarray(cosine, dtype=np.float32)
     if values.ndim not in {1, 2} or values.shape[-1] != len(tree.nodes):
-        raise ValueError(
-            f"cosine: expected shape [N] or [Q, N] with N={len(tree.nodes)}, got {values.shape}"
-        )
+        raise ValueError(f"cosine: expected shape [N] or [Q, N] with N={len(tree.nodes)}, got {values.shape}")
     output = values.copy()
     view = tree.index_view()
     for index in view.deepest_first:
@@ -88,9 +80,7 @@ def _validate_gap_inputs(
     queries = np.asarray(query_embeddings, dtype=np.float32)
     nodes = np.asarray(node_embeddings, dtype=np.float32)
     if queries.ndim != 2 or nodes.ndim != 2 or queries.shape[1] != nodes.shape[1]:
-        raise ValueError(
-            f"embeddings: expected aligned [Q, D] and [N, D], got {queries.shape} and {nodes.shape}"
-        )
+        raise ValueError(f"embeddings: expected aligned [Q, D] and [N, D], got {queries.shape} and {nodes.shape}")
     if len(target_ids) != len(queries):
         raise ValueError(f"target_ids: expected {len(queries)} values, got {len(target_ids)}")
     if len(nodes) != len(tree.nodes):
@@ -105,12 +95,14 @@ def object_ancestor_gaps(
     tree: PyramidTree,
 ) -> dict[str, np.ndarray]:
     """Return one cache row per query and strict present ancestor pair."""
-    queries, nodes = _validate_gap_inputs(
-        query_embeddings, target_ids, node_embeddings, tree
-    )
+    queries, nodes = _validate_gap_inputs(query_embeddings, target_ids, node_embeddings, tree)
     rows: dict[str, list[int | float]] = {
-        "anc_idx": [], "gap": [], "dzoom": [], "query_idx": [],
-        "target_score": [], "parent_score": [],
+        "anc_idx": [],
+        "gap": [],
+        "dzoom": [],
+        "query_idx": [],
+        "target_score": [],
+        "parent_score": [],
     }
     for query_index, raw_target in enumerate(target_ids):
         target = str(raw_target)
@@ -132,8 +124,7 @@ def object_ancestor_gaps(
             current = tree.parent(current)
     integer_fields = {"anc_idx", "dzoom", "query_idx"}
     return {
-        key: np.asarray(value, dtype=np.int64 if key in integer_fields else np.float32)
-        for key, value in rows.items()
+        key: np.asarray(value, dtype=np.int64 if key in integer_fields else np.float32) for key, value in rows.items()
     }
 
 

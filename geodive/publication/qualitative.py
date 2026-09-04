@@ -24,8 +24,11 @@ def execute(config, mode: str) -> None:
     if not case_manifest.is_absolute():
         case_manifest = REPOSITORY_ROOT / case_manifest
     export_case_pack(
-        case_manifest, _result_path(config, config.inputs.winners),
+        case_manifest,
+        _result_path(config, config.inputs.winners),
         _result_path(config, config.inputs.elite),
         tuple(_result_path(config, value) for value in config.inputs.tiles),
-        Path(config.output), case_ids=config.case_ids, mode=mode,
+        Path(config.output),
+        case_ids=config.case_ids,
+        mode=mode,
     )

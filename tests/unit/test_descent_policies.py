@@ -21,15 +21,17 @@ def _synthetic_data() -> tuple[DescentData, np.ndarray, np.ndarray]:
         node
         for root in range(6)
         for node in (
-            f"0_{root}_0", f"1_{2 * root}_0", f"1_{2 * root}_1",
-            f"1_{2 * root + 1}_0", f"1_{2 * root + 1}_1",
+            f"0_{root}_0",
+            f"1_{2 * root}_0",
+            f"1_{2 * root}_1",
+            f"1_{2 * root + 1}_0",
+            f"1_{2 * root + 1}_1",
         )
     ]
     tree = PyramidTree(nodes)
     embeddings = rng.normal(size=(len(tree.nodes), 8)).astype(np.float32)
     embeddings /= np.linalg.norm(embeddings, axis=1, keepdims=True)
-    targets = np.asarray([root * 5 + 1 for root in range(6)] +
-                         [root * 5 + 2 for root in range(6)])
+    targets = np.asarray([root * 5 + 1 for root in range(6)] + [root * 5 + 2 for root in range(6)])
     arrays = {
         "node_emb": embeddings,
         "query_emb": embeddings[targets].copy(),
@@ -46,8 +48,12 @@ def _synthetic_data() -> tuple[DescentData, np.ndarray, np.ndarray]:
 
 def test_zoomeye_policy_catalog_is_frozen() -> None:
     assert sorted(policies.ZOOMEYE_BIASES) == [
-        "zoomeye_b00", "zoomeye_b02", "zoomeye_b04", "zoomeye_b06",
-        "zoomeye_b08", "zoomeye_b10",
+        "zoomeye_b00",
+        "zoomeye_b02",
+        "zoomeye_b04",
+        "zoomeye_b06",
+        "zoomeye_b08",
+        "zoomeye_b10",
     ]
     assert policies.ZOOMEYE_BIASES["zoomeye_b04"] == 0.4
 
@@ -61,24 +67,27 @@ def test_policy_scores_and_records_match_expected_digests() -> None:
         "ad2985bd456d4deb942234d4a6bec285bec6f285beea2a8249cb129ff80ad3a2"
     )
     options = RunnerOptions(
-        mode="fixed", policies=("cosine", "sizeaware", "oracle"), seeds=(0,), k=2,
-        budget_pcts=(25.0, 50.0), n_boot=16, baseline_policy="sizeaware",
+        mode="fixed",
+        policies=("cosine", "sizeaware", "oracle"),
+        seeds=(0,),
+        k=2,
+        budget_pcts=(25.0, 50.0),
+        n_boot=16,
+        baseline_policy="sizeaware",
         record_visits=True,
     )
     result = run_descent(data, options)
     blob = b"".join(
-        np.ascontiguousarray(result.records.columns[key]).tobytes()
-        for key in sorted(result.records.columns)
+        np.ascontiguousarray(result.records.columns[key]).tobytes() for key in sorted(result.records.columns)
     )
-    assert hashlib.sha256(blob).hexdigest() == (
-        "65b62d005a3fd775559b8e611f0e3616632d6723c6fc9f82bdc7865a96e2c827"
-    )
+    assert hashlib.sha256(blob).hexdigest() == ("65b62d005a3fd775559b8e611f0e3616632d6723c6fc9f82bdc7865a96e2c827")
 
 
 def test_policy_fit_dependencies_and_unknown_name() -> None:
-    assert policies.fit_policy_names(
-        ("cosine", "zoomeye_b04", "variance_blom", "oracle")
-    ) == ("direct_pinball", "variance_fixedk")
+    assert policies.fit_policy_names(("cosine", "zoomeye_b04", "variance_blom", "oracle")) == (
+        "direct_pinball",
+        "variance_fixedk",
+    )
     assert policies.is_registered_policy("nonsense") is False
 
 

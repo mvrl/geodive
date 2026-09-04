@@ -208,8 +208,10 @@ def paired_site_bootstrap(
     a_observed = float(a_values[all_indices].mean()) * scale
     b_observed = float(b_values[all_indices].mean()) * scale
     deltas = np.asarray(
-        [(float(a_values[draw].mean()) - float(b_values[draw].mean())) * scale
-         for draw in _resample_draws(sites, n_boot, seed)],
+        [
+            (float(a_values[draw].mean()) - float(b_values[draw].mean())) * scale
+            for draw in _resample_draws(sites, n_boot, seed)
+        ],
         dtype=np.float64,
     )
     return BootstrapResult(

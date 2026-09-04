@@ -58,14 +58,10 @@ def prepare_patch_cache(
     """Apply the declared gallery-placement policy without implicit fallback."""
     allowed = {"device", "streaming"}
     if gallery_residency not in allowed:
-        raise ValueError(
-            f"gallery_residency: expected one of {sorted(allowed)}, got {gallery_residency!r}"
-        )
+        raise ValueError(f"gallery_residency: expected one of {sorted(allowed)}, got {gallery_residency!r}")
     if gallery_residency == "streaming":
         if isinstance(cache.gallery, torch.Tensor):
-            raise ValueError(
-                "gallery storage: expected host array for streaming, got torch.Tensor"
-            )
+            raise ValueError("gallery storage: expected host array for streaming, got torch.Tensor")
         return cache
     selected = _validate_device(device)
     required_bytes = int(np.prod(cache.info.gallery_shape)) * np.dtype(np.float16).itemsize
@@ -73,17 +69,16 @@ def prepare_patch_cache(
         free_bytes, _ = torch.cuda.mem_get_info(selected)
         if required_bytes > free_bytes:
             raise RuntimeError(
-                f"gallery residency bytes: expected at most {free_bytes} free on "
-                f"{selected}, got {required_bytes}"
+                f"gallery residency bytes: expected at most {free_bytes} free on {selected}, got {required_bytes}"
             )
     try:
         gallery = torch.tensor(
-            np.asarray(cache.gallery), device=selected, dtype=torch.float16,
+            np.asarray(cache.gallery),
+            device=selected,
+            dtype=torch.float16,
         )
     except (MemoryError, RuntimeError) as exc:
-        raise RuntimeError(
-            f"gallery residency: expected fp16 tensor on {selected}, got allocation failure"
-        ) from exc
+        raise RuntimeError(f"gallery residency: expected fp16 tensor on {selected}, got allocation failure") from exc
     return PatchCache(cache.info, gallery, cache.query, "device")
 
 
@@ -98,9 +93,7 @@ def _validate_device(device: str | torch.device) -> torch.device:
 
 def _validate_batches(query_batch: int, candidate_batch: int) -> None:
     if query_batch <= 0 or candidate_batch <= 0:
-        raise ValueError(
-            f"batch sizes: expected positive values, got {query_batch} and {candidate_batch}"
-        )
+        raise ValueError(f"batch sizes: expected positive values, got {query_batch} and {candidate_batch}")
 
 
 def _validate_tokens(query: Any, gallery: Any) -> tuple[int, int]:
@@ -139,10 +132,13 @@ def _gather(values: Any, indices: np.ndarray, device: torch.device) -> torch.Ten
 def _maxsim_kernel(query: torch.Tensor, candidates: torch.Tensor) -> torch.Tensor:
     if query.ndim != 3 or candidates.ndim != 4:
         raise ValueError(
-            f"kernel inputs: expected [B, P, D] and [B, M, P, D], got {tuple(query.shape)} and {tuple(candidates.shape)}"
+            f"kernel inputs: expected [B, P, D] and [B, M, P, D], "
+            f"got {tuple(query.shape)} and {tuple(candidates.shape)}"
         )
     if query.shape[0] != candidates.shape[0] or query.shape[2] != candidates.shape[3]:
-        raise ValueError(f"kernel layout: expected aligned batch and width, got {tuple(query.shape)} and {tuple(candidates.shape)}")
+        raise ValueError(
+            f"kernel layout: expected aligned batch and width, got {tuple(query.shape)} and {tuple(candidates.shape)}"
+        )
     pairwise = torch.einsum("bqd,bmkd->bmqk", query.float(), candidates.float())
     return pairwise.amax(dim=-1).sum(dim=-1)
 
@@ -159,8 +155,7 @@ def _candidate_result(
     candidate_mask: np.ndarray | None = None,
 ) -> _MaxSimResult:
     query_tensor = _to_tensor(query, device)
-    valid = (np.ones(candidates.shape, dtype=bool) if candidate_mask is None
-             else np.asarray(candidate_mask, dtype=bool))
+    valid = np.ones(candidates.shape, dtype=bool) if candidate_mask is None else np.asarray(candidate_mask, dtype=bool)
     if valid.shape != candidates.shape:
         raise ValueError(f"candidate mask: expected shape {candidates.shape}, got {valid.shape}")
     present = (candidates == targets[:, None]) & valid
@@ -177,7 +172,8 @@ def _candidate_result(
                 device=device,
             )
             greater += ((scores > target_scores[:, None]) & competitors).sum(
-                dim=1, dtype=torch.int64,
+                dim=1,
+                dtype=torch.int64,
             )
     sentinels = np.broadcast_to(np.asarray(sentinel, dtype=np.int64), (len(query_tensor),))
     ranks = sentinels.copy()
@@ -216,7 +212,8 @@ def full_gallery_maxsim_ranks(
                 indices = torch.arange(left, right, device=selected)[None, :]
                 competitors = indices != torch.as_tensor(target[:, None], device=selected)
                 greater += ((scores > target_scores[:, None]) & competitors).sum(
-                    dim=1, dtype=torch.int64,
+                    dim=1,
+                    dtype=torch.int64,
                 )
             output[start:stop] = greater.cpu().numpy() + 1
     return output
@@ -241,9 +238,15 @@ def cosine_shortlist_maxsim_ranks(
     target_array = _targets(targets, n_queries, n_gallery)
     query_values, gallery_values = np.asarray(query_global), np.asarray(gallery_global)
     if query_values.ndim != 2 or gallery_values.ndim != 2:
-        raise ValueError(f"global embeddings: expected aligned [Q, D] and [N, D], got {query_values.shape} and {gallery_values.shape}")
+        raise ValueError(
+            f"global embeddings: expected aligned [Q, D] and [N, D], "
+            f"got {query_values.shape} and {gallery_values.shape}"
+        )
     if query_values.shape != (n_queries, gallery_values.shape[1]) or gallery_values.shape[0] != n_gallery:
-        raise ValueError(f"global embeddings: expected {n_queries} queries and {n_gallery} gallery items, got {query_values.shape} and {gallery_values.shape}")
+        raise ValueError(
+            f"global embeddings: expected {n_queries} queries and {n_gallery} gallery items, "
+            f"got {query_values.shape} and {gallery_values.shape}"
+        )
     if shortlist <= 0:
         raise ValueError(f"shortlist: expected positive width over {n_gallery} gallery items, got {shortlist}")
     selected, width = _validate_device(device), min(int(shortlist), n_gallery)
@@ -255,18 +258,29 @@ def cosine_shortlist_maxsim_ranks(
     with torch.no_grad():
         for start in range(0, n_queries, query_batch):
             stop = min(start + query_batch, n_queries)
-            cosine = (_to_tensor(cosine_values[start:stop], selected) if cosine_values is not None
-                      else _to_tensor(query_values[start:stop], selected) @ gallery_tensor.T)
+            cosine = (
+                _to_tensor(cosine_values[start:stop], selected)
+                if cosine_values is not None
+                else _to_tensor(query_values[start:stop], selected) @ gallery_tensor.T
+            )
             candidates = torch.topk(cosine, width, dim=1).indices.cpu().numpy()
             output[start:stop] = _candidate_result(
-                query_patches[start:stop], gallery_patches, candidates, target_array[start:stop],
-                sentinel=width + 1, device=selected, candidate_batch=candidate_batch,
+                query_patches[start:stop],
+                gallery_patches,
+                candidates,
+                target_array[start:stop],
+                sentinel=width + 1,
+                device=selected,
+                candidate_batch=candidate_batch,
             ).ranks
     return output
 
 
 def _padded_visits(
-    visit: Callable[[int], Any], rows: np.ndarray, widths: np.ndarray, n_gallery: int,
+    visit: Callable[[int], Any],
+    rows: np.ndarray,
+    widths: np.ndarray,
+    n_gallery: int,
 ) -> tuple[np.ndarray, np.ndarray]:
     max_width = int(widths.max())
     nodes = np.zeros((len(rows), max_width), dtype=np.int64)
@@ -335,16 +349,25 @@ def _batched_visited_result(
         rows = np.arange(start, min(start + visited_batch, len(queries)))
         nodes, valid = _padded_visits(visit, rows, widths[rows], n_gallery)
         candidates, candidate_mask = _shortlist_matrix(
-            matrix, queries[rows], nodes, valid, shortlist, selected,
+            matrix,
+            queries[rows],
+            nodes,
+            valid,
+            shortlist,
+            selected,
         )
         reached = ((nodes == gt[queries[rows], None]) & valid).any(axis=1)
         active = np.flatnonzero(reached)
         if len(active) == 0:
             continue
         result = _candidate_result(
-            _gather(query_patches, queries[rows][active], selected), gallery_patches,
-            candidates[active], gt[queries[rows][active]], sentinel=widths[rows][active] + 1,
-            device=selected, candidate_batch=candidate_batch,
+            _gather(query_patches, queries[rows][active], selected),
+            gallery_patches,
+            candidates[active],
+            gt[queries[rows][active]],
+            sentinel=widths[rows][active] + 1,
+            device=selected,
+            candidate_batch=candidate_batch,
             candidate_mask=candidate_mask[active],
         )
         ranks[rows[active]], target_scores[rows[active]] = result.ranks, result.target_scores
@@ -367,8 +390,16 @@ def visited_set_maxsim_ranks(
 ) -> np.ndarray:
     """Rank targets by MaxSim over batched padded visited cohorts."""
     return _batched_visited_result(
-        query_patches, gallery_patches, cosine, targets, query_indices, visit, visit_widths,
-        shortlist=shortlist, device=device, visited_batch=visited_batch,
+        query_patches,
+        gallery_patches,
+        cosine,
+        targets,
+        query_indices,
+        visit,
+        visit_widths,
+        shortlist=shortlist,
+        device=device,
+        visited_batch=visited_batch,
         candidate_batch=candidate_batch,
     ).ranks
 

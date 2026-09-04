@@ -35,7 +35,8 @@ def test_unresolved_rows_match_the_frozen_payload() -> None:
 
 
 def test_camera_flags_reject_unwaived_unresolved_rows(
-    tmp_path: Path, monkeypatch,
+    tmp_path: Path,
+    monkeypatch,
 ) -> None:
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path / "data"))
     monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(tmp_path / "results"))

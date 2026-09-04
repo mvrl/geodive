@@ -29,11 +29,16 @@ def _cache_inputs(config: RerankConfig):
     tree = tree_from_metadata(info.metadata)
     patches = load_patch_cache(config.patch_cache, info) if config.patch_cache else None
     cosine = cosine_matrices(
-        arrays["query_emb"], arrays["node_emb"], device=config.device, batch_size=256,
+        arrays["query_emb"],
+        arrays["node_emb"],
+        device=config.device,
+        batch_size=256,
     )
     if patches is not None:
         patches = prepare_patch_cache(
-            patches, config.device, config.gallery_residency,
+            patches,
+            config.device,
+            config.gallery_residency,
         )
     return info, arrays, tree, patches, cosine
 
@@ -44,15 +49,21 @@ def _visited_result(config: RerankConfig, arrays, tree, patches, cosine, path: s
     source = read_visited_records(path)
     missing = sorted(set(config.arms).difference(source.arms))
     if missing:
-        raise ValueError(
-            f"arms: expected every configured name in {path}, got missing {missing}"
-        )
+        raise ValueError(f"arms: expected every configured name in {path}, got missing {missing}")
     arms = tuple(config.arms)
     return evaluate_visited(
-        source, cosine, arrays["gt"], patches,
-        budget_pcts=config.budget_pcts if fixed else (), n_nodes=len(arrays["node_emb"]),
-        n_roots=len(tree.index_view().roots), arms=arms, shortlist=config.shortlist,
-        k_values=config.k_values, n_boot=config.n_boot, device=config.device,
+        source,
+        cosine,
+        arrays["gt"],
+        patches,
+        budget_pcts=config.budget_pcts if fixed else (),
+        n_nodes=len(arrays["node_emb"]),
+        n_roots=len(tree.index_view().roots),
+        arms=arms,
+        shortlist=config.shortlist,
+        k_values=config.k_values,
+        n_boot=config.n_boot,
+        device=config.device,
         visited_batch=config.visited_batch,
         candidate_batch=config.candidate_batch,
         bootstrap_seed=config.bootstrap_seed,
@@ -68,11 +79,21 @@ def _universe_result(config: RerankConfig, arrays, tree, patches, cosine):
     roots = node_root_index(tree)
     sites = roots[np.asarray(arrays["gt"], dtype=np.int64)]
     return evaluate_maxsim_universes(
-        arrays["query_emb"], arrays["node_emb"], arrays["gt"], sites, patches, requested,
-        cosine=cosine, shortlist=config.shortlist, k_values=config.k_values,
-        device=config.device, query_batch=config.query_batch,
-        gallery_batch=config.gallery_batch, candidate_batch=config.candidate_batch,
-        n_boot=config.n_boot, bootstrap_seed=config.bootstrap_seed,
+        arrays["query_emb"],
+        arrays["node_emb"],
+        arrays["gt"],
+        sites,
+        patches,
+        requested,
+        cosine=cosine,
+        shortlist=config.shortlist,
+        k_values=config.k_values,
+        device=config.device,
+        query_batch=config.query_batch,
+        gallery_batch=config.gallery_batch,
+        candidate_batch=config.candidate_batch,
+        n_boot=config.n_boot,
+        bootstrap_seed=config.bootstrap_seed,
     )
 
 
@@ -88,8 +109,10 @@ def _summary(config: RerankConfig, info, patches, fixed, adaptive, universes, ar
         "method": "rerank",
         "dataset": info.metadata.get("dataset"),
         "config": {
-            "preset": config.preset, "candidate_universes": list(config.candidate_universes),
-            "shortlist": config.shortlist, "arms": list(config.arms),
+            "preset": config.preset,
+            "candidate_universes": list(config.candidate_universes),
+            "shortlist": config.shortlist,
+            "arms": list(config.arms),
             "visited_batch": config.visited_batch,
             "gallery_residency": config.gallery_residency,
             "allow_tf32": config.allow_tf32,
@@ -128,7 +151,13 @@ def execute(config: RerankConfig, mode: str) -> None:
     info, arrays, tree, patches, cosine = _cache_inputs(config)
     fixed = _visited_result(config, arrays, tree, patches, cosine, config.records, True)
     adaptive = _visited_result(
-        config, arrays, tree, patches, cosine, config.adaptive_records, False,
+        config,
+        arrays,
+        tree,
+        patches,
+        cosine,
+        config.adaptive_records,
+        False,
     )
     ranks, universes = _universe_result(config, arrays, tree, patches, cosine)
     output = Path(config.output)

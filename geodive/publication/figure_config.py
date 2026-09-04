@@ -64,8 +64,7 @@ def validate_figure_config(config: FigureConfig) -> None:
     tolerance = config.render_tolerances
     if not 0 <= tolerance.structural_minimum <= 1:
         raise ConfigError(
-            "render_tolerances.structural_minimum: expected value in [0, 1], "
-            f"got {tolerance.structural_minimum}"
+            f"render_tolerances.structural_minimum: expected value in [0, 1], got {tolerance.structural_minimum}"
         )
     if tolerance.raster_dpi <= 0:
         raise ConfigError(f"render_tolerances.raster_dpi: expected positive integer, got {tolerance.raster_dpi}")
@@ -77,6 +76,10 @@ def load_figure_config(path: str | Path) -> FigureConfig:
 
 
 __all__ = [
-    "FIGURE_MACHINE_IDS", "FigureConfig", "FigureInputs",
-    "RenderTolerances", "load_figure_config", "validate_figure_config",
+    "FIGURE_MACHINE_IDS",
+    "FigureConfig",
+    "FigureInputs",
+    "RenderTolerances",
+    "load_figure_config",
+    "validate_figure_config",
 ]

@@ -44,8 +44,8 @@ def deployment_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     ],
 )
 def test_cache_text_recipes_are_typed(preset: str, expected: type) -> None:
-    name = "text_subset_s74.yaml" if preset == "text.subset_s74" else (
-        f"text_cache_{preset.removeprefix('text.')}.yaml"
+    name = (
+        "text_subset_s74.yaml" if preset == "text.subset_s74" else (f"text_cache_{preset.removeprefix('text.')}.yaml")
     )
     config = load_cache_config(ROOT / "run/configs" / name)
     assert isinstance(config, expected)
@@ -78,7 +78,10 @@ def test_descent_text_presets_validate(preset: str) -> None:
 def test_extended_text_descent_grid_is_exact() -> None:
     config = load_descent_config(ROOT / "run/configs/text_descent_gallery_s74.yaml")
     assert config.policies == (
-        "cosine", "direct_pinball", "sizeaware", "oracle",
+        "cosine",
+        "direct_pinball",
+        "sizeaware",
+        "oracle",
     )
     assert config.budget_pcts == (2.0, 5.0, 10.0, 15.0, 25.0, 40.0, 50.0)
     assert config.k_values == (1, 5, 10, 50)

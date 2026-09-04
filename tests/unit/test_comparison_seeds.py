@@ -35,9 +35,7 @@ RANDOMNESS_SOURCES = {
 
 
 def test_comparison_randomness_sources() -> None:
-    assert {
-        name: spec.randomness_source for name, spec in COMPARISON_SPECS.items()
-    } == RANDOMNESS_SOURCES
+    assert {name: spec.randomness_source for name, spec in COMPARISON_SPECS.items()} == RANDOMNESS_SOURCES
 
 
 def test_arm_spec_keeps_the_serialized_seed_label() -> None:
@@ -59,25 +57,33 @@ def test_compare_seed_overrides_only_the_shared_header(capsys) -> None:
 
 
 def test_comparison_runner_import_does_not_load_publication() -> None:
-    code = (
-        "import sys; import geodive.comparisons.runner; "
-        "assert 'geodive.publication' not in sys.modules"
-    )
+    code = "import sys; import geodive.comparisons.runner; assert 'geodive.publication' not in sys.modules"
     subprocess.run([sys.executable, "-c", code], check=True, capture_output=True, text=True)
 
 
 @pytest.mark.parametrize("source_map_available", [False, True])
 def test_comparison_writes_summary_with_optional_source_map(
-    monkeypatch, tmp_path, source_map_available,
+    monkeypatch,
+    tmp_path,
+    source_map_available,
 ) -> None:
     from geodive.comparisons.config import load_compare_config
     from geodive.records import read_canonical_records
 
     config = load_compare_config("run/configs/compare_synthetic_depth.yaml")
-    config = replace(config, output=str(tmp_path / "comparison.json"), parameters={
-        **config.parameters, "dim": 8, "n_trees": 2, "depths": [2],
-        "n_queries": 5, "seeds": [0], "budget_pcts": [50.0],
-    })
+    config = replace(
+        config,
+        output=str(tmp_path / "comparison.json"),
+        parameters={
+            **config.parameters,
+            "dim": 8,
+            "n_trees": 2,
+            "depths": [2],
+            "n_queries": 5,
+            "seeds": [0],
+            "budget_pcts": [50.0],
+        },
+    )
     expected_map = runner._comparison_source_map(config.preset)
     if not source_map_available:
         monkeypatch.setattr(runner, "find_spec", lambda name: None)
@@ -86,7 +92,9 @@ def test_comparison_writes_summary_with_optional_source_map(
     summary = json.loads(Path(config.output).read_text())
     assert summary["status"] == "ok"
     assert summary["arm_spec"] == {
-        "name": "synthetic_depth.paper", "seed_label": "forest_seed", "cost_policy": "exact_cap",
+        "name": "synthetic_depth.paper",
+        "seed_label": "forest_seed",
+        "cost_policy": "exact_cap",
     }
     assert len(read_canonical_records(summary["records"])) == 15
     if source_map_available:

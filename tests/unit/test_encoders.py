@@ -113,7 +113,7 @@ def test_checkpoint_encoder_preserves_the_role_seam() -> None:
     gallery = encoder.encode(images, role="gallery")
     query = encoder.encode(images, role="query")
     assert model.roles == ["gallery", "query"]
-    expected = torch.full_like(gallery, 3.0 ** -0.5)
+    expected = torch.full_like(gallery, 3.0**-0.5)
     torch.testing.assert_close(gallery, expected)
     torch.testing.assert_close(query, -expected)
 
@@ -122,16 +122,22 @@ def test_synthetic_preprocess_and_forward_match_expected_digests() -> None:
     expected = json.loads((FIXTURES / "encode_goldens.json").read_text())
     hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
     crop = crop_with_padding(
-        _synthetic_tile(), expected["bbox"], padding_frac=0.15,
-        min_pad_px=4, tile_size=256, fill_value=SATELLITE_MEAN,
+        _synthetic_tile(),
+        expected["bbox"],
+        padding_frac=0.15,
+        min_pad_px=4,
+        tile_size=256,
+        fill_value=SATELLITE_MEAN,
     )
     assert crop is not None
     assert list(crop.shape) == expected["crop_shape"]
     assert _digest(crop) == expected["crop_sha256"]
     model = CheckpointModel(hparams, backbone=GoldenBackbone()).eval()
     encoder = CheckpointEncoder.from_model(
-        model, backbone_name=hparams["vision_config"]["model_name"],
-        embed_dim=hparams["embed_dim"], image_size=224,
+        model,
+        backbone_name=hparams["vision_config"]["model_name"],
+        embed_dim=hparams["embed_dim"],
+        image_size=224,
     )
     tensor = encoder.preprocess(Image.fromarray(crop).convert("RGB"))
     assert list(tensor.shape) == expected["preprocess_shape"]
@@ -149,9 +155,11 @@ def test_exported_tiny_checkpoint_loads_through_runtime_and_hashes_content(
     tmp_path: Path,
 ) -> None:
     hparams = checkpoint_hparams(
-        backbone="geodive/tiny-patch16", embed_dim=16,
+        backbone="geodive/tiny-patch16",
+        embed_dim=16,
         lora={"rank": 2, "alpha": 2.0, "dropout": 0.0, "targets": ["q"]},
-        query_encoder="shared", bound=None,
+        query_encoder="shared",
+        bound=None,
     )
     model = CheckpointModel(hparams).eval()
     path = tmp_path / "released.ckpt"

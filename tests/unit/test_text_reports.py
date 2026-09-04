@@ -29,27 +29,40 @@ EXPECTED_CELLS = {
 
 def _config(root: Path, output: Path, *, seeds=(0,), folds=(0,), queries=2) -> TextReportConfig:
     return TextReportConfig(
-        run_id="text-report", run_seed=0, device="cpu",
-        output=str(output), mode="rlp_text",
-        input_root=str(root), cells_dir="rlp_cells",
-        seeds=seeds, folds=folds, budget_pcts=(5.0,),
+        run_id="text-report",
+        run_seed=0,
+        device="cpu",
+        output=str(output),
+        mode="rlp_text",
+        input_root=str(root),
+        cells_dir="rlp_cells",
+        seeds=seeds,
+        folds=folds,
+        budget_pcts=(5.0,),
         expected_queries=queries,
     )
 
 
 def _write_pointer_cell(root: Path) -> None:
-    cells = root / "rlp_cells"; cells.mkdir(parents=True)
+    cells = root / "rlp_cells"
+    cells.mkdir(parents=True)
     arrays = {
-        "seed": np.zeros(4, np.int64), "fold": np.zeros(4, np.int64),
-        "query": np.asarray([0, 1, 0, 1]), "pct": np.full(4, 5.0),
-        "reached": np.asarray([1, 0, 1, 1]), "rank": np.asarray([1, 3, 2, 8]),
-        "arm": np.asarray([0, 0, 1, 1]), "arms": np.asarray(["rl_pointer_bc", "rl_pointer_ctrl"]),
+        "seed": np.zeros(4, np.int64),
+        "fold": np.zeros(4, np.int64),
+        "query": np.asarray([0, 1, 0, 1]),
+        "pct": np.full(4, 5.0),
+        "reached": np.asarray([1, 0, 1, 1]),
+        "rank": np.asarray([1, 3, 2, 8]),
+        "arm": np.asarray([0, 0, 1, 1]),
+        "arms": np.asarray(["rl_pointer_bc", "rl_pointer_ctrl"]),
     }
     np.savez(cells / "s0f0.records.npz", **arrays)
-    summary = {"table": {
-        "rl_pointer_bc": {"5": {"reach": 50.0, "R@10": 50.0}},
-        "rl_pointer_ctrl": {"5": {"reach": 100.0, "R@10": 100.0}},
-    }}
+    summary = {
+        "table": {
+            "rl_pointer_bc": {"5": {"reach": 50.0, "R@10": 50.0}},
+            "rl_pointer_ctrl": {"5": {"reach": 100.0, "R@10": 100.0}},
+        }
+    }
     (cells / "s0f0.json").write_text(json.dumps(summary), encoding="utf-8")
 
 
@@ -73,7 +86,8 @@ def test_ten_text_cells_match_frozen_values(text_reference_root: Path) -> None:
 
 @pytest.mark.reference
 def test_pointer_aggregate_matches_reference(
-    text_reference_root: Path, tmp_path: Path,
+    text_reference_root: Path,
+    tmp_path: Path,
 ) -> None:
     root = text_reference_root
     for seed in range(3):

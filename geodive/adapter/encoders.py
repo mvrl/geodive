@@ -126,8 +126,14 @@ class CheckpointModel(nn.Module):
     def __init__(self, hparams: Mapping[str, Any], *, backbone: nn.Module | None = None) -> None:
         super().__init__()
         self.spec = CheckpointSpec.from_hparams(hparams)
-        self.backbone = backbone if backbone is not None else build_backbone(
-            self.spec.model_name, self.spec.embed_dim, pretrained=False,
+        self.backbone = (
+            backbone
+            if backbone is not None
+            else build_backbone(
+                self.spec.model_name,
+                self.spec.embed_dim,
+                pretrained=False,
+            )
         )
         hidden = int(getattr(getattr(self.backbone, "config", None), "hidden_size", 0))
         if hidden <= 0:
@@ -194,7 +200,9 @@ class CheckpointModel(nn.Module):
         patch_h, patch_w = map(int, convolution.kernel_size)
         height, width = map(int, images.shape[-2:])
         if height % patch_h or width % patch_w:
-            raise ValueError(f"images.shape: expected dimensions divisible by {(patch_h, patch_w)}, got {(height, width)}")
+            raise ValueError(
+                f"images.shape: expected dimensions divisible by {(patch_h, patch_w)}, got {(height, width)}"
+            )
         return (height // patch_h) * (width // patch_w)
 
     def encode_with_patches(
@@ -234,10 +242,7 @@ class CheckpointEncoder:
         self.model.eval().to(self.device)
         self.backbone_name = self.model.spec.model_name
         digest = sha256_file(checkpoint)
-        self.name = (
-            f"checkpoint:{Path(checkpoint).stem}:{self.backbone_name}:"
-            f"sha256={digest}:size={image_size}"
-        )
+        self.name = f"checkpoint:{Path(checkpoint).stem}:{self.backbone_name}:sha256={digest}:size={image_size}"
         self.embed_dim = self.model.spec.embed_dim
         self._preprocess = _build_transform(image_size, self.backbone_name)
 
@@ -328,16 +333,22 @@ class OpenClipEncoder:
 
 
 ENCODER_REGISTRY: dict[str, EncoderRegistryEntry] = {
-    "checkpoint": EncoderRegistryEntry(CheckpointEncoder, {
-        "dinov3_sat_vitl16": (SATELLITE_MEAN, SATELLITE_STD),
-        "facebook/dinov3-vitl16-pretrain-sat493m": (SATELLITE_MEAN, SATELLITE_STD),
-        "facebook/dinov3-vitl16-pretrain-lvd1689m": (IMAGENET_MEAN, IMAGENET_STD),
-    }),
-    "open_clip": EncoderRegistryEntry(OpenClipEncoder, {
-        "ViT-B-32": (CLIP_MEAN, CLIP_STD),
-        "ViT-L-14": (CLIP_MEAN, CLIP_STD),
-        "ViT-SO400M-14-SigLIP2": (CLIP_MEAN, CLIP_STD),
-    }),
+    "checkpoint": EncoderRegistryEntry(
+        CheckpointEncoder,
+        {
+            "dinov3_sat_vitl16": (SATELLITE_MEAN, SATELLITE_STD),
+            "facebook/dinov3-vitl16-pretrain-sat493m": (SATELLITE_MEAN, SATELLITE_STD),
+            "facebook/dinov3-vitl16-pretrain-lvd1689m": (IMAGENET_MEAN, IMAGENET_STD),
+        },
+    ),
+    "open_clip": EncoderRegistryEntry(
+        OpenClipEncoder,
+        {
+            "ViT-B-32": (CLIP_MEAN, CLIP_STD),
+            "ViT-L-14": (CLIP_MEAN, CLIP_STD),
+            "ViT-SO400M-14-SigLIP2": (CLIP_MEAN, CLIP_STD),
+        },
+    ),
 }
 
 
@@ -346,10 +357,13 @@ if find_spec("geodive.adapter.tiny") is not None:
 
     BACKBONE_ALIASES.update(tiny.BACKBONE_ALIASES)
     BACKBONE_FACTORIES[tiny.MODEL_NAME] = tiny.TinyVisionBackbone
-    ENCODER_REGISTRY["checkpoint"] = EncoderRegistryEntry(CheckpointEncoder, {
-        tiny.MODEL_NAME: (IMAGENET_MEAN, IMAGENET_STD),
-        **ENCODER_REGISTRY["checkpoint"].normalizations,
-    })
+    ENCODER_REGISTRY["checkpoint"] = EncoderRegistryEntry(
+        CheckpointEncoder,
+        {
+            tiny.MODEL_NAME: (IMAGENET_MEAN, IMAGENET_STD),
+            **ENCODER_REGISTRY["checkpoint"].normalizations,
+        },
+    )
 
 
 def build_encoder(spec: Mapping[str, Any], device: str | torch.device | None = None) -> ImageEncoder:

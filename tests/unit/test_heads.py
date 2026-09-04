@@ -53,9 +53,16 @@ def _synthetic_fit_inputs():
     nodes /= np.linalg.norm(nodes, axis=1, keepdims=True)
     queries = rng.normal(size=(5, 4)).astype(np.float32)
     queries /= np.linalg.norm(queries, axis=1, keepdims=True)
-    tree = PyramidTree([
-        "0_0_0", "1_0_0", "1_0_1", "0_1_0", "1_2_0", "1_2_1",
-    ])
+    tree = PyramidTree(
+        [
+            "0_0_0",
+            "1_0_0",
+            "1_0_1",
+            "0_1_0",
+            "1_2_0",
+            "1_2_1",
+        ]
+    )
     rows = {
         "anc_idx": np.asarray([0, 0, 3, 3, 0], dtype=np.int64),
         "query_idx": np.asarray([0, 1, 2, 3, 4], dtype=np.int64),
@@ -99,9 +106,7 @@ def test_scalar_head_math_matches_frozen_reference(seed, module, golden) -> None
     nodes, queries, sizes, zoom = _head_inputs()
     torch.manual_seed(seed)
     head = module()
-    priority, cosine = HeadScorer(
-        head, nodes, subtree_size=sizes, node_zoom=zoom
-    ).matrices(queries)
+    priority, cosine = HeadScorer(head, nodes, subtree_size=sizes, node_zoom=zoom).matrices(queries)
     expected = _goldens()
     np.testing.assert_allclose(cosine, expected["cosine"], atol=1e-7, rtol=0)
     np.testing.assert_allclose(priority, expected[golden], atol=1e-6, rtol=0)
@@ -120,25 +125,30 @@ def test_rung_outputs_and_tdm_scores_match_expected_values() -> None:
     tdm_priority, _ = HeadScorer(tdm, nodes).matrices(queries)
     np.testing.assert_allclose(
         tdm_priority,
-        expected["tdm_priority"], atol=1e-6, rtol=0,
+        expected["tdm_priority"],
+        atol=1e-6,
+        rtol=0,
     )
 
 
 @pytest.mark.parametrize(
     "module",
     [
-        M1cModule(4, 5), SizeAwareBound(4, 5), SizeZoomBound(4, 5),
-        RungModule(4, 5), TDMHead(4, 5),
+        M1cModule(4, 5),
+        SizeAwareBound(4, 5),
+        SizeZoomBound(4, 5),
+        RungModule(4, 5),
+        TDMHead(4, 5),
     ],
 )
 def test_linear_first_layer_scorer_matches_plain_path(module) -> None:
     nodes, queries, sizes, zoom = _head_inputs()
-    fast = HeadScorer(
-        module, nodes, subtree_size=sizes, node_zoom=zoom, optimized=True
-    ).matrices(queries, variance_scale=0.7)
-    plain = HeadScorer(
-        module, nodes, subtree_size=sizes, node_zoom=zoom, optimized=False
-    ).matrices(queries, variance_scale=0.7)
+    fast = HeadScorer(module, nodes, subtree_size=sizes, node_zoom=zoom, optimized=True).matrices(
+        queries, variance_scale=0.7
+    )
+    plain = HeadScorer(module, nodes, subtree_size=sizes, node_zoom=zoom, optimized=False).matrices(
+        queries, variance_scale=0.7
+    )
     np.testing.assert_allclose(fast[0], plain[0], atol=1e-6, rtol=0)
     np.testing.assert_array_equal(fast[1], plain[1])
 
@@ -154,9 +164,17 @@ def test_seed_owned_reset_matches_seeded_construction(name, head_class) -> None:
     expected = head_class(4, hidden=8)
     torch.manual_seed(999)
     actual, _ = fit_head(
-        name, nodes, queries, rows, np.ones(6, dtype=np.bool_), subtree_members(tree),
-        base_seed=9, fold=0, tree=tree,
-        options=FitOptions(epochs=0), head_hparams={"hidden": 8},
+        name,
+        nodes,
+        queries,
+        rows,
+        np.ones(6, dtype=np.bool_),
+        subtree_members(tree),
+        base_seed=9,
+        fold=0,
+        tree=tree,
+        options=FitOptions(epochs=0),
+        head_hparams={"hidden": 8},
     )
     _assert_state_equal(actual, expected)
 
@@ -167,7 +185,8 @@ def test_sizeaware_rejects_combined_feature() -> None:
 
 
 @pytest.mark.parametrize(
-    "module", [SizeAwareBound(4, hidden=5), SizeZoomBound(4, hidden=5)],
+    "module",
+    [SizeAwareBound(4, hidden=5), SizeZoomBound(4, hidden=5)],
 )
 def test_structural_head_scorer_requires_size_and_zoom(module) -> None:
     nodes, _, sizes, zoom = _head_inputs()

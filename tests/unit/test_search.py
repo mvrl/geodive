@@ -76,8 +76,7 @@ def test_adaptive_matches_frozen_real_cache_orders(real_search_data, tau: float)
     view = tree.index_view()
     expected = GOLDEN["adaptive"][str(tau)]
     orders = [
-        adaptive_order(view.roots, view.children, cosine[row], cosine[row], tau, expected["cap"])
-        for row in range(20)
+        adaptive_order(view.roots, view.children, cosine[row], cosine[row], tau, expected["cap"]) for row in range(20)
     ]
     order_hash, lengths_hash, lengths = _packed_hash(orders)
     assert order_hash == expected["sha256"]
@@ -133,7 +132,12 @@ def test_exact_cap_prefix_and_stable_ties() -> None:
     assert full == [0, 1, 2, 3, 4]
     assert bestfirst_order(view.roots, view.children, priority, 3) == full[:3]
     result = LevelSyncTopKSearch(topk=2).search(
-        priority[None], priority[None], tree, tree.natural_roots(), k=5, budget=3,
+        priority[None],
+        priority[None],
+        tree,
+        tree.natural_roots(),
+        k=5,
+        budget=3,
     )
     assert [len(row) for row in result.visits] == [5]
 
@@ -146,10 +150,20 @@ def test_capped_mechanism_keeps_tie_order_when_cap_is_nonbinding() -> None:
     priority = np.ones((1, len(nodes)), dtype=np.float32)
     strategy = LevelSyncTopKSearch(topk=1)
     uncapped = strategy.search(
-        priority, priority, tree, tree.natural_roots(), k=1, budget=None,
+        priority,
+        priority,
+        tree,
+        tree.natural_roots(),
+        k=1,
+        budget=None,
     ).visits[0]
     large_cap = strategy.search(
-        priority, priority, tree, tree.natural_roots(), k=1, budget=len(nodes),
+        priority,
+        priority,
+        tree,
+        tree.natural_roots(),
+        k=1,
+        budget=len(nodes),
     ).visits[0]
     np.testing.assert_array_equal(uncapped, large_cap)
 
@@ -169,7 +183,12 @@ def test_attention_sampling_stays_within_supplied_roots() -> None:
     tree = PyramidTree(["0_0_0", "1_0_0", "0_1_0", "1_2_0"])
     scores = np.ones((1, 4), dtype=np.float32)
     result = AttentionSamplingSearch(seed=3).search(
-        scores, scores, tree, ("0_0_0",), k=1, budget=2,
+        scores,
+        scores,
+        tree,
+        ("0_0_0",),
+        k=1,
+        budget=2,
     )
     assert result.visits[0].tolist() == [0, 1]
 
@@ -180,5 +199,10 @@ def test_mechanism_search_rejects_nonfinite_scores(value: float) -> None:
     bound[0, 1] = value
     with pytest.raises(ValueError, match="score matrices: expected finite values"):
         AttentionSamplingSearch().search(
-            bound, retrieval, tree, tree.natural_roots(), k=1, budget=8,
+            bound,
+            retrieval,
+            tree,
+            tree.natural_roots(),
+            k=1,
+            budget=8,
         )

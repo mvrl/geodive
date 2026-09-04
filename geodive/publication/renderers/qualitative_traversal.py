@@ -59,8 +59,9 @@ def _show(axis: plt.Axes, image, *, border: bool = False) -> None:
     axis.imshow(image)
     axis.axis("off")
     if border:
-        axis.add_patch(Rectangle((0, 0), image.width - 1, image.height - 1,
-                                 fill=False, edgecolor=ORANGE, linewidth=1.2))
+        axis.add_patch(
+            Rectangle((0, 0), image.width - 1, image.height - 1, fill=False, edgecolor=ORANGE, linewidth=1.2)
+        )
 
 
 def _left_case(figure: plt.Figure, cell, case_pack: Path, case: dict) -> None:

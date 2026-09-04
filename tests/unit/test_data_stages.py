@@ -57,8 +57,14 @@ def test_evalset_builder_preserves_query_and_complete_site_order(tmp_path: Path)
     _metadata(metadata, ["11_2_2", "11_10_10"])
     torch.save({("building", "yes"): 0}, vocabulary)
     evalset = build_evalset(
-        TinyImagery(rows), metadata, tag_vocab=vocabulary, num_queries=None,
-        seed=42, min_pixel_area=300, gallery_size=None, tile_px=256,
+        TinyImagery(rows),
+        metadata,
+        tag_vocab=vocabulary,
+        num_queries=None,
+        seed=42,
+        min_pixel_area=300,
+        gallery_size=None,
+        tile_px=256,
     )
     assert evalset.query_ids == [0, 1]
     assert evalset.categories == ["building", "building"]
@@ -70,69 +76,104 @@ def test_evalset_builder_preserves_query_and_complete_site_order(tmp_path: Path)
 
 def test_tiled_imagery_rejects_missing_local_path(tmp_path: Path) -> None:
     missing = tmp_path / "missing-dataset"
-    with pytest.raises(
-        ValueError, match=f"imagery: expected existing local path, got {missing}"
-    ):
+    with pytest.raises(ValueError, match=f"imagery: expected existing local path, got {missing}"):
         load_tiled_imagery(missing)
 
 
 def test_evalset_builder_rejects_duplicate_imagery_locations(tmp_path: Path) -> None:
-    imagery = TinyImagery([
-        {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
-        {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
-    ])
+    imagery = TinyImagery(
+        [
+            {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
+            {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
+        ]
+    )
     with pytest.raises(ValueError, match="imagery.location: expected unique tile ids"):
         build_evalset(
-            imagery, tmp_path / "unused.npz", tag_vocab=None, num_queries=None,
-            seed=42, min_pixel_area=300, gallery_size=None, tile_px=8,
+            imagery,
+            tmp_path / "unused.npz",
+            tag_vocab=None,
+            num_queries=None,
+            seed=42,
+            min_pixel_area=300,
+            gallery_size=None,
+            tile_px=8,
         )
 
 
 def test_evalset_builder_requires_tag_arrays_with_vocabulary(tmp_path: Path) -> None:
     metadata = tmp_path / "instances.npz"
     np.savez(
-        metadata, pixel_area_at_anchor=np.asarray([400]),
-        anchor_zoom=np.asarray([1]), anchor_x=np.asarray([0]),
-        anchor_y=np.asarray([0]), bbox_px=np.asarray([[1, 1, 7, 7]], np.float32),
+        metadata,
+        pixel_area_at_anchor=np.asarray([400]),
+        anchor_zoom=np.asarray([1]),
+        anchor_x=np.asarray([0]),
+        anchor_y=np.asarray([0]),
+        bbox_px=np.asarray([[1, 1, 7, 7]], np.float32),
     )
     vocabulary = tmp_path / "tags.pt"
     torch.save({("building", "yes"): 0}, vocabulary)
-    imagery = TinyImagery([
-        {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
-    ])
+    imagery = TinyImagery(
+        [
+            {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
+        ]
+    )
     with pytest.raises(ValueError, match="expected tag arrays with tag_vocab"):
         build_evalset(
-            imagery, metadata, tag_vocab=vocabulary, num_queries=None,
-            seed=42, min_pixel_area=1, gallery_size=None, tile_px=8,
+            imagery,
+            metadata,
+            tag_vocab=vocabulary,
+            num_queries=None,
+            seed=42,
+            min_pixel_area=1,
+            gallery_size=None,
+            tile_px=8,
         )
 
 
 def test_evalset_builder_rejects_degenerate_sampled_boxes(tmp_path: Path) -> None:
     metadata = tmp_path / "instances.npz"
     np.savez(
-        metadata, pixel_area_at_anchor=np.asarray([400]),
-        anchor_zoom=np.asarray([1]), anchor_x=np.asarray([0]),
-        anchor_y=np.asarray([0]), bbox_px=np.asarray([[2, 2, 2, 7]], np.float32),
+        metadata,
+        pixel_area_at_anchor=np.asarray([400]),
+        anchor_zoom=np.asarray([1]),
+        anchor_x=np.asarray([0]),
+        anchor_y=np.asarray([0]),
+        bbox_px=np.asarray([[2, 2, 2, 7]], np.float32),
     )
-    imagery = TinyImagery([
-        {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
-    ])
+    imagery = TinyImagery(
+        [
+            {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
+        ]
+    )
     with pytest.raises(ValueError, match="got 1 degenerate rows"):
         build_evalset(
-            imagery, metadata, tag_vocab=None, num_queries=None, seed=42,
-            min_pixel_area=1, gallery_size=None, tile_px=8,
+            imagery,
+            metadata,
+            tag_vocab=None,
+            num_queries=None,
+            seed=42,
+            min_pixel_area=1,
+            gallery_size=None,
+            tile_px=8,
         )
 
 
 def test_evalset_builder_requires_configured_vocabulary_to_exist(tmp_path: Path) -> None:
-    imagery = TinyImagery([
-        {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
-    ])
+    imagery = TinyImagery(
+        [
+            {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
+        ]
+    )
     with pytest.raises(ValueError, match="tag_vocab: expected existing file or explicit null"):
         build_evalset(
-            imagery, tmp_path / "instances.npz", tag_vocab="instances/missing.pt",
-            num_queries=None, seed=42, min_pixel_area=1,
-            gallery_size=None, tile_px=8,
+            imagery,
+            tmp_path / "instances.npz",
+            tag_vocab="instances/missing.pt",
+            num_queries=None,
+            seed=42,
+            min_pixel_area=1,
+            gallery_size=None,
+            tile_px=8,
         )
 
 
@@ -143,33 +184,53 @@ def test_evalset_builder_rejects_an_enabled_vocab_with_no_tier1_hits(
     _metadata(metadata, ["1_0_0"])
     vocabulary = tmp_path / "tags.pt"
     torch.save({("custom", "thing"): 0}, vocabulary)
-    imagery = TinyImagery([
-        {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
-    ])
+    imagery = TinyImagery(
+        [
+            {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
+        ]
+    )
     with pytest.raises(ValueError, match=r"categories: expected.*got 0 of 1 queries"):
         build_evalset(
-            imagery, metadata, tag_vocab=vocabulary, num_queries=None,
-            seed=42, min_pixel_area=1, gallery_size=None, tile_px=8,
+            imagery,
+            metadata,
+            tag_vocab=vocabulary,
+            num_queries=None,
+            seed=42,
+            min_pixel_area=1,
+            gallery_size=None,
+            tile_px=8,
         )
 
 
 def test_evalset_builder_uses_and_validates_configured_tile_px(tmp_path: Path) -> None:
     metadata = tmp_path / "instances.npz"
     np.savez(
-        metadata, pixel_area_at_anchor=np.asarray([400]),
-        anchor_zoom=np.asarray([1]), anchor_x=np.asarray([0]), anchor_y=np.asarray([0]),
+        metadata,
+        pixel_area_at_anchor=np.asarray([400]),
+        anchor_zoom=np.asarray([1]),
+        anchor_x=np.asarray([0]),
+        anchor_y=np.asarray([0]),
         bbox_px=np.asarray([[1, 1, 7, 7]], np.float32),
     )
-    imagery = TinyImagery([
-        {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
-    ])
+    imagery = TinyImagery(
+        [
+            {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
+        ]
+    )
     evalset = build_evalset(
-        imagery, metadata, tag_vocab=None, num_queries=None, seed=42,
-        min_pixel_area=1, gallery_size=None, tile_px=16,
+        imagery,
+        metadata,
+        tag_vocab=None,
+        num_queries=None,
+        seed=42,
+        min_pixel_area=1,
+        gallery_size=None,
+        tile_px=16,
     )
     assert evalset.size_fracs.tolist() == [400 / 256]
     with pytest.raises(
-        ValueError, match=r"imagery.image\[1_0_0\]: expected 16x16 pixels, got 8x8",
+        ValueError,
+        match=r"imagery.image\[1_0_0\]: expected 16x16 pixels, got 8x8",
     ):
         evalset.fetch_image(0)
 
@@ -184,11 +245,17 @@ def test_evalset_builder_uses_and_validates_configured_tile_px(tmp_path: Path) -
     ],
 )
 def test_evalset_builder_rejects_invalid_explicit_options(
-    tmp_path: Path, kwargs: dict, field: str,
+    tmp_path: Path,
+    kwargs: dict,
+    field: str,
 ) -> None:
     values = {
-        "tag_vocab": None, "num_queries": None, "seed": 42,
-        "min_pixel_area": 1, "gallery_size": None, "tile_px": 8,
+        "tag_vocab": None,
+        "num_queries": None,
+        "seed": 42,
+        "min_pixel_area": 1,
+        "gallery_size": None,
+        "tile_px": 8,
     }
     values.update(kwargs)
     with pytest.raises(ValueError, match=rf"^{field}: expected"):
@@ -203,22 +270,33 @@ def test_instance_rows_resolve_split_crop_and_collate(tmp_path: Path) -> None:
     _metadata(metadata, locations)
     index_path.write_bytes(pickle.dumps({tile: [row] for row, tile in enumerate(locations)}))
     split_path.write_text(json.dumps({"train_caption_ids": [0, 1, 2]}))
-    imagery = TinyImagery([
-        {"image": Image.new("RGB", (256, 256), (row * 20, 4, 8))}
-        for row in range(len(locations))
-    ])
+    imagery = TinyImagery([{"image": Image.new("RGB", (256, 256), (row * 20, 4, 8))} for row in range(len(locations))])
     options = InstanceOptions(
-        imagery="unused", metadata="unused", location_index="unused",
-        spatial_split="unused", spatial_split_key="train_caption_ids",
+        imagery="unused",
+        metadata="unused",
+        location_index="unused",
+        spatial_split="unused",
+        spatial_split_key="train_caption_ids",
         target_mode="anchor",
-        min_pixel_area=10, min_anchor_zoom=10, max_anchor_zoom=18,
-        val_ratio=0.1, split_seed=42, max_train_samples=None,
+        min_pixel_area=10,
+        min_anchor_zoom=10,
+        max_anchor_zoom=18,
+        val_ratio=0.1,
+        split_seed=42,
+        max_train_samples=None,
         max_val_samples=None,
     )
     dataset = Git10MInstanceDataset(
-        metadata, imagery, index_path, split_path, options, split="all",
+        metadata,
+        imagery,
+        index_path,
+        split_path,
+        options,
+        split="all",
         backbone="facebook/dinov3-vitl16-pretrain-sat493m",
-        crop_padding=0.15, crop_min_pixels=4, image_size=32,
+        crop_padding=0.15,
+        crop_min_pixels=4,
+        image_size=32,
     )
     batch = instance_collate([dataset[0], dataset[1]])
     assert batch["image"].shape == (2, 3, 32, 32)
@@ -236,21 +314,38 @@ def test_parent_target_uses_anchor_only_as_crop_source(tmp_path: Path) -> None:
     _metadata(metadata, ["2_2_2"])
     index_path.write_bytes(pickle.dumps({"2_2_2": [0], "1_1_1": [1]}))
     split_path.write_text(json.dumps({"train_caption_ids": [0]}))
-    imagery = TinyImagery([
-        {"image": Image.new("RGB", (256, 256), (240, 0, 0))},
-        {"image": Image.new("RGB", (256, 256), (0, 0, 240))},
-    ])
+    imagery = TinyImagery(
+        [
+            {"image": Image.new("RGB", (256, 256), (240, 0, 0))},
+            {"image": Image.new("RGB", (256, 256), (0, 0, 240))},
+        ]
+    )
     options = InstanceOptions(
-        imagery="unused", metadata="unused", location_index="unused",
-        spatial_split="unused", spatial_split_key="train_caption_ids",
-        target_mode="parent", min_pixel_area=10, min_anchor_zoom=1,
-        max_anchor_zoom=18, val_ratio=0.1, split_seed=42,
-        max_train_samples=None, max_val_samples=None,
+        imagery="unused",
+        metadata="unused",
+        location_index="unused",
+        spatial_split="unused",
+        spatial_split_key="train_caption_ids",
+        target_mode="parent",
+        min_pixel_area=10,
+        min_anchor_zoom=1,
+        max_anchor_zoom=18,
+        val_ratio=0.1,
+        split_seed=42,
+        max_train_samples=None,
+        max_val_samples=None,
     )
     dataset = Git10MInstanceDataset(
-        metadata, imagery, index_path, split_path, options, split="all",
+        metadata,
+        imagery,
+        index_path,
+        split_path,
+        options,
+        split="all",
         backbone="facebook/dinov3-vitl16-pretrain-sat493m",
-        crop_padding=0.15, crop_min_pixels=4, image_size=32,
+        crop_padding=0.15,
+        crop_min_pixels=4,
+        image_size=32,
     )
     row = dataset[0]
     assert row["location"] == "1_1_1"
@@ -274,9 +369,12 @@ def test_synthetic_cache_dispatch_preserves_images_and_order() -> None:
     factory = gallery.cache_evalset_factory(config.dataset)
     actual = factory(config)
     expected = synthetic.build_smoke_evalset(
-        num_queries=config.num_queries, seed=config.seed,
-        min_pixel_area=config.min_pixel_area, gallery_size=config.gallery_size,
-        tile_px=config.tile_px, depth=config.dataset_options["depth"],
+        num_queries=config.num_queries,
+        seed=config.seed,
+        min_pixel_area=config.min_pixel_area,
+        gallery_size=config.gallery_size,
+        tile_px=config.tile_px,
+        depth=config.dataset_options["depth"],
     )
     assert actual.gallery_ids == expected.gallery_ids
     assert actual.query_ids == expected.query_ids

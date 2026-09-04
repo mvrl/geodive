@@ -54,9 +54,12 @@ def _load(name: str) -> dict:
 def test_infonce_duplicate_mask_matches_expected_logits_and_loss() -> None:
     expected = _load("old_infonce.json")
     result = one_way_infonce(
-        torch.tensor(expected["queries"]), torch.tensor(expected["tiles"]),
-        torch.tensor(expected["owners"]), expected["anchor_keys"],
-        temperature=expected["temperature"], mask_duplicates=True,
+        torch.tensor(expected["queries"]),
+        torch.tensor(expected["tiles"]),
+        torch.tensor(expected["owners"]),
+        expected["anchor_keys"],
+        temperature=expected["temperature"],
+        mask_duplicates=True,
     )
     assert torch.equal(result["logits"], torch.tensor(expected["masked_logits"]))
     assert result["loss"].item() == expected["loss"]
@@ -66,9 +69,11 @@ def test_infonce_duplicate_mask_matches_expected_logits_and_loss() -> None:
 def test_lora_adapter_forward_matches_expected_embeddings() -> None:
     expected = _load("old_lora_forward.json")
     hparams = checkpoint_hparams(
-        backbone="geodive/tiny-patch16", embed_dim=3,
+        backbone="geodive/tiny-patch16",
+        embed_dim=3,
         lora={"rank": expected["rank"], "alpha": expected["alpha"], "dropout": 0.0, "targets": ["q"]},
-        query_encoder="shared", bound=None,
+        query_encoder="shared",
+        bound=None,
     )
     model = AdapterModel(hparams, backbone=ParityBackbone()).eval()
     layer = model.backbone.q_proj
@@ -84,9 +89,11 @@ def test_lora_adapter_forward_matches_expected_embeddings() -> None:
 
 def test_separate_query_role_uses_two_named_adapters_on_one_backbone() -> None:
     hparams = checkpoint_hparams(
-        backbone="geodive/tiny-patch16", embed_dim=3,
+        backbone="geodive/tiny-patch16",
+        embed_dim=3,
         lora={"rank": 1, "alpha": 1.0, "dropout": 0.0, "targets": ["q"]},
-        query_encoder="separate", bound=None,
+        query_encoder="separate",
+        bound=None,
     )
     backbone = ParityBackbone()
     model = AdapterModel(hparams, backbone=backbone).eval()
@@ -141,12 +148,16 @@ def test_retrieval_training_matches_one_way_infonce() -> None:
     module = _build_module(config).eval()
     batch = {
         "image": torch.randn(2, 3, 32, 32),
-        "query_image": torch.randn(2, 3, 32, 32), "location": ["a", "b"],
+        "query_image": torch.randn(2, 3, 32, 32),
+        "location": ["a", "b"],
     }
     tiles = module.model(batch["image"], role="gallery")
     queries = module.model(batch["query_image"], role="query")
     expected = one_way_infonce(
-        queries, tiles, torch.arange(2), batch["location"],
+        queries,
+        tiles,
+        torch.arange(2),
+        batch["location"],
         temperature=config.loss.temperature_i2i,
     )
     terms = module.compute_loss(batch)
@@ -154,16 +165,21 @@ def test_retrieval_training_matches_one_way_infonce() -> None:
     assert torch.equal(terms["loss"], expected["loss"])
     assert module.model.bound_head is None
     assert set(module.hparams) == {
-        "temperature", "duplicate_anchor_mask", "learning_rate",
-        "weight_decay", "warmup_steps",
+        "temperature",
+        "duplicate_anchor_mask",
+        "learning_rate",
+        "weight_decay",
+        "warmup_steps",
     }
 
 
 def test_bound_head_checkpoint_rejects_non_logn_feature() -> None:
     hparams = checkpoint_hparams(
-        backbone="geodive/tiny-patch16", embed_dim=3,
+        backbone="geodive/tiny-patch16",
+        embed_dim=3,
         lora={"rank": 1, "alpha": 1.0, "dropout": 0.0, "targets": ["q"]},
-        query_encoder="shared", bound={"hidden": 4, "feature": "zoom"},
+        query_encoder="shared",
+        bound={"hidden": 4, "feature": "zoom"},
     )
     with pytest.raises(ValueError, match="bound_head.feature: expected logn"):
         CheckpointModel(hparams, backbone=ParityBackbone())

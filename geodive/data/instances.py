@@ -51,7 +51,9 @@ def load_location_index(path: str | Path) -> dict[str, int]:
         raise ValueError(f"location_index: expected mapping, got {type(payload).__name__}")
     if "location_to_indices" in payload:
         if payload.get("format") not in {None, "git10m_location_to_indices_v1"}:
-            raise ValueError(f"location_index.format: expected git10m_location_to_indices_v1, got {payload.get('format')!r}")
+            raise ValueError(
+                f"location_index.format: expected git10m_location_to_indices_v1, got {payload.get('format')!r}"
+            )
         payload = payload["location_to_indices"]
     if not isinstance(payload, Mapping):
         raise ValueError(f"location_index: expected tile mapping, got {type(payload).__name__}")
@@ -105,8 +107,12 @@ def read_instance_metadata(path: Path) -> dict[str, np.ndarray]:
 
 
 def _active_ids(
-    arrays: Mapping[str, np.ndarray], index: Mapping[str, int], split_path: Path,
-    options: InstanceOptions, split: str, limit: int | None,
+    arrays: Mapping[str, np.ndarray],
+    index: Mapping[str, int],
+    split_path: Path,
+    options: InstanceOptions,
+    split: str,
+    limit: int | None,
 ) -> np.ndarray:
     area, zoom = arrays["pixel_area_at_anchor"], arrays["anchor_zoom"]
     mask = (area >= options.min_pixel_area) & (zoom >= options.min_anchor_zoom)
@@ -136,15 +142,14 @@ def _locations(arrays: Mapping[str, np.ndarray], ids: np.ndarray) -> list[str]:
 
 
 def _target_locations(
-    arrays: Mapping[str, np.ndarray], ids: np.ndarray, target_mode: str,
+    arrays: Mapping[str, np.ndarray],
+    ids: np.ndarray,
+    target_mode: str,
 ) -> list[str]:
     if target_mode == "anchor":
         return _locations(arrays, ids)
     zoom, xs, ys = arrays["anchor_zoom"], arrays["anchor_x"], arrays["anchor_y"]
-    return [
-        f"{int(zoom[row]) - 1}_{int(xs[row]) >> 1}_{int(ys[row]) >> 1}"
-        for row in ids
-    ]
+    return [f"{int(zoom[row]) - 1}_{int(xs[row]) >> 1}_{int(ys[row]) >> 1}" for row in ids]
 
 
 def _transform(image_size: int, backbone: str, train: bool) -> Callable[[Image.Image], torch.Tensor]:
@@ -160,10 +165,18 @@ class Git10MInstanceDataset(Dataset):
     """Return one query crop and its anchor tile for each active instance."""
 
     def __init__(
-        self, metadata: Path | Mapping[str, np.ndarray], imagery: Any,
-        location_index: Path | Mapping[str, int], spatial_split: Path,
-        options: InstanceOptions, *, split: str, backbone: str, crop_padding: float,
-        crop_min_pixels: int, image_size: int = 224,
+        self,
+        metadata: Path | Mapping[str, np.ndarray],
+        imagery: Any,
+        location_index: Path | Mapping[str, int],
+        spatial_split: Path,
+        options: InstanceOptions,
+        *,
+        split: str,
+        backbone: str,
+        crop_padding: float,
+        crop_min_pixels: int,
+        image_size: int = 224,
     ) -> None:
         self.arrays = read_instance_metadata(metadata) if isinstance(metadata, Path) else dict(metadata)
         self.index = load_location_index(location_index) if isinstance(location_index, Path) else dict(location_index)
@@ -186,8 +199,11 @@ class Git10MInstanceDataset(Dataset):
         anchor = image_to_rgb(self.imagery[self.index[self.anchor_locations[index]]]["image"])
         tile = image_to_rgb(self.imagery[self.index[location]]["image"])
         crop = crop_with_padding(
-            np.asarray(anchor), self.arrays["bbox_px"][instance_id],
-            padding_frac=self.padding, min_pad_px=self.min_pixels, fill_value=self.fill,
+            np.asarray(anchor),
+            self.arrays["bbox_px"][instance_id],
+            padding_frac=self.padding,
+            min_pad_px=self.min_pixels,
+            fill_value=self.fill,
         )
         if crop is None:
             raise ValueError(f"bbox_px: expected non-degenerate crop, got row {instance_id}")
@@ -223,9 +239,13 @@ class InstanceDataModule(pl.LightningDataModule):
 
     def _loader(self, dataset: Dataset, shuffle: bool, drop_last: bool) -> DataLoader:
         kwargs: dict[str, Any] = {
-            "batch_size": self.batch_size, "shuffle": shuffle, "drop_last": drop_last,
-            "num_workers": self.workers, "collate_fn": instance_collate,
-            "persistent_workers": self.workers > 0, "pin_memory": torch.cuda.is_available(),
+            "batch_size": self.batch_size,
+            "shuffle": shuffle,
+            "drop_last": drop_last,
+            "num_workers": self.workers,
+            "collate_fn": instance_collate,
+            "persistent_workers": self.workers > 0,
+            "pin_memory": torch.cuda.is_available(),
         }
         if self.workers:
             kwargs["prefetch_factor"] = 4
@@ -239,8 +259,14 @@ class InstanceDataModule(pl.LightningDataModule):
 
 
 def build_instance_datamodule(
-    options: InstanceOptions, data_root: str | Path, *, backbone: str,
-    crop_padding: float, crop_min_pixels: int, batch_size: int, workers: int,
+    options: InstanceOptions,
+    data_root: str | Path,
+    *,
+    backbone: str,
+    crop_padding: float,
+    crop_min_pixels: int,
+    batch_size: int,
+    workers: int,
 ) -> InstanceDataModule:
     """Build the local Git-10M training data module."""
     imagery_path = resolve_data_path(data_root, options.imagery, "instances.imagery")
@@ -250,21 +276,39 @@ def build_instance_datamodule(
     imagery = load_git10m_imagery(imagery_path)
     arrays = read_instance_metadata(metadata)
     tile_index = load_location_index(location)
-    factory = lambda split: Git10MInstanceDataset(
-        arrays, imagery, tile_index, spatial, options, split=split, backbone=backbone,
-        crop_padding=crop_padding, crop_min_pixels=crop_min_pixels,
-    )
+
+    def factory(split: str) -> Git10MInstanceDataset:
+        return Git10MInstanceDataset(
+            arrays,
+            imagery,
+            tile_index,
+            spatial,
+            options,
+            split=split,
+            backbone=backbone,
+            crop_padding=crop_padding,
+            crop_min_pixels=crop_min_pixels,
+        )
+
     return InstanceDataModule(factory, batch_size, workers)
 
 
 TRAIN_DATA_FACTORIES: dict[str, Callable] = {}
 if find_spec("geodive.data.synthetic") is not None:
-    from geodive.data.synthetic import TRAIN_DATA_FACTORIES
+    from geodive.data import synthetic
+
+    TRAIN_DATA_FACTORIES = synthetic.TRAIN_DATA_FACTORIES
 
 
 __all__ = [
-    "Git10MInstanceDataset", "InstanceDataModule", "InstanceOptions",
+    "Git10MInstanceDataset",
+    "InstanceDataModule",
+    "InstanceOptions",
     "build_instance_datamodule",
-    "image_to_rgb", "instance_collate",
-    "load_git10m_imagery", "load_location_index", "read_instance_metadata", "split_mask",
+    "image_to_rgb",
+    "instance_collate",
+    "load_git10m_imagery",
+    "load_location_index",
+    "read_instance_metadata",
+    "split_mask",
 ]

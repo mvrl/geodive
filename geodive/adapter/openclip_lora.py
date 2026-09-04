@@ -46,10 +46,16 @@ class SplitAttention(nn.Module):
                 self.out_proj.bias.copy_(attention.out_proj.bias)
 
     def forward(
-        self, query: torch.Tensor, key: torch.Tensor | None = None,
-        value: torch.Tensor | None = None, *, need_weights: bool = False,
-        attn_mask: torch.Tensor | None = None, key_padding_mask: torch.Tensor | None = None,
-        is_causal: bool = False, **_: object,
+        self,
+        query: torch.Tensor,
+        key: torch.Tensor | None = None,
+        value: torch.Tensor | None = None,
+        *,
+        need_weights: bool = False,
+        attn_mask: torch.Tensor | None = None,
+        key_padding_mask: torch.Tensor | None = None,
+        is_causal: bool = False,
+        **_: object,
     ) -> tuple[torch.Tensor, None]:
         """Apply explicit scaled dot-product attention for OpenCLIP blocks."""
         if need_weights or key_padding_mask is not None:
@@ -60,7 +66,10 @@ class SplitAttention(nn.Module):
             query, key, value = (tensor.transpose(0, 1) for tensor in (query, key, value))
         batch, query_len, dim = query.shape
         key_len = key.shape[1]
-        reshape = lambda tensor, length: tensor.view(batch, length, self.num_heads, self.head_dim).transpose(1, 2)
+
+        def reshape(tensor, length):
+            return tensor.view(batch, length, self.num_heads, self.head_dim).transpose(1, 2)
+
         q = reshape(self.q_proj(query), query_len)
         k = reshape(self.k_proj(key), key_len)
         v = reshape(self.v_proj(value), key_len)
@@ -129,17 +138,16 @@ def split_attention(tower: Iterable[nn.Module]) -> int:
     for index, block in enumerate(blocks):
         attention = getattr(block, "attn", None)
         if not isinstance(attention, nn.MultiheadAttention):
-            raise ValueError(
-                f"tower[{index}].attn: expected nn.MultiheadAttention, "
-                f"got {type(attention).__name__}"
-            )
+            raise ValueError(f"tower[{index}].attn: expected nn.MultiheadAttention, got {type(attention).__name__}")
         block.attn = SplitAttention(attention)
         count += 1
     return count
 
 
 def apply_lora(
-    tower: Iterable[nn.Module], rank: int, alpha: float,
+    tower: Iterable[nn.Module],
+    rank: int,
+    alpha: float,
     targets: Sequence[str] = TARGETS,
 ) -> int:
     """Wrap every targeted attention and MLP projection."""
@@ -149,18 +157,14 @@ def apply_lora(
         for name in ("attn", "mlp"):
             parent = getattr(block, name, None)
             if parent is None:
-                raise ValueError(
-                    f"tower[{index}].{name}: expected attn and mlp submodules, got missing"
-                )
+                raise ValueError(f"tower[{index}].{name}: expected attn and mlp submodules, got missing")
             for child_name, child in tuple(parent.named_children()):
                 if child_name in targets and isinstance(child, nn.Linear):
                     setattr(parent, child_name, LoRALinear(child, rank, alpha))
                     count += 1
     expected = len(blocks) * len(targets)
     if count != expected:
-        raise ValueError(
-            f"lora targets: expected {expected} wrapped projections, got {count}"
-        )
+        raise ValueError(f"lora targets: expected {expected} wrapped projections, got {count}")
     for block in blocks:
         block._lora_target_count = len(targets)
     return count
@@ -177,9 +181,7 @@ def merge_lora(tower: Iterable[nn.Module]) -> int:
             if parent is not None
             for child in parent.children()
         )
-        expected_per_block = int(
-            getattr(blocks[0], "_lora_target_count", expected_per_block)
-        )
+        expected_per_block = int(getattr(blocks[0], "_lora_target_count", expected_per_block))
     expected = len(blocks) * expected_per_block
     count = 0
     for block in blocks:
@@ -193,9 +195,7 @@ def merge_lora(tower: Iterable[nn.Module]) -> int:
                     setattr(parent, name, child.base)
                     count += 1
     if count != expected:
-        raise ValueError(
-            f"lora targets: expected {expected} wrapped projections, got {count}"
-        )
+        raise ValueError(f"lora targets: expected {expected} wrapped projections, got {count}")
     return count
 
 
@@ -203,18 +203,34 @@ def _packed_attention(split: SplitAttention) -> nn.MultiheadAttention:
     dim = split.q_proj.out_features
     bias = split.q_proj.bias is not None
     packed = nn.MultiheadAttention(
-        dim, split.num_heads, dropout=split.dropout, bias=bias,
-        batch_first=split.batch_first, device=split.q_proj.weight.device,
+        dim,
+        split.num_heads,
+        dropout=split.dropout,
+        bias=bias,
+        batch_first=split.batch_first,
+        device=split.q_proj.weight.device,
         dtype=split.q_proj.weight.dtype,
     )
     with torch.no_grad():
-        packed.in_proj_weight.copy_(torch.cat([
-            split.q_proj.weight, split.k_proj.weight, split.v_proj.weight,
-        ]))
+        packed.in_proj_weight.copy_(
+            torch.cat(
+                [
+                    split.q_proj.weight,
+                    split.k_proj.weight,
+                    split.v_proj.weight,
+                ]
+            )
+        )
         if bias:
-            packed.in_proj_bias.copy_(torch.cat([
-                split.q_proj.bias, split.k_proj.bias, split.v_proj.bias,
-            ]))
+            packed.in_proj_bias.copy_(
+                torch.cat(
+                    [
+                        split.q_proj.bias,
+                        split.k_proj.bias,
+                        split.v_proj.bias,
+                    ]
+                )
+            )
         packed.out_proj.weight.copy_(split.out_proj.weight)
         if packed.out_proj.bias is not None and split.out_proj.bias is not None:
             packed.out_proj.bias.copy_(split.out_proj.bias)
@@ -228,15 +244,18 @@ def repack_attention(tower: Iterable[nn.Module]) -> int:
     for index, block in enumerate(blocks):
         split = getattr(block, "attn", None)
         if not isinstance(split, SplitAttention):
-            raise ValueError(
-                f"tower[{index}].attn: expected SplitAttention, got {type(split).__name__}"
-            )
+            raise ValueError(f"tower[{index}].attn: expected SplitAttention, got {type(split).__name__}")
         block.attn = _packed_attention(split)
         count += 1
     return count
 
 
 __all__ = [
-    "LoRALinear", "SplitAttention", "TARGETS", "apply_lora", "merge_lora",
-    "repack_attention", "split_attention",
+    "LoRALinear",
+    "SplitAttention",
+    "TARGETS",
+    "apply_lora",
+    "merge_lora",
+    "repack_attention",
+    "split_attention",
 ]

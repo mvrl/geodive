@@ -11,11 +11,7 @@ CONFIG_ROOT = ROOT / "run/configs"
 
 
 def _configs(prefixes: tuple[str, ...]) -> list[tuple[Path, dict]]:
-    return [
-        (path, load_mapping(path))
-        for path in sorted(CONFIG_ROOT.glob("*.yaml"))
-        if path.name.startswith(prefixes)
-    ]
+    return [(path, load_mapping(path)) for path in sorted(CONFIG_ROOT.glob("*.yaml")) if path.name.startswith(prefixes)]
 
 
 def _descent_configs() -> list[tuple[Path, dict]]:
@@ -30,8 +26,7 @@ def _cache_configs() -> list[tuple[Path, dict]]:
     return [
         (path, load_mapping(path))
         for path in sorted(CONFIG_ROOT.glob("*.yaml"))
-        if path.name.startswith(("cache_", "text_cache_"))
-        or path.name == "text_subset_s74.yaml"
+        if path.name.startswith(("cache_", "text_cache_")) or path.name == "text_subset_s74.yaml"
     ]
 
 
@@ -42,10 +37,7 @@ def _output_stem(config: dict) -> str:
 
 
 def test_rerank_record_sources_have_one_visited_descent_producer() -> None:
-    record_modes = {
-        _output_stem(config): config["record_mode"]
-        for _, config in _descent_configs()
-    }
+    record_modes = {_output_stem(config): config["record_mode"] for _, config in _descent_configs()}
     assert len(record_modes) == len(_descent_configs())
     for path, config in _rerank_configs():
         for key in ("records", "adaptive_records"):
@@ -53,7 +45,8 @@ def test_rerank_record_sources_have_one_visited_descent_producer() -> None:
             if not value:
                 continue
             matches = [
-                stem for stem, mode in record_modes.items()
+                stem
+                for stem, mode in record_modes.items()
                 if mode == "visited_csr" and value == f"results:{stem}.records.npz"
             ]
             assert len(matches) == 1, f"{path.name}.{key}: {value}"

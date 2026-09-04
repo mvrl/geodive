@@ -22,8 +22,12 @@ def test_strict_ranks_do_not_penalize_ties() -> None:
 def test_miss_masked_summary_uses_percentage_point_mrr() -> None:
     metrics = retrieval_metrics([1, 1, 0], [1, 2, 1], [1, 5, 10])
     assert metrics.summary() == {
-        "reach": 66.67, "R@1": 33.33, "R@5": 66.67, "R@10": 66.67,
-        "MRR": 50.0, "n": 3,
+        "reach": 66.67,
+        "R@1": 33.33,
+        "R@5": 66.67,
+        "R@10": 66.67,
+        "MRR": 50.0,
+        "n": 3,
     }
 
 

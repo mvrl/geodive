@@ -47,9 +47,7 @@ def _caption_frame(config: TextTrainConfig) -> tuple[pd.DataFrame, dict[str, int
     for tile, rows in zip(tiles["tile_id"], tiles["hf_indices"], strict=True):
         values = [] if rows is None else list(rows)
         if len(values) > 1:
-            raise ValueError(
-                f"tiles.{tile}.hf_indices: expected at most one row, got {values!r}"
-            )
+            raise ValueError(f"tiles.{tile}.hf_indices: expected at most one row, got {values!r}")
         row_of[str(tile)] = int(values[0]) if values else -1
     frame["dataset_row"] = frame["anchor_tile_id"].map(lambda tile: row_of.get(str(tile), -1))
     frame = frame[frame["dataset_row"] >= 0].reset_index(drop=True)
@@ -63,9 +61,7 @@ def _caption_frame(config: TextTrainConfig) -> tuple[pd.DataFrame, dict[str, int
 def _split_regions(config: TextTrainConfig, frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     regions = sorted(frame["region_id"].unique().tolist())
     if config.data.validation_regions <= 0:
-        raise ValueError(
-            f"validation_regions: expected positive integer, got {config.data.validation_regions}"
-        )
+        raise ValueError(f"validation_regions: expected positive integer, got {config.data.validation_regions}")
     if config.data.validation_regions >= len(regions):
         raise ValueError(f"validation_regions: expected less than {len(regions)}, got {config.data.validation_regions}")
     np.random.default_rng(config.run_seed).shuffle(regions)
@@ -73,7 +69,9 @@ def _split_regions(config: TextTrainConfig, frame: pd.DataFrame) -> tuple[pd.Dat
     return frame[~frame["region_id"].isin(validation)].copy(), frame[frame["region_id"].isin(validation)].copy()
 
 
-def _load_pixels(config: TextTrainConfig, frame: pd.DataFrame, row_of: dict[str, int]) -> tuple[np.ndarray, dict[str, int]]:
+def _load_pixels(
+    config: TextTrainConfig, frame: pd.DataFrame, row_of: dict[str, int]
+) -> tuple[np.ndarray, dict[str, int]]:
     from datasets import load_from_disk
 
     dataset = load_from_disk(config.data.dataset)
@@ -105,12 +103,8 @@ def _adapt_model(encoder: OpenClipEncoder, config: TextTrainConfig) -> list[torc
         blocks = tuple(tower)
         split_count = split_attention(blocks)
         if split_count != len(blocks):
-            raise ValueError(
-                f"split attention coverage: expected {len(blocks)}, got {split_count}"
-            )
-        lora_count = apply_lora(
-            blocks, config.lora.rank, config.lora.alpha, config.lora.targets
-        )
+            raise ValueError(f"split attention coverage: expected {len(blocks)}, got {split_count}")
+        lora_count = apply_lora(blocks, config.lora.rank, config.lora.alpha, config.lora.targets)
         expected = len(blocks) * len(config.lora.targets)
         if lora_count != expected:
             raise ValueError(f"LoRA coverage: expected {expected}, got {lora_count}")
@@ -129,21 +123,28 @@ def _train_epoch(
 ) -> float:
     batch_size = config.trainer.batch_size
     if len(frame) < batch_size:
-        raise ValueError(
-            f"training rows: expected at least one batch of {batch_size}, got {len(frame)}"
-        )
+        raise ValueError(f"training rows: expected at least one batch of {batch_size}, got {len(frame)}")
     model, tokenizer, device = encoder.model, encoder._tokenizer, encoder.device
-    model.train(); order = rng.permutation(len(frame)); total, batches = 0.0, 0
+    model.train()
+    order = rng.permutation(len(frame))
+    total, batches = 0.0, 0
     for start in range(0, len(order) - batch_size + 1, batch_size):
         batch = frame.iloc[order[start : start + batch_size]]
         optimizer.zero_grad(set_to_none=True)
         with torch.amp.autocast("cuda", enabled=device.type == "cuda"):
-            images = functional.normalize(model.encode_image(_image_batch(pixels, batch["tile_index"].to_numpy(), device)).float(), dim=-1)
-            texts = functional.normalize(model.encode_text(tokenizer(batch["caption"].tolist()).to(device)).float(), dim=-1)
+            images = functional.normalize(
+                model.encode_image(_image_batch(pixels, batch["tile_index"].to_numpy(), device)).float(), dim=-1
+            )
+            texts = functional.normalize(
+                model.encode_text(tokenizer(batch["caption"].tolist()).to(device)).float(), dim=-1
+            )
             scores = texts @ images.T * model.logit_scale.exp().clamp(max=100)
             loss = symmetric_contrastive_loss(scores, batch["anchor_tile_id"].tolist())
-        scaler.scale(loss).backward(); scaler.step(optimizer); scaler.update()
-        total += float(loss.detach()); batches += 1
+        scaler.scale(loss).backward()
+        scaler.step(optimizer)
+        scaler.update()
+        total += float(loss.detach())
+        batches += 1
     return total / max(batches, 1)
 
 
@@ -155,12 +156,22 @@ def _validation_r10(
     sample_size: int,
 ) -> float:
     model, tokenizer, device = encoder.model, encoder._tokenizer, encoder.device
-    model.eval(); sample = frame.sample(n=min(sample_size, len(frame)), random_state=0)
-    pool = sorted(sample["tile_index"].unique().tolist()); pool_index = {tile: index for index, tile in enumerate(pool)}
-    image_batches = [functional.normalize(model.encode_image(_image_batch(pixels, np.asarray(pool[start:start + 64]), device)).float(), dim=-1)
-                     for start in range(0, len(pool), 64)]
-    text_batches = [functional.normalize(model.encode_text(tokenizer(sample["caption"].tolist()[start:start + 128]).to(device)).float(), dim=-1)
-                    for start in range(0, len(sample), 128)]
+    model.eval()
+    sample = frame.sample(n=min(sample_size, len(frame)), random_state=0)
+    pool = sorted(sample["tile_index"].unique().tolist())
+    pool_index = {tile: index for index, tile in enumerate(pool)}
+    image_batches = [
+        functional.normalize(
+            model.encode_image(_image_batch(pixels, np.asarray(pool[start : start + 64]), device)).float(), dim=-1
+        )
+        for start in range(0, len(pool), 64)
+    ]
+    text_batches = [
+        functional.normalize(
+            model.encode_text(tokenizer(sample["caption"].tolist()[start : start + 128]).to(device)).float(), dim=-1
+        )
+        for start in range(0, len(sample), 128)
+    ]
     scores = torch.cat(text_batches) @ torch.cat(image_batches).T
     targets = torch.as_tensor([pool_index[value] for value in sample["tile_index"]], device=device)
     ranks = (scores > scores.gather(1, targets[:, None])).sum(1)
@@ -188,7 +199,8 @@ def train_text_adapter(config: TextTrainConfig, mode: str) -> ArtifactInfo:
         return validate_artifact(output, "torch")
     if output.exists() and mode == "error":
         raise FileExistsError(f"path: expected absent for mode error, got {output}")
-    torch.manual_seed(config.run_seed); rng = np.random.default_rng(config.run_seed)
+    torch.manual_seed(config.run_seed)
+    rng = np.random.default_rng(config.run_seed)
     built = build_encoder(config.encoder.as_mapping(), device=config.device)
     if not isinstance(built, OpenClipEncoder):
         raise ValueError(f"encoder: expected OpenClipEncoder, got {type(built).__name__}")
@@ -198,7 +210,9 @@ def train_text_adapter(config: TextTrainConfig, mode: str) -> ArtifactInfo:
     for split in (train, validation):
         split["tile_index"] = split["anchor_tile_id"].map(lambda value: tile_index[str(value)])
     parameters = _adapt_model(built, config)
-    optimizer = torch.optim.AdamW(parameters, lr=config.optimizer.learning_rate, weight_decay=config.optimizer.weight_decay)
+    optimizer = torch.optim.AdamW(
+        parameters, lr=config.optimizer.learning_rate, weight_decay=config.optimizer.weight_decay
+    )
     scaler = torch.amp.GradScaler("cuda", enabled=built.device.type == "cuda")
     best_score, best_state = -1.0, None
     for _ in range(config.trainer.epochs):
@@ -207,7 +221,9 @@ def train_text_adapter(config: TextTrainConfig, mode: str) -> ArtifactInfo:
         if score > best_score:
             best_score, best_state = score, _merged_snapshot(built.model)
     payload = {
-        "schema_version": 1, "state_dict": best_state, "val_r10": best_score,
+        "schema_version": 1,
+        "state_dict": best_state,
+        "val_r10": best_score,
         "model_name": config.encoder.model_name,
         "lora": {"rank": config.lora.rank, "alpha": config.lora.alpha, "targets": list(config.lora.targets)},
     }

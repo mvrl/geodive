@@ -34,35 +34,49 @@ FIGURE_CUSTODY_INPUTS = {"S-F4": "s_f4_money_traversal"}
 TABLE_SUPPORT_FILES = {"M-T1": ("submitted_values/tab_ablation_joint.json",)}
 
 PROSE_FIELDS = {
-    "S-P1": {"mechanism_summary": (("table",),),
-             "head_decomposition": (("delta_sizeaware_minus_c_n",),),
-             "n_counterfactual": (("delta_vs_true_n",),)},
-    "S-P2": {"direct_l2_control": (("fit",),), "bound_admissibility": (("arms",),),
-             "adaptive_summary": (("table",),), "adaptive_stopk": (("selection",),),
-             "adaptive_oracle": (("val_selected",), ("tau0",)),
-             "closure": (("metrics",), ("exact_rank_comparison",), ("tie_rate",)),
-             "sampled_target": (("primary",),)},
-    "S-P3": {"overlap": (("population",), ("headline_metrics",), ("verdict",)),
-             "adapter_pool": (("metadata",), ("_systems_measurements_heldout_pool",)),
-             "embargo_comparison": (("bootstrap",), ("rows",)),
-             "seed_variance": (("summary",),), "training_recipe": (("config",),)},
-    "S-P4": {"latency": (("latency_summary_seconds",),),
-             "ann": (("amortized_seconds_convention",),)},
+    "S-P1": {
+        "mechanism_summary": (("table",),),
+        "head_decomposition": (("delta_sizeaware_minus_c_n",),),
+        "n_counterfactual": (("delta_vs_true_n",),),
+    },
+    "S-P2": {
+        "direct_l2_control": (("fit",),),
+        "bound_admissibility": (("arms",),),
+        "adaptive_summary": (("table",),),
+        "adaptive_stopk": (("selection",),),
+        "adaptive_oracle": (("val_selected",), ("tau0",)),
+        "closure": (("metrics",), ("exact_rank_comparison",), ("tie_rate",)),
+        "sampled_target": (("primary",),),
+    },
+    "S-P3": {
+        "overlap": (("population",), ("headline_metrics",), ("verdict",)),
+        "adapter_pool": (("metadata",), ("_systems_measurements_heldout_pool",)),
+        "embargo_comparison": (("bootstrap",), ("rows",)),
+        "seed_variance": (("summary",),),
+        "training_recipe": (("config",),),
+    },
+    "S-P4": {"latency": (("latency_summary_seconds",),), "ann": (("amortized_seconds_convention",),)},
     "S-P5": {"router_summary": (("paired", "zoomeye_b00", "5.0"),)},
-    "S-P6": {"rerank_canonical": (("table",), ("paired_maxsim_vs_plain",)),
-             "rerank_maxsim": (("table",),), "rerank_plain": (("table",),)},
+    "S-P6": {
+        "rerank_canonical": (("table",), ("paired_maxsim_vs_plain",)),
+        "rerank_maxsim": (("table",),),
+        "rerank_plain": (("table",),),
+    },
 }
 
 TABLE_INPUTS = {asset: values[0] for asset, values in TABLE_ASSETS.items()}
 TABLE_FILES = {asset: values[1] for asset, values in TABLE_ASSETS.items() if values[1]}
 TABLE_EMITTER_INPUTS = {filename: TABLE_INPUTS[asset] for asset, filename in TABLE_FILES.items()}
-FIGURE_FILENAMES = {
-    asset.lower().replace("-", "_"): filename
-    for asset, filename in FIGURE_DISPLAY_FILES.items()
-}
+FIGURE_FILENAMES = {asset.lower().replace("-", "_"): filename for asset, filename in FIGURE_DISPLAY_FILES.items()}
 
 __all__ = [
-    "FIGURE_CUSTODY_INPUTS", "FIGURE_DISPLAY_FILES", "FIGURE_FILENAMES",
-    "PROSE_FIELDS", "TABLE_ASSETS", "TABLE_EMITTER_INPUTS", "TABLE_FILES", "TABLE_INPUTS",
+    "FIGURE_CUSTODY_INPUTS",
+    "FIGURE_DISPLAY_FILES",
+    "FIGURE_FILENAMES",
+    "PROSE_FIELDS",
+    "TABLE_ASSETS",
+    "TABLE_EMITTER_INPUTS",
+    "TABLE_FILES",
+    "TABLE_INPUTS",
     "TABLE_SUPPORT_FILES",
 ]

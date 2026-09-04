@@ -43,14 +43,18 @@ def load_values(unified_root: Path, crop_root: Path) -> dict:
     ceiling = _json(crop_root / "exhaustive_maxsim.json")["warm_cosine_top200_then_maxsim"]
     values = {"budgets": list(BUDGETS), "cosine_budgets": list(COSINE_BUDGETS)}
     for metric in ("R@1", "R@10"):
-        values[f"plain_{metric}"] , values[f"maxsim_{metric}"] = _geodive(metric, sweep, lowhigh)
-        values[f"cosine_maxsim_{metric}"] = [_cell(all_arms["cosine"], value)["maxsim"][metric]
-                                                 for value in COSINE_BUDGETS]
+        values[f"plain_{metric}"], values[f"maxsim_{metric}"] = _geodive(metric, sweep, lowhigh)
+        values[f"cosine_maxsim_{metric}"] = [
+            _cell(all_arms["cosine"], value)["maxsim"][metric] for value in COSINE_BUDGETS
+        ]
     values["exhaustive_cosine"] = adaptive["exhaustive_cosine"]
     values["exhaustive_late_interaction"] = {metric: ceiling[metric] for metric in ("R@1", "R@10")}
     star = adaptive["table"]["sizeaware"]
-    values["adaptive"] = {"budget": star["mean_encode_pct"],
-                          "R@1": star["maxsim"]["R@1"], "R@10": star["maxsim"]["R@10"]}
+    values["adaptive"] = {
+        "budget": star["mean_encode_pct"],
+        "R@1": star["maxsim"]["R@1"],
+        "R@10": star["maxsim"]["R@10"],
+    }
     return values
 
 
@@ -62,18 +66,52 @@ def _draw_panel(axis: plt.Axes, metric: str, values: dict, limits: tuple[int, in
     axis.text(70, ceiling + 1.5, f"exhaustive + late interaction ({ceiling:.1f})", fontsize=6.2, ha="right")
     axis.axhline(cosine, color=MUTED, linewidth=0.8, zorder=2)
     axis.text(70, cosine + 1.3, f"exhaustive cosine ({cosine:.1f})", fontsize=6.2, color=MUTED, ha="right")
-    axis.plot(BUDGETS, values[f"plain_{metric}"], color=BLUE, linewidth=1.2,
-              linestyle=(0, (4, 2)), marker="v", markersize=3.2, label="GeoDIVE", zorder=4)
-    axis.plot(BUDGETS, values[f"maxsim_{metric}"], color=BLUE, linewidth=2.0,
-              marker="o", markersize=4, label="GeoDIVE + late interaction", zorder=6)
-    axis.plot(COSINE_BUDGETS, values[f"cosine_maxsim_{metric}"], color=SKY, linewidth=1.3,
-              linestyle=(0, (1, 1.2)), marker="s", markersize=3.2, markerfacecolor="white",
-              label="cosine descent + late interaction", zorder=3)
+    axis.plot(
+        BUDGETS,
+        values[f"plain_{metric}"],
+        color=BLUE,
+        linewidth=1.2,
+        linestyle=(0, (4, 2)),
+        marker="v",
+        markersize=3.2,
+        label="GeoDIVE",
+        zorder=4,
+    )
+    axis.plot(
+        BUDGETS,
+        values[f"maxsim_{metric}"],
+        color=BLUE,
+        linewidth=2.0,
+        marker="o",
+        markersize=4,
+        label="GeoDIVE + late interaction",
+        zorder=6,
+    )
+    axis.plot(
+        COSINE_BUDGETS,
+        values[f"cosine_maxsim_{metric}"],
+        color=SKY,
+        linewidth=1.3,
+        linestyle=(0, (1, 1.2)),
+        marker="s",
+        markersize=3.2,
+        markerfacecolor="white",
+        label="cosine descent + late interaction",
+        zorder=3,
+    )
     star = values["adaptive"]
-    axis.plot([star["budget"]], [star[metric]], marker="*", markersize=11, markerfacecolor=BLUE,
-              markeredgecolor=INK, linestyle="none", label="adaptive stop + late interaction", zorder=7)
-    axis.set(xlim=(1.4, 75), ylim=limits, ylabel=metric,
-             xlabel="encode budget (% of gallery, log scale)")
+    axis.plot(
+        [star["budget"]],
+        [star[metric]],
+        marker="*",
+        markersize=11,
+        markerfacecolor=BLUE,
+        markeredgecolor=INK,
+        linestyle="none",
+        label="adaptive stop + late interaction",
+        zorder=7,
+    )
+    axis.set(xlim=(1.4, 75), ylim=limits, ylabel=metric, xlabel="encode budget (% of gallery, log scale)")
     axis.set_xticks([1.5, 2, 3, 5, 10, 25, 60], labels=["1.5", "2", "3", "5", "10", "25", "60"])
     axis.grid(True, color=GRID, linewidth=0.5, alpha=0.7)
     axis.tick_params(labelsize=7)
@@ -90,8 +128,17 @@ def render(unified_root: Path, crop_root: Path, output: Path) -> dict:
     _draw_panel(axes[0], "R@1", values, (10, 95))
     _draw_panel(axes[1], "R@10", values, (18, 103))
     handles, labels = axes[0].get_legend_handles_labels()
-    figure.legend(handles, labels, fontsize=6.5, loc="lower center", frameon=False, ncol=4,
-                  handlelength=1.6, columnspacing=1.1, bbox_to_anchor=(0.5, -0.005))
+    figure.legend(
+        handles,
+        labels,
+        fontsize=6.5,
+        loc="lower center",
+        frameon=False,
+        ncol=4,
+        handlelength=1.6,
+        columnspacing=1.1,
+        bbox_to_anchor=(0.5, -0.005),
+    )
     figure.tight_layout(pad=0.4, rect=(0, 0.09, 1, 1), w_pad=1.2)
     save_figure(figure, output)
     plt.close(figure)

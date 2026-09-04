@@ -49,9 +49,7 @@ def structural_score(actual: Image.Image, reference: Image.Image) -> float:
         b = right.mean(axis=axis)
         denominator = float(np.linalg.norm(a) * np.linalg.norm(b))
         if denominator == 0.0:
-            raise ValueError(
-                f"figure projection[{axis}]: expected non-zero edge norms, got 0.0"
-            )
+            raise ValueError(f"figure projection[{axis}]: expected non-zero edge norms, got 0.0")
         projections.append(float(np.dot(a, b) / denominator))
     return float(np.clip(0.45 * overlap + 0.275 * sum(projections), 0.0, 1.0))
 

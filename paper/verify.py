@@ -12,7 +12,10 @@ from geodive.script import run_script
 def main(argv: Sequence[str] | None = None) -> int:
     """Run bundle verification from one YAML configuration."""
     return run_script(
-        load_verify_config, execute, argv, name="paper/verify.py",
+        load_verify_config,
+        execute,
+        argv,
+        name="paper/verify.py",
         description="Verify GeoDIVE artifacts.",
     )
 

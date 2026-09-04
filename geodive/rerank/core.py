@@ -17,7 +17,10 @@ from geodive.rerank.maxsim import (
     visited_set_maxsim_ranks,
 )
 from geodive.metrics import (
-    arm_budget_mask, paired_percentage_cell, retrieval_metrics, strict_ranks,
+    arm_budget_mask,
+    paired_percentage_cell,
+    retrieval_metrics,
+    strict_ranks,
 )
 from geodive.records import CanonicalRecords, make_canonical_records
 from geodive.descent.search import plain_rank
@@ -87,8 +90,7 @@ def select_visited(records: CanonicalRecords, arms: Sequence[str] = ()) -> Visit
     selected = np.flatnonzero(np.isin(arm, ids))
     columns = {key: np.asarray(value)[selected] for key, value in records.columns.items()}
     caps = np.asarray(columns["realized_cap"], dtype=np.int64)
-    return VisitedBatch(records, selected.astype(np.int64), caps, columns,
-                        tuple(records.arms[value] for value in ids))
+    return VisitedBatch(records, selected.astype(np.int64), caps, columns, tuple(records.arms[value] for value in ids))
 
 
 def _source_groups(records: CanonicalRecords, ids: Sequence[int]) -> list[list[int]]:
@@ -200,8 +202,7 @@ def rescore_plain(
             width = _tie_width(matrix[query], int(gt[query]), visited, int(reached[row]))
             if not ranks[row] <= expected_rank[row] < ranks[row] + width:
                 raise ValueError(
-                    f"rank[{row}]: expected {expected_rank[row]}, got {ranks[row]} "
-                    f"with {width} tied tiles"
+                    f"rank[{row}]: expected {expected_rank[row]}, got {ranks[row]} with {width} tied tiles"
                 )
     return RerankScores(reached, ranks, None)
 
@@ -221,22 +222,40 @@ def rescore_visited(
     plain = rescore_plain(batch, cosine, targets)
     gt, queries = np.asarray(targets, np.int64), np.asarray(batch.columns["query"], np.int64)
     maxsim = visited_set_maxsim_ranks(
-        patches.query, patches.gallery, cosine, gt, queries, batch.visit, batch.caps,
-        shortlist=shortlist, device=device, visited_batch=visited_batch,
+        patches.query,
+        patches.gallery,
+        cosine,
+        gt,
+        queries,
+        batch.visit,
+        batch.caps,
+        shortlist=shortlist,
+        device=device,
+        visited_batch=visited_batch,
         candidate_batch=candidate_batch,
     ).astype(np.int32, copy=False)
     return RerankScores(plain.reached, plain.plain_rank, maxsim)
 
 
 def _paired(
-    site: np.ndarray, left: np.ndarray, right: np.ndarray, k_values: Sequence[int],
-    n_boot: int, reached: np.ndarray | None = None, *, bootstrap_seed: int = 0,
+    site: np.ndarray,
+    left: np.ndarray,
+    right: np.ndarray,
+    k_values: Sequence[int],
+    n_boot: int,
+    reached: np.ndarray | None = None,
+    *,
+    bootstrap_seed: int = 0,
 ) -> dict[str, Any]:
     mask = np.ones(len(left), dtype=bool) if reached is None else np.asarray(reached, dtype=bool)
     left_values = retrieval_metrics(mask, left, k_values).vectors
     right_values = retrieval_metrics(mask, right, k_values).vectors
     return paired_percentage_cell(
-        site, left_values, right_values, n_boot=n_boot, seed=bootstrap_seed,
+        site,
+        left_values,
+        right_values,
+        n_boot=n_boot,
+        seed=bootstrap_seed,
     )
 
 
@@ -255,7 +274,12 @@ def _summary_cell(
         maxsim = scores.maxsim_rank[mask]
         cell["maxsim"] = retrieval_metrics(reached, maxsim, k_values).summary(6)
         cell["paired_maxsim_vs_plain"] = _paired(
-            np.asarray(batch.columns["site"])[mask], maxsim, plain, k_values, n_boot, reached,
+            np.asarray(batch.columns["site"])[mask],
+            maxsim,
+            plain,
+            k_values,
+            n_boot,
+            reached,
             bootstrap_seed=bootstrap_seed,
         )
     cell["identical_visited_cohort"] = True
@@ -280,25 +304,36 @@ def summarize_visited(
         finite = np.isfinite(budget[arm_mask])
         if not finite.any():
             cell = _summary_cell(
-                batch, scores, arm_mask, k_values, n_boot,
+                batch,
+                scores,
+                arm_mask,
+                k_values,
+                n_boot,
                 bootstrap_seed=bootstrap_seed,
             )
             realized = np.asarray(batch.columns["realized_cap"])[arm_mask]
-            cell.update({"reach": cell["plain"]["reach"],
-                         "mean_encode_pct": round(100.0 * float(realized.mean()) / n_nodes, 8),
-                         "mean_encoded_tile_count": round(float(realized.mean()), 6),
-                         "taus_selected": sorted(set(float(value) for value in np.asarray(batch.columns["tau"])[arm_mask]))})
+            cell.update(
+                {
+                    "reach": cell["plain"]["reach"],
+                    "mean_encode_pct": round(100.0 * float(realized.mean()) / n_nodes, 8),
+                    "mean_encoded_tile_count": round(float(realized.mean()), 6),
+                    "taus_selected": sorted(set(float(value) for value in np.asarray(batch.columns["tau"])[arm_mask])),
+                }
+            )
             output[name] = cell
             continue
         cells = {}
         for pct in sorted(set(float(value) for value in budget[arm_mask])):
             mask = arm_budget_mask(arms, budget, arm_index, pct, atol=1e-9, rtol=0.0)
             cell = _summary_cell(
-                batch, scores, mask, k_values, n_boot,
+                batch,
+                scores,
+                mask,
+                k_values,
+                n_boot,
                 bootstrap_seed=bootstrap_seed,
             )
-            cell.update({"requested_encode_pct": pct,
-                         "encoded_tile_count": int(np.unique(batch.caps[mask]).item())})
+            cell.update({"requested_encode_pct": pct, "encoded_tile_count": int(np.unique(batch.caps[mask]).item())})
             cells[budget_label(pct)] = cell
         output[name] = cells
     return output
@@ -346,14 +381,31 @@ def evaluate_visited(
     candidate_batch: int = 64,
 ) -> VisitedEvaluation:
     """Evaluate one fixed-prefix or adaptive visited-record source."""
-    batch = (expand_budget_prefixes(records, budget_pcts, n_nodes=n_nodes, n_roots=n_roots, arms=arms)
-             if budget_pcts else select_visited(records, arms))
-    scores = (rescore_plain(batch, cosine, targets) if patches is None else
-              rescore_visited(batch, cosine, targets, patches, shortlist=shortlist,
-                              device=device, visited_batch=visited_batch,
-                              candidate_batch=candidate_batch))
+    batch = (
+        expand_budget_prefixes(records, budget_pcts, n_nodes=n_nodes, n_roots=n_roots, arms=arms)
+        if budget_pcts
+        else select_visited(records, arms)
+    )
+    scores = (
+        rescore_plain(batch, cosine, targets)
+        if patches is None
+        else rescore_visited(
+            batch,
+            cosine,
+            targets,
+            patches,
+            shortlist=shortlist,
+            device=device,
+            visited_batch=visited_batch,
+            candidate_batch=candidate_batch,
+        )
+    )
     table = summarize_visited(
-        batch, scores, n_nodes=n_nodes, k_values=k_values, n_boot=n_boot,
+        batch,
+        scores,
+        n_nodes=n_nodes,
+        k_values=k_values,
+        n_boot=n_boot,
         bootstrap_seed=bootstrap_seed,
     )
     return VisitedEvaluation(batch, scores, reranked_records(batch, scores), table)
@@ -383,26 +435,39 @@ def evaluate_maxsim_universes(
     ranks = {"cosine": strict_ranks(cosine_values, targets)}
     if "full_gallery" in requested:
         ranks["full_gallery"] = full_gallery_maxsim_ranks(
-            patches.query, patches.gallery, targets, device=device,
-            query_batch=query_batch, gallery_batch=gallery_batch,
+            patches.query,
+            patches.gallery,
+            targets,
+            device=device,
+            query_batch=query_batch,
+            gallery_batch=gallery_batch,
         )
     if "cosine_shortlist" in requested:
         ranks["cosine_shortlist"] = cosine_shortlist_maxsim_ranks(
-            query_global, gallery_global, patches.query, patches.gallery, targets,
-            cosine_scores=cosine_values, shortlist=shortlist, device=device, query_batch=query_batch,
+            query_global,
+            gallery_global,
+            patches.query,
+            patches.gallery,
+            targets,
+            cosine_scores=cosine_values,
+            shortlist=shortlist,
+            device=device,
+            query_batch=query_batch,
             candidate_batch=candidate_batch,
         )
     reached = np.ones(len(ranks["cosine"]), dtype=np.int8)
-    table = {
-        name: retrieval_metrics(reached, values, k_values).summary(6)
-        for name, values in ranks.items()
-    }
+    table = {name: retrieval_metrics(reached, values, k_values).summary(6) for name, values in ranks.items()}
     table["paired"] = {
         name: _paired(
-            np.asarray(sites), values, ranks["cosine"], k_values, n_boot,
+            np.asarray(sites),
+            values,
+            ranks["cosine"],
+            k_values,
+            n_boot,
             bootstrap_seed=bootstrap_seed,
         )
-        for name, values in ranks.items() if name != "cosine"
+        for name, values in ranks.items()
+        if name != "cosine"
     }
     return ranks, table
 

@@ -29,12 +29,12 @@ def prepare(config: Any) -> TDMRequest:
     source = str(parameters["head_bundle"])
     bundle = None
     if source:
-        bundle = read_head_bundle(source, expected_nodes=len(data.tree.nodes),
-                                  expected_queries=len(data.arrays["query_emb"]))
+        bundle = read_head_bundle(
+            source, expected_nodes=len(data.tree.nodes), expected_queries=len(data.arrays["query_emb"])
+        )
         if bundle.cache_identity.get("identity") != data.identity:
             raise ValueError(
-                f"head_bundle.cache_identity: expected {data.identity}, "
-                f"got {bundle.cache_identity.get('identity')}"
+                f"head_bundle.cache_identity: expected {data.identity}, got {bundle.cache_identity.get('identity')}"
             )
     return TDMRequest(data, bundle, parameters, config.device)
 
@@ -42,16 +42,25 @@ def prepare(config: Any) -> TDMRequest:
 def _options(request: TDMRequest) -> RunnerOptions:
     parameters = request.parameters
     fit = FitOptions(
-        epochs=int(parameters["epochs"]), learning_rate=float(parameters["learning_rate"]),
+        epochs=int(parameters["epochs"]),
+        learning_rate=float(parameters["learning_rate"]),
         batch_pairs=int(parameters["batch_pairs"]),
         max_descendants=int(parameters["max_descendants"]),
     )
     return RunnerOptions(
-        mode="fixed", policies=("tdm",), seeds=tuple(parameters["seeds"]),
-        k=int(parameters["k"]), val_frac=float(parameters["val_frac"]),
-        strict_nodes=True, budget_pcts=tuple(parameters["budget_pcts"]),
-        k_values=tuple(parameters["k_values"]), n_boot=int(parameters["n_boot"]),
-        baseline_policy="tdm", record_visits=True, device=request.device, fit=fit,
+        mode="fixed",
+        policies=("tdm",),
+        seeds=tuple(parameters["seeds"]),
+        k=int(parameters["k"]),
+        val_frac=float(parameters["val_frac"]),
+        strict_nodes=True,
+        budget_pcts=tuple(parameters["budget_pcts"]),
+        k_values=tuple(parameters["k_values"]),
+        n_boot=int(parameters["n_boot"]),
+        baseline_policy="tdm",
+        record_visits=True,
+        device=request.device,
+        fit=fit,
         query_limit=parameters["query_limit"],
         bootstrap_seed=int(parameters["bootstrap_seed"]),
     )
@@ -75,10 +84,14 @@ def evaluate(request: TDMRequest) -> ComparisonOutput:
         },
         "status": "ok",
     }
-    head_payload = {"records": result.heads, "cache_identity": {
-        "identity": request.data.identity, "n_nodes": len(request.data.tree.nodes),
-        "n_queries": len(request.data.arrays["query_emb"]),
-    }}
+    head_payload = {
+        "records": result.heads,
+        "cache_identity": {
+            "identity": request.data.identity,
+            "n_nodes": len(request.data.tree.nodes),
+            "n_queries": len(request.data.arrays["query_emb"]),
+        },
+    }
     artifacts = {} if not result.heads else {"heads": ("head_records", head_payload)}
     return ComparisonOutput(result.records, summary, artifacts)
 

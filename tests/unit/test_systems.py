@@ -14,7 +14,10 @@ from geodive.records import make_canonical_records, empty_rows
 def test_cached_exhaustive_timing() -> None:
     gallery, queries = np.eye(4, dtype=np.float32), np.eye(4, dtype=np.float32)[:2]
     values = systems.cached_exhaustive_query_seconds(
-        gallery, queries, warmup=1, repeats=2,
+        gallery,
+        queries,
+        warmup=1,
+        repeats=2,
     )
     assert len(values) == 2 and all(value >= 0 for value in values)
 
@@ -26,13 +29,21 @@ def test_cascade_orders_expensive_scores_inside_shortlist() -> None:
 
 
 def test_systems_summary_uses_measured_traversal(
-    monkeypatch, comparison_data,
+    monkeypatch,
+    comparison_data,
 ) -> None:
     rows = empty_rows()
     for key, value in {
-        "seed": 0, "fold": 0, "query": 0, "site": 0, "arm": 0,
-        "budget_pct": 5.0, "requested_cap": 2, "realized_cap": 2,
-        "reached": 1, "rank": 1,
+        "seed": 0,
+        "fold": 0,
+        "query": 0,
+        "site": 0,
+        "arm": 0,
+        "budget_pct": 5.0,
+        "requested_cap": 2,
+        "realized_cap": 2,
+        "reached": 1,
+        "rank": 1,
     }.items():
         rows[key].append(value)
     records = make_canonical_records(("sizeaware",), rows)
@@ -43,7 +54,9 @@ def test_systems_summary_uses_measured_traversal(
     latency = {"serial_best_first_sizeaware": traversal}
     config = SimpleNamespace(parameters={"query_limit": 1, "warmup": 0, "repeats": 1})
     monkeypatch.setattr(
-        systems, "cached_exhaustive_query_seconds", lambda *args, **kwargs: [0.25],
+        systems,
+        "cached_exhaustive_query_seconds",
+        lambda *args, **kwargs: [0.25],
     )
     result = systems.evaluate((config, records, comparison_data, latency, {"meta": {}}))
     assert result.records is records

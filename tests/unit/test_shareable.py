@@ -7,7 +7,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 
 from tools.make_shareable import (
     build_shareable,
@@ -35,27 +34,41 @@ def test_stripped_tree_imports_and_every_script_dry_runs(tmp_path: Path) -> None
     target = tmp_path / "shareable"
     subprocess.run(
         [sys.executable, str(ROOT / "tools/make_shareable.py"), str(target)],
-        cwd=ROOT, check=True, capture_output=True, text=True,
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
     )
     environment = dict(os.environ)
-    environment.update({
-        "GEODIVE_DATA_ROOT": str(target / "data"),
-        "GEODIVE_CKPT_ROOT": str(target / "checkpoints"),
-        "GEODIVE_RESULTS_ROOT": str(target / "results"),
-    })
+    environment.update(
+        {
+            "GEODIVE_DATA_ROOT": str(target / "data"),
+            "GEODIVE_CKPT_ROOT": str(target / "checkpoints"),
+            "GEODIVE_RESULTS_ROOT": str(target / "results"),
+        }
+    )
     (target / "data").mkdir()
-    discovered = {str(path.relative_to(target)) for folder in ("train", "run")
-                  for path in (target / folder).glob("*.py")}
+    discovered = {
+        str(path.relative_to(target)) for folder in ("train", "run") for path in (target / folder).glob("*.py")
+    }
     assert discovered == set(SCRIPTS)
     for script, config in SCRIPTS.items():
         result = subprocess.run(
             [sys.executable, script, "--config", config, "--dry-run"],
-            cwd=target, env=environment, check=True, capture_output=True, text=True,
+            cwd=target,
+            env=environment,
+            check=True,
+            capture_output=True,
+            text=True,
         )
         assert f'"script": "{script}"' in result.stdout
     subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "tests/test_import.py"],
-        cwd=target, env=environment, check=True, capture_output=True, text=True,
+        cwd=target,
+        env=environment,
+        check=True,
+        capture_output=True,
+        text=True,
     )
 
 
@@ -64,13 +77,18 @@ def test_untracked_files_never_enter_the_shareable_tree(tmp_path) -> None:
     source = tmp_path / "source"
     subprocess.run(
         ["git", "init", "--quiet", str(source)],
-        check=True, capture_output=True, text=True,
+        check=True,
+        capture_output=True,
+        text=True,
     )
     tracked = source / "tracked.txt"
     tracked.write_bytes(b"shipped material\n")
     subprocess.run(
-        ["git", "add", tracked.name], cwd=source,
-        check=True, capture_output=True, text=True,
+        ["git", "add", tracked.name],
+        cwd=source,
+        check=True,
+        capture_output=True,
+        text=True,
     )
     probe = source / "untracked.txt"
     probe_content = b"local material\n"
@@ -109,13 +127,10 @@ def test_manifest_artifacts_survive_the_strip() -> None:
     walk(manifest)
     assert verified, "manifest names no verified artifacts"
     static_root = static["static_root"]
-    verified.update(f"{static_root}/{entry['path']}" for entry in static["sources"]
-                    if entry["location"] == "repo")
+    verified.update(f"{static_root}/{entry['path']}" for entry in static["sources"] if entry["location"] == "repo")
 
     removed = sorted(
-        artifact for artifact in verified
-        for entry in stripped
-        if artifact == entry or artifact.startswith(f"{entry}/")
+        artifact for artifact in verified for entry in stripped if artifact == entry or artifact.startswith(f"{entry}/")
     )
     assert not removed, f"strip list removes verified artifacts: {removed}"
 
@@ -125,7 +140,8 @@ def test_marked_development_sections_leave_the_shareable_tree(tmp_path: Path) ->
     target = tmp_path / "shareable"
     subprocess.run(
         [sys.executable, str(ROOT / "tools/make_shareable.py"), str(target)],
-        check=True, capture_output=True,
+        check=True,
+        capture_output=True,
     )
     for document in target.rglob("*"):
         if not document.is_file() or document.suffix not in {".md", ".example"}:
@@ -133,9 +149,14 @@ def test_marked_development_sections_leave_the_shareable_tree(tmp_path: Path) ->
         body = document.read_text(encoding="utf-8")
         relative = document.relative_to(target)
         assert "dev-only" not in body, f"{relative} still carries a marker"
-        for removed in ("tests/unit", "tests/smoke", "tests/integration",
-                        "tools/freeze_resolved_configs.py", "tools/make_shareable.py",
-                        "tools/shareable_strip.txt"):
+        for removed in (
+            "tests/unit",
+            "tests/smoke",
+            "tests/integration",
+            "tools/freeze_resolved_configs.py",
+            "tools/make_shareable.py",
+            "tools/shareable_strip.txt",
+        ):
             assert removed not in body, f"{relative} cites stripped path {removed}"
 
     environment = (target / ".env.example").read_text(encoding="utf-8")

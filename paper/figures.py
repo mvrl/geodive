@@ -12,7 +12,10 @@ from geodive.script import run_script
 def main(argv: Sequence[str] | None = None) -> int:
     """Render figures from one YAML configuration."""
     return run_script(
-        load_figure_config, execute, argv, name="paper/figures.py",
+        load_figure_config,
+        execute,
+        argv,
+        name="paper/figures.py",
         description="Render GeoDIVE figures.",
     )
 

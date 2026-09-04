@@ -14,7 +14,8 @@ _EXPORTS = {
     "image_to_rgb": ("geodive.data.crops", "image_to_rgb"),
     "load_tiled_imagery": ("geodive.data.gallery", "load_tiled_imagery"),
     "read_instance_metadata": (
-        "geodive.data.instances", "read_instance_metadata",
+        "geodive.data.instances",
+        "read_instance_metadata",
     ),
 }
 
@@ -28,8 +29,15 @@ def __getattr__(name: str):
     globals()[name] = value
     return value
 
+
 __all__ = [
-    "EvalSet", "IMAGE_QUERY_CROP", "ImageQuery",
-    "InstanceDataModule", "build_evalset", "crop_query", "image_to_rgb",
-    "load_tiled_imagery", "read_instance_metadata",
+    "EvalSet",
+    "IMAGE_QUERY_CROP",
+    "ImageQuery",
+    "InstanceDataModule",
+    "build_evalset",
+    "crop_query",
+    "image_to_rgb",
+    "load_tiled_imagery",
+    "read_instance_metadata",
 ]

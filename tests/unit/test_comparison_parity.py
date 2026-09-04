@@ -11,9 +11,7 @@ import pytest
 
 
 ROOT = Path(__file__).parents[2]
-GOLDENS = json.loads(
-    (ROOT / "tests/fixtures/comparison_record_goldens.json").read_text(encoding="ascii")
-)
+GOLDENS = json.loads((ROOT / "tests/fixtures/comparison_record_goldens.json").read_text(encoding="ascii"))
 
 
 def _stable_bytes(values: np.ndarray) -> bytes:
@@ -25,7 +23,9 @@ def _stable_bytes(values: np.ndarray) -> bytes:
     if array.dtype.kind == "b":
         return array.astype(np.uint8, copy=False).tobytes()
     return json.dumps(
-        array.tolist(), ensure_ascii=True, separators=(",", ":"),
+        array.tolist(),
+        ensure_ascii=True,
+        separators=(",", ":"),
     ).encode("ascii")
 
 
@@ -39,18 +39,16 @@ def _record_summary(path: Path, selected_arm: str | None) -> dict[str, int | str
         seed = np.asarray(payload["seed"], dtype=np.int64)
         pct = np.asarray(payload["pct"], dtype=np.float64)
         row_fields = sorted(
-            key for key in payload.files
-            if np.asarray(payload[key]).ndim > 0 and len(payload[key]) == total
-            and key not in {"seed", "arm", "pct"}
+            key
+            for key in payload.files
+            if np.asarray(payload[key]).ndim > 0 and len(payload[key]) == total and key not in {"seed", "arm", "pct"}
         )
         metadata = {
-            key: np.asarray(payload[key]).tolist() for key in sorted(payload.files)
+            key: np.asarray(payload[key]).tolist()
+            for key in sorted(payload.files)
             if key not in row_fields and key not in {"seed", "arm", "pct", "arms"}
         }
-        keys = sorted({
-            (int(seed[index]), int(arm[index]), float(pct[index]))
-            for index in np.flatnonzero(keep)
-        })
+        keys = sorted({(int(seed[index]), int(arm[index]), float(pct[index])) for index in np.flatnonzero(keep)})
         cells = []
         for key in keys:
             mask = keep & (seed == key[0]) & (arm == key[1]) & (pct == key[2])
@@ -61,11 +59,12 @@ def _record_summary(path: Path, selected_arm: str | None) -> dict[str, int | str
             cells.append({"key": key, "rows": int(mask.sum()), "sha256": digest.hexdigest()})
         payload = {
             "arms": list(arms if selected is None else (selected_arm,)),
-            "metadata": metadata, "row_fields": row_fields, "cells": cells,
+            "metadata": metadata,
+            "row_fields": row_fields,
+            "cells": cells,
         }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("ascii")
-    return {"rows": int(keep.sum()), "record_cells": len(cells),
-            "cell_digest": hashlib.sha256(encoded).hexdigest()}
+    return {"rows": int(keep.sum()), "record_cells": len(cells), "cell_digest": hashlib.sha256(encoded).hexdigest()}
 
 
 @pytest.mark.reference
@@ -78,14 +77,15 @@ def _record_summary(path: Path, selected_arm: str | None) -> dict[str, int | str
     ],
 )
 def test_complete_comparison_records_match_all_cell_hashes(
-    request, name: str, path_fixture: str, selected_arm: str | None,
+    request,
+    name: str,
+    path_fixture: str,
+    selected_arm: str | None,
 ) -> None:
     path = request.getfixturevalue(path_fixture)
     actual = _record_summary(path, selected_arm)
     expected = GOLDENS[name]
-    assert actual == {
-        key: expected[key] for key in ("rows", "record_cells", "cell_digest")
-    }
+    assert actual == {key: expected[key] for key in ("rows", "record_cells", "cell_digest")}
     metric_count = {"otm": 3, "vas": 4, "tdm": 4}[name]
     with np.load(path, allow_pickle=False) as payload:
         budget_count = len(np.unique(payload["pct"]))

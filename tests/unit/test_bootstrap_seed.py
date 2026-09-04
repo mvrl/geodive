@@ -30,20 +30,25 @@ def _synthetic_data() -> DescentData:
         node
         for root in range(6)
         for node in (
-            f"0_{root}_0", f"1_{2 * root}_0", f"1_{2 * root}_1",
-            f"1_{2 * root + 1}_0", f"1_{2 * root + 1}_1",
+            f"0_{root}_0",
+            f"1_{2 * root}_0",
+            f"1_{2 * root}_1",
+            f"1_{2 * root + 1}_0",
+            f"1_{2 * root + 1}_1",
         )
     ]
     tree = PyramidTree(nodes)
     embeddings = rng.normal(size=(len(tree.nodes), 8)).astype(np.float32)
     embeddings /= np.linalg.norm(embeddings, axis=1, keepdims=True)
-    targets = np.asarray([root * 5 + 1 for root in range(6)] +
-                         [root * 5 + 2 for root in range(6)])
+    targets = np.asarray([root * 5 + 1 for root in range(6)] + [root * 5 + 2 for root in range(6)])
     arrays = {
-        "node_emb": embeddings, "query_emb": embeddings[targets].copy(), "gt": targets,
+        "node_emb": embeddings,
+        "query_emb": embeddings[targets].copy(),
+        "gt": targets,
         "size_fracs": np.ones(len(targets), np.float32),
         "anc_idx": np.asarray([target // 5 * 5 for target in targets]),
-        "gap": np.ones(len(targets), np.float32), "query_idx": np.arange(len(targets)),
+        "gap": np.ones(len(targets), np.float32),
+        "query_idx": np.arange(len(targets)),
         "target_score": np.ones(len(targets), np.float32),
         "dzoom": np.ones(len(targets), np.int64),
     }
@@ -72,20 +77,19 @@ def test_negative_bootstrap_seed_is_rejected(tmp_path: Path) -> None:
 
 def test_fit_defaults_crosswalk() -> None:
     assert DESCENT_DEFAULTS["fit"]["epochs"] == FIT_DEFAULTS["epochs"]
-    assert (
-        DESCENT_DEFAULTS["fit"]["batch_pairs"]
-        == FIT_DEFAULTS["sample_sizes"]["positives"]
-    )
-    assert (
-        DESCENT_DEFAULTS["fit"]["max_descendants"]
-        == FIT_DEFAULTS["sample_sizes"]["descendants"]
-    )
+    assert DESCENT_DEFAULTS["fit"]["batch_pairs"] == FIT_DEFAULTS["sample_sizes"]["positives"]
+    assert DESCENT_DEFAULTS["fit"]["max_descendants"] == FIT_DEFAULTS["sample_sizes"]["descendants"]
 
 
 def test_default_seed_matches_explicit_zero() -> None:
     options = RunnerOptions(
-        mode="fixed", policies=("cosine", "oracle"), seeds=(0,), k=2,
-        budget_pcts=(25.0, 50.0), n_boot=16, baseline_policy="cosine",
+        mode="fixed",
+        policies=("cosine", "oracle"),
+        seeds=(0,),
+        k=2,
+        budget_pcts=(25.0, 50.0),
+        n_boot=16,
+        baseline_policy="cosine",
     )
     default = run_descent(_synthetic_data(), options)
     explicit = run_descent(_synthetic_data(), replace(options, bootstrap_seed=0))

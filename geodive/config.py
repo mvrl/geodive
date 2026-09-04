@@ -32,7 +32,9 @@ class _UniqueKeyLoader(yaml.SafeLoader):
 
 
 def _construct_mapping(
-    loader: _UniqueKeyLoader, node: yaml.MappingNode, deep: bool = False,
+    loader: _UniqueKeyLoader,
+    node: yaml.MappingNode,
+    deep: bool = False,
 ) -> dict:
     mapping: dict[Any, Any] = {}
     for key_node, value_node in node.value:
@@ -44,7 +46,8 @@ def _construct_mapping(
 
 
 _UniqueKeyLoader.add_constructor(
-    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _construct_mapping,
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+    _construct_mapping,
 )
 
 
@@ -113,8 +116,7 @@ def _coerce_collection(value: Any, annotation: Any, field_name: str) -> Any:
             raise ConfigError(f"{field_name}: expected mapping, got {type(value).__name__}")
         key_type, value_type = args
         return {
-            _coerce(key, key_type, f"{field_name}.key"):
-            _coerce(item, value_type, f"{field_name}.{key}")
+            _coerce(key, key_type, f"{field_name}.key"): _coerce(item, value_type, f"{field_name}.{key}")
             for key, item in value.items()
         }
     return None
@@ -123,9 +125,7 @@ def _coerce_collection(value: Any, annotation: Any, field_name: str) -> Any:
 def _coerce(value: Any, annotation: Any, field_name: str) -> Any:
     if annotation is Any:
         return value
-    if isinstance(value, bool) and (
-        annotation is int or int in get_args(annotation)
-    ):
+    if isinstance(value, bool) and (annotation is int or int in get_args(annotation)):
         raise ConfigError(f"{field_name}: expected int, got bool")
     if dataclasses.is_dataclass(annotation):
         return _build_dataclass(annotation, value, field_name)
@@ -180,9 +180,12 @@ def load_typed_config(
     merged = _resolve_paths(merged)
     output = str(merged.get("output", ""))
     if output and not Path(output).is_absolute():
-        merged["output"] = str(resolve_portable_path(
-            f"results:{output}", {"results": roots().results},
-        ))
+        merged["output"] = str(
+            resolve_portable_path(
+                f"results:{output}",
+                {"results": roots().results},
+            )
+        )
     config = _build_dataclass(config_type, merged, "config")
     if not config.run_id:
         raise ConfigError("run_id: expected non-empty string, got empty")
@@ -193,25 +196,25 @@ def load_typed_config(
 
 def override_config(config: ConfigT, values: Mapping[str, Any]) -> ConfigT:
     """Apply supported command-line values to one typed configuration."""
-    updates = {
-        key: values[key]
-        for key in ("run_seed", "device", "output")
-        if values.get(key) is not None
-    }
+    updates = {key: values[key] for key in ("run_seed", "device", "output") if values.get(key) is not None}
     if values.get("run_seed") is not None and hasattr(config, "seed"):
         updates["seed"] = values["run_seed"]
     output = updates.get("output")
     if output == "":
         raise ConfigError("output: expected non-empty path, got ''")
     if output and not Path(output).is_absolute():
-        updates["output"] = str(resolve_portable_path(
-            f"results:{output}", {"results": roots().results},
-        ))
+        updates["output"] = str(
+            resolve_portable_path(
+                f"results:{output}",
+                {"results": roots().results},
+            )
+        )
     return dataclasses.replace(config, **updates)
 
 
 def config_to_dict(config: ScriptConfig) -> dict[str, Any]:
     """Convert a typed configuration into a JSON-safe dictionary."""
+
     def plain(value: Any) -> Any:
         if isinstance(value, Path):
             return str(value)

@@ -41,12 +41,23 @@ def build_tree_arrays(depth: int) -> dict[str, Any]:
     for child, parent_index in enumerate(parent):
         if parent_index >= 0:
             children[int(parent_index)].append(child)
-    return {"n_nodes": n_nodes, "offsets": offsets, "level": level,
-            "parent": parent, "children": children, "depth": int(depth)}
+    return {
+        "n_nodes": n_nodes,
+        "offsets": offsets,
+        "level": level,
+        "parent": parent,
+        "children": children,
+        "depth": int(depth),
+    }
 
 
 def sample_forest(
-    tree: Mapping[str, Any], rng: np.random.Generator, *, n_trees: int, dim: int, rho: float,
+    tree: Mapping[str, Any],
+    rng: np.random.Generator,
+    *,
+    n_trees: int,
+    dim: int,
+    rho: float,
 ) -> np.ndarray:
     """Sample normalized hierarchical-diffusion embeddings."""
     embedding = np.zeros((n_trees, tree["n_nodes"], dim), dtype=np.float32)
@@ -65,8 +76,12 @@ def sample_forest(
 
 
 def make_queries(
-    tree: Mapping[str, Any], embedding: np.ndarray, rng: np.random.Generator,
-    *, n_queries: int, query_mix: float,
+    tree: Mapping[str, Any],
+    embedding: np.ndarray,
+    rng: np.random.Generator,
+    *,
+    n_queries: int,
+    query_mix: float,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Sample target leaves and correlated normalized queries."""
     leaf_start = int(tree["offsets"][tree["depth"]])
@@ -95,14 +110,14 @@ def subtree_leaf_max(tree: Mapping[str, Any], scores: np.ndarray) -> np.ndarray:
 
 
 def calibrate_q99_lift(
-    tree: Mapping[str, Any], seed: int, parameters: Mapping[str, Any],
+    tree: Mapping[str, Any],
+    seed: int,
+    parameters: Mapping[str, Any],
 ) -> dict[int, float]:
     """Calibrate per-level lifts on an independent forest."""
     rng = np.random.default_rng(int(seed))
-    embedding = sample_forest(tree, rng, n_trees=parameters["n_trees"],
-                              dim=parameters["dim"], rho=parameters["rho"])
-    queries, tree_ids, _ = make_queries(tree, embedding, rng, n_queries=200,
-                                         query_mix=parameters["query_mix"])
+    embedding = sample_forest(tree, rng, n_trees=parameters["n_trees"], dim=parameters["dim"], rho=parameters["rho"])
+    queries, tree_ids, _ = make_queries(tree, embedding, rng, n_queries=200, query_mix=parameters["query_mix"])
     lifts = {level: [] for level in range(tree["depth"])}
     for query, tree_id in zip(queries, tree_ids):
         scores = embedding[tree_id] @ query
@@ -111,8 +126,7 @@ def calibrate_q99_lift(
             lower, upper = tree["offsets"][level : level + 2]
             lifts[level].append(maxima[lower:upper] - scores[lower:upper])
     quantile = float(parameters["quantile"])
-    return {level: float(np.quantile(np.concatenate(values), quantile))
-            for level, values in lifts.items()}
+    return {level: float(np.quantile(np.concatenate(values), quantile)) for level, values in lifts.items()}
 
 
 def _forest_children(tree: Mapping[str, Any], n_trees: int) -> tuple[list[int], list[list[int]]]:
@@ -127,7 +141,10 @@ def _forest_children(tree: Mapping[str, Any], n_trees: int) -> tuple[list[int], 
 
 
 def _priorities(
-    arm: str, tree: Mapping[str, Any], scores: np.ndarray, lifts: Mapping[int, float],
+    arm: str,
+    tree: Mapping[str, Any],
+    scores: np.ndarray,
+    lifts: Mapping[int, float],
 ) -> np.ndarray:
     if arm == "oracle":
         return subtree_leaf_max(tree, scores)
@@ -143,9 +160,17 @@ def _priorities(
 
 
 def _run_cell(
-    tree: Mapping[str, Any], embedding: np.ndarray, queries: np.ndarray,
-    tree_ids: np.ndarray, leaf_ids: np.ndarray, arm: str, lifts: Mapping[int, float],
-    budget_pcts: Sequence[float], rows: dict[str, list[Any]], arm_index: int, seed: int,
+    tree: Mapping[str, Any],
+    embedding: np.ndarray,
+    queries: np.ndarray,
+    tree_ids: np.ndarray,
+    leaf_ids: np.ndarray,
+    arm: str,
+    lifts: Mapping[int, float],
+    budget_pcts: Sequence[float],
+    rows: dict[str, list[Any]],
+    arm_index: int,
+    seed: int,
 ) -> dict[str, float]:
     roots, children = _forest_children(tree, len(embedding))
     n_total = len(children)
@@ -159,12 +184,21 @@ def _run_cell(
         retrieval = scores.reshape(-1)
         for budget_index, (pct, cap) in enumerate(zip(budget_pcts, caps)):
             visit = order[:cap]
-            append_visit(rows, seed=seed, fold=tree["depth"], query=query_id,
-                         site=int(tree_ids[query_id]), arm=arm_index, budget_pct=float(pct),
-                         requested_cap=cap, visited=visit, retrieval=retrieval, target=target)
+            append_visit(
+                rows,
+                seed=seed,
+                fold=tree["depth"],
+                query=query_id,
+                site=int(tree_ids[query_id]),
+                arm=arm_index,
+                budget_pct=float(pct),
+                requested_cap=cap,
+                visited=visit,
+                retrieval=retrieval,
+                target=target,
+            )
             reached[budget_index, query_id] = target in visit
-    return {f"reach@{pct:g}": float(100.0 * reached[index].mean())
-            for index, pct in enumerate(budget_pcts)}
+    return {f"reach@{pct:g}": float(100.0 * reached[index].mean()) for index, pct in enumerate(budget_pcts)}
 
 
 def run_experiment(parameters: Mapping[str, Any]):
@@ -177,53 +211,84 @@ def run_experiment(parameters: Mapping[str, Any]):
         calibration[str(depth)] = lifts
         for seed in parameters["seeds"]:
             rng = np.random.default_rng(int(seed) * 1000 + int(depth))
-            embedding = sample_forest(tree, rng, n_trees=parameters["n_trees"],
-                                      dim=parameters["dim"], rho=parameters["rho"])
+            embedding = sample_forest(
+                tree, rng, n_trees=parameters["n_trees"], dim=parameters["dim"], rho=parameters["rho"]
+            )
             queries, tree_ids, leaf_ids = make_queries(
-                tree, embedding, rng, n_queries=parameters["n_queries"],
+                tree,
+                embedding,
+                rng,
+                n_queries=parameters["n_queries"],
                 query_mix=parameters["query_mix"],
             )
             for arm_index, arm in enumerate(arms):
                 key = f"{depth}/{arm}/{seed}"
-                cells[key] = _run_cell(tree, embedding, queries, tree_ids, leaf_ids, arm, lifts,
-                                       parameters["budget_pcts"], rows, arm_index, int(seed))
+                cells[key] = _run_cell(
+                    tree,
+                    embedding,
+                    queries,
+                    tree_ids,
+                    leaf_ids,
+                    arm,
+                    lifts,
+                    parameters["budget_pcts"],
+                    rows,
+                    arm_index,
+                    int(seed),
+                )
     return make_canonical_records(arms, rows), _reference_result(parameters, calibration, cells, arms)
 
 
 def _reference_result(parameters, calibration, cells, arms):
-    meta = {"d_dim": parameters["dim"], "n_trees": parameters["n_trees"],
-            "depths": list(parameters["depths"]), "rho_parent_child": parameters["rho"],
-            "q_mix": parameters["query_mix"], "n_queries": parameters["n_queries"],
-            "seeds": list(parameters["seeds"]), "q99": parameters["quantile"],
-            "budgets_pct": list(parameters["budget_pcts"]),
-            "note": "complete 4-ary forests; hierarchical diffusion on the sphere; q99 lift calibrated on seed+100 forests"}
+    meta = {
+        "d_dim": parameters["dim"],
+        "n_trees": parameters["n_trees"],
+        "depths": list(parameters["depths"]),
+        "rho_parent_child": parameters["rho"],
+        "q_mix": parameters["query_mix"],
+        "n_queries": parameters["n_queries"],
+        "seeds": list(parameters["seeds"]),
+        "q99": parameters["quantile"],
+        "budgets_pct": list(parameters["budget_pcts"]),
+        "note": "complete 4-ary forests; hierarchical diffusion on the sphere; q99 lift calibrated on seed+100 forests",
+    }
     summary = {}
     for depth in parameters["depths"]:
         for arm in arms:
             for pct in parameters["budget_pcts"]:
                 values = [cells[f"{depth}/{arm}/{seed}"][f"reach@{pct:g}"] for seed in parameters["seeds"]]
                 summary[f"{depth}/{arm}/reach@{pct:g}"] = {
-                    "mean": float(np.mean(values)), "lo": float(np.min(values)), "hi": float(np.max(values)),
+                    "mean": float(np.mean(values)),
+                    "lo": float(np.min(values)),
+                    "hi": float(np.max(values)),
                 }
     serialized_calibration = {
-        str(depth): {str(level): value for level, value in lifts.items()}
-        for depth, lifts in calibration.items()
+        str(depth): {str(level): value for level, value in lifts.items()} for depth, lifts in calibration.items()
     }
-    return {"meta": meta, "calibration": serialized_calibration,
-            "cells": cells, "summary": summary}
+    return {"meta": meta, "calibration": serialized_calibration, "cells": cells, "summary": summary}
 
 
 def evaluate(request: SyntheticRequest):
     """Evaluate the synthetic preset through exact-cap best-first search."""
     records, experiment = run_experiment(request.parameters)
-    return comparison_output(records, preset="synthetic_depth.paper", dataset="synthetic_depth",
-                             k_values=(1,), details={"experiment": experiment})
+    return comparison_output(
+        records,
+        preset="synthetic_depth.paper",
+        dataset="synthetic_depth",
+        k_values=(1,),
+        details={"experiment": experiment},
+    )
 
 
 PRESETS = (ComparisonSpec("synthetic_depth.paper", "forest_seed", "exact_cap", prepare, evaluate),)
 
 
 __all__ = [
-    "PRESETS", "build_tree_arrays", "calibrate_q99_lift", "make_queries",
-    "run_experiment", "sample_forest", "subtree_leaf_max",
+    "PRESETS",
+    "build_tree_arrays",
+    "calibrate_q99_lift",
+    "make_queries",
+    "run_experiment",
+    "sample_forest",
+    "subtree_leaf_max",
 ]

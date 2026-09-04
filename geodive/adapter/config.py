@@ -150,18 +150,28 @@ def load_export_config(path: str | Path) -> ExportCheckpointConfig:
     """Load one checkpoint export recipe."""
     config = load_typed_config(path, ExportCheckpointConfig)
     if len(config.adapter_names) != 1 or config.adapter_names[0] not in {
-        "shared", "gallery", "query",
+        "shared",
+        "gallery",
+        "query",
     }:
         raise ConfigError(
-            "adapter_names: expected one of shared, gallery, or query, "
-            f"got {list(config.adapter_names)!r}"
+            f"adapter_names: expected one of shared, gallery, or query, got {list(config.adapter_names)!r}"
         )
     return config
 
 
 __all__ = [
-    "DatasetRefs", "LoraOptions", "ModelOptions", "LossOptions",
-    "CropOptions", "InstanceOptions", "OptimizerOptions", "TrainerOptions",
-    "TrainConfig", "ExportCheckpointConfig", "load_train_config", "load_export_config",
+    "DatasetRefs",
+    "LoraOptions",
+    "ModelOptions",
+    "LossOptions",
+    "CropOptions",
+    "InstanceOptions",
+    "OptimizerOptions",
+    "TrainerOptions",
+    "TrainConfig",
+    "ExportCheckpointConfig",
+    "load_train_config",
+    "load_export_config",
     "training_profiles",
 ]

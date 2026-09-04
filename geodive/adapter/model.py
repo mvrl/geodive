@@ -7,7 +7,10 @@ from typing import Any
 
 import torch
 from geodive.adapter.encoders import (
-    BACKBONE_ALIASES, CheckpointModel, backbone_factory, build_backbone,
+    BACKBONE_ALIASES,
+    CheckpointModel,
+    backbone_factory,
+    build_backbone,
 )
 
 _BACKBONES = {
@@ -15,8 +18,12 @@ _BACKBONES = {
     **BACKBONE_ALIASES,
 }
 _TARGETS = {
-    "q": "q_proj", "k": "k_proj", "v": "v_proj", "o": "o_proj",
-    "up": "up_proj", "down": "down_proj",
+    "q": "q_proj",
+    "k": "k_proj",
+    "v": "v_proj",
+    "o": "o_proj",
+    "up": "up_proj",
+    "down": "down_proj",
 }
 
 
@@ -39,23 +46,34 @@ def resolve_targets(targets: Sequence[str]) -> tuple[str, ...]:
 
 
 def checkpoint_hparams(
-    *, backbone: str, embed_dim: int, lora: Mapping[str, Any],
-    query_encoder: str, bound: Mapping[str, Any] | None,
+    *,
+    backbone: str,
+    embed_dim: int,
+    lora: Mapping[str, Any],
+    query_encoder: str,
+    bound: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
     """Build the slim constructor metadata used during and after training."""
     names = ["shared"] if query_encoder == "shared" else ["gallery", "query"]
     primary = names[0]
     lora_config = {
-        "rank": int(lora["rank"]), "alpha": float(lora["alpha"]),
-        "dropout": float(lora["dropout"]), "targets": list(resolve_targets(lora["targets"])),
+        "rank": int(lora["rank"]),
+        "alpha": float(lora["alpha"]),
+        "dropout": float(lora["dropout"]),
+        "targets": list(resolve_targets(lora["targets"])),
     }
     output = {
         "vision_config": {
-            "model_name": resolve_backbone(backbone), "model_type": "dinov3",
-            "input_channels": 3, "embed_dim": int(embed_dim), "lora": lora_config,
+            "model_name": resolve_backbone(backbone),
+            "model_type": "dinov3",
+            "input_channels": 3,
+            "embed_dim": int(embed_dim),
+            "lora": lora_config,
         },
-        "embed_dim": int(embed_dim), "query_encoder": query_encoder,
-        "adapter_names": names, "primary_adapter": primary,
+        "embed_dim": int(embed_dim),
+        "query_encoder": query_encoder,
+        "adapter_names": names,
+        "primary_adapter": primary,
         "adapter_configs": {name: lora_config for name in names},
     }
     if bound is not None:
@@ -71,7 +89,9 @@ class AdapterModel(CheckpointModel):
 
 
 def build_adapter_model(
-    hparams: Mapping[str, Any], *, pretrained: bool = True,
+    hparams: Mapping[str, Any],
+    *,
+    pretrained: bool = True,
 ) -> AdapterModel:
     """Construct the configured adapter without duplicating its backbone."""
     model_name = str(hparams["vision_config"]["model_name"])
@@ -80,6 +100,9 @@ def build_adapter_model(
 
 
 __all__ = [
-    "AdapterModel", "build_adapter_model", "checkpoint_hparams",
-    "resolve_backbone", "resolve_targets",
+    "AdapterModel",
+    "build_adapter_model",
+    "checkpoint_hparams",
+    "resolve_backbone",
+    "resolve_targets",
 ]

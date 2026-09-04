@@ -15,7 +15,9 @@ from geodive.publication import inputs
     (("pct", "rank"), ("budget_pct", "plain_rank")),
 )
 def test_load_records_accepts_both_scalar_record_schemas(
-    tmp_path: Path, budget_key: str, rank_key: str,
+    tmp_path: Path,
+    budget_key: str,
+    rank_key: str,
 ) -> None:
     path = tmp_path / f"{budget_key}.records.npz"
     payload = {

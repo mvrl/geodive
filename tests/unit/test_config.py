@@ -26,7 +26,9 @@ def test_image_cache_uses_released_batch_shape() -> None:
     assert config.batch.size == 128
     assert (config.num_queries, config.seed, config.min_pixel_area) == (5000, 42, 300)
     assert (config.gallery_size, config.tile_px, config.tag_vocab) == (
-        None, 256, "instances/tag_vocab.pt",
+        None,
+        256,
+        "instances/tag_vocab.pt",
     )
 
 
@@ -48,10 +50,13 @@ def test_tdm_paper_uses_base_seed_mode() -> None:
 
 @pytest.mark.parametrize(("value", "expected"), [(None, None), (7, 7)])
 def test_descent_query_limit_accepts_null_and_positive(
-    tmp_path: Path, value: int | None, expected: int | None,
+    tmp_path: Path,
+    value: int | None,
+    expected: int | None,
 ) -> None:
     path = _write_variant(
-        tmp_path, CONFIGS / "descent_router.yaml",
+        tmp_path,
+        CONFIGS / "descent_router.yaml",
         lambda raw: raw.update({"query_limit": value}),
     )
     assert load_descent_config(path).query_limit == expected
@@ -59,21 +64,22 @@ def test_descent_query_limit_accepts_null_and_positive(
 
 @pytest.mark.parametrize("value", [0, -1, 1.5, "one"])
 def test_descent_query_limit_rejects_non_positive_or_non_integer(
-    tmp_path: Path, value: object,
+    tmp_path: Path,
+    value: object,
 ) -> None:
     path = _write_variant(
-        tmp_path, CONFIGS / "descent_router.yaml",
+        tmp_path,
+        CONFIGS / "descent_router.yaml",
         lambda raw: raw.update({"query_limit": value}),
     )
     with pytest.raises(ConfigError) as exc_info:
         load_descent_config(path)
-    assert str(exc_info.value) == (
-        f"query_limit: expected positive integer or null, got {value}"
-    )
+    assert str(exc_info.value) == (f"query_limit: expected positive integer or null, got {value}")
 
 
 def test_optional_roots_override_derived_paths(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("GEODIVE_CKPT_ROOT", str(tmp_path / "ckpt"))
     monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(tmp_path / "out"))
@@ -98,7 +104,8 @@ def _write_variant(tmp_path: Path, source: Path, update) -> Path:
 
 def test_unknown_top_level_key_is_rejected(tmp_path: Path) -> None:
     path = _write_variant(
-        tmp_path, CONFIGS / "data_validate.yaml",
+        tmp_path,
+        CONFIGS / "data_validate.yaml",
         lambda raw: raw.update({"mystery": 1}),
     )
     with pytest.raises(ConfigError, match="known keys"):
@@ -107,7 +114,8 @@ def test_unknown_top_level_key_is_rejected(tmp_path: Path) -> None:
 
 def test_unknown_nested_key_is_rejected(tmp_path: Path) -> None:
     path = _write_variant(
-        tmp_path, CONFIGS / "cache_image.yaml",
+        tmp_path,
+        CONFIGS / "cache_image.yaml",
         lambda raw: raw.update({"batch": {"queue": "gpu"}}),
     )
     with pytest.raises(ConfigError, match="config.batch"):
@@ -116,7 +124,8 @@ def test_unknown_nested_key_is_rejected(tmp_path: Path) -> None:
 
 def test_head_owned_fit_key_is_rejected(tmp_path: Path) -> None:
     path = _write_variant(
-        tmp_path, CONFIGS / "descent_router.yaml",
+        tmp_path,
+        CONFIGS / "descent_router.yaml",
         lambda raw: raw.update({"fit": {"n_neg": 2}}),
     )
     with pytest.raises(ConfigError, match="config.fit: expected known keys"):
@@ -125,7 +134,8 @@ def test_head_owned_fit_key_is_rejected(tmp_path: Path) -> None:
 
 def test_base_seed_mode_is_restricted_to_tdm_only(tmp_path: Path) -> None:
     path = _write_variant(
-        tmp_path, CONFIGS / "descent_router.yaml",
+        tmp_path,
+        CONFIGS / "descent_router.yaml",
         lambda raw: raw["fit"].update({"seed_mode": "base"}),
     )
     with pytest.raises(ConfigError, match="tdm-only base seed mode"):
@@ -143,7 +153,8 @@ def test_wrong_script_loader_and_unknown_experiment_fail(tmp_path: Path) -> None
     with pytest.raises(ConfigError, match="known keys"):
         load_cache_config(CONFIGS / "descent_router.yaml")
     path = _write_variant(
-        tmp_path, CONFIGS / "compare_vas.yaml",
+        tmp_path,
+        CONFIGS / "compare_vas.yaml",
         lambda raw: raw.update({"preset": "retired"}),
     )
     with pytest.raises(ConfigError, match="registered preset"):
@@ -153,7 +164,8 @@ def test_wrong_script_loader_and_unknown_experiment_fail(tmp_path: Path) -> None
 def test_common_overrides_only_change_direct_header() -> None:
     config = load_descent_config(CONFIGS / "descent_router.yaml")
     updated = override_config(
-        config, {"output": "/tmp/out.npz", "run_seed": 9, "device": "cpu"},
+        config,
+        {"output": "/tmp/out.npz", "run_seed": 9, "device": "cpu"},
     )
     assert updated.run_seed == 9
     assert updated.device == "cpu"
@@ -170,7 +182,8 @@ def test_cache_seed_override_reseeds_evalset_sampling() -> None:
 
 def test_int_field_rejects_a_yaml_boolean(tmp_path: Path) -> None:
     path = _write_variant(
-        tmp_path, CONFIGS / "descent_router.yaml",
+        tmp_path,
+        CONFIGS / "descent_router.yaml",
         lambda raw: raw.update({"stop_k": True}),
     )
     with pytest.raises(ConfigError) as exc_info:
@@ -198,7 +211,8 @@ def test_rooted_paths_reject_parent_escape(tmp_path: Path) -> None:
 
 def test_relative_outputs_reject_parent_escape(tmp_path: Path) -> None:
     path = _write_variant(
-        tmp_path, CONFIGS / "descent_router.yaml",
+        tmp_path,
+        CONFIGS / "descent_router.yaml",
         lambda raw: raw.update({"output": "../escaped.json"}),
     )
     with pytest.raises(ValueError, match="expected location under results root"):
@@ -222,7 +236,9 @@ def test_stage_chain_uses_one_results_root() -> None:
     [("fit_image.yaml", load_fit_config), ("descent_router.yaml", load_descent_config)],
 )
 def test_cache_path_is_required_in_fit_and_descent_recipes(
-    tmp_path: Path, name: str, loader,
+    tmp_path: Path,
+    name: str,
+    loader,
 ) -> None:
     path = _write_variant(tmp_path, CONFIGS / name, lambda raw: raw.pop("cache"))
     with pytest.raises(ConfigError, match=r"config: expected keys \['cache'\], got missing"):
@@ -234,14 +250,17 @@ def test_each_comparison_file_resolves_one_complete_experiment() -> None:
     text_otm = load_compare_config(CONFIGS / "text_compare_otm_s74.yaml")
     text_rl = load_compare_config(CONFIGS / "text_compare_rl_s74.yaml")
     assert (vas.preset, vas.timed, vas.parameters["epochs"]) == (
-        "vas.paper_fullgrid", True, 30,
+        "vas.paper_fullgrid",
+        True,
+        30,
     )
     assert text_otm.parameters["quantile"] == 0.9
     assert text_rl.parameters["k_values"] == [1, 5, 10, 25, 50, 100]
 
 
 @pytest.mark.parametrize(
-    "name", ("compare_otm.yaml", "compare_otm_control.yaml", "compare_vas.yaml"),
+    "name",
+    ("compare_otm.yaml", "compare_otm_control.yaml", "compare_vas.yaml"),
 )
 def test_published_timing_configs_explicitly_target_cuda(name: str) -> None:
     path = CONFIGS / name
@@ -290,13 +309,15 @@ def test_cpu_and_patchless_reranks_declare_streaming_residency() -> None:
 
 def test_rerank_gallery_residency_is_required_and_validated(tmp_path: Path) -> None:
     missing = _write_variant(
-        tmp_path, CONFIGS / "rerank_canonical.yaml",
+        tmp_path,
+        CONFIGS / "rerank_canonical.yaml",
         lambda raw: raw.pop("gallery_residency"),
     )
     with pytest.raises(ConfigError, match="expected keys .*gallery_residency"):
         load_rerank_config(missing)
     invalid = _write_variant(
-        tmp_path, CONFIGS / "rerank_canonical.yaml",
+        tmp_path,
+        CONFIGS / "rerank_canonical.yaml",
         lambda raw: raw.update({"gallery_residency": "automatic"}),
     )
     with pytest.raises(ConfigError, match="gallery_residency: expected one of"):
@@ -305,7 +326,8 @@ def test_rerank_gallery_residency_is_required_and_validated(tmp_path: Path) -> N
 
 def test_unknown_rerank_universe_fails_before_loading_data(tmp_path: Path) -> None:
     path = _write_variant(
-        tmp_path, CONFIGS / "rerank_canonical.yaml",
+        tmp_path,
+        CONFIGS / "rerank_canonical.yaml",
         lambda raw: raw.update({"candidate_universes": ["mixed"]}),
     )
     with pytest.raises(ConfigError, match="candidate_universes: expected registered names"):
@@ -314,7 +336,8 @@ def test_unknown_rerank_universe_fails_before_loading_data(tmp_path: Path) -> No
 
 def test_adaptive_rerank_requires_arms(tmp_path: Path) -> None:
     path = _write_variant(
-        tmp_path, CONFIGS / "rerank_adaptive.yaml",
+        tmp_path,
+        CONFIGS / "rerank_adaptive.yaml",
         lambda raw: raw.update({"arms": []}),
     )
     with pytest.raises(ConfigError, match="arms: expected names for visited replay"):
@@ -326,7 +349,8 @@ def test_rerank_record_sources_replace_the_visited_universe_token(tmp_path: Path
     assert config.candidate_universes == ()
     assert config.adaptive_records
     path = _write_variant(
-        tmp_path, CONFIGS / "rerank_adaptive.yaml",
+        tmp_path,
+        CONFIGS / "rerank_adaptive.yaml",
         lambda raw: raw.update({"adaptive_records": "", "candidate_universes": []}),
     )
     with pytest.raises(ConfigError, match="expected registered names or record sources"):
@@ -337,7 +361,8 @@ def test_rerank_record_sources_replace_the_visited_universe_token(tmp_path: Path
 def test_a_dataset_may_not_escape_the_data_root(tmp_path: Path, value: str) -> None:
     """The dataset names one directory below the data root and nothing else."""
     recipe = _write_variant(
-        tmp_path, CONFIGS / "cache_image.yaml",
+        tmp_path,
+        CONFIGS / "cache_image.yaml",
         lambda raw: raw.update({"dataset": value}),
     )
     with pytest.raises(ConfigError, match="dataset"):
@@ -347,7 +372,8 @@ def test_a_dataset_may_not_escape_the_data_root(tmp_path: Path, value: str) -> N
 def test_a_dataset_directory_other_than_dense20k_is_accepted(tmp_path: Path) -> None:
     """A caller may cache their own tiles from a sibling dataset directory."""
     recipe = _write_variant(
-        tmp_path, CONFIGS / "cache_image.yaml",
+        tmp_path,
+        CONFIGS / "cache_image.yaml",
         lambda raw: raw.update({"dataset": "my_tiles"}),
     )
     assert load_cache_config(recipe).dataset == "my_tiles"
@@ -358,10 +384,13 @@ def test_a_dataset_directory_other_than_dense20k_is_accepted(tmp_path: Path) -> 
     ("num_queries", "seed", "min_pixel_area", "gallery_size", "tile_px", "tag_vocab"),
 )
 def test_evalset_fields_must_be_declared_in_cache_yaml(
-    tmp_path: Path, field: str,
+    tmp_path: Path,
+    field: str,
 ) -> None:
     path = _write_variant(
-        tmp_path, CONFIGS / "cache_image.yaml", lambda raw: raw.pop(field),
+        tmp_path,
+        CONFIGS / "cache_image.yaml",
+        lambda raw: raw.pop(field),
     )
     with pytest.raises(ConfigError, match=rf"config: expected keys .*'{field}'.*got missing"):
         load_cache_config(path)

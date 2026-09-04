@@ -28,12 +28,14 @@ def _set_cascade_shortlist(source: dict, shortlist: int) -> None:
     costs = source["costs"]
     base_latency = costs["cascade_latency_forwards"] - 100
     latency_forwards = base_latency + shortlist
-    costs.update({
-        "cascade_shortlist": shortlist,
-        "cascade_encode_pct": 100.0 * latency_forwards / N_NODES,
-        "cascade_seconds": costs["forward_ms_per_tile"] * latency_forwards / 1000.0,
-        "cascade_tflops": costs["gflops_per_tile"] * latency_forwards / 1000.0,
-    })
+    costs.update(
+        {
+            "cascade_shortlist": shortlist,
+            "cascade_encode_pct": 100.0 * latency_forwards / N_NODES,
+            "cascade_seconds": costs["forward_ms_per_tile"] * latency_forwards / 1000.0,
+            "cascade_tflops": costs["gflops_per_tile"] * latency_forwards / 1000.0,
+        }
+    )
 
 
 @pytest.mark.parametrize("name", tuple(TABLE_EMITTER_INPUTS))
@@ -74,7 +76,13 @@ MUTATIONS = (
     ("tab_rerank", ("fixed", "table", "plain", "10.0", "R@1"), 58.12, "\\name{} &", 2),
     ("supp_tab_text_encoders", ("rows", "clip", "exhaustive_r50"), 10.22, "CLIP ViT-L/14 &", 1),
     ("supp_tab_encoders", ("rows", "frozen_dinov3", "cosine"), 28.73, "DINOv3-SAT, frozen &", 1),
-    ("supp_tab_strata", ("submitted", "by_size", "5.0", "300-600", "paired", "sizeaware", "reach", "delta"), 8.21, "5\\% & [300, 600)", 3),
+    (
+        "supp_tab_strata",
+        ("submitted", "by_size", "5.0", "300-600", "paired", "sizeaware", "reach", "delta"),
+        8.21,
+        "5\\% & [300, 600)",
+        3,
+    ),
     ("supp_tab_main_full", ("record_metrics", "cosine", "10.0", "R@1"), 43.12, "Raw cosine descent &", 4),
 )
 
@@ -90,7 +98,11 @@ def _replace(source: dict, path: tuple[str | int, ...], value: float) -> dict:
 
 @pytest.mark.parametrize("name,path,value,prefix,cell_index", MUTATIONS)
 def test_source_mutation_changes_only_intended_cell(
-    name: str, path: tuple[str | int, ...], value: float, prefix: str, cell_index: int,
+    name: str,
+    path: tuple[str | int, ...],
+    value: float,
+    prefix: str,
+    cell_index: int,
 ) -> None:
     source = _source(name)
     before = render_table(name, source, "submitted").splitlines()

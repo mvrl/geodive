@@ -43,8 +43,10 @@ def test_local_producer_recipes_exist() -> None:
 def test_lineage_rows_use_table_inputs_and_external_labels() -> None:
     rows = lineage_rows()
     assert rows[0] == {
-        "asset": "M-F1", "normalized_input": "",
-        "bundle_inputs": "", "producer": "external bundle",
+        "asset": "M-F1",
+        "normalized_input": "",
+        "bundle_inputs": "",
+        "producer": "external bundle",
     }
     m_t1 = [row for row in rows if row["asset"] == "M-T1"]
     assert {row["normalized_input"] for row in m_t1} == {"m_t1_ablation"}

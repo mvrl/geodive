@@ -17,8 +17,7 @@ from tests.state_isolation import preserved_global_state
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     """Register the option that selects the long CPU replays."""
-    parser.addoption("--slow", action="store_true", default=False,
-                     help="Run tests marked slow.")
+    parser.addoption("--slow", action="store_true", default=False, help="Run tests marked slow.")
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
@@ -129,17 +128,25 @@ def comparison_data() -> DescentData:
     """Return a small six-site bound cache for comparison smoke tests."""
     nodes = []
     for root in range(6):
-        nodes.extend([f"0_{root}_0", f"1_{2 * root}_0", f"1_{2 * root}_1",
-                      f"1_{2 * root + 1}_0", f"1_{2 * root + 1}_1"])
-    tree = PyramidTree(nodes); rng = np.random.default_rng(2)
+        nodes.extend(
+            [f"0_{root}_0", f"1_{2 * root}_0", f"1_{2 * root}_1", f"1_{2 * root + 1}_0", f"1_{2 * root + 1}_1"]
+        )
+    tree = PyramidTree(nodes)
+    rng = np.random.default_rng(2)
     node_emb = rng.normal(size=(len(tree.nodes), 4)).astype(np.float32)
     node_emb /= np.linalg.norm(node_emb, axis=1, keepdims=True)
     targets = np.asarray([value for root in range(6) for value in (root * 5 + 1, root * 5 + 2)])
     queries = node_emb[targets].copy()
     ancestors = np.asarray([root * 5 for root in range(6) for _ in range(2)])
-    arrays = {"node_emb": node_emb, "query_emb": queries, "gt": targets,
-              "size_fracs": np.ones(len(queries), np.float32), "anc_idx": ancestors,
-              "gap": np.ones(len(queries), np.float32), "query_idx": np.arange(len(queries)),
-              "target_score": np.ones(len(queries), np.float32),
-              "dzoom": np.ones(len(queries), np.int64)}
+    arrays = {
+        "node_emb": node_emb,
+        "query_emb": queries,
+        "gt": targets,
+        "size_fracs": np.ones(len(queries), np.float32),
+        "anc_idx": ancestors,
+        "gap": np.ones(len(queries), np.float32),
+        "query_idx": np.arange(len(queries)),
+        "target_score": np.ones(len(queries), np.float32),
+        "dzoom": np.ones(len(queries), np.int64),
+    }
     return DescentData(arrays, {"dataset": "synthetic"}, tree, "synthetic")

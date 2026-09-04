@@ -41,10 +41,7 @@ def required_source_paths(config: ReportConfig) -> dict[str, Path]:
 
 
 def _decode(values: np.ndarray) -> tuple[str, ...]:
-    return tuple(
-        value.decode("utf-8") if isinstance(value, bytes) else str(value)
-        for value in values.tolist()
-    )
+    return tuple(value.decode("utf-8") if isinstance(value, bytes) else str(value) for value in values.tolist())
 
 
 def load_records(path: str | Path) -> dict[str, Any]:
@@ -73,6 +70,9 @@ def load_records(path: str | Path) -> dict[str, Any]:
 
 
 __all__ = [
-    "CAMERA_READY_ONLY_INPUTS", "load_json", "load_records", "required_source_paths",
+    "CAMERA_READY_ONLY_INPUTS",
+    "load_json",
+    "load_records",
+    "required_source_paths",
     "source_paths",
 ]

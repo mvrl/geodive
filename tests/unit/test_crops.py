@@ -62,13 +62,21 @@ def test_boundary_case_matches_frozen_geometry() -> None:
 
 def test_off_tile_fill_is_the_normalization_mean() -> None:
     crop = crop_with_padding(
-        _image(), [2, 2, 8, 4], padding_frac=3.0, min_pad_px=0, tile_size=10,
+        _image(),
+        [2, 2, 8, 4],
+        padding_frac=3.0,
+        min_pad_px=0,
+        tile_size=10,
     )
     assert crop is not None
     np.testing.assert_array_equal(crop[0, 0], np.array([110, 105, 75], dtype=np.uint8))
     floating = np.zeros((10, 10, 3), dtype=np.float32)
     filled = crop_with_padding(
-        floating, [2, 2, 8, 4], padding_frac=3.0, min_pad_px=0, tile_size=10,
+        floating,
+        [2, 2, 8, 4],
+        padding_frac=3.0,
+        min_pad_px=0,
+        tile_size=10,
     )
     assert filled is not None
     mean = np.asarray(SATELLITE_MEAN, dtype=np.float32)

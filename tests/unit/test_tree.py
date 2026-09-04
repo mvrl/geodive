@@ -115,7 +115,10 @@ def test_real_cache_topology_matches_frozen_source_arrays(real_tree: PyramidTree
     assert _digest(view.zoom) == GOLDEN["zoom_sha256"]
     assert _digest(sizes) == GOLDEN["subtree_size_sha256"]
     assert _digest(view.deepest_first) == GOLDEN["deepest_first_sha256"]
-    assert _digest(view.parent, view.roots, view.is_leaf, view.depth, view.zoom, sizes, view.deepest_first) == GOLDEN["topology_sha256"]
+    assert (
+        _digest(view.parent, view.roots, view.is_leaf, view.depth, view.zoom, sizes, view.deepest_first)
+        == GOLDEN["topology_sha256"]
+    )
 
 
 @pytest.mark.reference

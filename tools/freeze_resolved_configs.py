@@ -37,17 +37,17 @@ _LOADERS: dict[str, Callable[[str | Path], Any]] = {
 
 
 def _pin_fixture_environment() -> tuple[dict[str, str], str | None]:
-    saved = {
-        key: value for key, value in os.environ.items() if key.startswith("GEODIVE_")
-    }
+    saved = {key: value for key, value in os.environ.items() if key.startswith("GEODIVE_")}
     api_key = os.environ.get("VLLM_API_KEY")
     for key in saved:
         os.environ.pop(key)
-    os.environ.update({
-        "GEODIVE_DATA_ROOT": "fixture-data",
-        "GEODIVE_CKPT_ROOT": "fixture-data/checkpoints",
-        "GEODIVE_RESULTS_ROOT": "fixture-data/results",
-    })
+    os.environ.update(
+        {
+            "GEODIVE_DATA_ROOT": "fixture-data",
+            "GEODIVE_CKPT_ROOT": "fixture-data/checkpoints",
+            "GEODIVE_RESULTS_ROOT": "fixture-data/results",
+        }
+    )
     os.environ.pop("VLLM_API_KEY", None)
     return saved, api_key
 
@@ -69,10 +69,7 @@ def build_resolved_config_table(
     """Resolve the shared config inventory under fixture-only deployment roots."""
     saved, api_key = _pin_fixture_environment()
     try:
-        return {
-            str(path.relative_to(root)): config_to_dict(loader(path)(path))
-            for path in shipped_configs
-        }
+        return {str(path.relative_to(root)): config_to_dict(loader(path)(path)) for path in shipped_configs}
     finally:
         _restore_environment(saved, api_key)
 
@@ -99,9 +96,7 @@ def _stable_fixture_table(table: dict[str, Any]) -> dict[str, Any]:
 
 def main() -> int:
     """Write the deterministic resolved-config fixture."""
-    table = _stable_fixture_table(
-        build_resolved_config_table(REPO_ROOT, shipped_configs(), resolved_config_loader)
-    )
+    table = _stable_fixture_table(build_resolved_config_table(REPO_ROOT, shipped_configs(), resolved_config_loader))
     output = REPO_ROOT / "tests/fixtures/resolved_configs.json"
     output.write_text(json.dumps(table, indent=1) + "\n", encoding="utf-8")
     print(f"resolved configs: {len(table)} written to {output}")

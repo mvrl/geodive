@@ -12,7 +12,10 @@ from geodive.script import run_script
 def main(argv: Sequence[str] | None = None) -> int:
     """Build tables from one YAML configuration."""
     return run_script(
-        load_report_config, execute, argv, name="paper/tables.py",
+        load_report_config,
+        execute,
+        argv,
+        name="paper/tables.py",
         description="Build GeoDIVE publication tables.",
     )
 

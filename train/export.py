@@ -12,7 +12,10 @@ from geodive.adapter.config import load_export_config
 def main(argv: Sequence[str] | None = None) -> int:
     """Run checkpoint export from one YAML configuration."""
     return run_script(
-        load_export_config, execute, argv, name="train/export.py",
+        load_export_config,
+        execute,
+        argv,
+        name="train/export.py",
         description="Export a slim GeoDIVE checkpoint.",
     )
 

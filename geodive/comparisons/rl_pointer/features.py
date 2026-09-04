@@ -24,12 +24,15 @@ def _postorder(children: Sequence[Sequence[int]]) -> np.ndarray:
         while stack:
             node, exiting = stack.pop()
             if exiting:
-                state[node] = 2; output.append(node); continue
+                state[node] = 2
+                output.append(node)
+                continue
             if state[node] == 2:
                 continue
             if state[node] == 1:
                 raise ValueError("children: expected acyclic forest, got cycle")
-            state[node] = 1; stack.append((node, True))
+            state[node] = 1
+            stack.append((node, True))
             for child in reversed(children[node]):
                 child = int(child)
                 if not 0 <= child < len(children) or state[child] == 1:
@@ -64,7 +67,9 @@ class TreeSpec:
         n_nodes = len(child_rows)
         root_array, depth_array = np.asarray(roots, np.int64), np.asarray(depth, np.int64)
         if root_array.ndim != 1 or not len(root_array) or depth_array.shape != (n_nodes,):
-            raise ValueError(f"topology: expected roots and depth[{n_nodes}], got {root_array.shape} and {depth_array.shape}")
+            raise ValueError(
+                f"topology: expected roots and depth[{n_nodes}], got {root_array.shape} and {depth_array.shape}"
+            )
         parent = np.full(n_nodes, -1, dtype=np.int64)
         for node, row in enumerate(child_rows):
             for child in row:
@@ -79,7 +84,8 @@ class TreeSpec:
             raise ValueError("node arrays: expected aligned zoom and unique node ids, got invalid")
         span = float(zoom_array.max() - zoom_array.min())
         normalized = ((zoom_array - zoom_array.min()) / span if span > 0 else np.zeros(n_nodes)).astype(np.float32)
-        post = _postorder(child_rows); sizes = np.ones(n_nodes, dtype=np.int64)
+        post = _postorder(child_rows)
+        sizes = np.ones(n_nodes, dtype=np.int64)
         for node in post:
             sizes[node] = 1 + sum(int(sizes[child]) for child in child_rows[node])
         return cls(root_array, child_rows, depth_array, zoom_array, sizes, normalized, post, ids)
@@ -95,7 +101,8 @@ class TreeSpec:
         mask = np.asarray(node_mask, dtype=np.bool_)
         if mask.shape != (self.n_nodes,) or not mask.any():
             raise ValueError(f"node_mask: expected non-empty shape ({self.n_nodes},), got {mask.shape}")
-        selected = np.flatnonzero(mask); inverse = np.full(self.n_nodes, -1, dtype=np.int64)
+        selected = np.flatnonzero(mask)
+        inverse = np.full(self.n_nodes, -1, dtype=np.int64)
         inverse[selected] = np.arange(len(selected))
         for parent, row in enumerate(self.children):
             if any(mask[int(child)] != mask[parent] for child in row):
@@ -108,7 +115,8 @@ class TreeSpec:
         """Map global node ids to this forest."""
         requested = np.asarray(global_ids, dtype=np.int64)
         size = max(int(self.node_ids.max(initial=-1)), int(requested.max(initial=-1))) + 1
-        inverse = np.full(size, -1, dtype=np.int64); inverse[self.node_ids] = np.arange(self.n_nodes)
+        inverse = np.full(size, -1, dtype=np.int64)
+        inverse[self.node_ids] = np.arange(self.n_nodes)
         if np.any(requested < 0) or np.any(requested >= size) or np.any(inverse[requested] < 0):
             raise ValueError("global_ids: expected nodes in forest, got outside value")
         return inverse[requested]
@@ -127,7 +135,9 @@ class SearchSnapshot:
 class SearchEnvironment:
     """Materialize exact-cap child expansions with roots charged at reset."""
 
-    def __init__(self, tree: TreeSpec, cosine: np.ndarray, budget: int, *, max_depth: int = DEFAULT_RECIPE.max_depth) -> None:
+    def __init__(
+        self, tree: TreeSpec, cosine: np.ndarray, budget: int, *, max_depth: int = DEFAULT_RECIPE.max_depth
+    ) -> None:
         validate_feature_contract(max_depth=max_depth)
         self.max_depth = max_depth
         self.tree, self.cosine = tree, np.asarray(cosine, dtype=np.float32)
@@ -150,8 +160,12 @@ class SearchEnvironment:
 
     def snapshot(self) -> SearchSnapshot:
         """Return an immutable feature snapshot."""
-        return SearchSnapshot(np.asarray(self.frontier, np.int64), len(self.visit_order),
-                              np.asarray(self._top, np.float32), self._depth.copy())
+        return SearchSnapshot(
+            np.asarray(self.frontier, np.int64),
+            len(self.visit_order),
+            np.asarray(self._top, np.float32),
+            self._depth.copy(),
+        )
 
     def expand(self, action: int) -> tuple[int, ...]:
         """Expand one selectable node and charge its children up to the cap."""
@@ -167,10 +181,13 @@ class SearchEnvironment:
                 break
             if child in self.seen:
                 raise RuntimeError(f"child: expected unseen node, got {child}")
-            self.seen.add(child); self.visit_order.append(child); added.append(child)
+            self.seen.add(child)
+            self.visit_order.append(child)
+            added.append(child)
             self._top = sorted([*self._top, float(self.cosine[child])], reverse=True)[:10]
             self._depth[min(int(self.tree.depth[child]), self.max_depth)] += 1
-            if self.tree.children[child]: self.frontier.append(child)
+            if self.tree.children[child]:
+                self.frontier.append(child)
         return tuple(added)
 
 
@@ -205,33 +222,76 @@ class FeatureBuilder:
         top = snapshot.visited_top_cosine
         best, second = (float(top[0]) if len(top) else -1.0), (float(top[1]) if len(top) > 1 else -1.0)
         tenth, tenth_ok = (float(top[9]) if len(top) > 9 else -1.0), float(len(top) > 9)
-        node = np.column_stack((fcos, fmu, np.log(fsigma + 1e-6), self.tree.zoom_normalized[frontier],
-            self.tree.depth[frontier].astype(np.float32) / self.recipe.max_depth,
-            np.log1p(self.tree.subtree_size[frontier].astype(np.float32)) / self._subtree_den,
-            np.asarray([len(self.tree.children[node]) for node in frontier], np.float32) / 4.0,
-            fcos - best, fmu - float(fmu.max()))).astype(np.float32)
-        depth_used = snapshot.visited_depth_counts.astype(np.float32); depth_used /= max(depth_used.sum(), 1.0)
-        depth_frontier = np.bincount(np.minimum(self.tree.depth[frontier], self.recipe.max_depth),
-                                     minlength=self.recipe.max_depth + 1).astype(np.float32)
+        node = np.column_stack(
+            (
+                fcos,
+                fmu,
+                np.log(fsigma + 1e-6),
+                self.tree.zoom_normalized[frontier],
+                self.tree.depth[frontier].astype(np.float32) / self.recipe.max_depth,
+                np.log1p(self.tree.subtree_size[frontier].astype(np.float32)) / self._subtree_den,
+                np.asarray([len(self.tree.children[node]) for node in frontier], np.float32) / 4.0,
+                fcos - best,
+                fmu - float(fmu.max()),
+            )
+        ).astype(np.float32)
+        depth_used = snapshot.visited_depth_counts.astype(np.float32)
+        depth_used /= max(depth_used.sum(), 1.0)
+        depth_frontier = np.bincount(
+            np.minimum(self.tree.depth[frontier], self.recipe.max_depth), minlength=self.recipe.max_depth + 1
+        ).astype(np.float32)
         depth_frontier /= max(depth_frontier.sum(), 1.0)
         onehot = np.zeros(len(self.recipe.budget_pcts), dtype=np.float32)
         onehot[self.recipe.budget_pcts.index(budget_pct)] = 1.0
         used = snapshot.used
-        state = np.concatenate((np.asarray([used / budget, (budget - used) / budget, used / self.tree.n_nodes,
-            math.log1p(len(frontier)) / self._node_den, best, second, tenth, tenth_ok, fcos.max(), fcos.mean(),
-            fcos.std(), fmu.max(), fmu.mean(), fmu.std(), fsigma.mean(), fsigma.max()], np.float32),
-            depth_used, depth_frontier, onehot)).astype(np.float32)
+        state = np.concatenate(
+            (
+                np.asarray(
+                    [
+                        used / budget,
+                        (budget - used) / budget,
+                        used / self.tree.n_nodes,
+                        math.log1p(len(frontier)) / self._node_den,
+                        best,
+                        second,
+                        tenth,
+                        tenth_ok,
+                        fcos.max(),
+                        fcos.mean(),
+                        fcos.std(),
+                        fmu.max(),
+                        fmu.mean(),
+                        fmu.std(),
+                        fsigma.mean(),
+                        fsigma.max(),
+                    ],
+                    np.float32,
+                ),
+                depth_used,
+                depth_frontier,
+                onehot,
+            )
+        ).astype(np.float32)
         if node.shape[1] != NODE_FEATURE_DIM or state.shape != (STATE_FEATURE_DIM,):
-            raise AssertionError(f"features: expected widths {NODE_FEATURE_DIM}/{STATE_FEATURE_DIM}, got {node.shape}/{state.shape}")
+            raise AssertionError(
+                f"features: expected widths {NODE_FEATURE_DIM}/{STATE_FEATURE_DIM}, got {node.shape}/{state.shape}"
+            )
         return RawFeatures(node, state)
 
     def pointwise_raw(self, cosine, mu, sigma) -> np.ndarray:
         """Build the seven state-free control features."""
         cosine, mu, sigma = map(lambda value: np.asarray(value, np.float32), (cosine, mu, sigma))
-        return np.column_stack((cosine, mu, np.log(sigma + 1e-6), self.tree.zoom_normalized,
-            self.tree.depth.astype(np.float32) / self.recipe.max_depth,
-            np.log1p(self.tree.subtree_size.astype(np.float32)) / self._subtree_den,
-            np.asarray([len(row) for row in self.tree.children], np.float32) / 4.0)).astype(np.float32)
+        return np.column_stack(
+            (
+                cosine,
+                mu,
+                np.log(sigma + 1e-6),
+                self.tree.zoom_normalized,
+                self.tree.depth.astype(np.float32) / self.recipe.max_depth,
+                np.log1p(self.tree.subtree_size.astype(np.float32)) / self._subtree_den,
+                np.asarray([len(row) for row in self.tree.children], np.float32) / 4.0,
+            )
+        ).astype(np.float32)
 
 
 @dataclass(frozen=True)
@@ -315,7 +375,14 @@ def derived_seed(base_seed: int, fold: int, stream: str) -> int:
 
 
 __all__ = [
-    "FeatureBuilder", "FeatureScaler", "NODE_FEATURE_DIM", "RawFeatures",
-    "STATE_FEATURE_DIM", "SearchEnvironment", "SearchSnapshot", "TreeSpec", "derived_seed",
+    "FeatureBuilder",
+    "FeatureScaler",
+    "NODE_FEATURE_DIM",
+    "RawFeatures",
+    "STATE_FEATURE_DIM",
+    "SearchEnvironment",
+    "SearchSnapshot",
+    "TreeSpec",
+    "derived_seed",
     "fit_scaler",
 ]

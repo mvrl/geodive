@@ -11,23 +11,34 @@ from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_
 from geodive.publication.config import ReportConfig
 from geodive.publication.inputs import load_json, required_source_paths, source_paths
 from geodive.publication.assets import (
-    FIGURE_CUSTODY_INPUTS, FIGURE_DISPLAY_FILES, TABLE_FILES, TABLE_INPUTS,
+    FIGURE_CUSTODY_INPUTS,
+    FIGURE_DISPLAY_FILES,
+    TABLE_FILES,
+    TABLE_INPUTS,
     TABLE_SUPPORT_FILES,
 )
 from geodive.publication.references import (
-    MECHANISM_PROFILE_SOURCES, ROUTER_PROFILE_SOURCES,
+    MECHANISM_PROFILE_SOURCES,
+    ROUTER_PROFILE_SOURCES,
 )
 
 DIRECTORY_SOURCES = {
     "rl_pointer": ("cell_s*_f*.records.npz",),
     "text_results": (
-        "gallery_s74_ext.json", "tower_clip_vitl14_s74.json", "tower_openclip_vitl14_s74.json",
-        "tower_remoteclip_vitl14_s74.json", "tower_georsclip_vitl14_s74.json", "siglip2_s74.json",
+        "gallery_s74_ext.json",
+        "tower_clip_vitl14_s74.json",
+        "tower_openclip_vitl14_s74.json",
+        "tower_remoteclip_vitl14_s74.json",
+        "tower_georsclip_vitl14_s74.json",
+        "siglip2_s74.json",
         "rlp_cells/s*f*.records.npz",
     ),
     "encoders": (
-        "enc_frozen_dinov3.json", "enc_georsclip_vitl14.json", "enc_remoteclip_vitl14.json",
-        "enc_dinov2_vitl14.json", "enc_clip_vitb32.json",
+        "enc_frozen_dinov3.json",
+        "enc_georsclip_vitl14.json",
+        "enc_remoteclip_vitl14.json",
+        "enc_dinov2_vitl14.json",
+        "enc_clip_vitb32.json",
     ),
     "main_controls": ("subsample_cv.json", "coarse_level_cv.json", "cascade_cv.json"),
     "zoomeye": ("ranking_harmonized.json", "ranking_harmonized_completion16_r2.json"),
@@ -67,26 +78,32 @@ def _m_t3_cells(data: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _s_t1_cells(data: Mapping[str, Any]) -> dict[str, Any]:
-    return {f"{budget}.{arm}.{metric}": cell[metric]
-            for budget, arms in data["rows"].items() for arm, cell in arms.items()
-            for metric in ("reach", "R@50")}
+    return {
+        f"{budget}.{arm}.{metric}": cell[metric]
+        for budget, arms in data["rows"].items()
+        for arm, cell in arms.items()
+        for metric in ("reach", "R@50")
+    }
 
 
 def _s_t7_cells(data: Mapping[str, Any]) -> dict[str, Any]:
-    return {f"{budget}.{metric}": cell[metric] for budget, cell in data["table"].items()
-            for metric in ("reach", "native_R@10", "cosine_R@10")}
+    return {
+        f"{budget}.{metric}": cell[metric]
+        for budget, cell in data["table"].items()
+        for metric in ("reach", "native_R@10", "cosine_R@10")
+    }
 
 
 def _s_t6_cells(data: Mapping[str, Any]) -> dict[str, Any]:
     fields = ("n_geometric_mean", "kappa_blom", "kappa_emp", "mean_gap", "q99_gap")
-    return {f"{bucket}.{field}": cell[field] for bucket, cell in data["rows"].items()
-            for field in fields}
+    return {f"{bucket}.{field}": cell[field] for bucket, cell in data["rows"].items() for field in fields}
 
 
 def _s_t8_cells(data: Mapping[str, Any]) -> dict[str, Any]:
     fields = ("reach", "R@1", "R@10")
-    cells = {f"reference.{budget}.{field}": cell[field]
-             for budget, cell in data["reference"].items() for field in fields}
+    cells = {
+        f"reference.{budget}.{field}": cell[field] for budget, cell in data["reference"].items() for field in fields
+    }
     for arm, budgets in data["rows"].items():
         for budget, cell in budgets.items():
             for field in fields:
@@ -108,9 +125,12 @@ def _s_t9_cells(data: Mapping[str, Any]) -> dict[str, Any]:
         for field in ("enc_pct", "reach", "R@10"):
             cells[f"{name}.{field}"] = row["beam"][field]
         cells[f"{name}.reference_R@10"] = row["bestfirst"]["R@10"]
-    for name, budgets in (("greedy", ("5.0",)), ("attention", ("10.0",)),
-                          ("levelsync", ("5.0", "10.0", "25.0")),
-                          ("zoomsearch", ("10.0",))):
+    for name, budgets in (
+        ("greedy", ("5.0",)),
+        ("attention", ("10.0",)),
+        ("levelsync", ("5.0", "10.0", "25.0")),
+        ("zoomsearch", ("10.0",)),
+    ):
         row = data["rows"][name]
         for budget in budgets:
             cells[f"{name}.{budget}.enc_pct"] = row["enc_pct"][budget]
@@ -121,7 +141,7 @@ def _s_t9_cells(data: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _s_t10_cells(data: Mapping[str, Any]) -> dict[str, Any]:
-    cells = {"meta.leaves." + str(depth): 4 ** depth for depth in range(3, 8)}
+    cells = {"meta.leaves." + str(depth): 4**depth for depth in range(3, 8)}
     for depth in range(3, 8):
         for arm in ("cosine", "size_lift"):
             for budget in (2, 5, 10):
@@ -145,8 +165,11 @@ def _ledger_cells(name: str, data: Mapping[str, Any]) -> dict[str, Any]:
         return _s_t9_cells(data)
     if name == "s_t10":
         return _s_t10_cells(data)
-    return {key: value for key, value in _flatten(data).items()
-            if isinstance(value, (int, float, str)) and key != "schema_version"}
+    return {
+        key: value
+        for key, value in _flatten(data).items()
+        if isinstance(value, (int, float, str)) and key != "schema_version"
+    }
 
 
 def _literal(name: str, key: str, value: Any) -> str:
@@ -181,17 +204,20 @@ def build_ledgers(config: ReportConfig, mode: str) -> dict[str, ArtifactInfo]:
         source = TABLE_INPUTS[name.upper().replace("_", "-")]
         data = load_json(root / "inputs" / f"{source}.json")
         cells = _ledger_cells(name, data)
-        payload = {"schema_version": 1, "asset": name.upper().replace("_", "-"),
-                   "profile": config.profile, "count": len(cells), "cells": cells,
-                   "literals": {key: _literal(name, key, value) for key, value in cells.items()}}
-        output[name] = atomic_write(root / "ledgers" / f"{name}.json", payload,
-                                    kind="json", mode=mode)
+        payload = {
+            "schema_version": 1,
+            "asset": name.upper().replace("_", "-"),
+            "profile": config.profile,
+            "count": len(cells),
+            "cells": cells,
+            "literals": {key: _literal(name, key, value) for key, value in cells.items()},
+        }
+        output[name] = atomic_write(root / "ledgers" / f"{name}.json", payload, kind="json", mode=mode)
     return output
 
 
 def _artifact(path: Path, *, external: bool = False) -> dict[str, Any]:
-    return {"path": str(path), "sha256": sha256_file(path), "bytes": path.stat().st_size,
-            "external": external}
+    return {"path": str(path), "sha256": sha256_file(path), "bytes": path.stat().st_size, "external": external}
 
 
 def _producer(asset: str) -> dict[str, str]:
@@ -235,9 +261,7 @@ def _external_inputs(config: ReportConfig, paths: Mapping[str, Path]) -> list[di
             for pattern in directory_sources[name]:
                 matches = sorted(path.glob(pattern))
                 if not matches and name in required:
-                    raise ValueError(
-                        f"bundle_inputs.{name}: expected a match for {pattern}, got none"
-                    )
+                    raise ValueError(f"bundle_inputs.{name}: expected a match for {pattern}, got none")
                 candidates.extend(matches)
         else:
             candidates.append(path)
@@ -245,16 +269,25 @@ def _external_inputs(config: ReportConfig, paths: Mapping[str, Path]) -> list[di
         required_profiles = mapped or ["submitted", "camera_ready"]
         for candidate in candidates:
             available = name in required and candidate.is_file()
-            rows.append({"name": name, "path": str(candidate), "available": available,
-                         "bytes": candidate.stat().st_size if available else None,
-                         "sha256": sha256_file(candidate) if available else None,
-                         "required_profiles": required_profiles,
-                         "consumers": ["report", "verify"]})
+            rows.append(
+                {
+                    "name": name,
+                    "path": str(candidate),
+                    "available": available,
+                    "bytes": candidate.stat().st_size if available else None,
+                    "sha256": sha256_file(candidate) if available else None,
+                    "required_profiles": required_profiles,
+                    "consumers": ["report", "verify"],
+                }
+            )
     return rows
 
 
 def _asset_artifacts(
-    asset: str, root: Path, paths: Mapping[str, Path], config: ReportConfig,
+    asset: str,
+    root: Path,
+    paths: Mapping[str, Path],
+    config: ReportConfig,
 ) -> list[dict[str, Any]]:
     if asset in FIGURE_DISPLAY_FILES:
         path = root / "reference_figures" / f"{asset.lower().replace('-', '_')}.pdf"
@@ -282,9 +315,13 @@ def _asset_artifacts(
         return items
     if asset.startswith("S-P"):
         return [_artifact(root / "sources.json"), _artifact(root / "inputs" / "prose_controls.json")]
-    universal = {"U-1": ("training_recipe",), "U-2": ("bound_cache",),
-                 "U-3": (), "U-4": ("mechanism_records",),
-                 "U-5": ("router_records", "budget_records", "adaptive_records")}
+    universal = {
+        "U-1": ("training_recipe",),
+        "U-2": ("bound_cache",),
+        "U-3": (),
+        "U-4": ("mechanism_records",),
+        "U-5": ("router_records", "budget_records", "adaptive_records"),
+    }
     if asset == "U-3":
         return [_artifact(paths["text_results"] / "gallery_s74_ext.json", external=True)]
     return [_artifact(paths[name], external=True) for name in universal[asset]]
@@ -293,18 +330,28 @@ def _asset_artifacts(
 def build_manifest(config: ReportConfig, mode: str) -> ArtifactInfo:
     """Fill the fixed asset registry with hashes, sizes, producers, and consumers."""
     root, paths = Path(config.output), source_paths(config)
-    ids = (*FIGURE_DISPLAY_FILES, *TABLE_INPUTS, *(f"S-P{index}" for index in range(1, 7)),
-           *(f"U-{index}" for index in range(1, 6)))
+    ids = (
+        *FIGURE_DISPLAY_FILES,
+        *TABLE_INPUTS,
+        *(f"S-P{index}" for index in range(1, 7)),
+        *(f"U-{index}" for index in range(1, 6)),
+    )
     assets = {}
     for asset in ids:
         artifacts = _asset_artifacts(asset, root, paths, config)
         for artifact in artifacts:
             artifact["consumers"] = [asset]
         assets[asset] = {"producer": _producer(asset), "artifacts": artifacts}
-    payload = {"schema_version": 1, "profile": config.profile, "assets": assets,
-               "consumers": {name: [asset for asset, input_name in TABLE_INPUTS.items()
-                                      if input_name == name] for name in TABLE_INPUTS.values()},
-               "external_inputs": _external_inputs(config, paths)}
+    payload = {
+        "schema_version": 1,
+        "profile": config.profile,
+        "assets": assets,
+        "consumers": {
+            name: [asset for asset, input_name in TABLE_INPUTS.items() if input_name == name]
+            for name in TABLE_INPUTS.values()
+        },
+        "external_inputs": _external_inputs(config, paths),
+    }
     roots = _roots(config)
     for entry in payload["assets"].values():
         for artifact in entry["artifacts"]:

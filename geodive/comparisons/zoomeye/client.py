@@ -9,7 +9,10 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from geodive.comparisons.zoomeye.images import (
-    EncodedImage, ImageRepository, prompt_messages, root_of,
+    EncodedImage,
+    ImageRepository,
+    prompt_messages,
+    root_of,
 )
 from geodive.tree import PyramidTree
 
@@ -124,8 +127,11 @@ class OpenAIClient:
     async def generate(self, messages: Sequence[Mapping[str, Any]], *, max_tokens: int = 32) -> str:
         """Generate a deterministic caption."""
         body = {
-            "model": self.model, "messages": list(messages), "temperature": 0,
-            "max_completion_tokens": max_tokens, "return_token_ids": True,
+            "model": self.model,
+            "messages": list(messages),
+            "temperature": 0,
+            "max_completion_tokens": max_tokens,
+            "return_token_ids": True,
         }
         payload = await self._request("/v1/chat/completions", body)
         try:
@@ -133,9 +139,7 @@ class OpenAIClient:
         except (KeyError, IndexError, TypeError) as exc:
             raise RuntimeError(f"response: expected generated message, got {payload}") from exc
         if not isinstance(content, str):
-            raise RuntimeError(
-                f"response.content: expected string, got {type(content).__name__}"
-            )
+            raise RuntimeError(f"response.content: expected string, got {type(content).__name__}")
         return content
 
     async def confidence(self, messages: Sequence[Mapping[str, Any]]) -> Confidence:
@@ -149,11 +153,16 @@ class OpenAIClient:
 def confidence_request(model: str, messages: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """Build the fixed exact-token scoring request."""
     return {
-        "model": model, "messages": list(messages), "temperature": 0,
-        "max_completion_tokens": 1, "logprobs": True, "top_logprobs": TOP_LOGPROBS,
+        "model": model,
+        "messages": list(messages),
+        "temperature": 0,
+        "max_completion_tokens": 1,
+        "logprobs": True,
+        "top_logprobs": TOP_LOGPROBS,
         "allowed_token_ids": [YES_TOKEN_ID, NO_TOKEN_ID],
         "logprob_token_ids": [YES_TOKEN_ID, NO_TOKEN_ID],
-        "return_tokens_as_token_ids": True, "return_token_ids": True,
+        "return_tokens_as_token_ids": True,
+        "return_token_ids": True,
     }
 
 
@@ -210,7 +219,16 @@ class QueryScorer:
 
 
 __all__ = [
-    "CAPTION_PROMPT", "Confidence", "NO_TOKEN_ID", "OpenAIClient", "PROBE_PROMPTS",
-    "QueryScorer", "TOP_LOGPROBS", "YES_TOKEN_ID", "confidence_request", "parse_logprobs",
-    "signed_confidence", "validate_caption",
+    "CAPTION_PROMPT",
+    "Confidence",
+    "NO_TOKEN_ID",
+    "OpenAIClient",
+    "PROBE_PROMPTS",
+    "QueryScorer",
+    "TOP_LOGPROBS",
+    "YES_TOKEN_ID",
+    "confidence_request",
+    "parse_logprobs",
+    "signed_confidence",
+    "validate_caption",
 ]

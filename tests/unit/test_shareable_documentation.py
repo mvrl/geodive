@@ -27,7 +27,10 @@ PROCESS_WORDS = re.compile(
     r"\b(legacy|historical\w*|formerly|previously|deprecat\w*|obsolete|superseded|archival"
     r"|ruling\w*|handoff|boundeo|compatibility|no longer|kept for|retained (?:for|so)"
     r"|old name|original (?:path|module)|dev-only|ga"
-    r"tes?|ga" r"ted|ga" r"ting|proven" r"ance)\b",
+    r"tes?|ga"
+    r"ted|ga"
+    r"ting|proven"
+    r"ance)\b",
     re.IGNORECASE,
 )
 SUBMITTED_ONLY_WORDS = re.compile(r"\b(smoke|camera.ready|submitted)\b", re.IGNORECASE)
@@ -75,7 +78,8 @@ def test_the_camera_ready_tree_names_no_absent_config(tmp_path: Path) -> None:
 
 
 def test_strip_inventory_tolerates_an_absent_entry(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     inventory = tmp_path / "strip.txt"
     inventory.write_text("optional/missing\n", encoding="utf-8")
@@ -169,7 +173,10 @@ def test_every_submitted_module_imports_without_publication(tmp_path: Path) -> N
         "    importlib.import_module(module)\n"
     )
     result = subprocess.run(
-        [sys.executable, "-c", code], cwd=destination,
-        check=False, capture_output=True, text=True,
+        [sys.executable, "-c", code],
+        cwd=destination,
+        check=False,
+        capture_output=True,
+        text=True,
     )
     assert result.returncode == 0, result.stderr

@@ -37,11 +37,7 @@ def test_depth_one_smoke_topology_has_one_expansion() -> None:
     for site in range(6):
         x = 100 + site
         expected.append(f"10_{x}_{x}")
-        expected.extend(
-            f"11_{2 * x + dx}_{2 * x + dy}"
-            for dx in range(2)
-            for dy in range(2)
-        )
+        expected.extend(f"11_{2 * x + dx}_{2 * x + dy}" for dx in range(2) for dy in range(2))
     assert evalset.gallery_ids == sorted(expected)
     assert len(evalset.gallery_ids) == 30
     assert {tile.split("_", 1)[0] for tile in evalset.gallery_ids} == {"10", "11"}
@@ -82,7 +78,8 @@ def test_dataset_options_default_and_depth_value(tmp_path: Path) -> None:
 @pytest.mark.parametrize("options", [{"depth": 0}, {"depth": -1}, {"depth": True}, {"depth": "2"}, {"width": 2}])
 def test_dataset_options_are_validated_before_building(tmp_path: Path, options) -> None:
     path = _write_variant(
-        tmp_path, CONFIGS / "cache_smoke.yaml",
+        tmp_path,
+        CONFIGS / "cache_smoke.yaml",
         lambda raw: raw.update(dataset_options=options),
     )
     with pytest.raises(ConfigError, match="dataset_options"):

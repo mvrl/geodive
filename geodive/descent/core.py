@@ -21,13 +21,21 @@ from geodive.cache.schema import validate_bound_cache
 from geodive.io import artifact_sibling
 from geodive.costs import CapAccounting, budget_label, budget_percent_to_cap
 from geodive.metrics import (
-    arm_budget_mask, paired_percentage_cell, retrieval_metrics,
+    arm_budget_mask,
+    paired_percentage_cell,
+    retrieval_metrics,
 )
 from geodive.protocol import Fold, site_kfold
 from geodive.records import CanonicalRecords, make_canonical_records
 from geodive.descent.policies import (
-    VARIANCE_POLICIES, ZOOMEYE_BIASES,
-    fit_policy_names, is_registered_policy, requires_direct_scores, requires_variance_scores, variance_grid, zoomeye_priority,
+    VARIANCE_POLICIES,
+    ZOOMEYE_BIASES,
+    fit_policy_names,
+    is_registered_policy,
+    requires_direct_scores,
+    requires_variance_scores,
+    variance_grid,
+    zoomeye_priority,
 )
 from geodive.descent.search import adaptive_order, bestfirst_order, cosine_matrices, plain_rank
 from geodive.tree import PyramidTree, subtree_sizes, tree_from_metadata
@@ -101,25 +109,17 @@ def _validate_options(options: RunnerOptions) -> None:
     if options.mode not in {"fixed", "adaptive"}:
         raise ValueError(f"mode: expected fixed or adaptive, got {options.mode}")
     if not options.policies or len(set(options.policies)) != len(options.policies):
-        raise ValueError(
-            f"policies: expected unique non-empty names, got {options.policies}"
-        )
+        raise ValueError(f"policies: expected unique non-empty names, got {options.policies}")
     if options.baseline_policy not in options.policies:
-        raise ValueError(
-            f"baseline_policy: expected configured policy, got {options.baseline_policy}"
-        )
+        raise ValueError(f"baseline_policy: expected configured policy, got {options.baseline_policy}")
     if options.query_limit is not None and options.query_limit <= 0:
         raise ValueError(f"query_limit: expected positive integer or None, got {options.query_limit}")
     if options.mode == "adaptive" and not options.tau_grid:
         raise ValueError("tau_grid: expected non-empty adaptive grid, got empty")
     if options.fit_seed_mode not in {"labeled", "base"}:
-        raise ValueError(
-            f"fit_seed_mode: expected labeled or base, got {options.fit_seed_mode}"
-        )
+        raise ValueError(f"fit_seed_mode: expected labeled or base, got {options.fit_seed_mode}")
     if options.fit_seed_mode == "base" and options.policies != ("tdm",):
-        raise ValueError(
-            f"policies: expected tdm-only base seed mode, got {options.policies}"
-        )
+        raise ValueError(f"policies: expected tdm-only base seed mode, got {options.policies}")
 
 
 def _validated_tau_grid(values: Sequence[float]) -> tuple[float, ...]:
@@ -165,8 +165,12 @@ def _check_bundle_split(record: HeadRecord, fold: Fold) -> None:
 
 
 def _obtain_heads(
-    data: DescentData, options: RunnerOptions, fold: Fold, bundle: HeadBundle | None,
-    members: Sequence[np.ndarray], node_zoom: np.ndarray,
+    data: DescentData,
+    options: RunnerOptions,
+    fold: Fold,
+    bundle: HeadBundle | None,
+    members: Sequence[np.ndarray],
+    node_zoom: np.ndarray,
 ) -> tuple[dict[str, torch.nn.Module], list[HeadRecord], dict[str, Mapping[str, Any]]]:
     modules, records, metrics = {}, [], {}
     for policy in fit_policy_names(options.policies):
@@ -179,13 +183,28 @@ def _obtain_heads(
             if options.fit_seed_mode == "base":
                 fit_options = replace(fit_options, seed_override=fold.seed)
             module, fit_metrics = fit_head(
-                policy, data.arrays["node_emb"], data.arrays["query_emb"], _train_rows(data, fold),
-                fold.split.train_node_mask, members, base_seed=fold.seed, fold=fold.index,
-                tree=data.tree, node_zoom=node_zoom, options=fit_options, device=options.device,
+                policy,
+                data.arrays["node_emb"],
+                data.arrays["query_emb"],
+                _train_rows(data, fold),
+                fold.split.train_node_mask,
+                members,
+                base_seed=fold.seed,
+                fold=fold.index,
+                tree=data.tree,
+                node_zoom=node_zoom,
+                options=fit_options,
+                device=options.device,
             )
             record = make_head_record(
-                policy, fold.seed, fold.index, module, train_q=fold.split.train_q,
-                val_q=fold.split.val_q, test_q=fold.split.test_q, fit_metrics=fit_metrics,
+                policy,
+                fold.seed,
+                fold.index,
+                module,
+                train_q=fold.split.train_q,
+                val_q=fold.split.val_q,
+                test_q=fold.split.test_q,
+                fit_metrics=fit_metrics,
             )
         modules[policy], metrics[policy] = module, fit_metrics
         records.append(record)
@@ -193,14 +212,22 @@ def _obtain_heads(
 
 
 def _score_head(
-    module: torch.nn.Module, data: DescentData, queries: np.ndarray,
-    sizes: np.ndarray, zoom: np.ndarray, device: str,
+    module: torch.nn.Module,
+    data: DescentData,
+    queries: np.ndarray,
+    sizes: np.ndarray,
+    zoom: np.ndarray,
+    device: str,
 ) -> np.ndarray:
     if type(module) is M1cModule:
         return _direct_priority(module, data, queries, device)
     scorer = HeadScorer(
-        module, data.arrays["node_emb"], subtree_size=sizes, node_zoom=zoom,
-        device=device, optimized=True,
+        module,
+        data.arrays["node_emb"],
+        subtree_size=sizes,
+        node_zoom=zoom,
+        device=device,
+        optimized=True,
     )
     priority, _ = scorer.matrices(data.arrays["query_emb"][queries])
     return np.asarray(priority, dtype=np.float32)
@@ -208,16 +235,15 @@ def _score_head(
 
 @torch.no_grad()
 def _direct_priority(
-    module: M1cModule, data: DescentData, queries: np.ndarray, device: str,
+    module: M1cModule,
+    data: DescentData,
+    queries: np.ndarray,
+    device: str,
 ) -> np.ndarray:
     target = torch.device(device)
     head = module.eval().to(target)
-    nodes = torch.as_tensor(
-        np.asarray(data.arrays["node_emb"], dtype=np.float32), device=target
-    )
-    query_values = torch.as_tensor(
-        np.asarray(data.arrays["query_emb"][queries], dtype=np.float32), device=target
-    )
+    nodes = torch.as_tensor(np.asarray(data.arrays["node_emb"], dtype=np.float32), device=target)
+    query_values = torch.as_tensor(np.asarray(data.arrays["query_emb"][queries], dtype=np.float32), device=target)
     output = np.empty((len(query_values), len(nodes)), dtype=np.float32)
     for index, query in enumerate(query_values):
         aligned = query.unsqueeze(0).expand(len(nodes), -1)
@@ -227,10 +253,17 @@ def _direct_priority(
 
 
 def _variance_outputs(
-    module: RungModule, data: DescentData, queries: np.ndarray, device: str,
+    module: RungModule,
+    data: DescentData,
+    queries: np.ndarray,
+    device: str,
 ) -> tuple[np.ndarray, np.ndarray]:
     location, scale, _ = rung_matrices(
-        module, data.arrays["node_emb"], data.arrays["query_emb"], queries, device=device,
+        module,
+        data.arrays["node_emb"],
+        data.arrays["query_emb"],
+        queries,
+        device=device,
     )
     return np.asarray(location, np.float32), np.asarray(scale, np.float32)
 
@@ -238,8 +271,7 @@ def _variance_outputs(
 def _budget_points(options: RunnerOptions, data: DescentData) -> tuple[CapAccounting, ...]:
     view = data.tree.index_view()
     points = tuple(
-        budget_percent_to_cap(value, len(data.tree.nodes), len(view.roots))
-        for value in sorted(options.budget_pcts)
+        budget_percent_to_cap(value, len(data.tree.nodes), len(view.roots)) for value in sorted(options.budget_pcts)
     )
     caps = [point.requested_cap for point in points]
     if not points or len(set(caps)) != len(caps):
@@ -248,25 +280,49 @@ def _budget_points(options: RunnerOptions, data: DescentData) -> tuple[CapAccoun
 
 
 def _empty_rows() -> dict[str, list[Any]]:
-    return {key: [] for key in (*("seed", "fold", "query", "site", "arm"), "budget_pct",
-                                "requested_cap", "realized_cap", "reached", "rank", "tau")}
+    return {
+        key: []
+        for key in (
+            *("seed", "fold", "query", "site", "arm"),
+            "budget_pct",
+            "requested_cap",
+            "realized_cap",
+            "reached",
+            "rank",
+            "tau",
+        )
+    }
 
 
 def _append_row(
-    rows: dict[str, list[Any]], *, fold: Fold, query: int, site: int, arm: int,
-    budget_pct: float, requested_cap: int, visited: Sequence[int], reached: int,
-    rank: int, tau: float = math.nan,
+    rows: dict[str, list[Any]],
+    *,
+    fold: Fold,
+    query: int,
+    site: int,
+    arm: int,
+    budget_pct: float,
+    requested_cap: int,
+    visited: Sequence[int],
+    reached: int,
+    rank: int,
+    tau: float = math.nan,
 ) -> None:
-    values = (fold.seed, fold.index, query, site, arm, budget_pct, requested_cap,
-              len(visited), reached, rank, tau)
+    values = (fold.seed, fold.index, query, site, arm, budget_pct, requested_cap, len(visited), reached, rank, tau)
     for key, value in zip(rows, values, strict=True):
         rows[key].append(value)
 
 
 def _fixed_records(
-    rows: dict[str, list[Any]], visits: list[Sequence[int]] | None, priority: np.ndarray,
-    cosine: np.ndarray, queries: np.ndarray, data: DescentData, fold: Fold,
-    arm_index: int, points: Sequence[CapAccounting],
+    rows: dict[str, list[Any]],
+    visits: list[Sequence[int]] | None,
+    priority: np.ndarray,
+    cosine: np.ndarray,
+    queries: np.ndarray,
+    data: DescentData,
+    fold: Fold,
+    arm_index: int,
+    points: Sequence[CapAccounting],
 ) -> None:
     view, targets = data.tree.index_view(), np.asarray(data.arrays["gt"], dtype=np.int64)
     maximum = max(point.requested_cap for point in points)
@@ -277,30 +333,50 @@ def _fixed_records(
             prefix = order[: point.requested_cap]
             reached, rank = plain_rank(cosine[local], target, prefix)
             _append_row(
-                rows, fold=fold, query=int(query), site=site, arm=arm_index,
-                budget_pct=point.requested_percent, requested_cap=point.requested_cap,
-                visited=prefix, reached=reached, rank=rank,
+                rows,
+                fold=fold,
+                query=int(query),
+                site=site,
+                arm=arm_index,
+                budget_pct=point.requested_percent,
+                requested_cap=point.requested_cap,
+                visited=prefix,
+                reached=reached,
+                rank=rank,
             )
             if visits is not None:
                 visits.append(prefix)
 
 
 def _validation_reach(
-    queries: np.ndarray, priority: np.ndarray, cosine: np.ndarray, data: DescentData,
-    tau: float, cap: int, stop_k: int,
+    queries: np.ndarray,
+    priority: np.ndarray,
+    cosine: np.ndarray,
+    data: DescentData,
+    tau: float,
+    cap: int,
+    stop_k: int,
 ) -> float:
     view, targets = data.tree.index_view(), np.asarray(data.arrays["gt"], dtype=np.int64)
     reached = 0
     for local, query in enumerate(queries):
         visited = adaptive_order(
-            view.roots, view.children, priority[local], cosine[local], tau, cap, stop_k=stop_k,
+            view.roots,
+            view.children,
+            priority[local],
+            cosine[local],
+            tau,
+            cap,
+            stop_k=stop_k,
         )
         reached += int(int(targets[query]) in set(visited))
     return 100.0 * reached / len(queries)
 
 
 def _select_tau(
-    grid: Sequence[float], callback, target_reach: float,
+    grid: Sequence[float],
+    callback,
+    target_reach: float,
 ) -> tuple[float, float, bool]:
     best_tau, best_reach = None, -math.inf
     for tau in sorted(float(value) for value in grid):
@@ -315,21 +391,43 @@ def _select_tau(
 
 
 def _adaptive_records(
-    rows: dict[str, list[Any]], visits: list[Sequence[int]] | None, priority: np.ndarray,
-    cosine: np.ndarray, queries: np.ndarray, data: DescentData, fold: Fold,
-    arm_index: int, tau: float, cap: int, stop_k: int,
+    rows: dict[str, list[Any]],
+    visits: list[Sequence[int]] | None,
+    priority: np.ndarray,
+    cosine: np.ndarray,
+    queries: np.ndarray,
+    data: DescentData,
+    fold: Fold,
+    arm_index: int,
+    tau: float,
+    cap: int,
+    stop_k: int,
 ) -> None:
     view, targets = data.tree.index_view(), np.asarray(data.arrays["gt"], dtype=np.int64)
     for local, query in enumerate(queries):
         visited = adaptive_order(
-            view.roots, view.children, priority[local], cosine[local], tau, cap, stop_k=stop_k,
+            view.roots,
+            view.children,
+            priority[local],
+            cosine[local],
+            tau,
+            cap,
+            stop_k=stop_k,
         )
         target = int(targets[query])
         reached, rank = plain_rank(cosine[local], target, visited)
         _append_row(
-            rows, fold=fold, query=int(query), site=int(fold.split.node_root[target]),
-            arm=arm_index, budget_pct=math.nan, requested_cap=cap, visited=visited,
-            reached=reached, rank=rank, tau=tau,
+            rows,
+            fold=fold,
+            query=int(query),
+            site=int(fold.split.node_root[target]),
+            arm=arm_index,
+            budget_pct=math.nan,
+            requested_cap=cap,
+            visited=visited,
+            reached=reached,
+            rank=rank,
+            tau=tau,
         )
         if visits is not None:
             visits.append(visited)
@@ -353,7 +451,9 @@ def _fixed_table(records: CanonicalRecords, options: RunnerOptions) -> dict[str,
 
 
 def _adaptive_table(
-    records: CanonicalRecords, options: RunnerOptions, n_nodes: int,
+    records: CanonicalRecords,
+    options: RunnerOptions,
+    n_nodes: int,
 ) -> dict[str, Any]:
     arm_col, realized = np.asarray(records.columns["arm"]), np.asarray(records.columns["realized_cap"])
     table = {}
@@ -368,7 +468,10 @@ def _adaptive_table(
 
 
 def _aligned_masks(
-    records: CanonicalRecords, arm: int, baseline: int, budget: float | None,
+    records: CanonicalRecords,
+    arm: int,
+    baseline: int,
+    budget: float | None,
 ) -> tuple[np.ndarray, np.ndarray]:
     arms, pcts = np.asarray(records.columns["arm"]), np.asarray(records.columns["budget_pct"])
     left, right = arms == arm, arms == baseline
@@ -386,7 +489,9 @@ def _aligned_masks(
 
 
 def _paired_cell(
-    records: CanonicalRecords, left: np.ndarray, right: np.ndarray,
+    records: CanonicalRecords,
+    left: np.ndarray,
+    right: np.ndarray,
     options: RunnerOptions,
 ) -> dict[str, Any]:
     rank, reached = np.asarray(records.columns["rank"]), np.asarray(records.columns["reached"])
@@ -394,8 +499,11 @@ def _paired_cell(
     left_values = retrieval_metrics(reached[left], rank[left], options.k_values).vectors
     right_values = retrieval_metrics(reached[right], rank[right], options.k_values).vectors
     return paired_percentage_cell(
-        site, left_values, right_values,
-        n_boot=options.n_boot, seed=options.bootstrap_seed,
+        site,
+        left_values,
+        right_values,
+        n_boot=options.n_boot,
+        seed=options.bootstrap_seed,
     )
 
 
@@ -410,18 +518,22 @@ def _paired_summary(records: CanonicalRecords, options: RunnerOptions) -> dict[s
         for budget in budgets:
             left, right = _aligned_masks(records, arm_index, baseline, budget)
             cells["adaptive" if budget is None else budget_label(budget)] = _paired_cell(
-                records, left, right, options,
+                records,
+                left,
+                right,
+                options,
             )
         output[arm] = cells if options.mode == "fixed" else cells["adaptive"]
     return output
 
 
 def summarize_records(
-    records: CanonicalRecords, options: RunnerOptions, n_nodes: int,
+    records: CanonicalRecords,
+    options: RunnerOptions,
+    n_nodes: int,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Summarize an existing canonical record batch under runner options."""
-    table = (_fixed_table(records, options) if options.mode == "fixed"
-             else _adaptive_table(records, options, n_nodes))
+    table = _fixed_table(records, options) if options.mode == "fixed" else _adaptive_table(records, options, n_nodes)
     return table, _paired_summary(records, options)
 
 
@@ -431,7 +543,14 @@ def _query_ids(fold: Fold, limit: int | None) -> np.ndarray:
 
 
 def _variance_priorities(
-    policy: str, module: RungModule, data: DescentData, fold: Fold, test_q: np.ndarray, cosine_val: np.ndarray, options: RunnerOptions, sizes: np.ndarray,
+    policy: str,
+    module: RungModule,
+    data: DescentData,
+    fold: Fold,
+    test_q: np.ndarray,
+    cosine_val: np.ndarray,
+    options: RunnerOptions,
+    sizes: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray, Mapping[str, Any]]:
     del sizes
     val_q = np.asarray(fold.split.val_q, dtype=np.int64)
@@ -445,18 +564,34 @@ def _variance_priorities(
     best_value, best_hits = None, -1
     for value in grid:
         priority = mu_val + float(value) * scale * sigma_val
-        hits = sum(int(int(targets[q]) in set(bestfirst_order(view.roots, view.children, priority[i], cap))) for i, q in enumerate(val_q))
+        hits = sum(
+            int(int(targets[q]) in set(bestfirst_order(view.roots, view.children, priority[i], cap)))
+            for i, q in enumerate(val_q)
+        )
         if hits > best_hits:
             best_value, best_hits = float(value), hits
     val = mu_val + float(best_value) * scale * sigma_val
     test = mu_test + float(best_value) * scale * sigma_test
-    return test.astype(np.float32), val.astype(np.float32), {"scale": best_value, "val_reach": round(100.0 * best_hits / len(val_q), 2)}
+    return (
+        test.astype(np.float32),
+        val.astype(np.float32),
+        {"scale": best_value, "val_reach": round(100.0 * best_hits / len(val_q), 2)},
+    )
 
 
 def _priority_pair(
-    policy: str, modules: Mapping[str, torch.nn.Module], data: DescentData, fold: Fold,
-    test_q: np.ndarray, cosine_val: np.ndarray, cosine_test: np.ndarray,
-    options: RunnerOptions, sizes: np.ndarray, zoom: np.ndarray, depth: np.ndarray, direct: tuple[np.ndarray, np.ndarray] | None,
+    policy: str,
+    modules: Mapping[str, torch.nn.Module],
+    data: DescentData,
+    fold: Fold,
+    test_q: np.ndarray,
+    cosine_val: np.ndarray,
+    cosine_test: np.ndarray,
+    options: RunnerOptions,
+    sizes: np.ndarray,
+    zoom: np.ndarray,
+    depth: np.ndarray,
+    direct: tuple[np.ndarray, np.ndarray] | None,
 ) -> tuple[np.ndarray, np.ndarray | None, Mapping[str, Any]]:
     val_q = np.asarray(fold.split.val_q, dtype=np.int64)
     if policy == "cosine":
@@ -465,9 +600,7 @@ def _priority_pair(
         return oracle_priority(cosine_test, data.tree), oracle_priority(cosine_val, data.tree), {}
     if policy in ZOOMEYE_BIASES:
         if direct is None:
-            raise ValueError(
-                f"policy: expected direct_pinball dependency, got missing for {policy}"
-            )
+            raise ValueError(f"policy: expected direct_pinball dependency, got missing for {policy}")
         test = zoomeye_priority(cosine_test, direct[1], depth, ZOOMEYE_BIASES[policy])
         val = zoomeye_priority(cosine_val, direct[0], depth, ZOOMEYE_BIASES[policy]) if len(cosine_val) else None
         return test, val, {"bias": ZOOMEYE_BIASES[policy]}
@@ -481,7 +614,12 @@ def _priority_pair(
 
 
 def _run_fold(
-    data: DescentData, options: RunnerOptions, fold: Fold, bundle: HeadBundle | None, rows: dict[str, list[Any]], visits: list[Sequence[int]] | None,
+    data: DescentData,
+    options: RunnerOptions,
+    fold: Fold,
+    bundle: HeadBundle | None,
+    rows: dict[str, list[Any]],
+    visits: list[Sequence[int]] | None,
 ) -> tuple[list[HeadRecord], dict[str, Mapping[str, Any]], list[Mapping[str, Any]]]:
     view = data.tree.index_view()
     sizes = subtree_sizes(data.tree).astype(np.float32)
@@ -491,10 +629,17 @@ def _run_fold(
     test_q, val_q = _query_ids(fold, options.query_limit), np.asarray(fold.split.val_q, np.int64)
     cosine_test = cosine_matrices(data.arrays["query_emb"][test_q], data.arrays["node_emb"], device=options.device)
     needs_val = options.mode == "adaptive" or requires_variance_scores(options.policies)
-    cosine_val = cosine_matrices(data.arrays["query_emb"][val_q], data.arrays["node_emb"], device=options.device) if needs_val else np.empty((0, len(data.tree.nodes)), np.float32)
+    cosine_val = (
+        cosine_matrices(data.arrays["query_emb"][val_q], data.arrays["node_emb"], device=options.device)
+        if needs_val
+        else np.empty((0, len(data.tree.nodes)), np.float32)
+    )
     direct = None
     if requires_direct_scores(options.policies):
-        direct = (_score_head(modules["direct_pinball"], data, val_q, sizes, zoom, options.device), _score_head(modules["direct_pinball"], data, test_q, sizes, zoom, options.device))
+        direct = (
+            _score_head(modules["direct_pinball"], data, val_q, sizes, zoom, options.device),
+            _score_head(modules["direct_pinball"], data, test_q, sizes, zoom, options.device),
+        )
     points = _budget_points(options, data) if options.mode == "fixed" else ()
     cap = min(
         len(data.tree.nodes),
@@ -503,23 +648,47 @@ def _run_fold(
     selections = []
     for arm_index, policy in enumerate(options.policies):
         test, val, extra = _priority_pair(
-            policy, modules, data, fold, test_q, cosine_val, cosine_test,
-            options, sizes, zoom, depth, direct,
+            policy,
+            modules,
+            data,
+            fold,
+            test_q,
+            cosine_val,
+            cosine_test,
+            options,
+            sizes,
+            zoom,
+            depth,
+            direct,
         )
         fit_metrics[policy] = {**fit_metrics.get(policy, {}), **extra}
         if options.mode == "fixed":
             _fixed_records(rows, visits, test, cosine_test, test_q, data, fold, arm_index, points)
         else:
-            callback = lambda tau: _validation_reach(val_q, val, cosine_val, data, tau, cap, options.stop_k)
+
+            def callback(tau):
+                return _validation_reach(val_q, val, cosine_val, data, tau, cap, options.stop_k)
+
             tau, reach, cleared = _select_tau(options.tau_grid, callback, options.target_reach)
-            selections.append({"seed": fold.seed, "fold": fold.index, "arm": policy,
-                               "tau": tau, "val_reach": round(reach, 2), "cleared_target": cleared})
+            selections.append(
+                {
+                    "seed": fold.seed,
+                    "fold": fold.index,
+                    "arm": policy,
+                    "tau": tau,
+                    "val_reach": round(reach, 2),
+                    "cleared_target": cleared,
+                }
+            )
             _adaptive_records(rows, visits, test, cosine_test, test_q, data, fold, arm_index, tau, cap, options.stop_k)
     return heads, fit_metrics, selections
 
 
 def run_descent(
-    data: DescentData, options: RunnerOptions, *, head_bundle: HeadBundle | None = None,
+    data: DescentData,
+    options: RunnerOptions,
+    *,
+    head_bundle: HeadBundle | None = None,
 ) -> DescentResult:
     """Run all seeds and folds and return canonical records plus summaries."""
     if options.mode == "adaptive":
@@ -527,13 +696,12 @@ def run_descent(
     _validate_options(options)
     rows, visits = _empty_rows(), [] if options.record_visits else None
     heads, selections = [], []
-    fit: dict[str, list[Mapping[str, Any]]] = {
-        policy: [] for policy in options.policies
-    }
+    fit: dict[str, list[Mapping[str, Any]]] = {policy: [] for policy in options.policies}
     targets = np.asarray(data.arrays["gt"], dtype=np.int64)
     for seed in options.seeds:
-        folds = site_kfold(data.tree, targets, k=options.k, seed=seed, val_frac=options.val_frac,
-                           strict_nodes=options.strict_nodes)
+        folds = site_kfold(
+            data.tree, targets, k=options.k, seed=seed, val_frac=options.val_frac, strict_nodes=options.strict_nodes
+        )
         for fold in folds:
             fold_heads, metrics, selected = _run_fold(data, options, fold, head_bundle, rows, visits)
             heads.extend(fold_heads)
@@ -546,11 +714,23 @@ def run_descent(
     frozen_fit = {policy: tuple(values) for policy, values in fit.items()}
     tau_grid = options.tau_grid if options.mode == "adaptive" else ()
     return DescentResult(
-        records, table, paired, tuple(selections), frozen_fit, tuple(heads), tau_grid,
+        records,
+        table,
+        paired,
+        tuple(selections),
+        frozen_fit,
+        tuple(heads),
+        tau_grid,
     )
 
 
 __all__ = [
-    "DescentData", "DescentResult", "RunnerOptions", "ZOOMEYE_BIASES",
-    "load_descent_data", "resolve_tau_grid", "run_descent", "summarize_records",
+    "DescentData",
+    "DescentResult",
+    "RunnerOptions",
+    "ZOOMEYE_BIASES",
+    "load_descent_data",
+    "resolve_tau_grid",
+    "run_descent",
+    "summarize_records",
 ]

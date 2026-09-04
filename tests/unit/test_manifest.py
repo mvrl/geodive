@@ -100,11 +100,17 @@ def test_submitted_manifest_ignores_camera_only_input_presence(tmp_path: Path) -
     exact_cap.write_text("{}\n", encoding="utf-8")
     present = _external_inputs(config, paths)
     assert present == absent
-    assert present == [{
-        "name": "mechanism_exact_cap", "path": str(exact_cap), "available": False,
-        "bytes": None, "sha256": None, "required_profiles": ["camera_ready"],
-        "consumers": ["report", "verify"],
-    }]
+    assert present == [
+        {
+            "name": "mechanism_exact_cap",
+            "path": str(exact_cap),
+            "available": False,
+            "bytes": None,
+            "sha256": None,
+            "required_profiles": ["camera_ready"],
+            "consumers": ["report", "verify"],
+        }
+    ]
 
 
 def test_figure_manifest_claims_only_renderer_consumed_custody_input() -> None:
@@ -129,9 +135,7 @@ def test_manifest_covers_each_profile_reference_table() -> None:
         assert f"results:paper/artifacts/reference_tables/{name}.tex" in paths
 
     config = load_report_config(ROOT / "paper/configs/tables_camera_ready.yaml")
-    paths = {
-        entry["path"] for entry in _asset_artifacts("M-T1", SUBMITTED, {}, config)
-    }
+    paths = {entry["path"] for entry in _asset_artifacts("M-T1", SUBMITTED, {}, config)}
     assert any("reference_tables_camera_ready/tab_ablation_joint.tex" in path for path in paths)
 
 
@@ -157,7 +161,9 @@ def test_tracked_files_contain_no_machine_paths() -> None:
     """Keep checkout-specific roots out of every tracked file that ships."""
     result = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
-        cwd=ROOT, check=True, capture_output=True,
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
     )
     for relative in result.stdout.decode("utf-8").split("\0"):
         path = ROOT / relative

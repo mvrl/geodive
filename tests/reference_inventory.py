@@ -98,6 +98,4 @@ def require(root: Path, name: str) -> Path:
         path = root / relative
         if _matches_expected_kind(path, relative):
             return path
-    raise AssertionError(
-        f"{name}: expected an entry under the configured reference root, got {path}"
-    )
+    raise AssertionError(f"{name}: expected an entry under the configured reference root, got {path}")

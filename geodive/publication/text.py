@@ -136,7 +136,9 @@ def _validate_cell_summary(path: Path, values: Mapping[str, np.ndarray], arms: l
             for metric in ("reach", "R@10"):
                 actual = float(summary[arm_name][budget_key][metric])
                 if abs(float(computed[metric]) - actual) > 1e-9:
-                    raise ValueError(f"cell.{arm_name}.{budget_key}.{metric}: expected {actual}, got {computed[metric]}")
+                    raise ValueError(
+                        f"cell.{arm_name}.{budget_key}.{metric}: expected {actual}, got {computed[metric]}"
+                    )
 
 
 def _collect_pointer_records(config: TextReportConfig) -> dict[str, list[np.ndarray]]:
@@ -176,7 +178,9 @@ def _pool_pointer(config: TextReportConfig, collected: Mapping[str, list[np.ndar
                 seed_mask = mask & (values["seed"] == seed)
                 actual_queries = values["query"][seed_mask].tolist()
                 if len(actual_queries) != config.expected_queries or set(actual_queries) != reference_queries[seed]:
-                    raise ValueError(f"{arm_name}.{budget}.seed.{seed}: expected complete query partition, got mismatch")
+                    raise ValueError(
+                        f"{arm_name}.{budget}.seed.{seed}: expected complete query partition, got mismatch"
+                    )
             metrics = _metrics(values["reached"][mask], values["rank"][mask])
             table[arm_name][str(float(budget))] = {
                 key: value if key == "n" else round(float(value), 6) for key, value in metrics.items()
@@ -188,14 +192,22 @@ def aggregate_rlp_text(config: TextReportConfig, mode: str) -> ArtifactInfo:
     """Validate and pool the configured pointer-policy cell records."""
     table = _pool_pointer(config, _collect_pointer_records(config))
     payload = {
-        "meta": {"method": "pooled pointer record counts", "queries": config.expected_queries,
-                 "seeds": list(config.seeds), "folds": list(config.folds)},
+        "meta": {
+            "method": "pooled pointer record counts",
+            "queries": config.expected_queries,
+            "seeds": list(config.seeds),
+            "folds": list(config.folds),
+        },
         "table": table,
     }
     return atomic_write(config.output, payload, kind="json", mode=mode)
 
 
 __all__ = [
-    "ablation_text_cells", "aggregate_rlp_text", "encoder_text_rows", "load_text_result",
-    "main_text_cells", "ten_text_cells",
+    "ablation_text_cells",
+    "aggregate_rlp_text",
+    "encoder_text_rows",
+    "load_text_result",
+    "main_text_cells",
+    "ten_text_cells",
 ]

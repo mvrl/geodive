@@ -31,11 +31,16 @@ from run.rerank import main
 
 def _records():
     columns = {
-        "seed": [0, 0, 0, 0], "fold": [0, 0, 1, 1],
-        "query": [0, 0, 1, 1], "site": [10, 10, 11, 11],
-        "arm": [0, 0, 0, 0], "budget_pct": [50.0, 100.0, 50.0, 100.0],
-        "requested_cap": [4, 8, 4, 8], "realized_cap": [4, 8, 4, 8],
-        "reached": [1, 1, 1, 1], "rank": [2, 2, 2, 2],
+        "seed": [0, 0, 0, 0],
+        "fold": [0, 0, 1, 1],
+        "query": [0, 0, 1, 1],
+        "site": [10, 10, 11, 11],
+        "arm": [0, 0, 0, 0],
+        "budget_pct": [50.0, 100.0, 50.0, 100.0],
+        "requested_cap": [4, 8, 4, 8],
+        "realized_cap": [4, 8, 4, 8],
+        "reached": [1, 1, 1, 1],
+        "rank": [2, 2, 2, 2],
         "tau": [np.nan] * 4,
     }
     visits = ([0, 1, 2, 3], list(range(8)), [7, 6, 5, 4], list(range(7, -1, -1)))
@@ -44,36 +49,54 @@ def _records():
 
 def _cosine() -> np.ndarray:
     return np.asarray(
-        [[0.9, 1.0, 0.2, 0.1, 0.0, -0.1, -0.2, -0.3],
-         [-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.9, 0.8]],
+        [[0.9, 1.0, 0.2, 0.1, 0.0, -0.1, -0.2, -0.3], [-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.9, 0.8]],
         dtype=np.float32,
     )
 
 
 def _patches() -> PatchCache:
     gallery = np.asarray(
-        [[[0.9, 0.0]], [[1.0, 0.0]], [[0.2, 0.0]], [[0.1, 0.0]],
-         [[0.0, 0.1]], [[0.0, 0.2]], [[0.0, 1.0]], [[0.0, 0.9]]],
+        [
+            [[0.9, 0.0]],
+            [[1.0, 0.0]],
+            [[0.2, 0.0]],
+            [[0.1, 0.0]],
+            [[0.0, 0.1]],
+            [[0.0, 0.2]],
+            [[0.0, 1.0]],
+            [[0.0, 0.9]],
+        ],
         dtype=np.float16,
     )
     query = np.asarray([[[1.0, 0.0]], [[0.0, 1.0]]], dtype=np.float16)
-    info = PatchCacheInfo(Path("patches"), gallery.shape, query.shape, "float16",
-                          "image_patches", "bound", {})
+    info = PatchCacheInfo(Path("patches"), gallery.shape, query.shape, "float16", "image_patches", "bound", {})
     return PatchCache(info, gallery, query)
 
 
 def test_prefix_expansion_uses_exact_source_prefixes_and_fails_closed() -> None:
     batch = expand_budget_prefixes(
-        _records(), (50.0, 75.0, 100.0), n_nodes=8, n_roots=2, arms=("sizeaware",),
+        _records(),
+        (50.0, 75.0, 100.0),
+        n_nodes=8,
+        n_roots=2,
+        arms=("sizeaware",),
     )
     assert batch.caps.tolist() == [4, 4, 6, 6, 8, 8]
     assert [batch.visit(index).tolist() for index in range(len(batch))] == [
-        [0, 1, 2, 3], [7, 6, 5, 4], [0, 1, 2, 3, 4, 5],
-        [7, 6, 5, 4, 3, 2], list(range(8)), list(range(7, -1, -1)),
+        [0, 1, 2, 3],
+        [7, 6, 5, 4],
+        [0, 1, 2, 3, 4, 5],
+        [7, 6, 5, 4, 3, 2],
+        list(range(8)),
+        list(range(7, -1, -1)),
     ]
     with pytest.raises(ValueError, match="expected every trajectory to cover 10 nodes"):
         expand_budget_prefixes(
-            _records(), (100.0,), n_nodes=10, n_roots=2, arms=("sizeaware",),
+            _records(),
+            (100.0,),
+            n_nodes=10,
+            n_roots=2,
+            arms=("sizeaware",),
         )
 
 
@@ -93,8 +116,14 @@ def test_plain_and_maxsim_share_one_visited_cohort() -> None:
 
 def test_plain_text_rerank_does_not_require_patch_tokens() -> None:
     result = evaluate_visited(
-        _records(), _cosine(), [0, 7], None, n_nodes=8, n_roots=2,
-        arms=("sizeaware",), n_boot=10,
+        _records(),
+        _cosine(),
+        [0, 7],
+        None,
+        n_nodes=8,
+        n_roots=2,
+        arms=("sizeaware",),
+        n_boot=10,
     )
     assert result.records.arms == ("sizeaware_plain",)
     assert result.scores.maxsim_rank is None
@@ -121,11 +150,16 @@ def test_runner_rejects_any_configured_arm_missing_from_records(
     config = SimpleNamespace(arms=("sizeaware", "cosine"))
     with pytest.raises(ValueError) as exc_info:
         rerank_runner._visited_result(
-            config, None, None, None, None, "visited.records.npz", True,
+            config,
+            None,
+            None,
+            None,
+            None,
+            "visited.records.npz",
+            True,
         )
     assert str(exc_info.value) == (
-        "arms: expected every configured name in visited.records.npz, "
-        "got missing ['cosine']"
+        "arms: expected every configured name in visited.records.npz, got missing ['cosine']"
     )
 
 
@@ -133,24 +167,33 @@ def _write_bound_cache(stem: Path) -> None:
     nodes = _cosine().T.copy()
     queries = np.eye(2, dtype=np.float32)
     arrays = {
-        "node_emb": nodes, "query_emb": queries, "gt": np.asarray([0, 7]),
-        "size_fracs": np.ones(2, np.float32), "anc_idx": np.asarray([0, 7]),
-        "gap": np.zeros(2, np.float32), "query_idx": np.arange(2),
+        "node_emb": nodes,
+        "query_emb": queries,
+        "gt": np.asarray([0, 7]),
+        "size_fracs": np.ones(2, np.float32),
+        "anc_idx": np.asarray([0, 7]),
+        "gap": np.zeros(2, np.float32),
+        "query_idx": np.arange(2),
         "target_score": np.asarray([0.9, 0.8], np.float32),
         "dzoom": np.zeros(2, np.int64),
     }
     stem.parent.mkdir(parents=True)
     np.savez(stem.with_suffix(".npz"), **arrays)
     metadata = {
-        "dataset": "synthetic", "encoder": "synthetic", "n_queries": 2,
-        "n_gap_rows": 2, "node_ids": [f"0_{index}_0" for index in range(8)],
-        "categories": ["a", "b"], "query_crop": {},
+        "dataset": "synthetic",
+        "encoder": "synthetic",
+        "n_queries": 2,
+        "n_gap_rows": 2,
+        "node_ids": [f"0_{index}_0" for index in range(8)],
+        "categories": ["a", "b"],
+        "query_crop": {},
     }
     stem.with_suffix(".json").write_text(json.dumps(metadata), encoding="utf-8")
 
 
 def test_rerank_stage_writes_same_cohort_outputs(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     data_root = tmp_path / "data"
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(data_root))
@@ -161,9 +204,15 @@ def test_rerank_stage_writes_same_cohort_outputs(
     np.save(artifact_sibling(patch_stem, ".gallery.npy"), _patches().gallery)
     np.save(artifact_sibling(patch_stem, ".query.npy"), _patches().query)
     identity = validate_bound_cache(cache_stem).identity
-    artifact_sibling(patch_stem, ".patch.json").write_text(json.dumps({
-        "modality": "image_patches", "bound_identity": identity,
-    }), encoding="utf-8")
+    artifact_sibling(patch_stem, ".patch.json").write_text(
+        json.dumps(
+            {
+                "modality": "image_patches",
+                "bound_identity": identity,
+            }
+        ),
+        encoding="utf-8",
+    )
     records_path = data_root / "results/descent/router_all_arms_visited.records.npz"
     records_path.parent.mkdir(parents=True)
     source = _records()
@@ -171,9 +220,7 @@ def test_rerank_stage_writes_same_cohort_outputs(
     columns = {key: np.asarray(value)[selected] for key, value in source.columns.items()}
     visits = [source.visits.row(index) for index in selected]
     write_canonical_records(records_path, make_canonical_records(source.arms, columns, visits))
-    raw = yaml.safe_load(
-        (Path(__file__).parents[2] / "run/configs/rerank_visited.yaml").read_text()
-    )
+    raw = yaml.safe_load((Path(__file__).parents[2] / "run/configs/rerank_visited.yaml").read_text())
     raw["budget_pcts"] = [100.0]
     config_path = tmp_path / "rerank.yaml"
     config_path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
@@ -184,7 +231,9 @@ def test_rerank_stage_writes_same_cohort_outputs(
     assert summary["config"]["gallery_residency"] == "device"
     assert summary["artifacts"]["gallery_residency"] == "device"
     assert summary["metric_schema"] == {
-        "MRR_decimals": 3, "miss_policy": "zero", "unit": "percentage_points",
+        "MRR_decimals": 3,
+        "miss_policy": "zero",
+        "unit": "percentage_points",
     }
     assert summary["metrics"]["fixed"]["sizeaware"]["100.0"]["identical_visited_cohort"]
     assert output.with_suffix(".records.npz").is_file()
@@ -202,7 +251,9 @@ def _metric_values(values: np.ndarray, ranks: np.ndarray) -> dict[str, float | i
 
 @pytest.mark.reference
 def test_real_sizeaware_plain_endpoints_reproduce_both_summaries(
-    bound_cache_stem: Path, router_records: Path, router_summary: Path,
+    bound_cache_stem: Path,
+    router_records: Path,
+    router_summary: Path,
 ) -> None:
     visited_path = router_records.with_name("router_all_arms_visited.records.npz")
     plain_path = router_summary.with_name("rerank_plain.json")
@@ -226,17 +277,24 @@ def test_real_sizeaware_plain_endpoints_reproduce_both_summaries(
 
 def _tied_records(rank: int):
     columns = {
-        "seed": [0], "fold": [0], "query": [0], "site": [10], "arm": [0],
-        "budget_pct": [50.0], "requested_cap": [4], "realized_cap": [4],
-        "reached": [1], "rank": [rank], "tau": [np.nan],
+        "seed": [0],
+        "fold": [0],
+        "query": [0],
+        "site": [10],
+        "arm": [0],
+        "budget_pct": [50.0],
+        "requested_cap": [4],
+        "realized_cap": [4],
+        "reached": [1],
+        "rank": [rank],
+        "tau": [np.nan],
     }
     return make_canonical_records(("sizeaware",), columns, ([0, 1, 2, 3],))
 
 
 def _tied_cosine() -> np.ndarray:
     return np.asarray(
-        [[0.9, 0.9, 1.0, 0.1, 0.0, -0.1, -0.2, -0.3],
-         [-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.9, 0.8]],
+        [[0.9, 0.9, 1.0, 0.1, 0.0, -0.1, -0.2, -0.3], [-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.9, 0.8]],
         dtype=np.float32,
     )
 

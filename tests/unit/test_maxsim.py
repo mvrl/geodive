@@ -61,8 +61,12 @@ def _row_visited_result(
     width = min(shortlist, len(nodes))
     local = torch.topk(torch.as_tensor(cosine[nodes]), width).indices.numpy()
     result = maxsim._candidate_result(
-        query_patches[None], gallery_patches, nodes[local][None], np.asarray([target]),
-        sentinel=len(nodes) + 1, device=torch.device("cpu"),
+        query_patches[None],
+        gallery_patches,
+        nodes[local][None],
+        np.asarray([target]),
+        sentinel=len(nodes) + 1,
+        device=torch.device("cpu"),
         candidate_batch=candidate_batch,
     )
     return int(result.ranks[0]), result.target_scores[0]
@@ -74,15 +78,28 @@ def test_three_universes_have_distinct_hand_computed_semantics() -> None:
     gallery_global = np.asarray([[0.7, 0.0], [1.0, 0.0], [0.9, 0.0], [0.6, 0.0]])
     full = full_gallery_maxsim_ranks(query_patches, gallery_patches, [0])
     top_two = cosine_shortlist_maxsim_ranks(
-        query_global, gallery_global, query_patches, gallery_patches, [0], shortlist=2,
+        query_global,
+        gallery_global,
+        query_patches,
+        gallery_patches,
+        [0],
+        shortlist=2,
     )
     visited = _row_visited_result(
-        query_patches[0], gallery_patches, gallery_global[:, 0], 0,
-        np.asarray([0, 1, 3]), shortlist=2,
+        query_patches[0],
+        gallery_patches,
+        gallery_global[:, 0],
+        0,
+        np.asarray([0, 1, 3]),
+        shortlist=2,
     )[0]
     missing = _row_visited_result(
-        query_patches[0], gallery_patches, gallery_global[:, 0], 0,
-        np.asarray([0, 1, 3]), shortlist=1,
+        query_patches[0],
+        gallery_patches,
+        gallery_global[:, 0],
+        0,
+        np.asarray([0, 1, 3]),
+        shortlist=1,
     )[0]
     assert full.tolist() == [2]
     assert top_two.tolist() == [3]
@@ -98,32 +115,49 @@ def test_maxsim_matches_numpy_brute_force_for_every_universe() -> None:
     gallery_global = rng.normal(size=(7, 4)).astype(np.float32)
     targets = np.asarray([0, 3, 6])
     maxsim = np.stack([_scores(query, gallery_patches) for query in query_patches])
-    expected_full = np.asarray([
-        _strict_rank(maxsim[row], np.arange(7), int(target), 8)
-        for row, target in enumerate(targets)
-    ])
+    expected_full = np.asarray(
+        [_strict_rank(maxsim[row], np.arange(7), int(target), 8) for row, target in enumerate(targets)]
+    )
     cosine = query_global @ gallery_global.T
     candidates = np.argsort(-cosine, axis=1)[:, :4]
-    expected_short = np.asarray([
-        _strict_rank(maxsim[row], candidates[row], int(target), 5)
-        for row, target in enumerate(targets)
-    ])
+    expected_short = np.asarray(
+        [_strict_rank(maxsim[row], candidates[row], int(target), 5) for row, target in enumerate(targets)]
+    )
     actual_full = full_gallery_maxsim_ranks(
-        query_patches, gallery_patches, targets, query_batch=2, gallery_batch=3,
+        query_patches,
+        gallery_patches,
+        targets,
+        query_batch=2,
+        gallery_batch=3,
     )
     actual_short = cosine_shortlist_maxsim_ranks(
-        query_global, gallery_global, query_patches, gallery_patches, targets,
-        cosine_scores=cosine, shortlist=4, query_batch=2, candidate_batch=2,
+        query_global,
+        gallery_global,
+        query_patches,
+        gallery_patches,
+        targets,
+        cosine_scores=cosine,
+        shortlist=4,
+        query_batch=2,
+        candidate_batch=2,
     )
     np.testing.assert_array_equal(actual_full, expected_full)
     np.testing.assert_array_equal(actual_short, expected_short)
     nodes = np.asarray([0, 2, 3, 5, 6])
     local = nodes[np.argsort(-cosine[1, nodes])[:3]]
     expected_visit = _strict_rank(maxsim[1], local, int(targets[1]), len(nodes) + 1)
-    assert _row_visited_result(
-        query_patches[1], gallery_patches, cosine[1], int(targets[1]), nodes,
-        shortlist=3, candidate_batch=2,
-    )[0] == expected_visit
+    assert (
+        _row_visited_result(
+            query_patches[1],
+            gallery_patches,
+            cosine[1],
+            int(targets[1]),
+            nodes,
+            shortlist=3,
+            candidate_batch=2,
+        )[0]
+        == expected_visit
+    )
 
 
 def test_streaming_and_device_resident_scores_are_bit_identical() -> None:
@@ -134,12 +168,18 @@ def test_streaming_and_device_resident_scores_are_bit_identical() -> None:
     candidates = np.tile(np.arange(len(gallery)), (len(query), 1))
     selected = torch.device("cpu")
     info = PatchCacheInfo(
-        Path("synthetic"), gallery.shape, query.shape, "float16",
-        "image_patches", "bound", {},
+        Path("synthetic"),
+        gallery.shape,
+        query.shape,
+        "float16",
+        "image_patches",
+        "bound",
+        {},
     )
     resident = prepare_patch_cache(PatchCache(info, gallery, query), selected, "device")
     streaming_scores = maxsim._maxsim_kernel(
-        maxsim._to_tensor(query, selected), maxsim._gather(gallery, candidates, selected),
+        maxsim._to_tensor(query, selected),
+        maxsim._gather(gallery, candidates, selected),
     ).numpy()
     resident_scores = maxsim._maxsim_kernel(
         maxsim._to_tensor(query, selected),
@@ -148,13 +188,22 @@ def test_streaming_and_device_resident_scores_are_bit_identical() -> None:
     assert resident.gallery.dtype == torch.float16
     assert resident.gallery_residency == "device"
     assert np.array_equal(
-        streaming_scores.view(np.uint32), resident_scores.view(np.uint32),
+        streaming_scores.view(np.uint32),
+        resident_scores.view(np.uint32),
     )
     streaming_ranks = full_gallery_maxsim_ranks(
-        query, gallery, targets, query_batch=2, gallery_batch=5,
+        query,
+        gallery,
+        targets,
+        query_batch=2,
+        gallery_batch=5,
     )
     resident_ranks = full_gallery_maxsim_ranks(
-        query, resident.gallery, targets, query_batch=2, gallery_batch=5,
+        query,
+        resident.gallery,
+        targets,
+        query_batch=2,
+        gallery_batch=5,
     )
     assert np.array_equal(streaming_ranks, resident_ranks)
 
@@ -165,8 +214,13 @@ def test_device_residency_fails_loudly_when_cuda_gallery_does_not_fit(
     gallery = np.zeros((4, 5, 2), dtype=np.float16)
     query = np.zeros((1, 5, 2), dtype=np.float16)
     info = PatchCacheInfo(
-        Path("synthetic"), gallery.shape, query.shape, "float16",
-        "image_patches", "bound", {},
+        Path("synthetic"),
+        gallery.shape,
+        query.shape,
+        "float16",
+        "image_patches",
+        "bound",
+        {},
     )
     required = gallery.nbytes
     monkeypatch.setattr(maxsim, "_validate_device", lambda _: torch.device("cuda"))
@@ -191,14 +245,27 @@ def test_shape_sensitive_target_self_score_golden() -> None:
     query_global = np.asarray([[1.0, 0.0]], dtype=np.float32)
     gallery_global = np.asarray([[1.0, 0.0]] + [[0.0, 0.0]] * 7, dtype=np.float32)
     full = full_gallery_maxsim_ranks(
-        query_patches, gallery_patches, [0], gallery_batch=8,
+        query_patches,
+        gallery_patches,
+        [0],
+        gallery_batch=8,
     )
     shortlist = cosine_shortlist_maxsim_ranks(
-        query_global, gallery_global, query_patches, gallery_patches, [0], shortlist=8,
+        query_global,
+        gallery_global,
+        query_patches,
+        gallery_patches,
+        [0],
+        shortlist=8,
     )
     visited = _row_visited_result(
-        query_patches[0], gallery_patches, gallery_global[:, 0], 0, np.arange(8),
-        shortlist=8, candidate_batch=8,
+        query_patches[0],
+        gallery_patches,
+        gallery_global[:, 0],
+        0,
+        np.arange(8),
+        shortlist=8,
+        candidate_batch=8,
     )[0]
     assert full.tolist() == [1]
     assert shortlist.tolist() == [1]
@@ -223,19 +290,43 @@ def test_target_index_is_not_counted_as_a_competitor(
     query_global = np.asarray([[1.0, 0.0]], dtype=np.float32)
     gallery_global = np.asarray([[1.0, 0.0]] + [[0.0, 0.0]] * 3, dtype=np.float32)
     assert full_gallery_maxsim_ranks(
-        query_patches, gallery_patches, [0], gallery_batch=4,
+        query_patches,
+        gallery_patches,
+        [0],
+        gallery_batch=4,
     ).tolist() == [1]
     assert cosine_shortlist_maxsim_ranks(
-        query_global, gallery_global, query_patches, gallery_patches, [0], shortlist=4,
+        query_global,
+        gallery_global,
+        query_patches,
+        gallery_patches,
+        [0],
+        shortlist=4,
     ).tolist() == [1]
-    assert _row_visited_result(
-        query_patches[0], gallery_patches, gallery_global[:, 0], 0, np.arange(4),
-        shortlist=4, candidate_batch=4,
-    )[0] == 1
+    assert (
+        _row_visited_result(
+            query_patches[0],
+            gallery_patches,
+            gallery_global[:, 0],
+            0,
+            np.arange(4),
+            shortlist=4,
+            candidate_batch=4,
+        )[0]
+        == 1
+    )
     visits = (np.arange(4), np.arange(3, -1, -1))
     assert visited_set_maxsim_ranks(
-        query_patches, gallery_patches, gallery_global[:, 0][None, :], [0], [0, 0],
-        visits.__getitem__, [4, 4], shortlist=4, visited_batch=2, candidate_batch=4,
+        query_patches,
+        gallery_patches,
+        gallery_global[:, 0][None, :],
+        [0],
+        [0, 0],
+        visits.__getitem__,
+        [4, 4],
+        shortlist=4,
+        visited_batch=2,
+        candidate_batch=4,
     ).tolist() == [1, 1]
 
 
@@ -249,33 +340,57 @@ def test_batched_visited_sets_match_row_scoring_bit_for_bit() -> None:
     targets = np.asarray([0, 3, 6, 4, 5, 7], dtype=np.int64)
     queries = np.arange(6, dtype=np.int64)
     visits = (
-        np.asarray([0, 1, 2, 3, 4, 5]), np.asarray([3, 2, 1]),
-        np.asarray([0, 1, 2, 3, 4]), np.asarray([4, 2]),
-        np.asarray([5, 4, 3, 2]), np.asarray([7, 6, 5, 4, 3, 2]),
+        np.asarray([0, 1, 2, 3, 4, 5]),
+        np.asarray([3, 2, 1]),
+        np.asarray([0, 1, 2, 3, 4]),
+        np.asarray([4, 2]),
+        np.asarray([5, 4, 3, 2]),
+        np.asarray([7, 6, 5, 4, 3, 2]),
     )
     widths = np.asarray([len(row) for row in visits], dtype=np.int64)
     row_results = [
         _row_visited_result(
-            query_patches[query], gallery_patches, cosine[query], int(targets[query]),
-            visits[query], shortlist=3, candidate_batch=2,
+            query_patches[query],
+            gallery_patches,
+            cosine[query],
+            int(targets[query]),
+            visits[query],
+            shortlist=3,
+            candidate_batch=2,
         )
         for query in queries
     ]
     expected_ranks = np.asarray([result[0] for result in row_results])
     expected_scores = np.asarray([result[1] for result in row_results])
     batched = maxsim._batched_visited_result(
-        query_patches, gallery_patches, cosine, targets, queries,
-        visits.__getitem__, widths, shortlist=3, device="cpu",
-        visited_batch=4, candidate_batch=2,
+        query_patches,
+        gallery_patches,
+        cosine,
+        targets,
+        queries,
+        visits.__getitem__,
+        widths,
+        shortlist=3,
+        device="cpu",
+        visited_batch=4,
+        candidate_batch=2,
     )
     np.testing.assert_array_equal(batched.ranks, expected_ranks)
     np.testing.assert_array_equal(
-        batched.target_scores.view(np.uint32), expected_scores.view(np.uint32),
+        batched.target_scores.view(np.uint32),
+        expected_scores.view(np.uint32),
     )
     np.testing.assert_array_equal(
         visited_set_maxsim_ranks(
-            query_patches, gallery_patches, cosine, targets, queries,
-            visits.__getitem__, widths, shortlist=3, visited_batch=4,
+            query_patches,
+            gallery_patches,
+            cosine,
+            targets,
+            queries,
+            visits.__getitem__,
+            widths,
+            shortlist=3,
+            visited_batch=4,
             candidate_batch=2,
         ),
         expected_ranks,
@@ -296,13 +411,26 @@ def test_padded_visits_never_compete_with_the_target() -> None:
     visits = (np.asarray([2, 3, 1]), np.asarray([2]))
     widths = np.asarray([3, 1], dtype=np.int64)
     ranks = visited_set_maxsim_ranks(
-        query_patches, gallery_patches, cosine, [2], [0, 0],
-        visits.__getitem__, widths, shortlist=3, visited_batch=2, candidate_batch=3,
+        query_patches,
+        gallery_patches,
+        cosine,
+        [2],
+        [0, 0],
+        visits.__getitem__,
+        widths,
+        shortlist=3,
+        visited_batch=2,
+        candidate_batch=3,
     )
     single = [
         _row_visited_result(
-            query_patches[0], gallery_patches, cosine[0], 2, visit,
-            shortlist=3, candidate_batch=3,
+            query_patches[0],
+            gallery_patches,
+            cosine[0],
+            2,
+            visit,
+            shortlist=3,
+            candidate_batch=3,
         )[0]
         for visit in visits
     ]
@@ -319,9 +447,14 @@ def test_patch_cache_infers_patch_count_and_requires_float16(tmp_path: Path) -> 
     stem = tmp_path / "patches"
     np.save(stem.with_suffix(".gallery.npy"), np.zeros((4, 5, 2), dtype=np.float16))
     np.save(stem.with_suffix(".query.npy"), np.zeros((1, 5, 2), dtype=np.float16))
-    stem.with_suffix(".patch.json").write_text(json.dumps({
-        "modality": "image_patches", "bound_identity": "bound",
-    }))
+    stem.with_suffix(".patch.json").write_text(
+        json.dumps(
+            {
+                "modality": "image_patches",
+                "bound_identity": "bound",
+            }
+        )
+    )
     cache = load_patch_cache(stem, _bound_info(stem))
     assert cache.patch_count == 5
     assert cache.dimension == 2
@@ -337,8 +470,14 @@ def test_patch_cache_checks_identity_when_a_sidecar_is_present(tmp_path: Path) -
     np.save(stem.with_suffix(".gallery.npy"), np.zeros((4, 5, 2), dtype=np.float16))
     np.save(stem.with_suffix(".query.npy"), np.zeros((1, 5, 2), dtype=np.float16))
     assert load_patch_cache(stem, _bound_info(stem)) is not None
-    stem.with_suffix(".patch.json").write_text(json.dumps({
-        "modality": "image_patches", "bound_identity": "another-cache",
-    }), encoding="utf-8")
+    stem.with_suffix(".patch.json").write_text(
+        json.dumps(
+            {
+                "modality": "image_patches",
+                "bound_identity": "another-cache",
+            }
+        ),
+        encoding="utf-8",
+    )
     with pytest.raises(ValueError, match="bound_identity: expected"):
         load_patch_cache(stem, _bound_info(stem))

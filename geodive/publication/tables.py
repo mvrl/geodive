@@ -58,8 +58,7 @@ def _ablation(data: Mapping[str, Any], profile: str) -> dict[str, str]:
     rows: dict[str, str] = {}
     for item in data["rows"]:
         arm, obj, text = item["arm"], item["object"], item["text"]
-        values = (obj["R@5"], obj["R@10"], 100 * obj["MRR"],
-                  text["R@50"], text["R@100"], text["MRR"])
+        values = (obj["R@5"], obj["R@10"], 100 * obj["MRR"], text["R@50"], text["R@100"], text["MRR"])
         selected = item["submitted_display"] if profile == "submitted" else values
         rendered = [f"{float(value):.1f}" for value in selected]
         if arm == "sizeaware":
@@ -84,12 +83,24 @@ def _rerank(data: Mapping[str, Any], profile: str) -> dict[str, str]:
     rows.update(_row("fixed_maxsim", _metrics(fixed["maxsim"]["10.0"], bold=True)))
     rows.update(_row("adaptive_plain", ["6.1\\%", *_metrics(adaptive["plain"])]))
     rows.update(_row("adaptive_maxsim", _metrics(adaptive["maxsim"], bold=True)))
-    rows.update(_row("exhaustive_plain", [
-        "100\\%", *_metrics(exhaustive["exhaustive_cosine_warm_index"]),
-    ]))
-    rows.update(_row("exhaustive_maxsim", [
-        label, *_metrics(exhaustive["warm_cosine_top200_then_maxsim"], bold=True),
-    ]))
+    rows.update(
+        _row(
+            "exhaustive_plain",
+            [
+                "100\\%",
+                *_metrics(exhaustive["exhaustive_cosine_warm_index"]),
+            ],
+        )
+    )
+    rows.update(
+        _row(
+            "exhaustive_maxsim",
+            [
+                label,
+                *_metrics(exhaustive["warm_cosine_top200_then_maxsim"], bold=True),
+            ],
+        )
+    )
     return rows
 
 
@@ -98,8 +109,7 @@ def _text_encoders(data: Mapping[str, Any], _profile: str) -> dict[str, str]:
     for key in ("clip", "openclip", "remoteclip", "georsclip", "siglip2", "adapted"):
         cell = data["rows"][key]
         delta = f"{cell['sizeaware_delta']:+.2f}"
-        values = [f"{cell[name]:.2f}" for name in
-                  ("exhaustive_r50", "cosine_r50", "direct_r50", "sizeaware_r50")]
+        values = [f"{cell[name]:.2f}" for name in ("exhaustive_r50", "cosine_r50", "direct_r50", "sizeaware_r50")]
         if key == "adapted":
             values = [f"\\textbf{{{value}}}" for value in values]
         rows.update(_row(key, values + [delta]))
@@ -107,14 +117,12 @@ def _text_encoders(data: Mapping[str, Any], _profile: str) -> dict[str, str]:
 
 
 def _image_encoders(data: Mapping[str, Any], _profile: str) -> dict[str, str]:
-    keys = ("adapted", "frozen_dinov3", "georsclip_vitl14", "remoteclip_vitl14",
-            "dinov2_vitl14", "clip_vitb32")
+    keys = ("adapted", "frozen_dinov3", "georsclip_vitl14", "remoteclip_vitl14", "dinov2_vitl14", "clip_vitb32")
     rows: dict[str, str] = {}
     for key in keys:
         cell = data["rows"][key]
         values = [f"{cell[name]:.1f}" for name in ("cosine", "direct_pinball", "sizeaware", "oracle")]
-        values += [f"{cell['gain']:+.1f}" if key == "adapted" else f"{cell['gain']:+.2f}",
-                   f"{cell['closed']:.0f}\\%"]
+        values += [f"{cell['gain']:+.1f}" if key == "adapted" else f"{cell['gain']:+.2f}", f"{cell['closed']:.0f}\\%"]
         if key == "adapted":
             values = [f"\\textbf{{{value}}}" for value in values]
         rows.update(_row(key, values))
@@ -171,21 +179,17 @@ def _mrr(value: float) -> str:
     return f"{value:.3f}".lstrip("0")
 
 
-def _quality_cells(encode: str, seconds: str, tflops: str,
-                   cell: Mapping[str, Any]) -> list[str]:
+def _quality_cells(encode: str, seconds: str, tflops: str, cell: Mapping[str, Any]) -> list[str]:
     if "MRR" not in cell:
         raise ValueError(f"cell.MRR: expected numeric value, got missing from {sorted(cell)}")
     mrr = float(cell["MRR"])
     if not math.isfinite(mrr):
         raise ValueError(f"cell.MRR: expected finite value, got {mrr}")
-    return [encode, seconds, tflops, f"{cell['R@1']:.1f}", f"{cell['R@5']:.1f}",
-            f"{cell['R@10']:.1f}", _mrr(mrr)]
+    return [encode, seconds, tflops, f"{cell['R@1']:.1f}", f"{cell['R@5']:.1f}", f"{cell['R@10']:.1f}", _mrr(mrr)]
 
 
-def _bold_cells(encode: str, seconds: str, tflops: str,
-                cell: Mapping[str, Any], mrr: float) -> list[str]:
-    values = [encode, seconds, tflops, f"{cell['R@1']:.2f}", f"{cell['R@5']:.2f}",
-              f"{cell['R@10']:.2f}", _mrr(mrr)]
+def _bold_cells(encode: str, seconds: str, tflops: str, cell: Mapping[str, Any], mrr: float) -> list[str]:
+    values = [encode, seconds, tflops, f"{cell['R@1']:.2f}", f"{cell['R@5']:.2f}", f"{cell['R@10']:.2f}", _mrr(mrr)]
     return [value if value == "---" else f"\\textbf{{{value}}}" for value in values]
 
 
@@ -198,52 +202,120 @@ def _main_full(data: Mapping[str, Any], _profile: str) -> dict[str, str]:
     records, rerank = data["record_metrics"], data["rerank"]
     cascade_costs = data["costs"]
     cascade_shortlist = int(cascade_costs["cascade_shortlist"])
-    uniform = next(row for row in data["controls"]["uniform"]["rows"]
-                   if row["mode"] == "uniform" and row["encode_pct"] == 10.0)
-    coarse = next(row for row in data["controls"]["coarse"]["rows"]
-                  if row["kind"] == "depth" and row["level"] == 1 and not row["cumulative"])
+    uniform = next(
+        row for row in data["controls"]["uniform"]["rows"] if row["mode"] == "uniform" and row["encode_pct"] == 10.0
+    )
+    coarse = next(
+        row
+        for row in data["controls"]["coarse"]["rows"]
+        if row["kind"] == "depth" and row["level"] == 1 and not row["cumulative"]
+    )
     cascade = next(
-        row for row in data["controls"]["cascade"]["arms"]["lores96"]["rows"]
-        if row["K"] == cascade_shortlist
+        row for row in data["controls"]["cascade"]["arms"]["lores96"]["rows"] if row["K"] == cascade_shortlist
     )
     tdm = {name: float(cell["percent_float64"]) for name, cell in data["tdm"]["10.0"].items()}
     adaptive, oracle = data["adaptive"]["sizeaware"], data["adaptive_oracle"]
     rows = _row("uniform", _quality_cells("10.0\\%", "4.5", "259", uniform))
     rows.update(_row("coarse", _quality_cells("5.0\\%", "2.2", "129", coarse)))
-    rows.update(_row("tdm", _quality_cells(
-        "10.0\\%", "4.5", "259", {**tdm, "MRR": data["tdm_mrr"]},
-    )))
-    rows.update(_row("cosine", _quality_cells(
-        "10.0\\%", "4.5", "259", records["cosine"]["10.0"],
-    )))
-    rows.update(_row("cascade", _quality_cells(
-        f"{cascade_costs['cascade_encode_pct']:.1f}\\%",
-        f"{cascade_costs['cascade_seconds']:.1f}",
-        str(_round_tflops(cascade_costs["cascade_tflops"])), cascade,
-    ) + [str(cascade_shortlist)]))
-    rows.update(_row("zoomeye", _quality_cells(
-        "10.0\\%", "4.5", "259", records["zoomeye_b00"]["10.0"],
-    )))
+    rows.update(
+        _row(
+            "tdm",
+            _quality_cells(
+                "10.0\\%",
+                "4.5",
+                "259",
+                {**tdm, "MRR": data["tdm_mrr"]},
+            ),
+        )
+    )
+    rows.update(
+        _row(
+            "cosine",
+            _quality_cells(
+                "10.0\\%",
+                "4.5",
+                "259",
+                records["cosine"]["10.0"],
+            ),
+        )
+    )
+    rows.update(
+        _row(
+            "cascade",
+            _quality_cells(
+                f"{cascade_costs['cascade_encode_pct']:.1f}\\%",
+                f"{cascade_costs['cascade_seconds']:.1f}",
+                str(_round_tflops(cascade_costs["cascade_tflops"])),
+                cascade,
+            )
+            + [str(cascade_shortlist)],
+        )
+    )
+    rows.update(
+        _row(
+            "zoomeye",
+            _quality_cells(
+                "10.0\\%",
+                "4.5",
+                "259",
+                records["zoomeye_b00"]["10.0"],
+            ),
+        )
+    )
     for budget, seconds, tflops in (("5.0", "2.2", "130"), ("10.0", "4.5", "259"), ("25.0", "11.2", "648")):
         suffix = str(int(float(budget)))
-        rows.update(_row(f"budget_{suffix}", _bold_cells(
-            f"{budget}\\%", seconds, tflops, records["sizeaware"][budget],
-            records["sizeaware"][budget]["MRR"],
-        )))
-        rows.update(_row(f"late_{suffix}", _late_cells(
-            rerank["maxsim"][budget], data["late_mrr"][budget],
-        )))
-    rows.update(_row("adaptive", _bold_cells(
-        "6.14\\%", "2.76", "---", adaptive, data["adaptive_mrr"],
-    )))
-    oracle_values = ["1.47\\%", "0.66", *[f"{oracle[name]:.2f}" for name in ("R@1", "R@5", "R@10")],
-                     _mrr(data["adaptive_oracle_mrr"])]
-    rows.update(_row("adaptive_oracle", [
-        f"\\emph{{{value}}}" for value in oracle_values[:2]
-    ] + ["---"] + [f"\\emph{{{value}}}" for value in oracle_values[2:]]))
-    exhaustive = ["100\\%", "44.9", "2590"] + [
-        f"{records['oracle']['10.0'][name]:.1f}" for name in ("R@1", "R@5", "R@10")
-    ] + [_mrr(records["oracle"]["10.0"]["MRR"])]
+        rows.update(
+            _row(
+                f"budget_{suffix}",
+                _bold_cells(
+                    f"{budget}\\%",
+                    seconds,
+                    tflops,
+                    records["sizeaware"][budget],
+                    records["sizeaware"][budget]["MRR"],
+                ),
+            )
+        )
+        rows.update(
+            _row(
+                f"late_{suffix}",
+                _late_cells(
+                    rerank["maxsim"][budget],
+                    data["late_mrr"][budget],
+                ),
+            )
+        )
+    rows.update(
+        _row(
+            "adaptive",
+            _bold_cells(
+                "6.14\\%",
+                "2.76",
+                "---",
+                adaptive,
+                data["adaptive_mrr"],
+            ),
+        )
+    )
+    oracle_values = [
+        "1.47\\%",
+        "0.66",
+        *[f"{oracle[name]:.2f}" for name in ("R@1", "R@5", "R@10")],
+        _mrr(data["adaptive_oracle_mrr"]),
+    ]
+    rows.update(
+        _row(
+            "adaptive_oracle",
+            [f"\\emph{{{value}}}" for value in oracle_values[:2]]
+            + ["---"]
+            + [f"\\emph{{{value}}}" for value in oracle_values[2:]],
+        )
+    )
+    exhaustive = (
+        ["100\\%", "44.9", "2590"]
+        + [f"{records['oracle']['10.0'][name]:.1f}" for name in ("R@1", "R@5", "R@10")]
+        + [_mrr(records["oracle"]["10.0"]["MRR"])]
+    )
     rows.update(_row("exhaustive", [f"\\emph{{{value}}}" for value in exhaustive]))
     return rows
 

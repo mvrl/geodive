@@ -17,7 +17,14 @@ from geodive.io import ArtifactInfo, atomic_write, load_torch_artifact
 
 BUNDLE_SCHEMA_VERSION = 2
 _RECORD_FIELDS = {
-    "arm", "seed", "fold", "hparams", "state_dict", "train_q", "val_q", "test_q",
+    "arm",
+    "seed",
+    "fold",
+    "hparams",
+    "state_dict",
+    "train_q",
+    "val_q",
+    "test_q",
 }
 
 
@@ -42,9 +49,7 @@ class HeadRecord:
             "seed": int(self.seed),
             "fold": int(self.fold),
             "hparams": dict(self.hparams),
-            "state_dict": {
-                key: value.detach().cpu().clone() for key, value in self.state_dict.items()
-            },
+            "state_dict": {key: value.detach().cpu().clone() for key, value in self.state_dict.items()},
             "train_q": np.asarray(self.train_q, dtype=np.int64),
             "val_q": np.asarray(self.val_q, dtype=np.int64),
             "test_q": np.asarray(self.test_q, dtype=np.int64),
@@ -67,13 +72,12 @@ class HeadBundle:
     def select(self, arm: str, seed: int, fold: int) -> HeadRecord:
         """Return the unique record for an arm, seed, and fold key."""
         matches = [
-            record for record in self.heads
+            record
+            for record in self.heads
             if record.arm == arm and record.seed == int(seed) and record.fold == int(fold)
         ]
         if len(matches) != 1:
-            raise ValueError(
-                f"head: expected one {arm}/{seed}/{fold} record, got {len(matches)}"
-            )
+            raise ValueError(f"head: expected one {arm}/{seed}/{fold} record, got {len(matches)}")
         return matches[0]
 
 
@@ -96,9 +100,7 @@ def make_head_record(
         seed=int(seed),
         fold=int(fold),
         hparams=MappingProxyType(dict(module.hparams)),
-        state_dict=MappingProxyType({
-            key: value.detach().cpu().clone() for key, value in module.state_dict().items()
-        }),
+        state_dict=MappingProxyType({key: value.detach().cpu().clone() for key, value in module.state_dict().items()}),
         train_q=np.asarray(train_q, dtype=np.int64),
         val_q=np.asarray(val_q, dtype=np.int64),
         test_q=np.asarray(test_q, dtype=np.int64),
@@ -113,19 +115,20 @@ def _record_from_payload(payload: Mapping[str, Any], index: int) -> HeadRecord:
     state = payload["state_dict"]
     if not isinstance(state, Mapping) or not all(torch.is_tensor(value) for value in state.values()):
         raise ValueError(f"heads[{index}].state_dict: expected tensor mapping, got invalid")
-    arrays = {
-        name: np.asarray(payload[name], dtype=np.int64) for name in ("train_q", "val_q", "test_q")
-    }
+    arrays = {name: np.asarray(payload[name], dtype=np.int64) for name in ("train_q", "val_q", "test_q")}
     if any(values.ndim != 1 for values in arrays.values()):
         shapes = {name: values.shape for name, values in arrays.items()}
         raise ValueError(f"heads[{index}].splits: expected one-dimensional arrays, got {shapes}")
     return HeadRecord(
-        arm=str(payload["arm"]), seed=int(payload["seed"]), fold=int(payload["fold"]),
+        arm=str(payload["arm"]),
+        seed=int(payload["seed"]),
+        fold=int(payload["fold"]),
         hparams=MappingProxyType(dict(payload["hparams"])),
         state_dict=MappingProxyType(dict(state)),
-        train_q=arrays["train_q"], val_q=arrays["val_q"], test_q=arrays["test_q"],
-        fit_metrics=(None if "fit_metrics" not in payload
-                     else MappingProxyType(dict(payload["fit_metrics"]))),
+        train_q=arrays["train_q"],
+        val_q=arrays["val_q"],
+        test_q=arrays["test_q"],
+        fit_metrics=(None if "fit_metrics" not in payload else MappingProxyType(dict(payload["fit_metrics"]))),
     )
 
 
@@ -172,9 +175,7 @@ def read_head_bundle(
     else:
         specs_value = payload.get("head_specs")
         if not isinstance(specs_value, Mapping) or not specs_value:
-            raise ValueError(
-                f"head_specs: expected non-empty mapping, got {specs_value!r}"
-            )
+            raise ValueError(f"head_specs: expected non-empty mapping, got {specs_value!r}")
         cache = dict(payload.get("cache_identity", {}))
         config = dict(payload.get("config_identity", {}))
         specs = dict(specs_value)
@@ -214,9 +215,7 @@ def write_head_bundle(
     unknown = sorted({record.arm for record in records} - set(HEAD_SPECS))
     if unknown:
         raise ValueError(f"records.arm: expected registered names, got {unknown}")
-    specs = {
-        arm: get_head_spec(arm).as_dict() for arm in sorted({record.arm for record in records})
-    }
+    specs = {arm: get_head_spec(arm).as_dict() for arm in sorted({record.arm for record in records})}
     payload = {
         "schema_version": BUNDLE_SCHEMA_VERSION,
         "cache_identity": dict(cache_identity),

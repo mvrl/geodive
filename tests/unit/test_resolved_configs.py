@@ -28,7 +28,9 @@ SHIPPED_CONFIGS = list(shipped_configs())
 
 
 def _differing_leaf_paths(
-    left: Any, right: Any, prefix: tuple[str, ...] = (),
+    left: Any,
+    right: Any,
+    prefix: tuple[str, ...] = (),
 ) -> set[str]:
     if isinstance(left, dict) and isinstance(right, dict):
         differences = set()
@@ -46,11 +48,7 @@ def _differing_leaf_paths(
 
 def _leaf_paths(value: Any, prefix: tuple[str, ...]) -> set[str]:
     if isinstance(value, dict) and value:
-        return {
-            path
-            for key, child in value.items()
-            for path in _leaf_paths(child, (*prefix, str(key)))
-        }
+        return {path for key, child in value.items() for path in _leaf_paths(child, (*prefix, str(key)))}
     return {".".join(prefix)}
 
 
@@ -73,7 +71,9 @@ def test_publication_profile_raw_config_differences_are_intentional() -> None:
     camera_verify = _raw_config("verify_camera_ready.yaml")
 
     assert _differing_leaf_paths(tables, camera_tables) == {
-        "profile", "reference_ledgers", "reference_tables",
+        "profile",
+        "reference_ledgers",
+        "reference_tables",
     }
     assert _differing_leaf_paths(verify, camera_verify) == {"report_config"}
     for config in (verify, camera_verify):
@@ -107,8 +107,7 @@ def test_shipped_configs_match_frozen_resolutions() -> None:
 def test_comparison_outputs_are_unique(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GEODIVE_DATA_ROOT", "fixture-data")
     configs = [
-        load_compare_config(path) for path in SHIPPED_CONFIGS
-        if path.name.startswith(("compare_", "text_compare_"))
+        load_compare_config(path) for path in SHIPPED_CONFIGS if path.name.startswith(("compare_", "text_compare_"))
     ]
     outputs = [config.output for config in configs]
     assert len(outputs) == len(set(outputs))
@@ -174,7 +173,8 @@ def _loader_paths(kind: str, stem: Path) -> tuple[Path, ...]:
 
 
 def test_shipped_cache_like_paths_match_loader_contracts(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     data = tmp_path / "data"
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(data))

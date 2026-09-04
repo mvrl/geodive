@@ -68,7 +68,10 @@ def test_split_merge_and_repack_are_exact_for_a_tiny_attention_block() -> None:
     for module in block.modules():
         if isinstance(module, LoRALinear):
             assert set(module.state_dict()) == {
-                "lora_a", "lora_b", "base.weight", "base.bias",
+                "lora_a",
+                "lora_b",
+                "base.weight",
+                "base.bias",
             }
             with torch.no_grad():
                 module.lora_b.normal_(std=0.01)
@@ -123,9 +126,7 @@ def test_merge_and_repack_reject_partial_tower_coverage() -> None:
 
 def test_text_training_binds_split_and_adapter_counts(monkeypatch) -> None:
     encoder = SimpleNamespace(model=TinyOpenClip())
-    config = SimpleNamespace(
-        lora=SimpleNamespace(rank=2, alpha=4.0, targets=TARGETS)
-    )
+    config = SimpleNamespace(lora=SimpleNamespace(rank=2, alpha=4.0, targets=TARGETS))
     monkeypatch.setattr(text_train, "split_attention", lambda _tower: 0)
     with pytest.raises(ValueError, match="split attention coverage: expected 1, got 0"):
         text_train._adapt_model(encoder, config)

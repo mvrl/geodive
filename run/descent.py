@@ -12,8 +12,12 @@ from geodive.script import run_script
 def main(argv: Sequence[str] | None = None) -> int:
     """Run descent from one YAML configuration."""
     return run_script(
-        load_descent_config, execute, argv, name="run/descent.py",
-        description="Evaluate GeoDIVE descent.", device=True,
+        load_descent_config,
+        execute,
+        argv,
+        name="run/descent.py",
+        description="Evaluate GeoDIVE descent.",
+        device=True,
     )
 
 

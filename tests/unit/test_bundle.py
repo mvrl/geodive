@@ -46,9 +46,7 @@ def test_reads_real_budget_bundle(budget_head_bundle: Path) -> None:
 
 @pytest.mark.reference
 def test_reads_real_mechanism_bundle(mechanism_head_bundle: Path) -> None:
-    _assert_schema_one_bundle(
-        mechanism_head_bundle, 27, {"direct_pinball", "sizeaware", "sizezoom"}
-    )
+    _assert_schema_one_bundle(mechanism_head_bundle, 27, {"direct_pinball", "sizeaware", "sizezoom"})
     bundle = read_head_bundle(mechanism_head_bundle)
     restored = restore_head(bundle.select("sizezoom", 0, 0))
     assert isinstance(restored, SizeZoomBound)
@@ -58,13 +56,19 @@ def test_current_bundle_round_trip_is_atomic(tmp_path: Path) -> None:
     torch.manual_seed(4)
     module = M1cModule(3, hidden=5)
     record = make_head_record(
-        "direct_pinball", 2, 1, module,
-        train_q=np.asarray([0, 2]), val_q=np.asarray([1]), test_q=np.asarray([3]),
+        "direct_pinball",
+        2,
+        1,
+        module,
+        train_q=np.asarray([0, 2]),
+        val_q=np.asarray([1]),
+        test_q=np.asarray([3]),
         fit_metrics={"loss": 0.25},
     )
     path = tmp_path / "heads.pt"
     info = write_head_bundle(
-        path, [record],
+        path,
+        [record],
         cache_identity={"n_nodes": 4, "n_queries": 4, "sha256": "cache"},
         config_identity={"id": "fit", "sha256": "config"},
     )
@@ -79,7 +83,9 @@ def test_current_bundle_round_trip_is_atomic(tmp_path: Path) -> None:
         assert torch.equal(value, restored.state_dict()[key])
     with pytest.raises(FileExistsError, match="expected absent"):
         write_head_bundle(
-            path, [record], cache_identity={"n_nodes": 4, "n_queries": 4},
+            path,
+            [record],
+            cache_identity={"n_nodes": 4, "n_queries": 4},
             config_identity={"id": "fit"},
         )
 
@@ -92,12 +98,18 @@ def test_bundle_expected_identity_rejects_mismatch(router_head_bundle: Path) -> 
 
 def test_bundle_writer_rejects_duplicate_head_keys(tmp_path: Path) -> None:
     record = make_head_record(
-        "direct_pinball", 0, 0, M1cModule(3, hidden=5),
-        train_q=np.asarray([0]), val_q=np.asarray([1]), test_q=np.asarray([2]),
+        "direct_pinball",
+        0,
+        0,
+        M1cModule(3, hidden=5),
+        train_q=np.asarray([0]),
+        val_q=np.asarray([1]),
+        test_q=np.asarray([2]),
     )
     with pytest.raises(ValueError, match="unique arm-seed-fold"):
         write_head_bundle(
-            tmp_path / "heads.pt", [record, record],
+            tmp_path / "heads.pt",
+            [record, record],
             cache_identity={"n_nodes": 3, "n_queries": 3},
             config_identity={"id": "fit"},
         )
@@ -106,12 +118,18 @@ def test_bundle_writer_rejects_duplicate_head_keys(tmp_path: Path) -> None:
 def test_resume_rejects_incomplete_configured_coverage(tmp_path: Path) -> None:
     config = load_fit_config(ROOT / "run/configs/fit_smoke.yaml")
     record = make_head_record(
-        "sizeaware", 0, 0, SizeAwareBound(3, hidden=5),
-        train_q=np.asarray([0]), val_q=np.asarray([1]), test_q=np.asarray([2]),
+        "sizeaware",
+        0,
+        0,
+        SizeAwareBound(3, hidden=5),
+        train_q=np.asarray([0]),
+        val_q=np.asarray([1]),
+        test_q=np.asarray([2]),
     )
     path = tmp_path / "heads.pt"
     write_head_bundle(
-        path, [record],
+        path,
+        [record],
         cache_identity={"identity": "cache", "n_nodes": 3, "n_queries": 3},
         config_identity=config_to_dict(config),
     )
@@ -121,11 +139,14 @@ def test_resume_rejects_incomplete_configured_coverage(tmp_path: Path) -> None:
 
 def test_schema_two_bundle_requires_nonempty_head_specs(tmp_path: Path) -> None:
     path = tmp_path / "heads.pt"
-    torch.save({
-        "schema_version": BUNDLE_SCHEMA_VERSION,
-        "cache_identity": {"n_nodes": 3, "n_queries": 2},
-        "config_identity": {"id": "fit"},
-        "heads": [],
-    }, path)
+    torch.save(
+        {
+            "schema_version": BUNDLE_SCHEMA_VERSION,
+            "cache_identity": {"n_nodes": 3, "n_queries": 2},
+            "config_identity": {"id": "fit"},
+            "heads": [],
+        },
+        path,
+    )
     with pytest.raises(ValueError, match="head_specs: expected non-empty mapping"):
         read_head_bundle(path)

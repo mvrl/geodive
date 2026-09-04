@@ -56,15 +56,15 @@ def test_config_and_dispatch_register_the_same_presets() -> None:
 
 
 def test_timed_preset_names_are_frozen() -> None:
-    assert {
-        name for name, metadata in COMPARISON_PRESETS.items() if metadata.timed
-    } == TIMED_NAMES
+    assert {name for name, metadata in COMPARISON_PRESETS.items() if metadata.timed} == TIMED_NAMES
 
 
 def test_dry_run_details_are_frozen() -> None:
     for preset in PRESET_NAMES:
         expected = RL_POINTER_DETAILS if preset.startswith("rl_pointer.") else {}
-        assert dry_run_details(SimpleNamespace(preset=preset, parameters={"tie_prevalence_threshold": 0.001})) == expected
+        assert (
+            dry_run_details(SimpleNamespace(preset=preset, parameters={"tie_prevalence_threshold": 0.001})) == expected
+        )
 
 
 @pytest.mark.parametrize("recipe_name", ["compare_rl.yaml", "text_compare_rl_s74.yaml"])
@@ -119,10 +119,12 @@ def test_other_comparison_recipes_have_no_bootstrap_seed() -> None:
     from geodive.comparisons.config import load_compare_config
 
     recipes = sorted(Path("run/configs").glob("compare_*.yaml"))
-    recipes.extend([
-        Path("run/configs/text_compare_otm_s74.yaml"),
-        Path("run/configs/text_compare_rl_s74.yaml"),
-    ])
+    recipes.extend(
+        [
+            Path("run/configs/text_compare_otm_s74.yaml"),
+            Path("run/configs/text_compare_rl_s74.yaml"),
+        ]
+    )
     bootstrap = {"compare_adapter_overlap.yaml", "compare_tdm.yaml"}
     assert len(recipes) == 17
     for recipe in recipes:
@@ -131,7 +133,7 @@ def test_other_comparison_recipes_have_no_bootstrap_seed() -> None:
 
 
 def test_absent_preset_package_rejects_presets_at_config_load() -> None:
-    code = textwrap.dedent('''
+    code = textwrap.dedent("""
         from dataclasses import replace
         from importlib.util import find_spec
         from unittest.mock import patch
@@ -177,5 +179,5 @@ def test_absent_preset_package_rejects_presets_at_config_load() -> None:
                 else:
                     raise AssertionError(f"accepted invalid {field}")
             assert not any(name.startswith("geodive.comparisons.studies") for name in sys.modules)
-    ''')
+    """)
     subprocess.run([sys.executable, "-c", code], check=True, capture_output=True, text=True)

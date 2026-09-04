@@ -22,11 +22,15 @@ CONFIG_KINDS: tuple[str, ...] = (
 
 def shipped_configs(root: Path = REPO_ROOT) -> tuple[Path, ...]:
     """Return every shipped YAML recipe in sorted path order."""
-    return tuple(sorted([
-        *(root / "run/configs").glob("*.yaml"),
-        *(root / "train").glob("*.yaml"),
-        *(root / "paper/configs").glob("*.yaml"),
-    ]))
+    return tuple(
+        sorted(
+            [
+                *(root / "run/configs").glob("*.yaml"),
+                *(root / "train").glob("*.yaml"),
+                *(root / "paper/configs").glob("*.yaml"),
+            ]
+        )
+    )
 
 
 def config_kind(path: Path) -> str:

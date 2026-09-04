@@ -20,11 +20,13 @@ from train.export import main as export_main
 from train.train import main as train_main
 
 ROOT = Path(__file__).parents[2]
-SHIPPED_CONFIGS = sorted([
-    *(ROOT / "train").glob("*.yaml"),
-    *(ROOT / "run/configs").glob("*.yaml"),
-    *(ROOT / "paper/configs").glob("*.yaml"),
-])
+SHIPPED_CONFIGS = sorted(
+    [
+        *(ROOT / "train").glob("*.yaml"),
+        *(ROOT / "run/configs").glob("*.yaml"),
+        *(ROOT / "paper/configs").glob("*.yaml"),
+    ]
+)
 
 
 def _script(config_path: Path):
@@ -75,11 +77,17 @@ def test_submitted_verification_uses_a_seeded_results_root(tmp_path: Path, monke
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(data_root))
     monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(results_root))
 
-    assert verify_main([
-        "--config", str(ROOT / "paper/configs/verify.yaml"),
-        "--output", str(results_root / "report.json"),
-    ]) == 0
+    assert (
+        verify_main(
+            [
+                "--config",
+                str(ROOT / "paper/configs/verify.yaml"),
+                "--output",
+                str(results_root / "report.json"),
+            ]
+        )
+        == 0
+    )
     assert capsys.readouterr().out.strip() == (
-        "submitted profile verified: 62 artifacts, 307 cells, 6 tables, "
-        "9 figures, 7 camera-ready flags"
+        "submitted profile verified: 62 artifacts, 307 cells, 6 tables, 9 figures, 7 camera-ready flags"
     )

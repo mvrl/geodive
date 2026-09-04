@@ -40,7 +40,9 @@ def strip_paths(root: Path = ROOT) -> tuple[Path, ...]:
 def _source_files(root: Path) -> tuple[Path, ...]:
     result = subprocess.run(
         ["git", "ls-files", "--cached", "-z"],
-        cwd=root, check=True, capture_output=True,
+        cwd=root,
+        check=True,
+        capture_output=True,
     )
     return tuple(Path(value) for value in result.stdout.decode("utf-8").split("\0") if value)
 
@@ -120,7 +122,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build the shareable GeoDIVE tree.")
     parser.add_argument("target", help="Absent or empty destination directory.")
     parser.add_argument(
-        "--profile", default="submitted", choices=("submitted", "camera_ready"),
+        "--profile",
+        default="submitted",
+        choices=("submitted", "camera_ready"),
         help="Profile of the tree: submitted or camera_ready.",
     )
     args = parser.parse_args()

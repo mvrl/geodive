@@ -9,7 +9,9 @@ import torch.nn.functional as F
 
 
 def duplicate_anchor_mask(
-    logits: torch.Tensor, owner: torch.Tensor, anchor_keys: Sequence[str],
+    logits: torch.Tensor,
+    owner: torch.Tensor,
+    anchor_keys: Sequence[str],
 ) -> torch.Tensor:
     """Mask non-owner columns that contain the same anchor tile."""
     if logits.shape[1] != len(anchor_keys):
@@ -26,8 +28,12 @@ def duplicate_anchor_mask(
 
 
 def one_way_infonce(
-    query: torch.Tensor, tile: torch.Tensor, owner: torch.Tensor,
-    anchor_keys: Sequence[str], *, temperature: float = 0.03,
+    query: torch.Tensor,
+    tile: torch.Tensor,
+    owner: torch.Tensor,
+    anchor_keys: Sequence[str],
+    *,
+    temperature: float = 0.03,
     mask_duplicates: bool = True,
 ) -> dict[str, torch.Tensor]:
     """Compute crop-to-tile cross entropy with optional duplicate masking."""

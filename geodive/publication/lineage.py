@@ -17,22 +17,67 @@ _PRODUCERS = {
     "adaptive_records": "run/configs/descent_router.yaml",
 }
 
-BUNDLE_SOURCES: Mapping[str, str] = MappingProxyType({
-    key: _PRODUCERS.get(key, "") for key in (
-        "ablation_text", "adapter_pool", "adaptive_maxsim", "adaptive_oracle",
-        "adaptive_oracle_records", "adaptive_records", "adaptive_stopk", "adaptive_summary", "ann",
-        "blom", "blom_gaps", "bound_admissibility", "bound_cache", "budget_records",
-        "budget_summary", "closure", "direct_l2_control", "embargo_comparison", "encoders",
-        "exhaustive_maxsim", "head_decomposition", "latency", "main_controls", "mechanism_beam",
-        "mechanism_exact_cap", "mechanism_records", "mechanism_summary", "mechanisms_submitted",
-        "n_counterfactual", "overlap", "policy_otm", "policy_otm_timing", "policy_pairs",
-        "policy_vas", "policy_vas_timing", "rerank_canonical", "rerank_maxsim",
-        "rerank_maxsim_records", "rerank_plain", "rl_pointer", "router_records", "router_summary",
-        "router_visited", "sampled_target", "seed_variance", "strata_submitted_basis_depth",
-        "strata_submitted_basis_size", "synthetic_depth", "tdm_records", "tdm_verification",
-        "text_results", "training_recipe", "zoomeye", "mechanisms_levelsync",
-    )
-})
+BUNDLE_SOURCES: Mapping[str, str] = MappingProxyType(
+    {
+        key: _PRODUCERS.get(key, "")
+        for key in (
+            "ablation_text",
+            "adapter_pool",
+            "adaptive_maxsim",
+            "adaptive_oracle",
+            "adaptive_oracle_records",
+            "adaptive_records",
+            "adaptive_stopk",
+            "adaptive_summary",
+            "ann",
+            "blom",
+            "blom_gaps",
+            "bound_admissibility",
+            "bound_cache",
+            "budget_records",
+            "budget_summary",
+            "closure",
+            "direct_l2_control",
+            "embargo_comparison",
+            "encoders",
+            "exhaustive_maxsim",
+            "head_decomposition",
+            "latency",
+            "main_controls",
+            "mechanism_beam",
+            "mechanism_exact_cap",
+            "mechanism_records",
+            "mechanism_summary",
+            "mechanisms_submitted",
+            "n_counterfactual",
+            "overlap",
+            "policy_otm",
+            "policy_otm_timing",
+            "policy_pairs",
+            "policy_vas",
+            "policy_vas_timing",
+            "rerank_canonical",
+            "rerank_maxsim",
+            "rerank_maxsim_records",
+            "rerank_plain",
+            "rl_pointer",
+            "router_records",
+            "router_summary",
+            "router_visited",
+            "sampled_target",
+            "seed_variance",
+            "strata_submitted_basis_depth",
+            "strata_submitted_basis_size",
+            "synthetic_depth",
+            "tdm_records",
+            "tdm_verification",
+            "text_results",
+            "training_recipe",
+            "zoomeye",
+            "mechanisms_levelsync",
+        )
+    }
+)
 
 _TABLE_BUNDLE_INPUTS = {
     "M-T1": ("router_records", "ablation_text"),
@@ -42,22 +87,39 @@ _TABLE_BUNDLE_INPUTS = {
     "S-T2": ("text_results",),
     "S-T3": ("router_summary", "encoders"),
     "S-T4": (
-        "strata_submitted_basis_size", "strata_submitted_basis_depth",
-        "router_records", "bound_cache",
+        "strata_submitted_basis_size",
+        "strata_submitted_basis_depth",
+        "router_records",
+        "bound_cache",
     ),
     "S-T5": (
-        "router_summary", "tdm_verification", "router_records", "rerank_maxsim_records",
-        "budget_summary", "adaptive_summary", "adaptive_oracle", "rerank_canonical",
-        "adaptive_records", "adaptive_oracle_records", "tdm_records", "main_controls",
+        "router_summary",
+        "tdm_verification",
+        "router_records",
+        "rerank_maxsim_records",
+        "budget_summary",
+        "adaptive_summary",
+        "adaptive_oracle",
+        "rerank_canonical",
+        "adaptive_records",
+        "adaptive_oracle_records",
+        "tdm_records",
+        "main_controls",
     ),
     "S-T6": ("blom", "blom_gaps"),
     "S-T7": ("zoomeye",),
     "S-T8": (
-        "budget_records", "policy_otm", "policy_vas", "rl_pointer",
-        "policy_otm_timing", "policy_vas_timing",
+        "budget_records",
+        "policy_otm",
+        "policy_vas",
+        "rl_pointer",
+        "policy_otm_timing",
+        "policy_vas_timing",
     ),
     "S-T9": (
-        "mechanism_beam", "mechanisms_submitted", "mechanisms_levelsync",
+        "mechanism_beam",
+        "mechanisms_submitted",
+        "mechanisms_levelsync",
         "mechanism_exact_cap",
     ),
     "S-T10": ("synthetic_depth",),
@@ -71,12 +133,14 @@ _UNIVERSAL_INPUTS = {
     "U-5": ("router_records", "budget_records", "adaptive_records"),
 }
 
-ASSET_INPUTS: Mapping[str, tuple[str, ...]] = MappingProxyType({
-    **{asset: () for asset in FIGURE_DISPLAY_FILES},
-    **_TABLE_BUNDLE_INPUTS,
-    **{asset: tuple(PROSE_FIELDS[asset]) for asset in PROSE_FIELDS},
-    **_UNIVERSAL_INPUTS,
-})
+ASSET_INPUTS: Mapping[str, tuple[str, ...]] = MappingProxyType(
+    {
+        **{asset: () for asset in FIGURE_DISPLAY_FILES},
+        **_TABLE_BUNDLE_INPUTS,
+        **{asset: tuple(PROSE_FIELDS[asset]) for asset in PROSE_FIELDS},
+        **_UNIVERSAL_INPUTS,
+    }
+)
 
 UNCONSUMED_INPUTS: tuple[str, ...] = ("policy_pairs", "router_visited")
 
@@ -87,20 +151,30 @@ def lineage_rows() -> list[dict[str, str]]:
     for asset, inputs in ASSET_INPUTS.items():
         normalized = TABLE_INPUTS.get(asset, "")
         if not inputs:
-            rows.append({
-                "asset": asset, "normalized_input": normalized,
-                "bundle_inputs": "", "producer": "external bundle",
-            })
+            rows.append(
+                {
+                    "asset": asset,
+                    "normalized_input": normalized,
+                    "bundle_inputs": "",
+                    "producer": "external bundle",
+                }
+            )
             continue
         for key in inputs:
-            rows.append({
-                "asset": asset, "normalized_input": normalized,
-                "bundle_inputs": key, "producer": BUNDLE_SOURCES[key] or "external bundle",
-            })
+            rows.append(
+                {
+                    "asset": asset,
+                    "normalized_input": normalized,
+                    "bundle_inputs": key,
+                    "producer": BUNDLE_SOURCES[key] or "external bundle",
+                }
+            )
     return rows
 
 
 __all__ = [
-    "ASSET_INPUTS", "BUNDLE_SOURCES", "UNCONSUMED_INPUTS",
+    "ASSET_INPUTS",
+    "BUNDLE_SOURCES",
+    "UNCONSUMED_INPUTS",
     "lineage_rows",
 ]

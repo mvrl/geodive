@@ -77,10 +77,22 @@ def test_exact_token_transport_and_response_guard(monkeypatch) -> None:
     assert request["logprob_token_ids"] == [YES_TOKEN_ID, NO_TOKEN_ID]
     assert request["allowed_token_ids"] == [YES_TOKEN_ID, NO_TOKEN_ID]
     assert request["top_logprobs"] == TOP_LOGPROBS == 20
-    payload = {"choices": [{"logprobs": {"content": [{"top_logprobs": [
-        {"token": f"token_id:{YES_TOKEN_ID}", "logprob": -0.1},
-        {"token_id": NO_TOKEN_ID, "logprob": -2.0},
-    ]}]}}]}
+    payload = {
+        "choices": [
+            {
+                "logprobs": {
+                    "content": [
+                        {
+                            "top_logprobs": [
+                                {"token": f"token_id:{YES_TOKEN_ID}", "logprob": -0.1},
+                                {"token_id": NO_TOKEN_ID, "logprob": -2.0},
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    }
     assert parse_logprobs(payload) == (-0.1, -2.0)
     payload["choices"][0]["logprobs"]["content"][0]["top_logprobs"].pop()
     with pytest.raises(RuntimeError, match="exact Yes/No"):
@@ -140,10 +152,16 @@ def test_tiles4_walk_matches_frozen_reference() -> None:
     tree = PyramidTree([root, *reversed(children), grandchild])
     scorer = FakeClient()
     assert canonical_children(tree, root) == children
-    result = asyncio.run(run_tiles4_search(
-        tree, scorer, query=7, policy=EnginePolicy(0.5, 0.0, (0.1, 0.1, 0.2)),
-        caps={5.0: 2, 10.0: 4, 25.0: 6}, target_tile=grandchild,
-    ))
+    result = asyncio.run(
+        run_tiles4_search(
+            tree,
+            scorer,
+            query=7,
+            policy=EnginePolicy(0.5, 0.0, (0.1, 0.1, 0.2)),
+            caps={5.0: 2, 10.0: 4, 25.0: 6},
+            target_tile=grandchild,
+        )
+    )
     expected = GOLDENS["search"]
     assert list(result.visit_order) == expected["visit_order"]
     assert list(result.pop_order[:2]) == expected["pop_prefix"]
@@ -211,12 +229,18 @@ def test_zoom_config_rejects_preset_derived_yaml_keys(tmp_path: Path, key: str) 
 
 
 def test_shipped_zoomeye_budgets_use_shared_exact_caps() -> None:
-    tree = type("Tree", (), {
-        "nodes": tuple(range(20_608)),
-        "natural_roots": lambda self: tuple(range(256)),
-    })()
+    tree = type(
+        "Tree",
+        (),
+        {
+            "nodes": tuple(range(20_608)),
+            "natural_roots": lambda self: tuple(range(256)),
+        },
+    )()
     assert _budget_caps(tree, (5.0, 10.0, 25.0)) == {
-        5.0: 1030, 10.0: 2060, 25.0: 5152,
+        5.0: 1030,
+        10.0: 2060,
+        25.0: 5152,
     }
 
 
@@ -224,15 +248,28 @@ def test_run_manifest_keeps_required_counts(tmp_path: Path) -> None:
     config = load_compare_config(ROOT / "run/configs/compare_zoomeye_llava.yaml")
     tree = PyramidTree(["10_0_0", "10_1_1"])
     request = ZoomEyeRequest(
-        config.preset, config.run_id, config.run_seed, _parameters(config.parameters),
-        tree, {"ordered_gallery_sha256": "digest"}, (), {5.0: 2, 10.0: 2, 25.0: 2}, "test",
+        config.preset,
+        config.run_id,
+        config.run_seed,
+        _parameters(config.parameters),
+        tree,
+        {"ordered_gallery_sha256": "digest"},
+        (),
+        {5.0: 2, 10.0: 2, 25.0: 2},
+        "test",
     )
     artifact = run_manifest(
-        request, [{"complete": True}, {"complete": False}],
+        request,
+        [{"complete": True}, {"complete": False}],
     )
     required = {
-        "n_nodes", "n_roots", "seed", "run_id", "n_queries_requested",
-        "n_queries_complete", "n_queries_failed",
+        "n_nodes",
+        "n_roots",
+        "seed",
+        "run_id",
+        "n_queries_requested",
+        "n_queries_complete",
+        "n_queries_failed",
     }
     assert required <= set(artifact)
     assert [artifact[key] for key in ("n_queries_requested", "n_queries_complete", "n_queries_failed")] == [2, 1, 1]
@@ -244,13 +281,32 @@ def test_run_records_follow_comparison_contract() -> None:
     child = child_ids(root)[0]
     tree = PyramidTree([root, child])
     parameters = ZoomEyeParameters(
-        "zoomeye", LLAVA_MODEL, "0d50680527681998e456c7b78950205bedd8a068",
-        "http://127.0.0.1:8000", "EMPTY", "manifest", "cache", "imagery",
-        (0,), (5.0, 10.0, 25.0), 1, 1, 1.0, 4, (1, 5, 10),
+        "zoomeye",
+        LLAVA_MODEL,
+        "0d50680527681998e456c7b78950205bedd8a068",
+        "http://127.0.0.1:8000",
+        "EMPTY",
+        "manifest",
+        "cache",
+        "imagery",
+        (0,),
+        (5.0, 10.0, 25.0),
+        1,
+        1,
+        1.0,
+        4,
+        (1, 5, 10),
     )
     request = ZoomEyeRequest(
-        "zoomeye.llava_caption_first_tiles4", "run", 0, parameters, tree,
-        {"ordered_gallery_sha256": "digest"}, (), {5.0: 1, 10.0: 2, 25.0: 2}, "test",
+        "zoomeye.llava_caption_first_tiles4",
+        "run",
+        0,
+        parameters,
+        tree,
+        {"ordered_gallery_sha256": "digest"},
+        (),
+        {5.0: 1, 10.0: 2, 25.0: 2},
+        "test",
     )
     checkpoints = {
         "5.0": {"unique_tiles_visited": 1, "target_reached": False, "native_rank": None},
@@ -273,8 +329,5 @@ def test_run_records_follow_comparison_contract() -> None:
 def test_canonical_manifest_first_fifty_query_ids(reference_root: Path) -> None:
     path = require(reference_root, "zoomeye_manifest")
     _, rows = load_manifest(path)
-    actual = [
-        {"parent_pool_index": row["parent_pool_index"], "inst_id": row["inst_id"]}
-        for row in rows[:50]
-    ]
+    actual = [{"parent_pool_index": row["parent_pool_index"], "inst_id": row["inst_id"]} for row in rows[:50]]
     assert actual == GOLDENS["manifest_first_50"]

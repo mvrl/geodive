@@ -32,9 +32,16 @@ def _records(tree: PyramidTree):
         [tree.index_of[tile] for tile in ("0_0_0", "1_0_0", "1_0_1", "1_1_0", "1_1_1", "2_0_0")],
     ]
     columns = {
-        "seed": [0, 0], "fold": [0, 0], "query": [1, 0], "site": [0, 0],
-        "arm": [0, 0], "budget_pct": [5.0, 5.0], "requested_cap": [6, 6],
-        "realized_cap": [6, 6], "reached": [1, 1], "rank": [1, 2],
+        "seed": [0, 0],
+        "fold": [0, 0],
+        "query": [1, 0],
+        "site": [0, 0],
+        "arm": [0, 0],
+        "budget_pct": [5.0, 5.0],
+        "requested_cap": [6, 6],
+        "realized_cap": [6, 6],
+        "reached": [1, 1],
+        "rank": [1, 2],
     }
     return make_canonical_records(["sizeaware"], columns, visits)
 
@@ -42,8 +49,9 @@ def _records(tree: PyramidTree):
 def test_transition_selection_is_stable_on_ties() -> None:
     tree = _complete_tree()
     targets = [tree.index_of["2_0_0"], tree.index_of["2_2_2"]]
-    result = mine_transition_cases(_records(tree), tree, targets, arm="sizeaware", seed=0,
-                                   caps=[6], limit=10, min_tiles=4, min_pruned_size=6)
+    result = mine_transition_cases(
+        _records(tree), tree, targets, arm="sizeaware", seed=0, caps=[6], limit=10, min_tiles=4, min_pruned_size=6
+    )
     cases = result["caps"]["6"]["cases"]
     assert [case["query"] for case in cases] == [0, 1]
     assert [case["best_fraction"] for case in cases] == [0.75, 0.75]
@@ -62,16 +70,38 @@ def _export_inputs(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     _write_tile(tiles / "1_0_0.jpg", 3)
     _write_tile(tiles / "2_0_0.jpg", 17)
     cases, winners, elite = (
-        tmp_path / "cases.json", tmp_path / "winners.json", tmp_path / "elite.json",
+        tmp_path / "cases.json",
+        tmp_path / "winners.json",
+        tmp_path / "elite.json",
     )
-    cases.write_text(json.dumps({"cases": [{
-        "query": 7, "budget": 5, "label": "Synthetic", "root": "1_0_0",
-        "target": "2_0_0", "bbox": [32, 48, 96, 128],
-        "panel_sha256": "113e7a9023a5ea7b1783922b098c1d4c5e53142261b67af8633560fe86eda51b",
-    }]}))
-    winners.write_text(json.dumps({"7": {
-        "root_tile": "1_0_0", "target_tile": "2_0_0", "bbox": [32, 48, 96, 128],
-    }}))
+    cases.write_text(
+        json.dumps(
+            {
+                "cases": [
+                    {
+                        "query": 7,
+                        "budget": 5,
+                        "label": "Synthetic",
+                        "root": "1_0_0",
+                        "target": "2_0_0",
+                        "bbox": [32, 48, 96, 128],
+                        "panel_sha256": "113e7a9023a5ea7b1783922b098c1d4c5e53142261b67af8633560fe86eda51b",
+                    }
+                ]
+            }
+        )
+    )
+    winners.write_text(
+        json.dumps(
+            {
+                "7": {
+                    "root_tile": "1_0_0",
+                    "target_tile": "2_0_0",
+                    "bbox": [32, 48, 96, 128],
+                }
+            }
+        )
+    )
     elite.write_text(json.dumps({"budgets": {}}))
     return tiles, cases, winners, elite
 
@@ -113,40 +143,64 @@ def test_case_export_requires_complete_case_ids(tmp_path: Path) -> None:
     tiles, cases, winners, elite = _export_inputs(tmp_path)
     with pytest.raises(ValueError, match=r"case_ids: expected configured cases, got missing \[8\]"):
         export_case_pack(
-            cases, winners, elite, (tiles,), tmp_path / "out", case_ids=(7, 8),
+            cases,
+            winners,
+            elite,
+            (tiles,),
+            tmp_path / "out",
+            case_ids=(7, 8),
         )
 
 
 def test_tile_root_precedence_records_duplicates_and_rejects_ambiguous_root(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     tiles, cases, winners, elite = _export_inputs(tmp_path)
     duplicate = tmp_path / "duplicate"
     duplicate.mkdir()
     _write_tile(duplicate / "1_0_0.png", 9)
     manifest = export_case_pack(
-        cases, winners, elite, (tiles, duplicate), tmp_path / "out",
+        cases,
+        winners,
+        elite,
+        (tiles, duplicate),
+        tmp_path / "out",
     )
     assert budgeted_traversal._find_image("1_0_0", (tiles, duplicate)) == tiles / "1_0_0.jpg"
-    assert manifest["duplicate_tiles"] == [{
-        "tile": "1_0_0", "used_root": str(tiles),
-        "roots": [
-            {"root": str(tiles), "files": [{
-                "path": str(tiles / "1_0_0.jpg"),
-                "sha256": sha256_file(tiles / "1_0_0.jpg"),
-            }]},
-            {"root": str(duplicate), "files": [{
-                "path": str(duplicate / "1_0_0.png"),
-                "sha256": sha256_file(duplicate / "1_0_0.png"),
-            }]},
-        ],
-    }]
+    assert manifest["duplicate_tiles"] == [
+        {
+            "tile": "1_0_0",
+            "used_root": str(tiles),
+            "roots": [
+                {
+                    "root": str(tiles),
+                    "files": [
+                        {
+                            "path": str(tiles / "1_0_0.jpg"),
+                            "sha256": sha256_file(tiles / "1_0_0.jpg"),
+                        }
+                    ],
+                },
+                {
+                    "root": str(duplicate),
+                    "files": [
+                        {
+                            "path": str(duplicate / "1_0_0.png"),
+                            "sha256": sha256_file(duplicate / "1_0_0.png"),
+                        }
+                    ],
+                },
+            ],
+        }
+    ]
     assert capsys.readouterr().err == f"tile 1_0_0: divergent roots; using {tiles}\n"
     budgeted_traversal._warn_duplicate_tiles([{"chain": ("1_0_0",)}], (tiles, duplicate))
     assert capsys.readouterr().err == f"tile 1_0_0: divergent roots; using {tiles}\n"
 
     _write_tile(tiles / "1_0_0.png", 11)
     with pytest.raises(
-        ValueError, match=rf"tile 1_0_0: expected one file in {tiles}, got 2",
+        ValueError,
+        match=rf"tile 1_0_0: expected one file in {tiles}, got 2",
     ):
         budgeted_traversal._find_image("1_0_0", (tiles, duplicate))

@@ -22,14 +22,24 @@ def _runner_options(config: DescentConfig) -> RunnerOptions:
         quantile=config.fit.quantile,
     )
     return RunnerOptions(
-        mode=config.mode, policies=config.policies, seeds=config.folds.seeds, k=config.folds.k,
-        val_frac=config.folds.val_frac, strict_nodes=config.folds.strict_nodes,
-        budget_pcts=config.budget_pcts, tau_grid=config.tau_grid,
-        tau_source=config.tau_source, stop_k=config.stop_k,
-        target_reach=config.target_reach, cap_frac=config.cap_frac,
-        k_values=config.k_values, n_boot=config.n_boot,
+        mode=config.mode,
+        policies=config.policies,
+        seeds=config.folds.seeds,
+        k=config.folds.k,
+        val_frac=config.folds.val_frac,
+        strict_nodes=config.folds.strict_nodes,
+        budget_pcts=config.budget_pcts,
+        tau_grid=config.tau_grid,
+        tau_source=config.tau_source,
+        stop_k=config.stop_k,
+        target_reach=config.target_reach,
+        cap_frac=config.cap_frac,
+        k_values=config.k_values,
+        n_boot=config.n_boot,
         baseline_policy=config.baseline_policy,
-        record_visits=config.record_mode == "visited_csr", device=config.device, fit=fit,
+        record_visits=config.record_mode == "visited_csr",
+        device=config.device,
+        fit=fit,
         fit_seed_mode=config.fit.seed_mode,
         query_limit=config.query_limit,
         bootstrap_seed=config.bootstrap_seed,
@@ -37,7 +47,11 @@ def _runner_options(config: DescentConfig) -> RunnerOptions:
 
 
 def _summary(
-    config: DescentConfig, result, records_path: Path, heads_path: Path | None, dataset: str,
+    config: DescentConfig,
+    result,
+    records_path: Path,
+    heads_path: Path | None,
+    dataset: str,
 ) -> dict:
     artifacts = {} if heads_path is None else {"heads": str(heads_path)}
     return {
@@ -47,14 +61,20 @@ def _summary(
         "dataset": dataset,
         "split": "site_kfold",
         "config": {
-            "preset": config.preset, "mode": config.mode, "arms": list(config.policies),
-            "seeds": list(config.folds.seeds), "k": config.folds.k,
-            "val_frac": config.folds.val_frac, "tau_source": config.tau_source,
+            "preset": config.preset,
+            "mode": config.mode,
+            "arms": list(config.policies),
+            "seeds": list(config.folds.seeds),
+            "k": config.folds.k,
+            "val_frac": config.folds.val_frac,
+            "tau_source": config.tau_source,
             "fit_seed_mode": config.fit.seed_mode,
         },
         "metrics": {
-            "table": result.table, "paired": result.paired,
-            "selection": list(result.selection), "fit": result.fit,
+            "table": result.table,
+            "paired": result.paired,
+            "selection": list(result.selection),
+            "fit": result.fit,
         },
         "metric_schema": retrieval_summary_schema(),
         "records": str(records_path),
@@ -85,18 +105,23 @@ def execute(config: DescentConfig, mode: str) -> None:
     if result.heads:
         heads_path = artifact_sibling(output, ".heads.pt")
         write_head_bundle(
-            heads_path, result.heads,
+            heads_path,
+            result.heads,
             cache_identity={
-                "identity": data.identity, "n_nodes": len(data.tree.nodes),
+                "identity": data.identity,
+                "n_nodes": len(data.tree.nodes),
                 "n_queries": len(data.arrays["query_emb"]),
             },
             config_identity={
-                "preset": config.preset, "mode": config.mode,
+                "preset": config.preset,
+                "mode": config.mode,
                 "fit_seed_mode": config.fit.seed_mode,
             },
             mode=mode,
         )
     atomic_write(
-        output, _summary(config, result, records_path, heads_path, dataset),
-        kind="json", mode=mode,
+        output,
+        _summary(config, result, records_path, heads_path, dataset),
+        kind="json",
+        mode=mode,
     )

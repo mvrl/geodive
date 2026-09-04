@@ -24,11 +24,18 @@ GREEN = "#009E73"
 
 def apply_style() -> None:
     """Apply the shared sans-serif, editable-font style."""
-    plt.rcParams.update({
-        "font.family": "DejaVu Sans", "font.size": 7.0,
-        "axes.titlesize": 8.0, "axes.edgecolor": INK, "axes.linewidth": 0.7,
-        "pdf.fonttype": 42, "ps.fonttype": 42, "savefig.facecolor": "white",
-    })
+    plt.rcParams.update(
+        {
+            "font.family": "DejaVu Sans",
+            "font.size": 7.0,
+            "axes.titlesize": 8.0,
+            "axes.edgecolor": INK,
+            "axes.linewidth": 0.7,
+            "pdf.fonttype": 42,
+            "ps.fonttype": 42,
+            "savefig.facecolor": "white",
+        }
+    )
 
 
 def clean_axis(axis: plt.Axes) -> None:
@@ -48,7 +55,9 @@ def save_figure(figure: plt.Figure, path: str | Path, *, bbox_inches=None) -> No
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile(dir=target.parent, prefix=f".{target.name}.", suffix=".pdf", delete=False) as handle:
+        with tempfile.NamedTemporaryFile(
+            dir=target.parent, prefix=f".{target.name}.", suffix=".pdf", delete=False
+        ) as handle:
             temporary = Path(handle.name)
         figure.savefig(temporary, format="pdf", bbox_inches=bbox_inches)
         os.replace(temporary, target)
@@ -59,6 +68,16 @@ def save_figure(figure: plt.Figure, path: str | Path, *, bbox_inches=None) -> No
 
 
 __all__ = [
-    "BLUE", "GREEN", "GRID", "INK", "MUTED", "ORANGE", "PURPLE", "SKY", "YELLOW",
-    "apply_style", "clean_axis", "save_figure",
+    "BLUE",
+    "GREEN",
+    "GRID",
+    "INK",
+    "MUTED",
+    "ORANGE",
+    "PURPLE",
+    "SKY",
+    "YELLOW",
+    "apply_style",
+    "clean_axis",
+    "save_figure",
 ]

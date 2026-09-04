@@ -15,9 +15,14 @@ CHECKPOINT_MAX_DEPTH = 4
 
 def validate_feature_contract(budget_pcts=CHECKPOINT_BUDGET_PCTS, max_depth=CHECKPOINT_MAX_DEPTH):
     """Require the feature vocabulary encoded by the checkpoint weights."""
-    if (not isinstance(budget_pcts, (list, tuple)) or tuple(budget_pcts) != CHECKPOINT_BUDGET_PCTS
-            or any(isinstance(value, bool) or not isinstance(value, int) for value in budget_pcts)):
-        raise ConfigError(f"parameters.budget_pcts: expected checkpoint order {CHECKPOINT_BUDGET_PCTS}, got {budget_pcts}")
+    if (
+        not isinstance(budget_pcts, (list, tuple))
+        or tuple(budget_pcts) != CHECKPOINT_BUDGET_PCTS
+        or any(isinstance(value, bool) or not isinstance(value, int) for value in budget_pcts)
+    ):
+        raise ConfigError(
+            f"parameters.budget_pcts: expected checkpoint order {CHECKPOINT_BUDGET_PCTS}, got {budget_pcts}"
+        )
     if isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth != CHECKPOINT_MAX_DEPTH:
         raise ConfigError(f"parameters.max_depth: expected checkpoint depth {CHECKPOINT_MAX_DEPTH}, got {max_depth}")
 
@@ -43,8 +48,12 @@ class PointerRecipe:
         object.__setattr__(self, "budget_pcts", tuple(self.budget_pcts))
         validate_positive_integer("parameters.states_per_bin", self.states_per_bin)
         horizon = self.oracle_horizon_pct
-        if (isinstance(horizon, bool) or not isinstance(horizon, (int, float))
-                or not math.isfinite(horizon) or not max(self.budget_pcts) <= horizon <= 100):
+        if (
+            isinstance(horizon, bool)
+            or not isinstance(horizon, (int, float))
+            or not math.isfinite(horizon)
+            or not max(self.budget_pcts) <= horizon <= 100
+        ):
             raise ConfigError(
                 f"parameters.oracle_horizon_pct: expected value in [{max(self.budget_pcts)}, 100], got {horizon}"
             )

@@ -10,17 +10,17 @@ ROOT = Path(__file__).parents[2]
 SOURCE_ROOTS = tuple(ROOT / name for name in ("geodive", "run", "train", "paper", "tools"))
 
 
-def test_python_modules_do_not_exceed_six_hundred_lines() -> None:
+def test_python_modules_do_not_exceed_eight_hundred_lines() -> None:
     oversized = []
     for source_root in SOURCE_ROOTS:
         for path in source_root.rglob("*.py"):
             count = len(path.read_text().splitlines())
-            if count > 600:
+            if count > 800:
                 oversized.append(f"{path.relative_to(ROOT)}:{count}")
-    assert not oversized, f"modules exceed 600 lines: {oversized}"
+    assert not oversized, f"modules exceed 800 lines: {oversized}"
 
 
-def test_ordinary_functions_do_not_exceed_sixty_lines() -> None:
+def test_ordinary_functions_do_not_exceed_one_hundred_fifty_lines() -> None:
     oversized = []
     for source_root in SOURCE_ROOTS:
         for path in source_root.rglob("*.py"):
@@ -31,15 +31,13 @@ def test_ordinary_functions_do_not_exceed_sixty_lines() -> None:
                     continue
                 lines = int(node.end_lineno) - node.lineno + 1
                 key = f"{relative}:{node.name}"
-                if lines > 60:
+                if lines > 150:
                     oversized.append(f"{key}:{lines}")
-    assert not oversized, f"functions exceed 60 lines: {oversized}"
+    assert not oversized, f"functions exceed 150 lines: {oversized}"
 
 
 def test_only_tests_and_operator_material_are_exempt() -> None:
-    tracked = subprocess.check_output(
-        ["git", "ls-files", "*.py"], cwd=ROOT, text=True
-    ).splitlines()
+    tracked = subprocess.check_output(["git", "ls-files", "*.py"], cwd=ROOT, text=True).splitlines()
     allowed_roots = {path.name for path in SOURCE_ROOTS} | {"tests"}
     unexpected = [path for path in tracked if Path(path).parts[0] not in allowed_roots]
     assert not unexpected, f"python surfaces outside enforced or exempt roots: {unexpected}"

@@ -16,14 +16,22 @@ def _evalset() -> EvalSet:
     gallery_rows = [2, 0, 1]
     images = [Image.fromarray(np.full((4, 4, 3), row, np.uint8)) for row in range(3)]
     queries = [
-        ImageQuery(index, tile, np.array([0, 0, 256, 256]), 0.1, "other")
-        for index, tile in enumerate(gallery_ids)
+        ImageQuery(index, tile, np.array([0, 0, 256, 256]), 0.1, "other") for index, tile in enumerate(gallery_ids)
     ]
     return EvalSet(
-        gallery_ids, gallery_rows, queries, images.__getitem__,
+        gallery_ids,
+        gallery_rows,
+        queries,
+        images.__getitem__,
         {tile: row for tile, row in zip(gallery_ids, gallery_rows, strict=True)},
-        None, 0, 0, None, 4, "disabled",
-        crop_padding=0.0, min_pad_px=0,
+        None,
+        0,
+        0,
+        None,
+        4,
+        "disabled",
+        crop_padding=0.0,
+        min_pad_px=0,
     )
 
 
@@ -71,7 +79,9 @@ def test_image_cache_resume_binds_encoder_and_every_crop_setting(tmp_path) -> No
         "crop_fill_value": [0.43, 0.411, 0.296],
     }
     assert info.metadata["evalset_sampling"] == {
-        "num_queries": None, "seed": 0, "min_pixel_area": 0,
+        "num_queries": None,
+        "seed": 0,
+        "min_pixel_area": 0,
         "gallery_size": None,
     }
     assert info.metadata["tile_px"] == 4
@@ -117,12 +127,22 @@ def test_the_cache_runner_reads_the_dataset_directory_the_config_names(tmp_path,
 
     def _config(dataset: str) -> CacheConfig:
         return CacheConfig(
-            run_id="cache-image", output="caches/image", device="cpu", run_seed=0,
-            mode="image", encoder="released/example.ckpt", dataset=dataset,
-            num_queries=5000, seed=42, min_pixel_area=300,
-            gallery_size=None, tile_px=256, tag_vocab="instances/tag_vocab.pt",
+            run_id="cache-image",
+            output="caches/image",
+            device="cpu",
+            run_seed=0,
+            mode="image",
+            encoder="released/example.ckpt",
+            dataset=dataset,
+            num_queries=5000,
+            seed=42,
+            min_pixel_area=300,
+            gallery_size=None,
+            tile_px=256,
+            tag_vocab="instances/tag_vocab.pt",
             crop=CropOptions(padding=0.15, min_pixels=4),
-            batch=BatchOptions(size=8, workers=0), source_cache="caches/image",
+            batch=BatchOptions(size=8, workers=0),
+            source_cache="caches/image",
         )
 
     with pytest.raises(ValueError, match="got 'my_tiles'"):
@@ -153,12 +173,17 @@ def test_a_dataset_directory_in_the_documented_layout_loads(tmp_path, monkeypatc
     (dataset / "instances").mkdir(parents=True)
     Dataset.from_dict(
         {
-            "location": locations, "site_id": sites,
+            "location": locations,
+            "site_id": sites,
             "image": [Image.new("RGB", (32, 32), (index, 0, 0)) for index in range(len(locations))],
         },
-        features=Features({
-            "location": Value("string"), "site_id": Value("string"), "image": HFImage(),
-        }),
+        features=Features(
+            {
+                "location": Value("string"),
+                "site_id": Value("string"),
+                "image": HFImage(),
+            }
+        ),
     ).save_to_disk(str(dataset / "imagery"))
     np.savez(
         dataset / "instances/inst_metadata.npz",
@@ -171,17 +196,32 @@ def test_a_dataset_directory_in_the_documented_layout_loads(tmp_path, monkeypatc
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path))
     monkeypatch.setenv("GEODIVE_CKPT_ROOT", str(tmp_path / "ckpt"))
     monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(tmp_path / "results"))
-    evalset = _evalset(CacheConfig(
-        run_id="cache-image", output="caches/image", device="cpu", run_seed=0,
-        mode="image", encoder="released/example.ckpt", dataset="my_tiles",
-        num_queries=4, seed=42, min_pixel_area=300,
-        gallery_size=None, tile_px=32, tag_vocab=None,
-        crop=CropOptions(padding=0.15, min_pixels=4),
-        batch=BatchOptions(size=8, workers=0), source_cache="caches/image",
-    ))
+    evalset = _evalset(
+        CacheConfig(
+            run_id="cache-image",
+            output="caches/image",
+            device="cpu",
+            run_seed=0,
+            mode="image",
+            encoder="released/example.ckpt",
+            dataset="my_tiles",
+            num_queries=4,
+            seed=42,
+            min_pixel_area=300,
+            gallery_size=None,
+            tile_px=32,
+            tag_vocab=None,
+            crop=CropOptions(padding=0.15, min_pixels=4),
+            batch=BatchOptions(size=8, workers=0),
+            source_cache="caches/image",
+        )
+    )
     assert evalset.name == "my_tiles"
     assert [query.target_id for query in evalset.queries] == [
-        "11_200_200", "11_201_201", "11_202_202", "11_203_203",
+        "11_200_200",
+        "11_201_201",
+        "11_202_202",
+        "11_203_203",
     ]
     assert evalset.gallery_ids == sorted(locations)
 
@@ -191,11 +231,21 @@ def test_image_cache_rejects_a_flat_gallery_before_encoding(tmp_path) -> None:
     images = [Image.new("RGB", (8, 8)) for _ in gallery_ids]
     queries = [ImageQuery(0, gallery_ids[0], np.array([0, 0, 8, 8]), 1.0, "other")]
     evalset = EvalSet(
-        gallery_ids, [0, 1], queries, images.__getitem__,
-        dict(zip(gallery_ids, range(2))), None, 0, 0, None, 8, "disabled",
+        gallery_ids,
+        [0, 1],
+        queries,
+        images.__getitem__,
+        dict(zip(gallery_ids, range(2))),
+        None,
+        0,
+        0,
+        None,
+        8,
+        "disabled",
     )
     with pytest.raises(
-        ValueError, match=r"no parent tiles present.*2 tiles without parents",
+        ValueError,
+        match=r"no parent tiles present.*2 tiles without parents",
     ):
         build_image_cache(evalset, _Encoder(), tmp_path / "flat", workers=0)
     assert not (tmp_path / "flat.npz").exists()

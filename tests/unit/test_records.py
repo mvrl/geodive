@@ -33,9 +33,16 @@ def _base_arrays() -> dict[str, np.ndarray]:
 
 def _canonical_columns(**updates) -> dict[str, list[int | float]]:
     columns = {
-        "seed": [0], "fold": [0], "query": [0], "site": [0], "arm": [0],
-        "budget_pct": [10.0], "requested_cap": [2], "realized_cap": [2],
-        "reached": [1], "rank": [1],
+        "seed": [0],
+        "fold": [0],
+        "query": [0],
+        "site": [0],
+        "arm": [0],
+        "budget_pct": [10.0],
+        "requested_cap": [2],
+        "realized_cap": [2],
+        "reached": [1],
+        "rank": [1],
     }
     columns.update(updates)
     return columns
@@ -79,7 +86,9 @@ def test_canonical_records_reject_out_of_range_arm_index() -> None:
 def test_canonical_records_require_realized_cap_to_match_visits(realized_cap: int) -> None:
     with pytest.raises(ValueError, match="realized_cap: expected CSR row lengths"):
         make_canonical_records(
-            ("only",), _canonical_columns(realized_cap=[realized_cap]), [[0, 1]],
+            ("only",),
+            _canonical_columns(realized_cap=[realized_cap]),
+            [[0, 1]],
         )
 
 
@@ -202,7 +211,5 @@ def test_atomic_writer_supports_text(tmp_path: Path) -> None:
 
 def test_artifact_sibling_preserves_dotted_summary_stem(tmp_path: Path) -> None:
     summary = tmp_path / "mechanisms.paper.json"
-    assert artifact_sibling(summary, ".records.npz") == (
-        tmp_path / "mechanisms.paper.records.npz"
-    )
+    assert artifact_sibling(summary, ".records.npz") == (tmp_path / "mechanisms.paper.records.npz")
     assert artifact_sibling(summary, ".heads.pt") == tmp_path / "mechanisms.paper.heads.pt"

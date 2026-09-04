@@ -9,6 +9,7 @@ from geodive.text_config import TextReportConfig
 def execute(config, mode: str) -> None:
     if isinstance(config, TextReportConfig):
         from geodive.publication.text import aggregate_rlp_text
+
         aggregate_rlp_text(config, mode)
         return
     if not isinstance(config, ReportConfig):
@@ -18,6 +19,7 @@ def execute(config, mode: str) -> None:
     from geodive.publication.sources import write_sources
     from geodive.publication.publish import build_ledgers, build_manifest
     from geodive.publication.tables import emit_tables
+
     missing = sorted(str(path) for path in required_source_paths(config).values() if not path.exists())
     if missing:
         raise ValueError(

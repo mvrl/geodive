@@ -55,8 +55,10 @@ def test_figure_config_rejects_unknown_asset(tmp_path: Path) -> None:
 
 
 def test_corpus_map_values_match_frozen_source_output() -> None:
-    values = corpus_map.load_values(ROOT / "paper/assets/data/git10m_lazy__w0_nodes.csv",
-                                    ROOT / "paper/assets/data/costcurve__dense20k_forest_nodes.csv")[0]
+    values = corpus_map.load_values(
+        ROOT / "paper/assets/data/git10m_lazy__w0_nodes.csv",
+        ROOT / "paper/assets/data/costcurve__dense20k_forest_nodes.csv",
+    )[0]
     expected = FROZEN["source_literals"]["corpus_map"]
     assert values["git_gallery_count"] == expected["git_gallery_count"]
     assert values["dense_tile_count"] == expected["dense_tile_count"]
@@ -85,8 +87,15 @@ def test_static_source_ledger_covers_every_copied_file() -> None:
 def test_all_nine_submitted_references_are_present() -> None:
     reference_root = ROOT / "paper/submitted/reference_figures"
     assert {path.name for path in reference_root.glob("*.pdf")} == {
-        "m_f1.pdf", "m_f2.pdf", "m_f3.pdf", "m_f4.pdf", "m_f5.pdf",
-        "s_f1.pdf", "s_f2.pdf", "s_f3.pdf", "s_f4.pdf",
+        "m_f1.pdf",
+        "m_f2.pdf",
+        "m_f3.pdf",
+        "m_f4.pdf",
+        "m_f5.pdf",
+        "s_f1.pdf",
+        "s_f2.pdf",
+        "s_f3.pdf",
+        "s_f4.pdf",
     }
 
 
@@ -94,9 +103,7 @@ def test_structural_score_rejects_an_empty_edge_union() -> None:
     blank = Image.new("RGB", (320, 240), "black")
     with pytest.raises(ValueError) as exc_info:
         structural_score(blank, blank)
-    assert str(exc_info.value) == (
-        "figure edges: expected a non-empty edge union, got 0 pixels"
-    )
+    assert str(exc_info.value) == ("figure edges: expected a non-empty edge union, got 0 pixels")
 
 
 def test_structural_score_rejects_a_zero_projection_norm() -> None:
@@ -105,9 +112,7 @@ def test_structural_score_rejects_a_zero_projection_norm() -> None:
     ImageDraw.Draw(marked).rectangle((80, 60, 240, 180), fill="white")
     with pytest.raises(ValueError) as exc_info:
         structural_score(blank, marked)
-    assert str(exc_info.value) == (
-        "figure projection[0]: expected non-zero edge norms, got 0.0"
-    )
+    assert str(exc_info.value) == ("figure projection[0]: expected non-zero edge norms, got 0.0")
 
 
 def test_pareto_series_reject_empty_and_non_finite_points(tmp_path: Path) -> None:
@@ -122,12 +127,11 @@ def test_pareto_series_reject_empty_and_non_finite_points(tmp_path: Path) -> Non
 
 
 def _load_real_values(paths: dict[str, Path]) -> dict[str, dict]:
-    pareto = pareto_pair.load_values(paths["unified"], paths["crop"], paths["policy"],
-                                     paths["text"], basis="submitted")
-    nine = pareto_pair.load_values(paths["unified"], paths["crop"], paths["policy"],
-                                   paths["text"], basis="nine_cell")
+    pareto = pareto_pair.load_values(paths["unified"], paths["crop"], paths["policy"], paths["text"], basis="submitted")
+    nine = pareto_pair.load_values(paths["unified"], paths["crop"], paths["policy"], paths["text"], basis="nine_cell")
     return {
-        "pareto_submitted": pareto, "pareto_nine_cell": nine,
+        "pareto_submitted": pareto,
+        "pareto_nine_cell": nine,
         "rerank_frontier": rerank_frontier.load_values(paths["unified"], paths["crop"]),
         "order_stats": order_stats.load_values(paths["crop"]),
         "money_traversal": budgeted_traversal.load_values(paths["cases"], paths["winners"])[0],
@@ -152,7 +156,8 @@ def test_real_artifact_values_match_frozen_renderer_outputs(reference_root: Path
 def _export_real_cases(paths: dict[str, Path], output: Path) -> None:
     export_case_pack(
         ROOT / "paper/submitted/inputs/m_f4_qualitative.json",
-        paths["winners"] / "wins_summary.json", paths["elite"] / "elite_transitions.json",
+        paths["winners"] / "wins_summary.json",
+        paths["elite"] / "elite_transitions.json",
         (paths["winners"] / "tiles", paths["cases"] / "tiles", paths["elite"] / "tiles"),
         output,
     )
@@ -164,12 +169,24 @@ def test_generated_pdfs_have_submitted_structure(reference_root: Path, tmp_path:
     case_pack = tmp_path / "cases"
     _export_real_cases(paths, case_pack)
     outputs = {
-        "m_f3": pareto_pair.render(paths["unified"], paths["crop"], paths["policy"], paths["text"], tmp_path / "m_f3.pdf", basis="submitted"),
+        "m_f3": pareto_pair.render(
+            paths["unified"], paths["crop"], paths["policy"], paths["text"], tmp_path / "m_f3.pdf", basis="submitted"
+        ),
         "m_f4": qualitative_traversal.render(case_pack, tmp_path / "m_f4.pdf"),
         "m_f5": rerank_frontier.render(paths["unified"], paths["crop"], tmp_path / "m_f5.pdf"),
-        "s_f1": corpus_map.render(ROOT / "paper/assets/data/git10m_lazy__w0_nodes.csv", ROOT / "paper/assets/data/costcurve__dense20k_forest_nodes.csv", tmp_path / "s_f1.pdf"),
+        "s_f1": corpus_map.render(
+            ROOT / "paper/assets/data/git10m_lazy__w0_nodes.csv",
+            ROOT / "paper/assets/data/costcurve__dense20k_forest_nodes.csv",
+            tmp_path / "s_f1.pdf",
+        ),
         "s_f3": order_stats.render(paths["crop"], tmp_path / "s_f3.pdf"),
-        "s_f4": budgeted_traversal.render(paths["cases"], paths["winners"], (paths["winners"] / "tiles", paths["cases"] / "tiles"), tmp_path / "s_f4.pdf", custody_manifest=ROOT / "paper/submitted/inputs/s_f4_money_traversal.json"),
+        "s_f4": budgeted_traversal.render(
+            paths["cases"],
+            paths["winners"],
+            (paths["winners"] / "tiles", paths["cases"] / "tiles"),
+            tmp_path / "s_f4.pdf",
+            custody_manifest=ROOT / "paper/submitted/inputs/s_f4_money_traversal.json",
+        ),
     }
     references = ROOT / "paper/submitted/reference_figures"
     for asset in outputs:

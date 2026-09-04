@@ -29,7 +29,8 @@ def test_duplicate_anchor_negatives_are_masked_symmetrically() -> None:
 def test_text_training_rejects_empty_validation_and_zero_batches() -> None:
     frame = pd.DataFrame({"region_id": ["a", "b"]})
     split_config = SimpleNamespace(
-        data=SimpleNamespace(validation_regions=0), run_seed=0,
+        data=SimpleNamespace(validation_regions=0),
+        run_seed=0,
     )
     with pytest.raises(ValueError, match="validation_regions: expected positive"):
         _split_regions(split_config, frame)
@@ -41,16 +42,24 @@ def test_text_training_rejects_empty_validation_and_zero_batches() -> None:
 def test_text_training_rejects_ambiguous_tile_rows(tmp_path: Path) -> None:
     captions = tmp_path / "captions.parquet"
     tiles = tmp_path / "tiles.parquet"
-    pd.DataFrame({
-        "caption": ["clear building"], "anchor_tile_id": ["1_2_3"],
-        "region_id": [0],
-    }).to_parquet(captions)
-    pd.DataFrame({
-        "tile_id": ["1_2_3"], "hf_indices": [[4, 5]],
-    }).to_parquet(tiles)
+    pd.DataFrame(
+        {
+            "caption": ["clear building"],
+            "anchor_tile_id": ["1_2_3"],
+            "region_id": [0],
+        }
+    ).to_parquet(captions)
+    pd.DataFrame(
+        {
+            "tile_id": ["1_2_3"],
+            "hf_indices": [[4, 5]],
+        }
+    ).to_parquet(tiles)
     config = SimpleNamespace(
         data=SimpleNamespace(
-            captions=str(captions), tiles=str(tiles), min_words=1,
+            captions=str(captions),
+            tiles=str(tiles),
+            min_words=1,
             max_captions=10,
         ),
         run_seed=0,
