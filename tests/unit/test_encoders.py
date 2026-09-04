@@ -118,7 +118,7 @@ def test_checkpoint_encoder_preserves_the_role_seam() -> None:
     torch.testing.assert_close(query, -expected)
 
 
-def test_synthetic_preprocess_and_forward_match_source_golden() -> None:
+def test_synthetic_preprocess_and_forward_match_expected_digests() -> None:
     expected = json.loads((FIXTURES / "encode_goldens.json").read_text())
     hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
     crop = crop_with_padding(
@@ -168,7 +168,7 @@ def test_exported_tiny_checkpoint_loads_through_runtime_and_hashes_content(
 
 
 def test_cuda_math_policy_enables_float32_tensor_cores() -> None:
-    previous = (
+    initial = (
         torch.backends.cuda.matmul.allow_tf32,
         torch.backends.cudnn.allow_tf32,
         torch.get_float32_matmul_precision(),
@@ -179,17 +179,14 @@ def test_cuda_math_policy_enables_float32_tensor_cores() -> None:
         assert torch.backends.cudnn.allow_tf32
         assert torch.get_float32_matmul_precision() == "high"
     finally:
-        torch.backends.cuda.matmul.allow_tf32 = previous[0]
-        torch.backends.cudnn.allow_tf32 = previous[1]
-        torch.set_float32_matmul_precision(previous[2])
+        torch.backends.cuda.matmul.allow_tf32 = initial[0]
+        torch.backends.cudnn.allow_tf32 = initial[1]
+        torch.set_float32_matmul_precision(initial[2])
 
 
-def test_tiny_backbone_keeps_compatibility_alias_and_normalization() -> None:
-    from geodive.adapter.encoders import TinyVisionBackbone
-    from geodive.adapter.tiny import TinyVisionBackbone as ExtractedBackbone
+def test_tiny_backbone_registered_name_and_normalization() -> None:
     from geodive.adapter.model import resolve_backbone
 
-    assert TinyVisionBackbone is ExtractedBackbone
     assert resolve_backbone("smoke") == "geodive/tiny-patch16"
     assert get_normalization("geodive/tiny-patch16") == (IMAGENET_MEAN, IMAGENET_STD)
 

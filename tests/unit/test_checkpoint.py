@@ -166,6 +166,40 @@ def test_export_checkpoint_cli_invokes_stage_wrapper(tmp_path: Path) -> None:
     assert output.is_file()
 
 
+def test_lightning_export_ignores_nonconstructor_hparams(tmp_path: Path) -> None:
+    import lightning.pytorch as pl
+    from geodive.adapter.config import load_train_config
+    from geodive.adapter.runner import _build_module
+
+    module = _build_module(load_train_config(FIXTURES.parents[1] / "train/config_smoke.yaml"))
+    module.hparams.update(module.checkpoint_hparams)
+    module.hparams.update({
+        "bound_enabled": False, "bound_kind": "pinball",
+        "bound_quantile": 0.99, "bound_weight": 1.0,
+    })
+    trainer = pl.Trainer(
+        accelerator="cpu", devices=1, logger=False, enable_checkpointing=False,
+        enable_model_summary=False, enable_progress_bar=False,
+    )
+    trainer.strategy.connect(module)
+    source, output = tmp_path / "training.ckpt", tmp_path / "released.ckpt"
+    trainer.save_checkpoint(source)
+    config = tmp_path / "export.yaml"
+    config.write_text(yaml.safe_dump({
+        "run_id": "export-test", "input": str(source), "output": str(output),
+        "source_key_mapping": {"model.": ""}, "adapter_names": ["shared"],
+    }))
+    assert main(["--config", str(config)]) == 0
+    expected = tmp_path / "dense.ckpt"
+    export_model_state(module.model.state_dict(), module.checkpoint_hparams, expected)
+    actual, wanted = load_checkpoint_payload(output), load_checkpoint_payload(expected)
+    assert actual["hyper_parameters"] == wanted["hyper_parameters"]
+    assert actual["state_dict"].keys() == wanted["state_dict"].keys()
+    assert all(torch.equal(value, wanted["state_dict"][key]) for key, value in actual["state_dict"].items())
+    loaded = CheckpointModel(actual["hyper_parameters"])
+    loaded.load_state_dict(actual["state_dict"], strict=True)
+
+
 def test_declared_lora_requires_adapter_tensors() -> None:
     hparams = {
         "vision_config": {
@@ -183,7 +217,7 @@ def test_declared_lora_requires_adapter_tensors() -> None:
         )
 
 
-def test_released_fixture_keeps_legacy_shared_adapter_behavior() -> None:
+def test_missing_role_metadata_defaults_to_shared_adapter() -> None:
     hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
     assert "query_encoder" not in hparams and "adapter_names" not in hparams
     module = TinyModule()
@@ -192,7 +226,7 @@ def test_released_fixture_keeps_legacy_shared_adapter_behavior() -> None:
     assert module.q_proj.active_adapter == "shared"
 
 
-def test_released_fixture_keeps_legacy_lora_dropout_default() -> None:
+def test_lora_dropout_defaults_to_zero() -> None:
     hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
     assert "lora" not in hparams["vision_config"]
     config = validate_lora_config({
@@ -202,7 +236,7 @@ def test_released_fixture_keeps_legacy_lora_dropout_default() -> None:
     assert config is not None and config["dropout"] == 0.0
 
 
-def test_released_fixture_keeps_legacy_bound_head_width_default() -> None:
+def test_bound_head_width_defaults_to_256() -> None:
     hparams = json.loads((FIXTURES / "cropmid_final_hparams.json").read_text())
     assert "bound_head" not in hparams
     hparams["bound_head"] = {"feature": "logn"}

@@ -43,8 +43,8 @@ def _validate_identity(evalset: EvalSet, bound_cache: BoundCacheInfo) -> None:
         raise ValueError("evalset.gallery_ids: expected bound-cache node order, got mismatch")
     if list(evalset.categories) != list(metadata.get("categories", [])):
         raise ValueError("evalset.categories: expected bound-cache query order, got mismatch")
-    with np.load(artifact_sibling(bound_cache.stem, ".npz"), allow_pickle=False) as archive:
-        targets = np.asarray(archive["gt"], dtype=np.int64)
+    with np.load(artifact_sibling(bound_cache.stem, ".npz"), allow_pickle=False) as npz_file:
+        targets = np.asarray(npz_file["gt"], dtype=np.int64)
     if not np.array_equal(evalset.ground_truth(), targets):
         raise ValueError("evalset.ground_truth: expected bound-cache target order, got mismatch")
     query_ids = metadata.get("query_ids")

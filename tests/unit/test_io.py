@@ -54,7 +54,7 @@ def test_corrupt_torch_artifact_uses_house_error(tmp_path: Path) -> None:
     ("kind", "contents"),
     [("npz", b"PK\x03\x04broken zip payload"), ("parquet", b"broken parquet payload")],
 )
-def test_corrupt_archive_artifacts_use_house_error(
+def test_corrupt_binary_artifacts_use_house_error(
     tmp_path: Path, kind: str, contents: bytes
 ) -> None:
     path = tmp_path / f"corrupt.{kind}"

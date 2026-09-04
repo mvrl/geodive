@@ -1,12 +1,8 @@
-"""Test preferred and compatibility names for fitted-head randomness."""
+"""Test derived fit seeds and ordered random-generator reset hooks."""
 
 from __future__ import annotations
 
 from geodive import rng
-
-
-def test_seed_fit_is_reset_fit_rngs() -> None:
-    assert rng.seed_fit is rng.reset_fit_rngs
 
 
 def test_reset_fit_rngs_returns_derived_seed() -> None:

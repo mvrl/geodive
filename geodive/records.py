@@ -10,7 +10,7 @@ import numpy as np
 
 from geodive.io import ArtifactInfo, atomic_write
 
-# "arm" is the record column and remains part of the stable NPZ schema.
+# "arm" is the column storing an index into the serialized arm catalog.
 CANONICAL_COLUMNS = (
     "seed", "fold", "query", "site", "arm", "budget_pct", "requested_cap",
     "realized_cap", "reached", "rank",
@@ -71,7 +71,7 @@ class CapValue:
 
 @dataclass(frozen=True)
 class CanonicalRecord:
-    """Expose the row-wise compatibility view used for external record formats."""
+    """Expose the row-wise view of one record when reading external record formats."""
 
     query_id: int
     site_id: int
@@ -236,57 +236,57 @@ def make_canonical_records(
 
 
 def read_canonical_records(path: str | Path) -> CanonicalRecords:
-    """Read and validate the current canonical records schema."""
-    with np.load(Path(path), allow_pickle=False) as archive:
-        if "record_schema" not in archive.files:
+    """Read and validate the geodive_records_v1 schema."""
+    with np.load(Path(path), allow_pickle=False) as npz_file:
+        if "record_schema" not in npz_file.files:
             raise ValueError(f"record_schema: expected geodive_records_v1, got missing in {path}")
-        schema = _decode_scalar(np.asarray(archive["record_schema"])[0])
+        schema = _decode_scalar(np.asarray(npz_file["record_schema"])[0])
         if schema != "geodive_records_v1":
             raise ValueError(f"record_schema: expected geodive_records_v1, got {schema}")
-        arms = tuple(_decode_scalar(value) for value in np.asarray(archive["arms"]))
+        arms = tuple(_decode_scalar(value) for value in np.asarray(npz_file["arms"]))
         columns = {
-            key: np.asarray(archive[key])
-            for key in archive.files
+            key: np.asarray(npz_file[key])
+            for key in npz_file.files
             if key not in {"record_schema", "arms", "visited_nodes", "visited_offsets"}
         }
         visits = None
-        if "visited_nodes" in archive.files or "visited_offsets" in archive.files:
-            visits = CSRVisits(np.asarray(archive["visited_nodes"]), np.asarray(archive["visited_offsets"]))
+        if "visited_nodes" in npz_file.files or "visited_offsets" in npz_file.files:
+            visits = CSRVisits(np.asarray(npz_file["visited_nodes"]), np.asarray(npz_file["visited_offsets"]))
     return CanonicalRecords(arms, columns, visits)
 
 
 def _external_visited_records(path: Path) -> CanonicalRecords:
     required = {"arms", "seed", "query", "site", "arm", "reached", "rank"}
-    with np.load(path, allow_pickle=False) as archive:
-        missing = sorted(required.difference(archive.files))
+    with np.load(path, allow_pickle=False) as npz_file:
+        missing = sorted(required.difference(npz_file.files))
         if missing:
             raise ValueError(f"records: expected visited scalar fields, got missing {missing}")
-        budget_key = "pct" if "pct" in archive.files else "budget_pct"
-        if budget_key not in archive.files:
+        budget_key = "pct" if "pct" in npz_file.files else "budget_pct"
+        if budget_key not in npz_file.files:
             raise ValueError("budget_pct: expected pct or budget_pct column, got neither")
-        if "visited_nodes" not in archive.files or "visited_offsets" not in archive.files:
+        if "visited_nodes" not in npz_file.files or "visited_offsets" not in npz_file.files:
             raise ValueError("visits: expected visited_nodes and visited_offsets, got missing CSR")
-        arms = tuple(_decode_scalar(value) for value in np.asarray(archive["arms"]))
-        query = np.asarray(archive["query"])
+        arms = tuple(_decode_scalar(value) for value in np.asarray(npz_file["arms"]))
+        query = np.asarray(npz_file["query"])
         count = len(query)
-        visits = CSRVisits(np.asarray(archive["visited_nodes"]), np.asarray(archive["visited_offsets"]))
+        visits = CSRVisits(np.asarray(npz_file["visited_nodes"]), np.asarray(npz_file["visited_offsets"]))
         caps = np.diff(visits.offsets)
         requested = (
-            np.asarray(archive["requested_cap"])
-            if "requested_cap" in archive.files else np.full(count, -1)
+            np.asarray(npz_file["requested_cap"])
+            if "requested_cap" in npz_file.files else np.full(count, -1)
         )
         columns = {
-            "seed": np.asarray(archive["seed"]),
-            "fold": np.asarray(archive["fold"]) if "fold" in archive.files else np.full(count, -1),
+            "seed": np.asarray(npz_file["seed"]),
+            "fold": np.asarray(npz_file["fold"]) if "fold" in npz_file.files else np.full(count, -1),
             "query": query,
-            "site": np.asarray(archive["site"]),
-            "arm": np.asarray(archive["arm"]),
-            "budget_pct": np.asarray(archive[budget_key]),
+            "site": np.asarray(npz_file["site"]),
+            "arm": np.asarray(npz_file["arm"]),
+            "budget_pct": np.asarray(npz_file[budget_key]),
             "requested_cap": requested,
             "realized_cap": caps,
-            "reached": np.asarray(archive["reached"]),
-            "rank": np.asarray(archive["rank"]),
-            "tau": np.asarray(archive["tau"]) if "tau" in archive.files else np.full(count, np.nan),
+            "reached": np.asarray(npz_file["reached"]),
+            "rank": np.asarray(npz_file["rank"]),
+            "tau": np.asarray(npz_file["tau"]) if "tau" in npz_file.files else np.full(count, np.nan),
         }
     normalized = make_canonical_records(arms, columns)
     return CanonicalRecords(normalized.arms, normalized.columns, visits)
@@ -295,8 +295,8 @@ def _external_visited_records(path: Path) -> CanonicalRecords:
 def read_visited_records(path: str | Path) -> CanonicalRecords:
     """Read canonical or external columnar records and require CSR visits."""
     source = Path(path)
-    with np.load(source, allow_pickle=False) as archive:
-        current = "record_schema" in archive.files
+    with np.load(source, allow_pickle=False) as npz_file:
+        current = "record_schema" in npz_file.files
     records = read_canonical_records(source) if current else _external_visited_records(source)
     if records.visits is None:
         raise ValueError(f"visits: expected CSR records, got none in {source}")
@@ -474,8 +474,8 @@ _READERS = {
 
 def read_external_npz(path: str | Path) -> tuple[ExternalRecordView, ...]:
     """Read one supported external NPZ schema into canonical record views."""
-    with np.load(Path(path), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(Path(path), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in npz_file.files}
     schema = _detect_schema(set(arrays))
     count = _record_count(arrays)
     visits = _visits(arrays, count)

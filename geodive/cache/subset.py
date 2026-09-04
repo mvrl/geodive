@@ -92,8 +92,8 @@ def build_cache_subset(config: TextSubsetConfig, mode: str) -> BoundCacheInfo:
         return resumed
     if mode == "resume" and any(present):
         raise ValueError(f"cache: expected complete pair for resume, got {present}")
-    with np.load(artifact_sibling(source.stem, ".npz"), allow_pickle=False) as archive:
-        source_arrays = {key: np.asarray(archive[key]) for key in BOUND_ARRAYS}
+    with np.load(artifact_sibling(source.stem, ".npz"), allow_pickle=False) as npz_file:
+        source_arrays = {key: np.asarray(npz_file[key]) for key in BOUND_ARRAYS}
     tree = tree_from_metadata(source.metadata)
     nodes, total_sites = _selected_nodes(tree, config.n_sites, config.subset_seed)
     arrays, queries = _subset_arrays(source_arrays, nodes)

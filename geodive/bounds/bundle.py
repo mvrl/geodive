@@ -151,7 +151,7 @@ def read_head_bundle(
     expected_nodes: int | None = None,
     expected_queries: int | None = None,
 ) -> HeadBundle:
-    """Read current bundles and normalize the schema-one layout."""
+    """Read schema-one or schema-two bundles into a common record view."""
     payload = load_torch_artifact(path)
     if not isinstance(payload, Mapping):
         raise ValueError(f"bundle: expected mapping, got {type(payload).__name__}")
@@ -204,7 +204,7 @@ def write_head_bundle(
     config_identity: Mapping[str, Any],
     mode: str = "error",
 ) -> ArtifactInfo:
-    """Atomically write the current bundle with registry and input identities."""
+    """Atomically write a schema-two bundle with registry and input identities."""
     if not records:
         raise ValueError("records: expected at least one head, got empty")
     keys = [(record.arm, record.seed, record.fold) for record in records]

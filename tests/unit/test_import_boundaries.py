@@ -13,7 +13,7 @@ import pytest
     [
         "geodive",
         "geodive.data",
-        "geodive.data.evalset",
+        "geodive.data.gallery",
         "geodive.data.crops",
         "geodive.cache.image",
         "geodive.cache.schema",
@@ -37,13 +37,3 @@ def test_bound_config_import_loads_neither_lightning_nor_torch() -> None:
         [sys.executable, "-c", code], capture_output=True, text=True, check=True,
     )
     assert result.stdout.strip() == "False False"
-
-
-def test_compatibility_helpers_are_identical() -> None:
-    import geodive
-    import geodive.records
-    from geodive.data import crops, instances
-
-    assert geodive.CanonicalRecords is geodive.records.CanonicalRecords
-    assert instances.image_to_rgb is crops.image_to_rgb
-    assert instances._read_metadata is instances.read_instance_metadata

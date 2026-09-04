@@ -43,8 +43,4 @@ def reset_fit_rngs(
     return seed
 
 
-# seed_fit is the compatibility name for reset_fit_rngs.
-seed_fit = reset_fit_rngs
-
-
-__all__ = ["fit_seed", "reset_fit_rngs", "reset_rngs", "seed_fit"]
+__all__ = ["fit_seed", "reset_fit_rngs", "reset_rngs"]

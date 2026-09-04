@@ -12,7 +12,7 @@ import yaml
 
 from geodive.bounds.bundle import read_head_bundle, restore_head
 from geodive.bounds.fit import FitOptions
-from geodive.cache.image import write_bound_cache
+from geodive.cache.store import write_bound_cache
 from geodive.descent import (
     DescentData,
     RunnerOptions,
@@ -21,7 +21,8 @@ from geodive.descent import (
     run_descent,
     summarize_records,
 )
-from geodive.descent.core import _score_head, _zoomeye_priority
+from geodive.descent.core import _score_head
+from geodive.descent.policies import zoomeye_priority
 from geodive.records import (
     make_canonical_records,
     read_canonical_records,
@@ -161,7 +162,7 @@ def test_flat_forest_has_finite_zoomeye_priority_and_valid_adaptive_cap() -> Non
     data = _flat_data()
     cosine = data.arrays["query_emb"] @ data.arrays["node_emb"].T
     direct = cosine[:, ::-1].copy()
-    priority = _zoomeye_priority(
+    priority = zoomeye_priority(
         cosine, direct, data.tree.index_view().depth.astype(np.float32), 0.4,
     )
     assert np.isfinite(priority).all()
@@ -217,7 +218,7 @@ def _sha256(values: np.ndarray) -> str:
 
 
 @pytest.mark.reference
-def test_zoomeye_priority_matches_frozen_source_path(
+def test_zoomeye_priority_matches_expected_digest(
     bound_cache_stem: Path, router_head_bundle: Path,
 ) -> None:
     golden = json.loads((FIXTURES / "zoomeye_priority_goldens.json").read_text())["seed0_fold0"]
@@ -233,7 +234,7 @@ def test_zoomeye_priority_matches_frozen_source_path(
         restore_head(record), data, queries, np.ones(len(depth), np.float32),
         data.tree.index_view().zoom.astype(np.float32), "cpu",
     )
-    priority = _zoomeye_priority(cosine, direct, depth, 0.4)
+    priority = zoomeye_priority(cosine, direct, depth, 0.4)
     assert len(queries) == golden["query_count"]
     assert _sha256(queries) == golden["query_sha256"]
     assert _sha256(depth) == golden["depth_sha256"]

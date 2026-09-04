@@ -166,9 +166,7 @@ def _tie_width(scores: np.ndarray, target: int, visited: np.ndarray, reached: in
     with ahead of it, while :func:`plain_rank` counts only strictly greater
     tiles. The two agree whenever nothing ties and otherwise differ by less than
     the size of the tie group, so that group is how far apart a stored rank and
-    a recomputed one may sit before the record is the thing at fault. Ties are
-    absent from a real cache and common in a degenerate one, such as the tiny
-    synthetic gallery the smoke configurations run on.
+    a recomputed one may sit before the record is the thing at fault.
     """
     if not reached:
         return 1

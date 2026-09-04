@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from collections.abc import Mapping
 from typing import Any, TYPE_CHECKING
 
 import numpy as np
@@ -99,12 +100,22 @@ def build_cache_evalset(config):
     return build_smoke_evalset(
         num_queries=config.num_queries, seed=config.seed,
         min_pixel_area=config.min_pixel_area, gallery_size=config.gallery_size,
-        tile_px=config.tile_px, depth=config.smoke_depth,
+        tile_px=config.tile_px, depth=config.dataset_options.get("depth", 1),
     )
 
 
+def validate_cache_options(options: Mapping[str, Any]) -> None:
+    """Require a positive forest depth and known synthetic dataset options."""
+    from geodive.config import ConfigError, validate_positive_integer
+
+    unknown = sorted(set(options) - {"depth"})
+    if unknown:
+        raise ConfigError(f"dataset_options: expected depth, got {unknown!r}")
+    validate_positive_integer("dataset_options.depth", options.get("depth", 1))
+
+
 TRAIN_DATA_FACTORIES = {"smoke": build_synthetic_datamodule}
-EVALSET_FACTORIES = {"smoke": build_smoke_evalset}
 CACHE_EVALSET_FACTORIES = {"smoke": build_cache_evalset}
+CACHE_DATASET_VALIDATORS = {"smoke": validate_cache_options}
 
 __all__ = ["build_synthetic_datamodule", "build_smoke_evalset"]

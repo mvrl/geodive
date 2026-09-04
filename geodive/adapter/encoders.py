@@ -100,9 +100,9 @@ def _global_features(backbone: nn.Module, images: torch.Tensor) -> torch.Tensor:
 
 
 def backbone_factory(model_name: str) -> type[nn.Module] | None:
-    """Resolve optional local backbones without treating reserved names as Hub models."""
+    """Resolve a local backbone by its registered model identifier."""
     factory = BACKBONE_FACTORIES.get(model_name)
-    if model_name == "geodive/tiny-patch16" and factory is None:
+    if model_name.partition("/")[0] == __package__.partition(".")[0] and factory is None:
         raise ValueError(f"model.backbone: expected registered model, got unknown backbone {model_name!r}")
     return factory
 
@@ -142,7 +142,7 @@ class CheckpointModel(nn.Module):
     def _bound_head(self) -> nn.Module | None:
         if self.spec.bound_head is None:
             return None
-        # cropmid_final_hparams.json predates explicit bound-head width metadata.
+        # The bound-head constructor uses width 256 when metadata omits hidden.
         hidden = int(self.spec.bound_head.get("hidden", 256))
         return SizeAwareBound(self.spec.embed_dim, hidden=hidden, feature="logn")
 
@@ -342,11 +342,12 @@ ENCODER_REGISTRY: dict[str, EncoderRegistryEntry] = {
 
 
 if find_spec("geodive.adapter.tiny") is not None:
-    from geodive.adapter.tiny import BACKBONE_ALIASES, MODEL_NAME, TinyVisionBackbone
+    from geodive.adapter import tiny
 
-    BACKBONE_FACTORIES[MODEL_NAME] = TinyVisionBackbone
+    BACKBONE_ALIASES.update(tiny.BACKBONE_ALIASES)
+    BACKBONE_FACTORIES[tiny.MODEL_NAME] = tiny.TinyVisionBackbone
     ENCODER_REGISTRY["checkpoint"] = EncoderRegistryEntry(CheckpointEncoder, {
-        MODEL_NAME: (IMAGENET_MEAN, IMAGENET_STD),
+        tiny.MODEL_NAME: (IMAGENET_MEAN, IMAGENET_STD),
         **ENCODER_REGISTRY["checkpoint"].normalizations,
     })
 
@@ -383,5 +384,3 @@ __all__ = [
     "configure_gpu_math",
     "get_normalization",
 ]
-if BACKBONE_FACTORIES:
-    __all__.append("TinyVisionBackbone")

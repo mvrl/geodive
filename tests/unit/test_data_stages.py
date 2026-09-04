@@ -1,4 +1,4 @@
-"""Verify training rows and deterministic Dense-20K identity construction."""
+"""Verify training rows and deterministic evaluation-set identities."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import torch
 from PIL import Image
 
 from geodive.cache.config import DataConfig, load_cache_config
-from geodive.data.evalset import build_dense20k_evalset, load_dense20k_imagery
+from geodive.data.gallery import build_evalset, load_tiled_imagery
 from geodive.data.instances import Git10MInstanceDataset, InstanceOptions, instance_collate
 from geodive.data.runner import execute as validate_data
 
@@ -45,7 +45,7 @@ def _metadata(path: Path, locations: list[str]) -> None:
     )
 
 
-def test_dense20k_builder_preserves_query_and_complete_site_order(tmp_path: Path) -> None:
+def test_evalset_builder_preserves_query_and_complete_site_order(tmp_path: Path) -> None:
     locations = ["10_1_1", "11_2_2", "11_2_3", "10_5_5", "11_10_10"]
     sites = ["a", "a", "a", "b", "b"]
     rows = [
@@ -56,7 +56,7 @@ def test_dense20k_builder_preserves_query_and_complete_site_order(tmp_path: Path
     vocabulary = tmp_path / "tags.pt"
     _metadata(metadata, ["11_2_2", "11_10_10"])
     torch.save({("building", "yes"): 0}, vocabulary)
-    evalset = build_dense20k_evalset(
+    evalset = build_evalset(
         TinyImagery(rows), metadata, tag_vocab=vocabulary, num_queries=None,
         seed=42, min_pixel_area=300, gallery_size=None, tile_px=256,
     )
@@ -68,27 +68,27 @@ def test_dense20k_builder_preserves_query_and_complete_site_order(tmp_path: Path
     assert evalset.crop(evalset.queries[0]).width == evalset.crop(evalset.queries[0]).height
 
 
-def test_dense20k_imagery_rejects_missing_local_path(tmp_path: Path) -> None:
+def test_tiled_imagery_rejects_missing_local_path(tmp_path: Path) -> None:
     missing = tmp_path / "missing-dataset"
     with pytest.raises(
         ValueError, match=f"imagery: expected existing local path, got {missing}"
     ):
-        load_dense20k_imagery(missing)
+        load_tiled_imagery(missing)
 
 
-def test_dense20k_builder_rejects_duplicate_imagery_locations(tmp_path: Path) -> None:
+def test_evalset_builder_rejects_duplicate_imagery_locations(tmp_path: Path) -> None:
     imagery = TinyImagery([
         {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
         {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
     ])
     with pytest.raises(ValueError, match="imagery.location: expected unique tile ids"):
-        build_dense20k_evalset(
+        build_evalset(
             imagery, tmp_path / "unused.npz", tag_vocab=None, num_queries=None,
             seed=42, min_pixel_area=300, gallery_size=None, tile_px=8,
         )
 
 
-def test_dense20k_builder_requires_tag_arrays_with_vocabulary(tmp_path: Path) -> None:
+def test_evalset_builder_requires_tag_arrays_with_vocabulary(tmp_path: Path) -> None:
     metadata = tmp_path / "instances.npz"
     np.savez(
         metadata, pixel_area_at_anchor=np.asarray([400]),
@@ -101,13 +101,13 @@ def test_dense20k_builder_requires_tag_arrays_with_vocabulary(tmp_path: Path) ->
         {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
     ])
     with pytest.raises(ValueError, match="expected tag arrays with tag_vocab"):
-        build_dense20k_evalset(
+        build_evalset(
             imagery, metadata, tag_vocab=vocabulary, num_queries=None,
             seed=42, min_pixel_area=1, gallery_size=None, tile_px=8,
         )
 
 
-def test_dense20k_builder_rejects_degenerate_sampled_boxes(tmp_path: Path) -> None:
+def test_evalset_builder_rejects_degenerate_sampled_boxes(tmp_path: Path) -> None:
     metadata = tmp_path / "instances.npz"
     np.savez(
         metadata, pixel_area_at_anchor=np.asarray([400]),
@@ -118,25 +118,25 @@ def test_dense20k_builder_rejects_degenerate_sampled_boxes(tmp_path: Path) -> No
         {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
     ])
     with pytest.raises(ValueError, match="got 1 degenerate rows"):
-        build_dense20k_evalset(
+        build_evalset(
             imagery, metadata, tag_vocab=None, num_queries=None, seed=42,
             min_pixel_area=1, gallery_size=None, tile_px=8,
         )
 
 
-def test_dense20k_builder_requires_configured_vocabulary_to_exist(tmp_path: Path) -> None:
+def test_evalset_builder_requires_configured_vocabulary_to_exist(tmp_path: Path) -> None:
     imagery = TinyImagery([
         {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
     ])
     with pytest.raises(ValueError, match="tag_vocab: expected existing file or explicit null"):
-        build_dense20k_evalset(
+        build_evalset(
             imagery, tmp_path / "instances.npz", tag_vocab="instances/missing.pt",
             num_queries=None, seed=42, min_pixel_area=1,
             gallery_size=None, tile_px=8,
         )
 
 
-def test_dense20k_builder_rejects_an_enabled_vocab_with_no_tier1_hits(
+def test_evalset_builder_rejects_an_enabled_vocab_with_no_tier1_hits(
     tmp_path: Path,
 ) -> None:
     metadata = tmp_path / "instances.npz"
@@ -147,13 +147,13 @@ def test_dense20k_builder_rejects_an_enabled_vocab_with_no_tier1_hits(
         {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
     ])
     with pytest.raises(ValueError, match=r"categories: expected.*got 0 of 1 queries"):
-        build_dense20k_evalset(
+        build_evalset(
             imagery, metadata, tag_vocab=vocabulary, num_queries=None,
             seed=42, min_pixel_area=1, gallery_size=None, tile_px=8,
         )
 
 
-def test_dense20k_builder_uses_and_validates_configured_tile_px(tmp_path: Path) -> None:
+def test_evalset_builder_uses_and_validates_configured_tile_px(tmp_path: Path) -> None:
     metadata = tmp_path / "instances.npz"
     np.savez(
         metadata, pixel_area_at_anchor=np.asarray([400]),
@@ -163,7 +163,7 @@ def test_dense20k_builder_uses_and_validates_configured_tile_px(tmp_path: Path) 
     imagery = TinyImagery([
         {"location": "1_0_0", "site_id": "a", "image": Image.new("RGB", (8, 8))},
     ])
-    evalset = build_dense20k_evalset(
+    evalset = build_evalset(
         imagery, metadata, tag_vocab=None, num_queries=None, seed=42,
         min_pixel_area=1, gallery_size=None, tile_px=16,
     )
@@ -183,7 +183,7 @@ def test_dense20k_builder_uses_and_validates_configured_tile_px(tmp_path: Path) 
         ({"tile_px": 0}, "tile_px"),
     ],
 )
-def test_dense20k_builder_rejects_invalid_explicit_options(
+def test_evalset_builder_rejects_invalid_explicit_options(
     tmp_path: Path, kwargs: dict, field: str,
 ) -> None:
     values = {
@@ -192,7 +192,7 @@ def test_dense20k_builder_rejects_invalid_explicit_options(
     }
     values.update(kwargs)
     with pytest.raises(ValueError, match=rf"^{field}: expected"):
-        build_dense20k_evalset(TinyImagery([]), tmp_path / "missing.npz", **values)
+        build_evalset(TinyImagery([]), tmp_path / "missing.npz", **values)
 
 
 def test_instance_rows_resolve_split_crop_and_collate(tmp_path: Path) -> None:
@@ -267,18 +267,16 @@ def test_data_validation_opens_the_instance_metadata_schema() -> None:
         validate_data(config, "error")
 
 
-def test_optional_smoke_data_keeps_compatibility_names_and_cache_dispatch() -> None:
-    from geodive.data import gallery, instances, synthetic
+def test_synthetic_cache_dispatch_preserves_images_and_order() -> None:
+    from geodive.data import gallery, synthetic
 
-    assert instances._SyntheticInstances is synthetic._SyntheticInstances
-    assert instances.build_synthetic_datamodule is synthetic.build_synthetic_datamodule
     config = load_cache_config(ROOT / "run/configs/cache_smoke_deep.yaml")
     factory = gallery.cache_evalset_factory(config.dataset)
     actual = factory(config)
     expected = synthetic.build_smoke_evalset(
         num_queries=config.num_queries, seed=config.seed,
         min_pixel_area=config.min_pixel_area, gallery_size=config.gallery_size,
-        tile_px=config.tile_px, depth=config.smoke_depth,
+        tile_px=config.tile_px, depth=config.dataset_options["depth"],
     )
     assert actual.gallery_ids == expected.gallery_ids
     assert actual.query_ids == expected.query_ids
@@ -286,14 +284,31 @@ def test_optional_smoke_data_keeps_compatibility_names_and_cache_dispatch() -> N
         np.testing.assert_array_equal(actual.fetch_image(row), expected.fetch_image(row))
 
 
-def test_missing_synthetic_dataset_rejects_reserved_name(monkeypatch) -> None:
+def test_unregistered_dataset_uses_directory_resolution(monkeypatch) -> None:
     from geodive.data import gallery
+    from geodive.cache.runner import _evalset
 
     monkeypatch.delitem(gallery.CACHE_EVALSET_FACTORIES, "smoke")
-    with pytest.raises(ValueError, match="unknown dataset 'smoke'"):
-        gallery.cache_evalset_factory("smoke")
-    with pytest.raises(ValueError, match="unknown dataset 'smoke'"):
-        gallery.build_smoke_evalset(
-            num_queries=24, seed=0, min_pixel_area=0, gallery_size=None, tile_px=32,
-        )
+    assert gallery.cache_evalset_factory("smoke") is None
+    config = load_cache_config(ROOT / "run/configs/cache_smoke.yaml")
+    with pytest.raises(ValueError, match="dataset: expected a registered dataset or a directory name, got 'smoke'"):
+        _evalset(config)
     assert gallery.cache_evalset_factory("my_tiles") is None
+
+
+def test_registered_dataset_resolves_at_config_load_and_execution(tmp_path, monkeypatch) -> None:
+    import yaml
+    from geodive.cache.runner import _evalset
+    from geodive.data import gallery
+
+    calls = []
+    monkeypatch.setitem(gallery.CACHE_EVALSET_FACTORIES, "fixture/forest", lambda config: config.seed)
+    monkeypatch.setitem(gallery.CACHE_DATASET_VALIDATORS, "fixture/forest", lambda options: calls.append(dict(options)))
+    raw = yaml.safe_load((ROOT / "run/configs/cache_smoke.yaml").read_text())
+    raw.update(dataset="fixture/forest", dataset_options={"width": 4})
+    path = tmp_path / "registered.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    config = load_cache_config(path)
+    assert calls == [{"width": 4}]
+    assert _evalset(config) == config.seed
+    assert calls == [{"width": 4}, {"width": 4}]

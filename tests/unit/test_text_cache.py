@@ -79,9 +79,9 @@ def test_text_cache_reuses_gallery_and_marks_placeholder_sizes(tmp_path: Path) -
     info = build_text_cache(_text_config(output, source, captions), "error", encoder=TinyTextEncoder())
     assert info.modality == "text" and info.metadata["query_ids"] == ["11", "12", "13"]
     assert info.metadata["size_fracs_are_placeholder"] is True
-    with np.load(output.with_suffix(".npz"), allow_pickle=False) as archive:
-        np.testing.assert_array_equal(archive["node_emb"], embeddings)
-        np.testing.assert_array_equal(archive["size_fracs"], np.ones(3, np.float32))
+    with np.load(output.with_suffix(".npz"), allow_pickle=False) as npz_file:
+        np.testing.assert_array_equal(npz_file["node_emb"], embeddings)
+        np.testing.assert_array_equal(npz_file["size_fracs"], np.ones(3, np.float32))
 
 
 def test_subset_is_deterministic_and_never_splits_a_site(tmp_path: Path) -> None:
@@ -160,8 +160,8 @@ def test_subset_resume_refuses_changed_source_or_selection(tmp_path: Path) -> No
     build_cache_subset(config, "resume")
     with pytest.raises(ValueError, match="subset"):
         build_cache_subset(replace(config, n_sites=1), "resume")
-    with np.load(text.with_suffix(".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(text.with_suffix(".npz"), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in npz_file.files}
     arrays["node_emb"] = arrays["node_emb"].copy()
     arrays["node_emb"][0, 0] += 0.25
     np.savez(text.with_suffix(".npz"), **arrays)

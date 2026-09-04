@@ -1,4 +1,4 @@
-"""Verify explicit bootstrap seeds preserve the historical default behavior."""
+"""Verify bootstrap seed defaults and deterministic resampling."""
 
 from dataclasses import replace
 from pathlib import Path

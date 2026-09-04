@@ -18,7 +18,7 @@ from geodive.cache.schema import (
     validate_bound_cache,
     validate_patch_cache,
 )
-from geodive.data.evalset import Dense20KEvalSet, ImageQuery
+from geodive.data.gallery import EvalSet, ImageQuery
 from geodive.rerank.maxsim import load_patch_cache
 
 
@@ -112,8 +112,8 @@ def test_bound_cache_content_identity_hashes_arrays(tmp_path: Path) -> None:
     stem = tmp_path / "bound"
     _write_bound_cache(stem)
     first = validate_bound_cache(stem)
-    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in npz_file.files}
     arrays["node_emb"] = arrays["node_emb"].copy()
     arrays["node_emb"][0, 0] = 1.0
     np.savez(stem.with_suffix(".npz"), **arrays)
@@ -131,8 +131,8 @@ def test_bound_cache_rejects_out_of_range_indices(
 ) -> None:
     stem = tmp_path / "bound"
     _write_bound_cache(stem)
-    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in npz_file.files}
     arrays[field] = arrays[field].copy()
     arrays[field][0] = invalid
     np.savez(stem.with_suffix(".npz"), **arrays)
@@ -143,8 +143,8 @@ def test_bound_cache_rejects_out_of_range_indices(
 def test_bound_cache_rejects_noncanonical_array_dtype(tmp_path: Path) -> None:
     stem = tmp_path / "bound"
     _write_bound_cache(stem)
-    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in npz_file.files}
     arrays["gt"] = arrays["gt"].astype(np.int32)
     np.savez(stem.with_suffix(".npz"), **arrays)
     with pytest.raises(ValueError, match=r"^arrays\.dtype: expected"):
@@ -154,8 +154,8 @@ def test_bound_cache_rejects_noncanonical_array_dtype(tmp_path: Path) -> None:
 def test_bound_cache_preserves_numpy_value_error_cause(tmp_path: Path) -> None:
     stem = tmp_path / "bound"
     _write_bound_cache(stem)
-    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in npz_file.files}
     arrays["gap"] = np.asarray([{"invalid": True}, {"invalid": False}], dtype=object)
     np.savez(stem.with_suffix(".npz"), **arrays)
     with pytest.raises(ValueError, match="Object arrays cannot be loaded"):
@@ -165,8 +165,8 @@ def test_bound_cache_preserves_numpy_value_error_cause(tmp_path: Path) -> None:
 def test_bound_cache_schema_rejects_zero_gap_rows(tmp_path: Path) -> None:
     stem = tmp_path / "bound"
     _write_bound_cache(stem)
-    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(stem.with_suffix(".npz"), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in npz_file.files}
     for key in ("anc_idx", "query_idx", "dzoom"):
         arrays[key] = np.asarray([], dtype=np.int64)
     for key in ("gap", "target_score"):
@@ -198,7 +198,7 @@ def _patch_roundtrip_inputs(tmp_path: Path):
         ImageQuery(index, node, np.asarray([0, 0, 256, 256]), 1.0, "other")
         for index, node in enumerate(node_ids)
     ]
-    evalset = Dense20KEvalSet(
+    evalset = EvalSet(
         node_ids, [0, 1], queries, images.__getitem__, dict(zip(node_ids, range(2))),
         None, 0, 0, None, 8, "disabled",
         crop_padding=0.0, min_pad_px=0,
@@ -238,7 +238,7 @@ def test_dotted_patch_cache_stem_round_trips_through_writer_and_loader(
 
 
 def test_patch_cache_without_a_sidecar_validates(tmp_path: Path) -> None:
-    """A patch pair produced before the sidecar existed must still load."""
+    """Patch tensors validate against the bound cache without a sidecar."""
     bound_stem = tmp_path / "bound"
     patch_stem = tmp_path / "bound.patches"
     _write_bound_cache(bound_stem)

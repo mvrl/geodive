@@ -38,7 +38,6 @@ def _build_module(config: TrainConfig) -> AdapterModule:
         learning_rate=config.optimizer.learning_rate,
         weight_decay=config.optimizer.weight_decay,
         warmup_steps=config.optimizer.warmup_steps,
-        compatibility_hparams=config.loss.bound.checkpoint_hparams(),
     )
 
 

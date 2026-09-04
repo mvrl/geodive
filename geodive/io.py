@@ -95,7 +95,7 @@ def preflight_torch_artifact() -> None:
         _load_torch(buffer, mmap=False)
     except Exception as exc:
         raise ValueError(
-            "torch serialization: expected safe numpy round trip, got incompatible runtime"
+            "torch serialization: expected safe numpy round trip, got runtime serialization failure"
         ) from exc
 
 
@@ -205,9 +205,9 @@ def _validate_contents(path: Path, kind: str) -> None:
         with path.open("r", encoding="utf-8") as handle:
             json.load(handle)
     elif kind == "npz":
-        with np.load(path, allow_pickle=False) as archive:
-            for key in archive.files:
-                np.asarray(archive[key])
+        with np.load(path, allow_pickle=False) as npz_file:
+            for key in npz_file.files:
+                np.asarray(npz_file[key])
     elif kind == "torch":
         load_torch_artifact(path)
     elif kind == "parquet":

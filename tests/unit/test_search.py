@@ -1,4 +1,4 @@
-"""Test traversal semantics against frozen source outputs."""
+"""Test traversal semantics against expected visits and ranks."""
 
 from __future__ import annotations
 
@@ -49,9 +49,9 @@ def _packed_hash(rows: list[list[int]]) -> tuple[str, str, np.ndarray]:
 @pytest.fixture(scope="module")
 def real_search_data(bound_cache_stem: Path):
     metadata = json.loads(bound_cache_stem.with_suffix(".json").read_text())
-    with np.load(bound_cache_stem.with_suffix(".npz"), allow_pickle=False) as archive:
-        nodes = np.asarray(archive["node_emb"], dtype=np.float32)
-        queries = np.asarray(archive["query_emb"][:50], dtype=np.float32)
+    with np.load(bound_cache_stem.with_suffix(".npz"), allow_pickle=False) as npz_file:
+        nodes = np.asarray(npz_file["node_emb"], dtype=np.float32)
+        queries = np.asarray(npz_file["query_emb"][:50], dtype=np.float32)
     tree = PyramidTree(metadata["node_ids"])
     return tree, cosine_matrices(queries, nodes, device="cpu")
 
@@ -117,7 +117,7 @@ def _synthetic_mechanism_case():
         ("zoomsearch_transplant", ZoomSearchTransplantSearch(threshold=0.55, depth_bias=0.3, max_branches=3)),
     ],
 )
-def test_mechanisms_match_frozen_source_hsearch(name, strategy) -> None:
+def test_mechanisms_match_expected_visits_and_counts(name, strategy) -> None:
     tree, bound, retrieval = _synthetic_mechanism_case()
     result = strategy.search(bound, retrieval, tree, tree.natural_roots(), k=len(tree.nodes), budget=8)
     expected = GOLDEN["synthetic_mechanisms"][name]

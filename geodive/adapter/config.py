@@ -41,32 +41,11 @@ class ModelOptions:
 
 
 @dataclass(frozen=True)
-class BoundLossOptions:
-    """Accept disabled bound options solely for recipe and checkpoint compatibility."""
-
-    enabled: bool
-    kind: str
-    quantile: float
-    weight: float
-    hidden: int
-
-    def checkpoint_hparams(self) -> dict[str, bool | str | float]:
-        """Preserve the inert bound fields in Lightning checkpoint metadata."""
-        if self.enabled:
-            raise ValueError("loss.bound.enabled: expected false (compatibility-only input), got true")
-        return {
-            "bound_enabled": self.enabled, "bound_kind": self.kind,
-            "bound_quantile": self.quantile, "bound_weight": self.weight,
-        }
-
-
-@dataclass(frozen=True)
 class LossOptions:
-    """Configure retrieval loss and accept legacy disabled bound metadata."""
+    """Configure the retrieval loss temperature and duplicate-anchor mask."""
 
     temperature_i2i: float
     duplicate_anchor_mask: bool
-    bound: BoundLossOptions
 
 
 @dataclass(frozen=True)
@@ -161,8 +140,6 @@ def load_train_config(path: str | Path) -> ScriptConfig:
     profiles = training_profiles()
     if config.profile not in profiles:
         raise ConfigError(f"profile: expected one of {sorted(profiles)}, got unknown preset {config.profile!r}")
-    if config.loss.bound.enabled:
-        raise ConfigError("loss.bound.enabled: expected false (compatibility-only input), got true")
     from geodive.adapter.model import resolve_backbone
 
     resolve_backbone(config.model.backbone)
@@ -183,7 +160,7 @@ def load_export_config(path: str | Path) -> ExportCheckpointConfig:
 
 
 __all__ = [
-    "DatasetRefs", "LoraOptions", "ModelOptions", "BoundLossOptions", "LossOptions",
+    "DatasetRefs", "LoraOptions", "ModelOptions", "LossOptions",
     "CropOptions", "InstanceOptions", "OptimizerOptions", "TrainerOptions",
     "TrainConfig", "ExportCheckpointConfig", "load_train_config", "load_export_config",
     "training_profiles",

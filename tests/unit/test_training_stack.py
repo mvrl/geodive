@@ -1,16 +1,14 @@
-"""Verify frozen source parity and adapter checkpoint behavior."""
+"""Verify retrieval-loss values and adapter checkpoint behavior."""
 
 from __future__ import annotations
 
 import json
-from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
 import torch
 import torch.nn as nn
 import pytest
-import yaml
 
 from geodive.adapter.checkpoint import export_model_state, load_checkpoint_payload, map_state_dict
 from geodive.adapter.encoders import CheckpointModel
@@ -53,7 +51,7 @@ def _load(name: str) -> dict:
     return json.loads((FIXTURES / name).read_text())
 
 
-def test_infonce_duplicate_mask_is_bit_exact_to_source_lightning() -> None:
+def test_infonce_duplicate_mask_matches_expected_logits_and_loss() -> None:
     expected = _load("old_infonce.json")
     result = one_way_infonce(
         torch.tensor(expected["queries"]), torch.tensor(expected["tiles"]),
@@ -65,7 +63,7 @@ def test_infonce_duplicate_mask_is_bit_exact_to_source_lightning() -> None:
     assert result["accuracy"].item() == expected["accuracy"]
 
 
-def test_lora_adapter_forward_is_bit_exact_to_source_boundclip() -> None:
+def test_lora_adapter_forward_matches_expected_embeddings() -> None:
     expected = _load("old_lora_forward.json")
     hparams = checkpoint_hparams(
         backbone="geodive/tiny-patch16", embed_dim=3,
@@ -138,11 +136,8 @@ def test_best_checkpoint_is_restored_before_release(tmp_path: Path) -> None:
     assert torch.equal(module.bias, torch.ones_like(module.bias))
 
 
-def test_retrieval_training_needs_no_descendants_and_keeps_legacy_metadata() -> None:
+def test_retrieval_training_matches_one_way_infonce() -> None:
     config = load_train_config(FIXTURES.parents[1] / "train/config_smoke.yaml")
-    config = replace(config, loss=replace(config.loss, bound=replace(
-        config.loss.bound, kind="trapezoid", quantile=0.7, weight=0.25,
-    )))
     module = _build_module(config).eval()
     batch = {
         "image": torch.randn(2, 3, 32, 32),
@@ -158,9 +153,9 @@ def test_retrieval_training_needs_no_descendants_and_keeps_legacy_metadata() -> 
     assert set(terms) == {"loss", "infonce", "i2i_acc", "positive_cosine"}
     assert torch.equal(terms["loss"], expected["loss"])
     assert module.model.bound_head is None
-    assert {key: value for key, value in module.hparams.items() if key.startswith("bound_")} == {
-        "bound_enabled": False, "bound_kind": "trapezoid",
-        "bound_quantile": 0.7, "bound_weight": 0.25,
+    assert set(module.hparams) == {
+        "temperature", "duplicate_anchor_mask", "learning_rate",
+        "weight_decay", "warmup_steps",
     }
 
 
@@ -183,12 +178,3 @@ def test_smoke_profile_is_unknown_when_an_implementation_is_absent(monkeypatch, 
     with pytest.raises(ValueError, match="unknown preset 'smoke'"):
         load_train_config(FIXTURES.parents[1] / "train/config_smoke.yaml")
     assert load_train_config(FIXTURES.parents[1] / "train/config.yaml").profile == "paper"
-
-
-def test_enabled_bound_training_fails_at_config_load(tmp_path: Path) -> None:
-    raw = yaml.safe_load((FIXTURES.parents[1] / "train/config.yaml").read_text())
-    raw["loss"]["bound"]["enabled"] = True
-    path = tmp_path / "enabled.yaml"
-    path.write_text(yaml.safe_dump(raw))
-    with pytest.raises(ValueError, match="loss.bound.enabled: expected false"):
-        load_train_config(path)

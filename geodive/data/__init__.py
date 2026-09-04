@@ -5,7 +5,6 @@ from __future__ import annotations
 from importlib import import_module
 
 _EXPORTS = {
-    "Dense20KEvalSet": ("geodive.data.evalset", "Dense20KEvalSet"),
     "EvalSet": ("geodive.data.gallery", "EvalSet"),
     "IMAGE_QUERY_CROP": ("geodive.data.crops", "IMAGE_QUERY_CROP"),
     "ImageQuery": ("geodive.data.gallery", "ImageQuery"),
@@ -30,7 +29,7 @@ def __getattr__(name: str):
     return value
 
 __all__ = [
-    "Dense20KEvalSet", "EvalSet", "IMAGE_QUERY_CROP", "ImageQuery",
+    "EvalSet", "IMAGE_QUERY_CROP", "ImageQuery",
     "InstanceDataModule", "build_evalset", "crop_query", "image_to_rgb",
     "load_tiled_imagery", "read_instance_metadata",
 ]

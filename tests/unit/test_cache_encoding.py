@@ -8,10 +8,10 @@ import torch
 from PIL import Image
 
 from geodive.cache.image import build_image_cache, encode_gallery, encode_queries
-from geodive.data.evalset import Dense20KEvalSet, ImageQuery
+from geodive.data.gallery import EvalSet, ImageQuery
 
 
-def _evalset() -> Dense20KEvalSet:
+def _evalset() -> EvalSet:
     gallery_ids = ["1_0_1", "0_0_0", "1_0_0"]
     gallery_rows = [2, 0, 1]
     images = [Image.fromarray(np.full((4, 4, 3), row, np.uint8)) for row in range(3)]
@@ -19,7 +19,7 @@ def _evalset() -> Dense20KEvalSet:
         ImageQuery(index, tile, np.array([0, 0, 256, 256]), 0.1, "other")
         for index, tile in enumerate(gallery_ids)
     ]
-    return Dense20KEvalSet(
+    return EvalSet(
         gallery_ids, gallery_rows, queries, images.__getitem__,
         {tile: row for tile, row in zip(gallery_ids, gallery_rows, strict=True)},
         None, 0, 0, None, 4, "disabled",
@@ -92,7 +92,7 @@ def test_image_cache_resume_binds_encoder_and_every_crop_setting(tmp_path) -> No
 
 
 def test_a_cache_records_its_dataset_and_refuses_to_resume_against_another(tmp_path) -> None:
-    """Opening the dataset to any directory must not let two datasets share a cache."""
+    """Cache identity binds each artifact to its dataset."""
     evalset = _evalset()
     evalset.name = "my_tiles"
     stem = tmp_path / "cache"
@@ -106,7 +106,7 @@ def test_a_cache_records_its_dataset_and_refuses_to_resume_against_another(tmp_p
 
 
 def test_the_cache_runner_reads_the_dataset_directory_the_config_names(tmp_path, monkeypatch) -> None:
-    """The configured dataset selects the directory, not a fixed dense20k path."""
+    """The configured dataset selects its directory below the data root."""
     from geodive.cache.runner import _evalset
     from geodive.cache.config import BatchOptions, CacheConfig
     from geodive.adapter.config import CropOptions
@@ -125,9 +125,9 @@ def test_the_cache_runner_reads_the_dataset_directory_the_config_names(tmp_path,
             batch=BatchOptions(size=8, workers=0), source_cache="caches/image",
         )
 
-    with pytest.raises(ValueError, match=str(tmp_path / "my_tiles")):
+    with pytest.raises(ValueError, match="got 'my_tiles'"):
         _evalset(_config("my_tiles"))
-    with pytest.raises(ValueError, match=str(tmp_path / "dense20k")):
+    with pytest.raises(ValueError, match="got 'dense20k'"):
         _evalset(_config("dense20k"))
 
 
@@ -190,7 +190,7 @@ def test_image_cache_rejects_a_flat_gallery_before_encoding(tmp_path) -> None:
     gallery_ids = ["1_0_0", "1_0_1"]
     images = [Image.new("RGB", (8, 8)) for _ in gallery_ids]
     queries = [ImageQuery(0, gallery_ids[0], np.array([0, 0, 8, 8]), 1.0, "other")]
-    evalset = Dense20KEvalSet(
+    evalset = EvalSet(
         gallery_ids, [0, 1], queries, images.__getitem__,
         dict(zip(gallery_ids, range(2))), None, 0, 0, None, 8, "disabled",
     )

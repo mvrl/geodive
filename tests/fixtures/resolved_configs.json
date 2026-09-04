@@ -9,6 +9,7 @@
    "padding": 0.15
   },
   "dataset": "dense20k",
+  "dataset_options": {},
   "device": "cuda",
   "encoder": "released/cropmid_final.sanitized.ckpt",
   "gallery_size": null,
@@ -19,7 +20,6 @@
   "run_id": "cache-image",
   "run_seed": 0,
   "seed": 42,
-  "smoke_depth": 1,
   "source_cache": "",
   "tag_vocab": "instances/tag_vocab.pt",
   "tile_px": 256
@@ -34,6 +34,7 @@
    "padding": 0.15
   },
   "dataset": "dense20k",
+  "dataset_options": {},
   "device": "cuda",
   "encoder": "released/cropmid_final.sanitized.ckpt",
   "gallery_size": null,
@@ -44,7 +45,6 @@
   "run_id": "cache-patches",
   "run_seed": 0,
   "seed": 42,
-  "smoke_depth": 1,
   "source_cache": "fixture-data/results/caches/image",
   "tag_vocab": "instances/tag_vocab.pt",
   "tile_px": 256
@@ -59,6 +59,7 @@
    "padding": 0.15
   },
   "dataset": "smoke",
+  "dataset_options": {},
   "device": "cpu",
   "encoder": "fixture-data/results/train/image-smoke/released.ckpt",
   "gallery_size": null,
@@ -69,7 +70,6 @@
   "run_id": "cache-patches-smoke",
   "run_seed": 0,
   "seed": 0,
-  "smoke_depth": 1,
   "source_cache": "fixture-data/results/caches/smoke",
   "tag_vocab": null,
   "tile_px": 32
@@ -84,6 +84,7 @@
    "padding": 0.15
   },
   "dataset": "smoke",
+  "dataset_options": {},
   "device": "cpu",
   "encoder": "fixture-data/results/train/image-smoke/released.ckpt",
   "gallery_size": null,
@@ -94,7 +95,6 @@
   "run_id": "cache-image-smoke",
   "run_seed": 0,
   "seed": 0,
-  "smoke_depth": 1,
   "source_cache": "",
   "tag_vocab": null,
   "tile_px": 32
@@ -109,6 +109,9 @@
    "padding": 0.15
   },
   "dataset": "smoke",
+  "dataset_options": {
+   "depth": 2
+  },
   "device": "cpu",
   "encoder": "fixture-data/results/train/image-smoke/released.ckpt",
   "gallery_size": null,
@@ -119,7 +122,6 @@
   "run_id": "cache-image-smoke-deep",
   "run_seed": 0,
   "seed": 0,
-  "smoke_depth": 2,
   "source_cache": "",
   "tag_vocab": null,
   "tile_px": 32
@@ -2366,13 +2368,6 @@
    "val_ratio": 0.1
   },
   "loss": {
-   "bound": {
-    "enabled": false,
-    "hidden": 256,
-    "kind": "pinball",
-    "quantile": 0.99,
-    "weight": 1.0
-   },
    "duplicate_anchor_mask": true,
    "temperature_i2i": 0.03
   },
@@ -2432,13 +2427,6 @@
    "val_ratio": 0.1
   },
   "loss": {
-   "bound": {
-    "enabled": false,
-    "hidden": 256,
-    "kind": "pinball",
-    "quantile": 0.99,
-    "weight": 1.0
-   },
    "duplicate_anchor_mask": true,
    "temperature_i2i": 0.03
   },
@@ -2498,13 +2486,6 @@
    "val_ratio": 0.25
   },
   "loss": {
-   "bound": {
-    "enabled": false,
-    "hidden": 256,
-    "kind": "pinball",
-    "quantile": 0.99,
-    "weight": 1.0
-   },
    "duplicate_anchor_mask": true,
    "temperature_i2i": 0.03
   },
