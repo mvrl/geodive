@@ -721,6 +721,7 @@
  },
  "run/configs/descent_adaptive.yaml": {
   "baseline_policy": "cosine",
+  "bootstrap_seed": 0,
   "budget_pcts": [],
   "cache": "fixture-data/results/caches/image",
   "cap_frac": 0.6,
@@ -792,6 +793,7 @@
  },
  "run/configs/descent_adaptive_maxsim.yaml": {
   "baseline_policy": "sizeaware",
+  "bootstrap_seed": 0,
   "budget_pcts": [],
   "cache": "fixture-data/results/caches/image",
   "cap_frac": 0.6,
@@ -839,6 +841,7 @@
  },
  "run/configs/descent_budget_sweep.yaml": {
   "baseline_policy": "sizeaware",
+  "bootstrap_seed": 0,
   "budget_pcts": [
    1.5,
    1.75,
@@ -909,6 +912,7 @@
  },
  "run/configs/descent_controls.yaml": {
   "baseline_policy": "direct_pinball",
+  "bootstrap_seed": 0,
   "budget_pcts": [
    5.0,
    10.0,
@@ -963,6 +967,7 @@
  },
  "run/configs/descent_mechanisms.yaml": {
   "baseline_policy": "direct_pinball",
+  "bootstrap_seed": 0,
   "budget_pcts": [
    5.0,
    10.0,
@@ -1019,6 +1024,7 @@
  },
  "run/configs/descent_router.yaml": {
   "baseline_policy": "sizeaware",
+  "bootstrap_seed": 0,
   "budget_pcts": [
    5.0,
    10.0,
@@ -1080,8 +1086,73 @@
   "tau_grid": [],
   "tau_source": ""
  },
+ "run/configs/descent_router_visited.yaml": {
+  "baseline_policy": "sizeaware",
+  "bootstrap_seed": 0,
+  "budget_pcts": [
+   5.0,
+   10.0,
+   15.0,
+   25.0
+  ],
+  "cache": "fixture-data/results/caches/image",
+  "cap_frac": 0.6,
+  "device": "cuda",
+  "fit": {
+   "batch_pairs": 2048,
+   "epochs": 400,
+   "learning_rate": 0.001,
+   "max_descendants": 24,
+   "quantile": 0.99,
+   "seed_mode": "labeled"
+  },
+  "folds": {
+   "k": 3,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "strict_nodes": true,
+   "val_frac": 0.2
+  },
+  "head_bundle": "fixture-data/results/descent/router_all_arms.heads.pt",
+  "k_values": [
+   1,
+   5,
+   10
+  ],
+  "mode": "fixed",
+  "n_boot": 1000,
+  "output": "fixture-data/results/descent/router_all_arms_visited.json",
+  "policies": [
+   "cosine",
+   "tdm",
+   "variance_fixedk",
+   "zoomaware",
+   "direct_pinball",
+   "zoomeye_b00",
+   "zoomeye_b02",
+   "zoomeye_b04",
+   "zoomeye_b06",
+   "zoomeye_b08",
+   "zoomeye_b10",
+   "sizeaware",
+   "oracle"
+  ],
+  "preset": "image.router_all_arms_visited",
+  "query_limit": null,
+  "record_mode": "visited_csr",
+  "run_id": "descent-image",
+  "run_seed": 0,
+  "stop_k": 1,
+  "target_reach": 95.0,
+  "tau_grid": [],
+  "tau_source": ""
+ },
  "run/configs/descent_smoke.yaml": {
   "baseline_policy": "sizeaware",
+  "bootstrap_seed": 0,
   "budget_pcts": [
    25.0,
    50.0
@@ -1131,6 +1202,7 @@
  },
  "run/configs/descent_tdm_paper.yaml": {
   "baseline_policy": "tdm",
+  "bootstrap_seed": 0,
   "budget_pcts": [
    5.0,
    10.0,
@@ -1276,6 +1348,7 @@
    "sizeaware",
    "direct_pinball"
   ],
+  "bootstrap_seed": 0,
   "budget_pcts": [],
   "cache": "fixture-data/results/caches/image",
   "candidate_batch": 64,
@@ -1309,6 +1382,7 @@
    "direct_pinball",
    "oracle"
   ],
+  "bootstrap_seed": 0,
   "budget_pcts": [
    1.5,
    2.0,
@@ -1354,6 +1428,7 @@
   "adaptive_records": "",
   "allow_tf32": false,
   "arms": [],
+  "bootstrap_seed": 0,
   "budget_pcts": [],
   "cache": "fixture-data/results/caches/image",
   "candidate_batch": 64,
@@ -1387,6 +1462,7 @@
   "arms": [
    "sizeaware"
   ],
+  "bootstrap_seed": 0,
   "budget_pcts": [
    50.0
   ],
@@ -1420,6 +1496,7 @@
   "arms": [
    "sizeaware"
   ],
+  "bootstrap_seed": 0,
   "budget_pcts": [
    5.0,
    10.0,
@@ -1442,7 +1519,7 @@
   "patch_cache": "fixture-data/results/caches/image.patches",
   "preset": "paper.visited",
   "query_batch": 4,
-  "records": "fixture-data/results/descent/router_all_arms.records.npz",
+  "records": "fixture-data/results/descent/router_all_arms_visited.records.npz",
   "reference_root": "",
   "run_id": "rerank-paper",
   "run_seed": 0,
@@ -1663,6 +1740,7 @@
  },
  "run/configs/text_descent_ablation_s74.yaml": {
   "baseline_policy": "sizeaware",
+  "bootstrap_seed": 0,
   "budget_pcts": [
    5.0,
    10.0,
@@ -1721,6 +1799,7 @@
  },
  "run/configs/text_descent_adaptive_s74.yaml": {
   "baseline_policy": "cosine",
+  "bootstrap_seed": 0,
   "budget_pcts": [],
   "cache": "fixture-data/results/caches/text_adapted_s74",
   "cap_frac": 0.6,
@@ -1780,6 +1859,7 @@
  },
  "run/configs/text_descent_gallery_s74.yaml": {
   "baseline_policy": "sizeaware",
+  "bootstrap_seed": 0,
   "budget_pcts": [
    2.0,
    5.0,
@@ -1838,6 +1918,7 @@
  },
  "run/configs/text_descent_tower_s74.yaml": {
   "baseline_policy": "sizeaware",
+  "bootstrap_seed": 0,
   "budget_pcts": [
    5.0,
    10.0,
@@ -1900,6 +1981,7 @@
    "sizeaware",
    "oracle"
   ],
+  "bootstrap_seed": 0,
   "budget_pcts": [
    2.0,
    5.0,
