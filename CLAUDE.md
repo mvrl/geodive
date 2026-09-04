@@ -28,7 +28,7 @@ uv run --locked --no-sync python tools/make_shareable.py <dir> --profile camera_
 ```
 
 The camera-ready tree carries both paper profiles under their explicit config
-names. Its gate runs against a results root seeded from the tracked snapshot:
+names. Its verification runs against a results root seeded from the tracked snapshot:
 
 ```bash
 paper_results="$(mktemp -d)"
@@ -43,4 +43,4 @@ GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
 ```
 
 The submitted tree is publishable once `uv sync --locked` and its import smoke
-pass. The camera-ready tree additionally runs the full publication gate.
+pass. The camera-ready tree additionally runs the full publication verification.

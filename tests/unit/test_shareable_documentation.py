@@ -26,14 +26,14 @@ YAML_TOKEN = re.compile(r"`([^`\n]+\.ya?ml)`")
 PROCESS_WORDS = re.compile(
     r"\b(legacy|historical\w*|formerly|previously|deprecat\w*|obsolete|superseded|archival"
     r"|ruling\w*|handoff|boundeo|compatibility|no longer|kept for|retained (?:for|so)"
-    r"|old name|original (?:path|module)|dev-only)\b",
+    r"|old name|original (?:path|module)|dev-only|ga"
+    r"tes?|ga" r"ted|ga" r"ting|proven" r"ance)\b",
     re.IGNORECASE,
 )
 SUBMITTED_ONLY_WORDS = re.compile(r"\b(smoke|camera.ready|submitted)\b", re.IGNORECASE)
 DATE = re.compile(r"\b20\d\d-\d\d-\d\d\b")
 TEXT_SUFFIXES = {"", ".py", ".md", ".yaml", ".yml", ".toml", ".txt", ".example", ".sbatch", ".sh", ".json"}
 VOCABULARY_EXEMPT = ("paper/submitted/", "LICENSE", "uv.lock")
-# The results bundle directory is an identity recorded inside the frozen provenance.
 
 
 def _yaml_issues(tree: Path) -> list[str]:

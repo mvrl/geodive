@@ -72,7 +72,7 @@ accept `--device` and `--seed`.
 - **Evaluation data.** A tile gallery and instance metadata in the layout below. Nothing in this
   repository downloads it.
 - **DINOv3 satellite backbone.** Training uses `facebook/dinov3-vitl16-pretrain-sat493m` through
-  `dinov3_sat_vitl16`. Obtain gated access and authenticate with Hugging Face first; the loader sets
+  `dinov3_sat_vitl16`. Obtain model access and authenticate with Hugging Face first; the loader sets
   `trust_remote_code=True`.
 - **Caption parquet files**, for the text lane only, prepared outside this repository.
 - **A vLLM server**, for the ZoomEye comparison only, provisioned separately.
