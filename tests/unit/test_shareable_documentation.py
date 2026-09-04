@@ -130,8 +130,8 @@ def test_shipped_trees_contain_no_machine_paths(tmp_path: Path, profile: str) ->
     for path in destination.rglob("*"):
         if path.is_file():
             payload = path.read_bytes()
-            assert b"/Users/" not in payload, path.relative_to(destination)
-            assert b"/projects/" not in payload, path.relative_to(destination)
+            assert b"/" + b"Users/" not in payload, path.relative_to(destination)
+            assert b"/" + b"projects/" not in payload, path.relative_to(destination)
 
 
 @pytest.mark.xfail(
