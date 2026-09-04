@@ -893,3 +893,147 @@ reversible; items marked ASK are surfaced to the owner with a recommendation.
      geodive/paper/ beside the top-level paper/ names two different things
      the same. Brief written (build/fix/fixreorg.md); fires after fixmaxsim
      merges, because the reorg touches nearly every file.
+
+## Rulings on the open owner questions (delegated to the orchestrator, 2026-09-04)
+
+171. The owner delegated every open question in `handoff/owner_questions.md` (Q1 to
+     Q47) to the orchestrator with the instruction to reach a shippable state. Decision
+     rule applied throughout: (i) frozen numbers, `paper/submitted/` bytes, bundle
+     directory names and record identities never change; (ii) anything a first-time
+     user would hit as a defect is fixed; (iii) renames land only with compatibility
+     aliases and unchanged serialized values, and any resolved-config fixture change is
+     additive or a disclosed key rename; (iv) work that needs resources this tree does
+     not have (GPU hours, hosting credentials, a runnable ZoomEye server, non-public
+     dataset metadata) is recorded as a follow-up with its exact recipe, not attempted
+     blind; (v) implementation effort is never the reason to defer.
+172. Q1 lineage: stage one only. A code-level lineage map (paper id -> bundle key ->
+     producing recipe or declared external source) with a test, and a README table
+     checked against it. Manifest role fields are NOT added: they would change
+     `paper/submitted/manifest.json`; revisit together with ruling 216 when the bundle
+     is re-hosted.
+173. Q2 ZoomEye: keep the launcher/config split and document it. No serving-block
+     schema change lands while no vLLM runtime is available to run it; the split is
+     recorded as a follow-up for the next ZoomEye session.
+174. Q3 fit and bootstrap: additive public key `bootstrap_seed: 0` in the descent and
+     rerank schemas and in the two comparison presets that bootstrap, replacing the
+     literal 0 in code; the two fit schemas stay, with a documented crosswalk and an
+     equality test on their defaults. Fixture change additive only.
+175. Q4 rerank reference comparison: stays in-run; the typed default of `reference_root`
+     becomes `''` (disabled), matching all six shipped recipes, so an omitted key can no
+     longer fail a finished run for want of paper references.
+176. Q5 bring-your-own-data: the README chain must be a sequence of shipped recipes whose
+     output stems and record modes chain end to end, proven by a dry-run chain
+     consistency test. `rerank_visited.yaml` gets a shipped producer with a distinct
+     output stem (a visited-record router descent recipe) instead of changing any
+     existing recipe. The six text image caches are documented as external inputs.
+177. Q6 dataset revisions: `dense20k_revision` becomes the resolved public Hub commit
+     `48546236010aadd582471478cc48e60a0c7164e7`; `git10m_revision` becomes `null`
+     because `dcher95/git10m` is not publicly resolvable. Validation accepts a 40-hex
+     commit or `null` and rejects the word `pinned`. `manifests/data.json` records the
+     value as given. The fixture changes for those two leaves only.
+178. Q7 descent policies: extract a registry/dispatch module (names, hooks, depth-bias
+     table) with `geodive/descent/core.py` re-exporting the public names; scores and
+     records must stay bitwise identical under the reference suite. Keyed per-policy
+     parameters are deferred as a schema change.
+179. Q8 text tables: moot (ruling 24). Follow-ups: document `tables_text.yaml` in
+     `paper/README.md`; the `rlp_cells` suffix moves out of `geodive/publication/text.py`
+     into the typed recipe with its current value.
+180. Q9 bound heads: a limited in-tree extension API. Document the exact touch points
+     (registry, head class, fit branch, bundle, scorer) and add a round-trip test that
+     fits, bundles, restores and scores every registered head on smoke data. Formulas
+     and serialized names untouched; no third-party plugin contract.
+181. Q10 smoke topology: a separate deep smoke recipe that exposes depth only, default
+     unchanged, new output stem; `cache_smoke.yaml` and its outputs stay byte-identical.
+182. Q11 comparison presets: one dependency-light metadata registry (name, required
+     parameter keys, timed flag, dry-run details) consumed by config validation and
+     dispatch; a set-equality test lands first; `run/compare.py` keeps no preset logic.
+183. Q12 facades: complete lazy facades for one compatibility cycle. The root package
+     exports the record container it documents, `read_instance_metadata` becomes public,
+     `image_to_rgb` moves beside the crop code, and importing the evaluation helpers
+     must not import Lightning (guarded by an import test).
+184. Q13 neutral names: neutral evaluation-set and bound-cache I/O names in neutral
+     modules, with the Dense-20K and image-module names kept as re-exports. No path,
+     metadata, default or smoke identity changes.
+185. Q14 figure constants: distinct names for the display-id mapping and the machine-id
+     set; both `FIGURE_ASSETS` exports stay as aliases for one release.
+186. Q15 publication roots: the documented camera-ready recipe uses separate submitted
+     and camera-ready results roots with an explicit copy of the frozen prerequisites,
+     verified to pass. Documentation only; the same-root sequence stays valid.
+187. Q16 number custody: current placement plus a written inventory of every printed
+     literal (location, value, kind) in `paper/README.md`. Moving them into a versioned
+     JSON is deferred because it would add a file to the frozen snapshot.
+188. Q17 handoff material: `HANDOFF.md` and `handoff/` stay tracked on `lean` only,
+     labeled operator material, stripped from every shipped tree (already tested).
+     `handoff/DECISIONS.md` is never deleted.
+189. Q18 size limits: the module and function ceilings are enforced over `geodive/`,
+     `run/`, `train/`, `paper/` and `tools/`; `tests/` and `handoff/` are excluded; an
+     empty allowlist means there are no exceptions.
+190. Q19: already ruled (101, 107, 159). Mechanical follow-ups: the restoration
+     instructions in `paper/README.md` stop telling readers to commit ignored paths
+     (the manifest bytes stay), and the authoring deck is recorded as Overleaf-only with
+     its checksum.
+191. Q20 figure gate: the READMEs state exactly what `paper/verify.py` certifies for
+     figures (frozen inventory and identities, not rendering). Rendered-figure
+     certification and the camera-ready M-F3 build are tied to ruling 218. The two
+     unresolved provenance rows are listed explicitly as waivers.
+192. Q21 shareable self-rebuild: dropped. `tools/make_shareable.py` and its strip list
+     stop shipping in published trees, `CLAUDE.md` and the README no longer promise a
+     self-rebuild, and a build test asserts that the camera-ready README never names a
+     path absent from that tree.
+193. Q22 metric primitives: share only the arm-by-budget mask and paired-bootstrap
+     primitives; each assembler keeps its schema and tolerance; the reference suite
+     guards every published byte.
+194. Q23 aggregates: extract the input, decoding and source-resolution layer into a
+     module with re-exports; calculations, row order and serialization unchanged.
+195. Q24 reference tests: skip when the reference root is unset; fail when a configured
+     root lacks a required entry; misapplied markers corrected; one inventory of the
+     required bundle entries.
+196. Q25 fixtures: `tests/fixtures/README.md` inventory naming, for every frozen
+     fixture, the commit that introduced it, the capture command, platform limits and
+     whether regeneration is allowed. Fixture bytes unchanged.
+197. Q26 config inventory: a dependency-light `tools/` module owns config discovery and
+     script classification; the resolved-config test and the freezer import it; the
+     freezer stays stripped.
+198. Q27 seeds: role-qualified preferred names with compatibility aliases for the fit
+     RNG helpers and the comparison provenance field; documented `run_seed` consumers;
+     `--seed` exposed on `run/compare.py`. `HeadSpec.seed_label` and every seed that
+     affects fitted weights are untouched.
+199. Q28 training control: a test asserting exactly the five leaves that may differ
+     between `train/config.yaml` and `train/config_heldout_overlap.yaml`.
+200. Q29 text knobs: `subset_seed` accepts any non-negative integer and `lora.targets`
+     any validated unique suffix set; `encoder.type` and `adapter_names` are documented
+     as implementation-fixed. Shipped values unchanged.
+201. Q30 selectors: an explicit factory map is authoritative; `zoomsearch` stays the
+     public key; class `name` attributes are descriptive only.
+202. Q31 `money_*`: code and config keys renamed to traversal-role names; frozen
+     filenames and normalized input names untouched; the fixture key rename is disclosed.
+203. Q32 figure roots: keys become `unified_results_root`, `crop_results_root`,
+     `policy_results_root`, `text_results_root`; values unchanged; disclosed key rename.
+204. Q33 `preset`: keep both meanings as documented; `dataset` stays cache-derived.
+205. Q34 `run_id`: keep the family ids; documented as coarse stage labels.
+206. Q35 `zoomeye_bNN`: keep; one README sentence separates the schedule from the
+     MLLM system.
+207. Q36 head class names: keep; roles documented.
+208. Q37 `s74`: keep; defined once in the run guide.
+209. Q38 reference copies: keep both.
+210. Q39 hosting: Hugging Face Hub under `mvrl`, a model repository for the checkpoint
+     and a dataset repository for the artifact/reference bundle, each cited by pinned
+     revision with sizes and SHA-256 in the README; code stays Apache-2.0 and the bundle
+     license is stated at upload. The upload needs the owner's credentials, so the README
+     keeps its current no-URL statement and the checklist lives in the handoff.
+211. Q40 test isolation: an autouse fixture restores Python, NumPy and Torch RNG state
+     and the Torch thread count around every test, with tests for the fixture itself.
+212. Q41 dependencies: declared core dependencies fail the run when their import fails;
+     the skips go.
+213. Q42 `head_spec`: early validation against the registered heads plus `image.all`;
+     every valid value and the ordered eight-head expansion preserved.
+214. Q43 RL residual: documented as a CUDA reproducibility limitation in the run guide
+     and the handoff; the deterministic-CUDA protocol with retrain stays an optional
+     follow-up with its cost stated.
+215. Q44 push: `lean` and `main` are pushed at the end of this session once the merged
+     tree passes the full verification.
+216. Q45 bundle names: the historical bundle directory names stay because the frozen
+     manifest pins them; noted as labels in `paper/README.md`.
+217. Q46 canonical rerank rerun: deferred under the owner's readability-first
+     reprioritization (ruling 95, HANDOFF item d); the deploy stays ready.
+218. Q47 camera-ready branch: not cut until the camera-ready numbers are final.
