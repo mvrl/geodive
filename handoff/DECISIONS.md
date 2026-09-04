@@ -1104,3 +1104,28 @@ reversible; items marked ASK are surfaced to the owner with a recommendation.
      tables for M-T, S-T, M-F and S-F, the frozen comparison inputs and the TeX labels —
      moves to the camera-ready branch with the rest of the paper surface. Nothing in the
      `main` README may name a paper id, a `paper/` path or a figure.
+
+## Owner rulings on the runnable recipe set and the independent review's cuts
+
+230. `run/configs/rerank_canonical.yaml` leaves `main` and stays on `camera_ready`. It cannot
+     run as shipped: it configures the arms `sizeaware`, `cosine`, `direct_pinball` and
+     `oracle`, its adaptive source `run/configs/descent_adaptive_maxsim.yaml` carries only
+     `sizeaware` and `direct_pinball`, and `_visited_result` in `geodive/rerank/runner.py`
+     raises when any configured arm is absent from a source. It is also not the producer of
+     the paper's rerank artifact: the frozen manifest pins `rerank_canonical` to a bundled
+     path, and that artifact records one source and the single arm `sizeaware`. No arm list
+     and no scientific choice changes to accommodate it.
+231. The documented image route on `main` is the chain that actually connects and matches
+     the paper's artifact shape: `cache_image` and `cache_patches`, then `descent_router`,
+     then `descent_router_visited`, which reuses `descent/router_all_arms.heads.pt` and
+     emits CSR visits, then `rerank_visited`. `fit_image.yaml` is a standalone head export,
+     not a prerequisite of that chain, and the README says so rather than implying an order.
+232. The independent review's cuts are taken: the closed joint-bound training path with its
+     placeholder descendant batches, the historical report adapters `systems.py` and
+     `adapter_overlap.py`, the synthetic-depth experiment, the smoke implementations behind
+     the already-removed smoke recipes, and the pointer's unread critic head. Each moves to
+     `camera_ready` rather than being deleted outright. Compatibility names, old checkpoint
+     decoding and every serialized value are preserved, and the critic is removed by taking
+     a logits-only route rather than dropping the parameter module, so that the random
+     stream and the serialized state keys are unchanged. Every cut is gated on both gate
+     profiles printing their baseline lines and on the full suite passing.
