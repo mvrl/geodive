@@ -24,15 +24,6 @@ def _report(tmp_path: Path):
     return dataclasses.replace(report, output=str(tmp_path))
 
 
-def _empty_records() -> ComparableRecords:
-    return ComparableRecords(
-        *(np.asarray([], dtype=dtype) for dtype in (
-            str, np.int64, np.int64, np.float64, np.int8, np.int64,
-            np.int64, np.float64, str,
-        ))
-    )
-
-
 def test_cell_gate_rejects_empty_actual_and_reports_zero_compared() -> None:
     reference = {"table": {"cosine": {"5.0": {"reach": 50.0, "R@10": 40.0}}}}
     result = cell_gate({"table": {}}, reference, 1)
@@ -50,7 +41,12 @@ def test_selection_gate_rejects_missing_reference_counterpart() -> None:
 
 
 def test_record_gate_rejects_zero_actual_rows() -> None:
-    records = _empty_records()
+    records = ComparableRecords(
+        *(np.asarray([], dtype=dtype) for dtype in (
+            str, np.int64, np.int64, np.float64, np.int8, np.int64,
+            np.int64, np.float64, str,
+        ))
+    )
     result = record_gate(records, {"reference": records}, lambda _arm, _budget: "reference")
     assert result["status"] == "fail"
     assert result["expected"] == result["compared"] == 0
@@ -232,27 +228,20 @@ def test_camera_ready_tables_allow_the_profile_controlled_ablation(tmp_path: Pat
 
 
 def test_camera_ready_ledgers_require_the_frozen_profile_reference(tmp_path: Path) -> None:
-    report = dataclasses.replace(
-        _report(tmp_path), profile="camera_ready", inline_ledgers=("s_t9",),
-        reference_ledgers="reference_ledgers_camera_ready",
-    )
-    (tmp_path / "ledgers").mkdir()
-    (tmp_path / report.reference_ledgers).mkdir()
     frozen = json.loads((
         ROOT / "paper/submitted/reference_ledgers_camera_ready/s_t9.json"
     ).read_text(encoding="utf-8"))
-    (tmp_path / "ledgers/s_t9.json").write_text(json.dumps(frozen), encoding="utf-8")
-    (tmp_path / report.reference_ledgers / "s_t9.json").write_text(
+    (tmp_path / "s_t9.json").write_text(
         json.dumps(frozen), encoding="utf-8",
     )
     matching = verification._ledger_changes(
-        {"s_t9": frozen}, tmp_path / report.reference_ledgers,
+        {"s_t9": frozen}, tmp_path,
     )
     assert matching["changes"] == []
 
     frozen["literals"][next(iter(frozen["literals"]))] = "999.9"
     changed = verification._ledger_changes(
-        {"s_t9": frozen}, tmp_path / report.reference_ledgers,
+        {"s_t9": frozen}, tmp_path,
     )
     assert changed["changes"]
     assert not any(row["expected_change"] for row in changed["changes"])

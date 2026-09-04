@@ -98,18 +98,17 @@ def _cells(report: ReportConfig) -> dict[str, Any]:
     reference_root = Path(report.output) / report.reference_ledgers
     comparison = _ledger_changes(ledgers, reference_root)
     changes = comparison["changes"]
-    unexpected = [row for row in changes if not row["expected_change"]]
     literal_mismatches = sorted({row["ledger"] for row in changes})
     passed = (comparison["compared"] > 0 and not failures and not missing and
               not unexpected_ledgers and not comparison["missing_references"] and
-              not comparison["missing_actual"] and not unexpected)
+              not comparison["missing_actual"] and not changes)
     return _check("cells", "pass" if passed else "fail", counts=counts, expected=expected,
                   compared=comparison["compared"], failures=failures, missing=missing,
                   unexpected_ledgers=unexpected_ledgers,
                   missing_references=comparison["missing_references"],
                   missing_actual=comparison["missing_actual"],
                   literal_mismatches=literal_mismatches, changes=changes,
-                  unexpected_changes=unexpected)
+                  unexpected_changes=changes)
 
 
 def _ledger_changes(
@@ -150,7 +149,6 @@ def _tables(report: ReportConfig) -> dict[str, Any]:
         if current_text != reference_text:
             differences[filename] = {"generated_sha256": sha256_file(path),
                                      "reference_sha256": sha256_file(reference)}
-    allowed: set[str] = set()
     unexpected = sorted(differences)
     missing_actual = sorted(expected.difference(actual))
     missing_references = sorted(expected.difference(references))
@@ -161,7 +159,7 @@ def _tables(report: ReportConfig) -> dict[str, Any]:
               not unconfigured_references)
     return _check("tables", "pass" if passed else "fail", profile=report.profile,
                   compared=compared, non_comment_differences=differences,
-                  expected_changes=sorted(set(differences).intersection(allowed)),
+                  expected_changes=[],
                   unexpected_changes=unexpected, missing_actual=missing_actual,
                   missing_references=missing_references,
                   unexpected_actual=unexpected_actual,
@@ -186,13 +184,9 @@ def _camera_flags(report: ReportConfig) -> dict[str, Any]:
     provenance = load_json(Path(report.output) / report.provenance)
     declarations = provenance.get("camera_ready_flags", [])
     unresolved = provenance.get("unresolved", [])
-    waived = {
-        (waiver.asset, waiver.field)
-        for waiver in UNRESOLVED_WAIVERS if report.profile in waiver.scope
-    }
     unwaived = [
         row for row in unresolved
-        if (row.get("asset"), row.get("field")) not in waived
+        if (row.get("asset"), row.get("field")) not in UNRESOLVED_WAIVERS
     ]
     paths = source_paths(report)
     flags, invalid = [], []

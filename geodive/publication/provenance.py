@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_file
@@ -14,26 +14,12 @@ from geodive.publication.assets import PROSE_FIELDS
 from geodive.publication.numbers_gate import mechanism_source_rows, router_source_rows
 
 
-@dataclass(frozen=True)
-class _UnresolvedWaiver:
-    asset: str
-    field: str
-    reason: str
-    scope: tuple[str, ...]
-
-
-UNRESOLVED_WAIVERS = (
-    _UnresolvedWaiver(
-        "S-P2", "learned_stop.encode_range",
+UNRESOLVED_WAIVERS = MappingProxyType({
+    ("S-P2", "learned_stop.encode_range"):
         "source artifact is not in the local compact bundle",
-        ("submitted", "camera_ready"),
-    ),
-    _UnresolvedWaiver(
-        "S-P4", "continental_tile_counts",
+    ("S-P4", "continental_tile_counts"):
         "source calculation is not in the published artifact bundle",
-        ("submitted", "camera_ready"),
-    ),
-)
+})
 
 
 def _numeric_fields(value: Any, prefix: str = "") -> list[dict[str, Any]]:
@@ -94,8 +80,8 @@ def _camera_ready_flags() -> list[dict[str, Any]]:
 def unresolved_rows() -> list[dict[str, str]]:
     """Return unresolved provenance rows in frozen payload order."""
     return [
-        {"asset": waiver.asset, "field": waiver.field, "reason": waiver.reason}
-        for waiver in UNRESOLVED_WAIVERS
+        {"asset": asset, "field": field, "reason": reason}
+        for (asset, field), reason in UNRESOLVED_WAIVERS.items()
     ]
 
 
