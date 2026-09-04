@@ -41,7 +41,7 @@ class ModelOptions:
 
 @dataclass(frozen=True)
 class BoundLossOptions:
-    """Configure the optional bound regression objective."""
+    """Accept disabled bound options solely for recipe and checkpoint compatibility."""
 
     enabled: bool
     kind: str
@@ -49,10 +49,19 @@ class BoundLossOptions:
     weight: float
     hidden: int
 
+    def checkpoint_hparams(self) -> dict[str, bool | str | float]:
+        """Preserve the inert bound fields in Lightning checkpoint metadata."""
+        if self.enabled:
+            raise ValueError("loss.bound.enabled: expected false (compatibility-only input), got true")
+        return {
+            "bound_enabled": self.enabled, "bound_kind": self.kind,
+            "bound_quantile": self.quantile, "bound_weight": self.weight,
+        }
+
 
 @dataclass(frozen=True)
 class LossOptions:
-    """Configure retrieval and optional bound losses."""
+    """Configure retrieval loss and accept legacy disabled bound metadata."""
 
     temperature_i2i: float
     duplicate_anchor_mask: bool

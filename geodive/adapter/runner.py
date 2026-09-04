@@ -27,12 +27,9 @@ def _build_module(config: TrainConfig) -> AdapterModule:
         "rank": config.model.lora.rank, "alpha": config.model.lora.alpha,
         "dropout": config.model.lora.dropout, "targets": config.model.lora.targets,
     }
-    bound = None
-    if config.loss.bound.enabled:
-        bound = {"hidden": config.loss.bound.hidden, "feature": "logn"}
     hparams = checkpoint_hparams(
         backbone=backbone, embed_dim=dimension, lora=lora,
-        query_encoder=config.model.query_encoder, bound=bound,
+        query_encoder=config.model.query_encoder, bound=None,
     )
     model = build_adapter_model(hparams)
     return AdapterModule(
@@ -41,8 +38,7 @@ def _build_module(config: TrainConfig) -> AdapterModule:
         learning_rate=config.optimizer.learning_rate,
         weight_decay=config.optimizer.weight_decay,
         warmup_steps=config.optimizer.warmup_steps,
-        bound_enabled=config.loss.bound.enabled, bound_kind=config.loss.bound.kind,
-        bound_quantile=config.loss.bound.quantile, bound_weight=config.loss.bound.weight,
+        compatibility_hparams=config.loss.bound.checkpoint_hparams(),
     )
 
 

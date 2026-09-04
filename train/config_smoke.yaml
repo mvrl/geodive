@@ -20,7 +20,7 @@ instances:
   target_mode: parent
   val_ratio: 0.25
 loss:
-  bound:
+  bound:  # Compatibility-only metadata; enabled must remain false.
     enabled: false
     hidden: 256
     kind: pinball

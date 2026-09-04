@@ -200,8 +200,6 @@ class Git10MInstanceDataset(Dataset):
             "query_image": query,
             "location": location,
             "instance_id": instance_id,
-            "bound_descendant_images": query.unsqueeze(0),
-            "subtree_size": 1.0,
         }
 
 
@@ -219,22 +217,16 @@ class _SyntheticInstances(Dataset):
         return {
             "image": self.tiles[index], "query_image": query,
             "location": f"10_{index // 2}_{index // 2}", "instance_id": index,
-            "bound_descendant_images": query.unsqueeze(0), "subtree_size": 1.0,
         }
 
 
 def instance_collate(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Collate fixed tiles and variable descendant sets."""
-    descendants = [row["bound_descendant_images"] for row in rows]
-    owner = [torch.full((len(value),), index, dtype=torch.long) for index, value in enumerate(descendants)]
+    """Collate query crops, target tiles, and their instance identities."""
     return {
         "image": torch.stack([row["image"] for row in rows]),
         "query_image": torch.stack([row["query_image"] for row in rows]),
         "location": [row["location"] for row in rows],
         "instance_id": torch.tensor([row["instance_id"] for row in rows]),
-        "bound_descendant_images": torch.cat(descendants),
-        "bound_descendant_owner": torch.cat(owner),
-        "subtree_size": torch.tensor([row["subtree_size"] for row in rows]),
     }
 
 

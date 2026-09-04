@@ -1,4 +1,4 @@
-"""Provide retrieval and bound objectives for image-adapter training."""
+"""Provide the retrieval objective for image-adapter training."""
 
 from __future__ import annotations
 
@@ -47,41 +47,4 @@ def one_way_infonce(
     return {"loss": loss, "accuracy": accuracy, "positive_cosine": positive, "logits": logits}
 
 
-def exact_descendant_s_star(
-    query: torch.Tensor, descendants: torch.Tensor, owner: torch.Tensor,
-) -> torch.Tensor:
-    """Return the exact maximum query similarity over supplied descendants."""
-    if descendants.ndim != 2 or query.ndim != 2 or descendants.shape[1] != query.shape[1]:
-        raise ValueError(f"descendants: expected [M,{query.shape[-1]}], got {descendants.shape}")
-    if owner.shape != (len(descendants),) or torch.any((owner < 0) | (owner >= len(query))):
-        raise ValueError(f"owner: expected {len(descendants)} indices in [0, {len(query)}), got invalid")
-    counts = torch.bincount(owner, minlength=len(query))
-    if torch.any(counts == 0):
-        raise ValueError(f"owner: expected descendants for every query, got counts {counts.tolist()}")
-    similarity = (query[owner] * descendants).sum(1)
-    output = torch.full((len(query),), torch.finfo(similarity.dtype).min, device=query.device)
-    return output.scatter_reduce(0, owner, similarity, reduce="amax", include_self=True)
-
-
-def pinball_loss(prediction: torch.Tensor, target: torch.Tensor, quantile: float) -> torch.Tensor:
-    """Return asymmetric quantile loss for an upper-bound prediction."""
-    if not 0.0 < quantile < 1.0:
-        raise ValueError(f"quantile: expected value in (0, 1), got {quantile}")
-    residual = target - prediction
-    return (quantile * torch.relu(residual) + (1.0 - quantile) * torch.relu(-residual)).mean()
-
-
-def trapezoid_loss(
-    prediction: torch.Tensor, target: torch.Tensor, *, margin: float = 0.05,
-    lambda_tight: float = 0.5,
-) -> torch.Tensor:
-    """Return the retained soft-validity and hinge-tightness objective."""
-    validity = F.softplus(target - prediction)
-    tightness = torch.relu(prediction - target - margin)
-    return (validity + lambda_tight * tightness).mean()
-
-
-__all__ = [
-    "duplicate_anchor_mask", "exact_descendant_s_star", "one_way_infonce",
-    "pinball_loss", "trapezoid_loss",
-]
+__all__ = ["duplicate_anchor_mask", "one_way_infonce"]

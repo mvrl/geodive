@@ -224,7 +224,9 @@ def test_instance_rows_resolve_split_crop_and_collate(tmp_path: Path) -> None:
     assert batch["image"].shape == (2, 3, 32, 32)
     assert batch["query_image"].shape == (2, 3, 32, 32)
     assert batch["location"] == locations[:2]
-    assert torch.equal(batch["bound_descendant_owner"], torch.tensor([0, 1]))
+    assert torch.equal(batch["instance_id"], torch.tensor([0, 1]))
+    assert set(dataset[0]) == {"image", "query_image", "location", "instance_id"}
+    assert set(batch) == {"image", "query_image", "location", "instance_id"}
 
 
 def test_parent_target_uses_anchor_only_as_crop_source(tmp_path: Path) -> None:
