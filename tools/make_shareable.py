@@ -121,6 +121,7 @@ SUBMITTED_PROFILE_STRIP = (
     "train/config_heldout_overlap.yaml",
     "geodive/adapter/tiny.py",
     "geodive/data/synthetic.py",
+    "geodive/comparisons/rl_pointer/critic.py",
 )
 
 

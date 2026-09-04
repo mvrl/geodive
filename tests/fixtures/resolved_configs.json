@@ -1335,7 +1335,7 @@
    "learning_rate": 0.001
   },
   "output": "fixture-data/results/heads/image-all.pt",
-  "run_id": "fit-sizeaware",
+  "run_id": "fit-image",
   "run_seed": 0,
   "sample_sizes": {
    "descendants": 24,
