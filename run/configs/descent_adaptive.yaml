@@ -4,10 +4,10 @@ cache: results:caches/image
 mode: adaptive
 preset: image.adaptive_fine
 device: cuda
-arms:
+policies:
 - cosine
 - sizeaware
-baseline_arm: cosine
+baseline_policy: cosine
 budget_pcts: []
 record_mode: scalar
 tau_grid:

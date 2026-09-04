@@ -720,11 +720,7 @@
   "run_seed": 0
  },
  "run/configs/descent_adaptive.yaml": {
-  "arms": [
-   "cosine",
-   "sizeaware"
-  ],
-  "baseline_arm": "cosine",
+  "baseline_policy": "cosine",
   "budget_pcts": [],
   "cache": "fixture-data/results/caches/image",
   "cap_frac": 0.6,
@@ -756,6 +752,10 @@
   "mode": "adaptive",
   "n_boot": 1000,
   "output": "fixture-data/results/descent/adaptive_fine.json",
+  "policies": [
+   "cosine",
+   "sizeaware"
+  ],
   "preset": "image.adaptive_fine",
   "record_mode": "scalar",
   "run_id": "descent-image",
@@ -790,11 +790,7 @@
   "tau_source": ""
  },
  "run/configs/descent_adaptive_maxsim.yaml": {
-  "arms": [
-   "sizeaware",
-   "direct_pinball"
-  ],
-  "baseline_arm": "sizeaware",
+  "baseline_policy": "sizeaware",
   "budget_pcts": [],
   "cache": "fixture-data/results/caches/image",
   "cap_frac": 0.6,
@@ -826,6 +822,10 @@
   "mode": "adaptive",
   "n_boot": 1000,
   "output": "fixture-data/results/descent/adaptive_maxsim.json",
+  "policies": [
+   "sizeaware",
+   "direct_pinball"
+  ],
   "preset": "image.adaptive_maxsim",
   "record_mode": "visited_csr",
   "run_id": "descent-image",
@@ -836,14 +836,7 @@
   "tau_source": "fixture-data/results/descent/adaptive_fine.json"
  },
  "run/configs/descent_budget_sweep.yaml": {
-  "arms": [
-   "sizeaware",
-   "direct_pinball",
-   "cosine",
-   "zoomeye_b00",
-   "oracle"
-  ],
-  "baseline_arm": "sizeaware",
+  "baseline_policy": "sizeaware",
   "budget_pcts": [
    1.5,
    1.75,
@@ -895,6 +888,13 @@
   "mode": "fixed",
   "n_boot": 1000,
   "output": "fixture-data/results/descent/budget_sweep.json",
+  "policies": [
+   "sizeaware",
+   "direct_pinball",
+   "cosine",
+   "zoomeye_b00",
+   "oracle"
+  ],
   "preset": "image.budget_sweep",
   "record_mode": "visited_csr",
   "run_id": "descent-image",
@@ -905,13 +905,7 @@
   "tau_source": ""
  },
  "run/configs/descent_controls.yaml": {
-  "arms": [
-   "direct_l2",
-   "direct_pinball",
-   "direct_trapezoid",
-   "sizeaware"
-  ],
-  "baseline_arm": "direct_pinball",
+  "baseline_policy": "direct_pinball",
   "budget_pcts": [
    5.0,
    10.0,
@@ -948,6 +942,12 @@
   "mode": "fixed",
   "n_boot": 1000,
   "output": "fixture-data/results/descent/direct_l2_control.json",
+  "policies": [
+   "direct_l2",
+   "direct_pinball",
+   "direct_trapezoid",
+   "sizeaware"
+  ],
   "preset": "image.direct_l2_control",
   "record_mode": "scalar",
   "run_id": "descent-image",
@@ -958,15 +958,7 @@
   "tau_source": ""
  },
  "run/configs/descent_mechanisms.yaml": {
-  "arms": [
-   "variance_fixedk",
-   "variance_blom",
-   "sizezoom",
-   "sizeaware",
-   "direct_pinball",
-   "oracle"
-  ],
-  "baseline_arm": "direct_pinball",
+  "baseline_policy": "direct_pinball",
   "budget_pcts": [
    5.0,
    10.0,
@@ -1003,6 +995,14 @@
   "mode": "fixed",
   "n_boot": 1000,
   "output": "fixture-data/results/descent/mechanism_arms.json",
+  "policies": [
+   "variance_fixedk",
+   "variance_blom",
+   "sizezoom",
+   "sizeaware",
+   "direct_pinball",
+   "oracle"
+  ],
   "preset": "image.mechanism_arms",
   "record_mode": "scalar",
   "run_id": "descent-image",
@@ -1013,22 +1013,7 @@
   "tau_source": ""
  },
  "run/configs/descent_router.yaml": {
-  "arms": [
-   "cosine",
-   "tdm",
-   "variance_fixedk",
-   "zoomaware",
-   "direct_pinball",
-   "zoomeye_b00",
-   "zoomeye_b02",
-   "zoomeye_b04",
-   "zoomeye_b06",
-   "zoomeye_b08",
-   "zoomeye_b10",
-   "sizeaware",
-   "oracle"
-  ],
-  "baseline_arm": "sizeaware",
+  "baseline_policy": "sizeaware",
   "budget_pcts": [
    5.0,
    10.0,
@@ -1065,6 +1050,21 @@
   "mode": "fixed",
   "n_boot": 1000,
   "output": "fixture-data/results/descent/router_all_arms.json",
+  "policies": [
+   "cosine",
+   "tdm",
+   "variance_fixedk",
+   "zoomaware",
+   "direct_pinball",
+   "zoomeye_b00",
+   "zoomeye_b02",
+   "zoomeye_b04",
+   "zoomeye_b06",
+   "zoomeye_b08",
+   "zoomeye_b10",
+   "sizeaware",
+   "oracle"
+  ],
   "preset": "image.router_all_arms",
   "record_mode": "scalar",
   "run_id": "descent-image",
@@ -1075,12 +1075,7 @@
   "tau_source": ""
  },
  "run/configs/descent_smoke.yaml": {
-  "arms": [
-   "cosine",
-   "sizeaware",
-   "oracle"
-  ],
-  "baseline_arm": "sizeaware",
+  "baseline_policy": "sizeaware",
   "budget_pcts": [
    25.0,
    50.0
@@ -1113,6 +1108,11 @@
   "mode": "fixed",
   "n_boot": 32,
   "output": "fixture-data/results/descent/smoke.json",
+  "policies": [
+   "cosine",
+   "sizeaware",
+   "oracle"
+  ],
   "preset": "smoke.chain",
   "record_mode": "visited_csr",
   "run_id": "descent-smoke",
@@ -1123,10 +1123,7 @@
   "tau_source": ""
  },
  "run/configs/descent_tdm_paper.yaml": {
-  "arms": [
-   "tdm"
-  ],
-  "baseline_arm": "tdm",
+  "baseline_policy": "tdm",
   "budget_pcts": [
    5.0,
    10.0,
@@ -1162,6 +1159,9 @@
   "mode": "fixed",
   "n_boot": 1000,
   "output": "fixture-data/results/descent/tdm_paper.json",
+  "policies": [
+   "tdm"
+  ],
   "preset": "image.tdm_paper",
   "record_mode": "scalar",
   "run_id": "descent-image",
@@ -1654,17 +1654,7 @@
   "timed": false
  },
  "run/configs/text_descent_ablation_s74.yaml": {
-  "arms": [
-   "cosine",
-   "variance_fixedk",
-   "zoomaware",
-   "direct_pinball",
-   "zoomeye_b00",
-   "zoomeye_b04",
-   "sizeaware",
-   "oracle"
-  ],
-  "baseline_arm": "sizeaware",
+  "baseline_policy": "sizeaware",
   "budget_pcts": [
    5.0,
    10.0,
@@ -1701,6 +1691,16 @@
   "mode": "fixed",
   "n_boot": 1000,
   "output": "fixture-data/results/descent/ablation_s74.json",
+  "policies": [
+   "cosine",
+   "variance_fixedk",
+   "zoomaware",
+   "direct_pinball",
+   "zoomeye_b00",
+   "zoomeye_b04",
+   "sizeaware",
+   "oracle"
+  ],
   "preset": "text.ablation_s74",
   "record_mode": "scalar",
   "run_id": "descent-text",
@@ -1711,12 +1711,7 @@
   "tau_source": ""
  },
  "run/configs/text_descent_adaptive_s74.yaml": {
-  "arms": [
-   "cosine",
-   "cv_adaptive.bound",
-   "sizeaware"
-  ],
-  "baseline_arm": "cosine",
+  "baseline_policy": "cosine",
   "budget_pcts": [],
   "cache": "fixture-data/results/caches/text_adapted_s74",
   "cap_frac": 0.6,
@@ -1750,6 +1745,11 @@
   "mode": "adaptive",
   "n_boot": 1000,
   "output": "fixture-data/results/descent/adaptive_s74.json",
+  "policies": [
+   "cosine",
+   "cv_adaptive.bound",
+   "sizeaware"
+  ],
   "preset": "text.adaptive_s74",
   "record_mode": "scalar",
   "run_id": "descent-text",
@@ -1769,13 +1769,7 @@
   "tau_source": ""
  },
  "run/configs/text_descent_gallery_s74.yaml": {
-  "arms": [
-   "cosine",
-   "direct_pinball",
-   "sizeaware",
-   "oracle"
-  ],
-  "baseline_arm": "sizeaware",
+  "baseline_policy": "sizeaware",
   "budget_pcts": [
    2.0,
    5.0,
@@ -1816,6 +1810,12 @@
   "mode": "fixed",
   "n_boot": 1000,
   "output": "fixture-data/results/descent/gallery_s74_ext.json",
+  "policies": [
+   "cosine",
+   "direct_pinball",
+   "sizeaware",
+   "oracle"
+  ],
   "preset": "text.gallery_s74_ext",
   "record_mode": "visited_csr",
   "run_id": "descent-text",
@@ -1826,13 +1826,7 @@
   "tau_source": ""
  },
  "run/configs/text_descent_tower_s74.yaml": {
-  "arms": [
-   "cosine",
-   "direct_pinball",
-   "sizeaware",
-   "oracle"
-  ],
-  "baseline_arm": "sizeaware",
+  "baseline_policy": "sizeaware",
   "budget_pcts": [
    5.0,
    10.0,
@@ -1870,6 +1864,12 @@
   "mode": "fixed",
   "n_boot": 1000,
   "output": "fixture-data/results/descent/tower_s74.json",
+  "policies": [
+   "cosine",
+   "direct_pinball",
+   "sizeaware",
+   "oracle"
+  ],
   "preset": "text.tower_s74",
   "record_mode": "scalar",
   "run_id": "descent-text",

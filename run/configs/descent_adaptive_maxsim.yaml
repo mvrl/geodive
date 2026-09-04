@@ -4,10 +4,10 @@ cache: results:caches/image
 mode: adaptive
 preset: image.adaptive_maxsim
 device: cuda
-arms:
+policies:
 - sizeaware
 - direct_pinball
-baseline_arm: sizeaware
+baseline_policy: sizeaware
 budget_pcts: []
 head_bundle: results:descent/budget_sweep.heads.pt
 record_mode: visited_csr

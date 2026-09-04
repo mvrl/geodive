@@ -4,9 +4,9 @@ cache: results:caches/image
 mode: fixed
 preset: image.tdm_paper
 device: cuda
-arms:
+policies:
 - tdm
-baseline_arm: tdm
+baseline_policy: tdm
 budget_pcts:
 - 5.0
 - 10.0

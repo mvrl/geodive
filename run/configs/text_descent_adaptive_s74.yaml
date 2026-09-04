@@ -3,11 +3,11 @@ output: descent/adaptive_s74.json
 mode: adaptive
 preset: text.adaptive_s74
 device: cuda
-arms:
+policies:
 - cosine
 - cv_adaptive.bound
 - sizeaware
-baseline_arm: cosine
+baseline_policy: cosine
 budget_pcts: []
 cache: results:caches/text_adapted_s74
 k_values:

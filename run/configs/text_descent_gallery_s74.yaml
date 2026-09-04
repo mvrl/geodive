@@ -3,12 +3,12 @@ output: descent/gallery_s74_ext.json
 mode: fixed
 preset: text.gallery_s74_ext
 device: cuda
-arms:
+policies:
 - cosine
 - direct_pinball
 - sizeaware
 - oracle
-baseline_arm: sizeaware
+baseline_policy: sizeaware
 budget_pcts:
 - 2.0
 - 5.0

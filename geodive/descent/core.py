@@ -30,8 +30,8 @@ from geodive.tree import PyramidTree, subtree_sizes, tree_from_metadata
 ZOOMEYE_BIASES = {f"zoomeye_b{value:02d}": value / 10.0 for value in range(0, 11, 2)}
 VARIANCE_KAPPAS = (-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0)
 BLOM_SCALES = (0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0)
-VARIANCE_ARMS = {"variance_fixedk", "variance_blom"}
-FIT_FREE_ARMS = {"cosine", "oracle"}
+VARIANCE_POLICIES = {"variance_fixedk", "variance_blom"}
+FIT_FREE_POLICIES = {"cosine", "oracle"}
 ROW_FIELDS = ("anc_idx", "gap", "query_idx", "target_score", "dzoom")
 
 
@@ -50,7 +50,7 @@ class RunnerOptions:
     """Configure one in-process descent run."""
 
     mode: str
-    arms: tuple[str, ...]
+    policies: tuple[str, ...]
     seeds: tuple[int, ...] = (0, 1, 2)
     k: int = 3
     val_frac: float = 0.2
@@ -63,7 +63,7 @@ class RunnerOptions:
     cap_frac: float = 0.6
     k_values: tuple[int, ...] = (1, 5, 10)
     n_boot: int = 1000
-    baseline_arm: str = "sizeaware"
+    baseline_policy: str = "sizeaware"
     record_visits: bool = False
     device: str = "cpu"
     fit: FitOptions = FitOptions()
@@ -93,20 +93,27 @@ def load_descent_data(stem: str | Path) -> DescentData:
     return DescentData(arrays, info.metadata, tree, info.identity)
 
 
-def _known_arm(arm: str) -> bool:
-    return arm in HEAD_SPECS or arm in FIT_FREE_ARMS or arm in ZOOMEYE_BIASES or arm == "variance_blom"
+def _known_policy(policy: str) -> bool:
+    return (
+        policy in HEAD_SPECS or policy in FIT_FREE_POLICIES
+        or policy in ZOOMEYE_BIASES or policy == "variance_blom"
+    )
 
 
 def _validate_options(options: RunnerOptions) -> None:
-    unknown = sorted(arm for arm in options.arms if not _known_arm(arm))
+    unknown = sorted(policy for policy in options.policies if not _known_policy(policy))
     if unknown:
-        raise ValueError(f"arms: expected registered names, got {unknown}")
+        raise ValueError(f"policies: expected registered names, got {unknown}")
     if options.mode not in {"fixed", "adaptive"}:
         raise ValueError(f"mode: expected fixed or adaptive, got {options.mode}")
-    if not options.arms or len(set(options.arms)) != len(options.arms):
-        raise ValueError(f"arms: expected unique non-empty names, got {options.arms}")
-    if options.baseline_arm not in options.arms:
-        raise ValueError(f"baseline_arm: expected configured arm, got {options.baseline_arm}")
+    if not options.policies or len(set(options.policies)) != len(options.policies):
+        raise ValueError(
+            f"policies: expected unique non-empty names, got {options.policies}"
+        )
+    if options.baseline_policy not in options.policies:
+        raise ValueError(
+            f"baseline_policy: expected configured policy, got {options.baseline_policy}"
+        )
     if options.query_limit is not None and options.query_limit <= 0:
         raise ValueError(f"query_limit: expected positive integer or None, got {options.query_limit}")
     if options.mode == "adaptive" and not options.tau_grid:
@@ -115,8 +122,10 @@ def _validate_options(options: RunnerOptions) -> None:
         raise ValueError(
             f"fit_seed_mode: expected labeled or base, got {options.fit_seed_mode}"
         )
-    if options.fit_seed_mode == "base" and options.arms != ("tdm",):
-        raise ValueError(f"arms: expected tdm-only base seed mode, got {options.arms}")
+    if options.fit_seed_mode == "base" and options.policies != ("tdm",):
+        raise ValueError(
+            f"policies: expected tdm-only base seed mode, got {options.policies}"
+        )
 
 
 def _validated_tau_grid(values: Sequence[float]) -> tuple[float, ...]:
@@ -147,13 +156,13 @@ def resolve_tau_grid(values: Sequence[float], source: str | Path = "") -> tuple[
     return _validated_tau_grid(grid)
 
 
-def _fit_arm_names(arms: Sequence[str]) -> tuple[str, ...]:
+def _fit_policy_names(policies: Sequence[str]) -> tuple[str, ...]:
     output: list[str] = []
-    for arm in arms:
-        candidate = "variance_fixedk" if arm == "variance_blom" else arm
-        if arm in ZOOMEYE_BIASES:
+    for policy in policies:
+        candidate = "variance_fixedk" if policy == "variance_blom" else policy
+        if policy in ZOOMEYE_BIASES:
             candidate = "direct_pinball"
-        if candidate not in FIT_FREE_ARMS and candidate not in output:
+        if candidate not in FIT_FREE_POLICIES and candidate not in output:
             output.append(candidate)
     return tuple(output)
 
@@ -177,9 +186,9 @@ def _obtain_heads(
     members: Sequence[np.ndarray], node_zoom: np.ndarray,
 ) -> tuple[dict[str, torch.nn.Module], list[HeadRecord], dict[str, Mapping[str, Any]]]:
     modules, records, metrics = {}, [], {}
-    for arm in _fit_arm_names(options.arms):
+    for policy in _fit_policy_names(options.policies):
         if bundle is not None:
-            record = bundle.select(arm, fold.seed, fold.index)
+            record = bundle.select(policy, fold.seed, fold.index)
             _check_bundle_split(record, fold)
             module, fit_metrics = restore_head(record, device=options.device), dict(record.fit_metrics or {})
         else:
@@ -187,15 +196,15 @@ def _obtain_heads(
             if options.fit_seed_mode == "base":
                 fit_options = replace(fit_options, seed_override=fold.seed)
             module, fit_metrics = fit_head(
-                arm, data.arrays["node_emb"], data.arrays["query_emb"], _train_rows(data, fold),
+                policy, data.arrays["node_emb"], data.arrays["query_emb"], _train_rows(data, fold),
                 fold.split.train_node_mask, members, base_seed=fold.seed, fold=fold.index,
                 tree=data.tree, node_zoom=node_zoom, options=fit_options, device=options.device,
             )
             record = make_head_record(
-                arm, fold.seed, fold.index, module, train_q=fold.split.train_q,
+                policy, fold.seed, fold.index, module, train_q=fold.split.train_q,
                 val_q=fold.split.val_q, test_q=fold.split.test_q, fit_metrics=fit_metrics,
             )
-        modules[arm], metrics[arm] = module, fit_metrics
+        modules[policy], metrics[policy] = module, fit_metrics
         records.append(record)
     return modules, records, metrics
 
@@ -425,7 +434,7 @@ def _paired_cell(
 
 
 def _paired_summary(records: CanonicalRecords, options: RunnerOptions) -> dict[str, Any]:
-    baseline = records.arms.index(options.baseline_arm)
+    baseline = records.arms.index(options.baseline_policy)
     output = {}
     budgets = sorted(options.budget_pcts) if options.mode == "fixed" else [None]
     for arm_index, arm in enumerate(records.arms):
@@ -456,7 +465,7 @@ def _query_ids(fold: Fold, limit: int | None) -> np.ndarray:
 
 
 def _variance_priorities(
-    arm: str, module: RungModule, data: DescentData, fold: Fold, test_q: np.ndarray,
+    policy: str, module: RungModule, data: DescentData, fold: Fold, test_q: np.ndarray,
     cosine_val: np.ndarray, options: RunnerOptions, sizes: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray, Mapping[str, Any]]:
     del sizes
@@ -466,8 +475,8 @@ def _variance_priorities(
     view = data.tree.index_view()
     cap = budget_fraction_to_cap(5.0, len(data.tree.nodes), len(view.roots)).requested_cap
     targets = np.asarray(data.arrays["gt"], dtype=np.int64)
-    scale = np.asarray(kappa_blom(subtree_sizes(data.tree)), np.float32) if arm == "variance_blom" else 1.0
-    grid = BLOM_SCALES if arm == "variance_blom" else VARIANCE_KAPPAS
+    scale = np.asarray(kappa_blom(subtree_sizes(data.tree)), np.float32) if policy == "variance_blom" else 1.0
+    grid = BLOM_SCALES if policy == "variance_blom" else VARIANCE_KAPPAS
     best_value, best_hits = None, -1
     for value in grid:
         priority = mu_val + float(value) * scale * sigma_val
@@ -480,29 +489,31 @@ def _variance_priorities(
 
 
 def _priority_pair(
-    arm: str, modules: Mapping[str, torch.nn.Module], data: DescentData, fold: Fold,
+    policy: str, modules: Mapping[str, torch.nn.Module], data: DescentData, fold: Fold,
     test_q: np.ndarray, cosine_val: np.ndarray, cosine_test: np.ndarray,
     options: RunnerOptions, sizes: np.ndarray, zoom: np.ndarray, depth: np.ndarray,
     direct: tuple[np.ndarray, np.ndarray] | None,
 ) -> tuple[np.ndarray, np.ndarray | None, Mapping[str, Any]]:
     val_q = np.asarray(fold.split.val_q, dtype=np.int64)
-    if arm == "cosine":
+    if policy == "cosine":
         return cosine_test, cosine_val, {}
-    if arm == "oracle":
+    if policy == "oracle":
         return oracle_priority(cosine_test, data.tree), oracle_priority(cosine_val, data.tree), {}
-    if arm in ZOOMEYE_BIASES:
+    if policy in ZOOMEYE_BIASES:
         if direct is None:
-            raise ValueError(f"arm: expected direct_pinball dependency, got missing for {arm}")
-        test = _zoomeye_priority(cosine_test, direct[1], depth, ZOOMEYE_BIASES[arm])
-        val = (_zoomeye_priority(cosine_val, direct[0], depth, ZOOMEYE_BIASES[arm])
+            raise ValueError(
+                f"policy: expected direct_pinball dependency, got missing for {policy}"
+            )
+        test = _zoomeye_priority(cosine_test, direct[1], depth, ZOOMEYE_BIASES[policy])
+        val = (_zoomeye_priority(cosine_val, direct[0], depth, ZOOMEYE_BIASES[policy])
                if len(cosine_val) else None)
-        return test, val, {"bias": ZOOMEYE_BIASES[arm]}
-    if arm == "direct_pinball" and direct is not None:
+        return test, val, {"bias": ZOOMEYE_BIASES[policy]}
+    if policy == "direct_pinball" and direct is not None:
         return direct[1], direct[0] if options.mode == "adaptive" else None, {}
-    if arm in VARIANCE_ARMS:
-        return _variance_priorities(arm, modules["variance_fixedk"], data, fold, test_q, cosine_val, options, sizes)
-    test = _score_head(modules[arm], data, test_q, sizes, zoom, options.device)
-    val = _score_head(modules[arm], data, val_q, sizes, zoom, options.device) if options.mode == "adaptive" else None
+    if policy in VARIANCE_POLICIES:
+        return _variance_priorities(policy, modules["variance_fixedk"], data, fold, test_q, cosine_val, options, sizes)
+    test = _score_head(modules[policy], data, test_q, sizes, zoom, options.device)
+    val = _score_head(modules[policy], data, val_q, sizes, zoom, options.device) if options.mode == "adaptive" else None
     return test, val, {}
 
 
@@ -517,10 +528,12 @@ def _run_fold(
     modules, heads, fit_metrics = _obtain_heads(data, options, fold, bundle, members, zoom)
     test_q, val_q = _query_ids(fold, options.query_limit), np.asarray(fold.split.val_q, np.int64)
     cosine_test = cosine_matrices(data.arrays["query_emb"][test_q], data.arrays["node_emb"], device=options.device)
-    needs_val = options.mode == "adaptive" or any(arm in VARIANCE_ARMS for arm in options.arms)
+    needs_val = options.mode == "adaptive" or any(
+        policy in VARIANCE_POLICIES for policy in options.policies
+    )
     cosine_val = cosine_matrices(data.arrays["query_emb"][val_q], data.arrays["node_emb"], device=options.device) if needs_val else np.empty((0, len(data.tree.nodes)), np.float32)
     direct = None
-    if any(arm in ZOOMEYE_BIASES for arm in options.arms):
+    if any(policy in ZOOMEYE_BIASES for policy in options.policies):
         direct = (_score_head(modules["direct_pinball"], data, val_q, sizes, zoom, options.device),
                   _score_head(modules["direct_pinball"], data, test_q, sizes, zoom, options.device))
     points = _budget_points(options, data) if options.mode == "fixed" else ()
@@ -529,18 +542,18 @@ def _run_fold(
         max(len(data.tree.index_view().roots) + 1, int(options.cap_frac * len(data.tree.nodes))),
     )
     selections = []
-    for arm_index, arm in enumerate(options.arms):
+    for arm_index, policy in enumerate(options.policies):
         test, val, extra = _priority_pair(
-            arm, modules, data, fold, test_q, cosine_val, cosine_test,
+            policy, modules, data, fold, test_q, cosine_val, cosine_test,
             options, sizes, zoom, depth, direct,
         )
-        fit_metrics[arm] = {**fit_metrics.get(arm, {}), **extra}
+        fit_metrics[policy] = {**fit_metrics.get(policy, {}), **extra}
         if options.mode == "fixed":
             _fixed_records(rows, visits, test, cosine_test, test_q, data, fold, arm_index, points)
         else:
             callback = lambda tau: _validation_reach(val_q, val, cosine_val, data, tau, cap, options.stop_k)
             tau, reach, cleared = _select_tau(options.tau_grid, callback, options.target_reach)
-            selections.append({"seed": fold.seed, "fold": fold.index, "arm": arm,
+            selections.append({"seed": fold.seed, "fold": fold.index, "arm": policy,
                                "tau": tau, "val_reach": round(reach, 2), "cleared_target": cleared})
             _adaptive_records(rows, visits, test, cosine_test, test_q, data, fold, arm_index, tau, cap, options.stop_k)
     return heads, fit_metrics, selections
@@ -555,7 +568,9 @@ def run_descent(
     _validate_options(options)
     rows, visits = _empty_rows(), [] if options.record_visits else None
     heads, selections = [], []
-    fit: dict[str, list[Mapping[str, Any]]] = {arm: [] for arm in options.arms}
+    fit: dict[str, list[Mapping[str, Any]]] = {
+        policy: [] for policy in options.policies
+    }
     targets = np.asarray(data.arrays["gt"], dtype=np.int64)
     for seed in options.seeds:
         folds = site_kfold(data.tree, targets, k=options.k, seed=seed, val_frac=options.val_frac,
@@ -564,12 +579,12 @@ def run_descent(
             fold_heads, metrics, selected = _run_fold(data, options, fold, head_bundle, rows, visits)
             heads.extend(fold_heads)
             selections.extend(selected)
-            for arm, values in metrics.items():
-                if arm in fit:
-                    fit[arm].append({"seed": seed, "fold": fold.index, **values})
-    records = make_canonical_records(options.arms, rows, visits)
+            for policy, values in metrics.items():
+                if policy in fit:
+                    fit[policy].append({"seed": seed, "fold": fold.index, **values})
+    records = make_canonical_records(options.policies, rows, visits)
     table, paired = summarize_records(records, options, len(data.tree.nodes))
-    frozen_fit = {arm: tuple(values) for arm, values in fit.items()}
+    frozen_fit = {policy: tuple(values) for policy, values in fit.items()}
     tau_grid = options.tau_grid if options.mode == "adaptive" else ()
     return DescentResult(
         records, table, paired, tuple(selections), frozen_fit, tuple(heads), tau_grid,

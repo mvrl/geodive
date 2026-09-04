@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 
-from geodive.comparisons.spec import ArmSpec, comparison_output
+from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.protocol import paired_site_bootstrap
 from geodive.records import (
     CanonicalRecord,
@@ -128,7 +128,7 @@ def evaluate(request: OverlapRequest):
                              details={"paired_deltas": deltas, "heldout_pool": request.pool_facts})
 
 
-PRESETS = (ArmSpec("adapter_overlap.paper", "bootstrap_seed", "matched_records", prepare, evaluate),)
+PRESETS = (ComparisonSpec("adapter_overlap.paper", "bootstrap_seed", "matched_records", prepare, evaluate),)
 
 
 __all__ = ["PRESETS"]

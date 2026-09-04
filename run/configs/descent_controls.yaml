@@ -4,12 +4,12 @@ cache: results:caches/image
 mode: fixed
 preset: image.direct_l2_control
 device: cuda
-arms:
+policies:
 - direct_l2
 - direct_pinball
 - direct_trapezoid
 - sizeaware
-baseline_arm: direct_pinball
+baseline_policy: direct_pinball
 budget_pcts:
 - 5.0
 - 10.0

@@ -42,7 +42,7 @@ def test_typed_config_derives_roots(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 
 def test_tdm_paper_uses_base_seed_mode() -> None:
     config = load_descent_config(CONFIGS / "descent_tdm_paper.yaml")
-    assert config.arms == ("tdm",)
+    assert config.policies == ("tdm",)
     assert config.fit.seed_mode == "base"
 
 
@@ -132,7 +132,7 @@ def test_common_overrides_only_change_direct_header() -> None:
     assert updated.run_seed == 9
     assert updated.device == "cpu"
     assert updated.output == "/tmp/out.npz"
-    assert updated.arms == config.arms
+    assert updated.policies == config.policies
 
 
 def test_cache_seed_override_reseeds_evalset_sampling() -> None:

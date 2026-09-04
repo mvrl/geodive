@@ -22,12 +22,13 @@ def _runner_options(config: DescentConfig) -> RunnerOptions:
         quantile=config.fit.quantile,
     )
     return RunnerOptions(
-        mode=config.mode, arms=config.arms, seeds=config.folds.seeds, k=config.folds.k,
+        mode=config.mode, policies=config.policies, seeds=config.folds.seeds, k=config.folds.k,
         val_frac=config.folds.val_frac, strict_nodes=config.folds.strict_nodes,
         budget_pcts=config.budget_pcts, tau_grid=config.tau_grid,
         tau_source=config.tau_source, stop_k=config.stop_k,
         target_reach=config.target_reach, cap_frac=config.cap_frac,
-        k_values=config.k_values, n_boot=config.n_boot, baseline_arm=config.baseline_arm,
+        k_values=config.k_values, n_boot=config.n_boot,
+        baseline_policy=config.baseline_policy,
         record_visits=config.record_mode == "visited_csr", device=config.device, fit=fit,
         fit_seed_mode=config.fit.seed_mode,
     )
@@ -44,7 +45,7 @@ def _summary(
         "dataset": dataset,
         "split": "site_kfold",
         "config": {
-            "preset": config.preset, "mode": config.mode, "arms": list(config.arms),
+            "preset": config.preset, "mode": config.mode, "arms": list(config.policies),
             "seeds": list(config.folds.seeds), "k": config.folds.k,
             "val_frac": config.folds.val_frac, "tau_source": config.tau_source,
             "fit_seed_mode": config.fit.seed_mode,

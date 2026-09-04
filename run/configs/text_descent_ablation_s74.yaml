@@ -3,7 +3,7 @@ output: descent/ablation_s74.json
 mode: fixed
 preset: text.ablation_s74
 device: cuda
-arms:
+policies:
 - cosine
 - variance_fixedk
 - zoomaware
@@ -12,7 +12,7 @@ arms:
 - zoomeye_b04
 - sizeaware
 - oracle
-baseline_arm: sizeaware
+baseline_policy: sizeaware
 budget_pcts:
 - 5.0
 - 10.0

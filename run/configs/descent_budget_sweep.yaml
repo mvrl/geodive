@@ -4,13 +4,13 @@ cache: results:caches/image
 mode: fixed
 preset: image.budget_sweep
 device: cuda
-arms:
+policies:
 - sizeaware
 - direct_pinball
 - cosine
 - zoomeye_b00
 - oracle
-baseline_arm: sizeaware
+baseline_policy: sizeaware
 budget_pcts:
 - 1.5
 - 1.75

@@ -1,4 +1,4 @@
-"""Train and evaluate the flat-action visual active search arm."""
+"""Train and evaluate the flat-action visual active search comparison."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import torch.nn as nn
 from geodive.bounds.fit import FitOptions, fit_head
 from geodive.bounds.heads import HeadScorer
 from geodive.bounds.targets import subtree_member_rows
-from geodive.comparisons.spec import ArmSpec, comparison_output
+from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
 from geodive.records import append_visit, canonical_records, empty_rows
@@ -337,7 +337,7 @@ def evaluate(request: VASRequest):
                              k_values=parameters["k_values"], fit=fit, details=details, artifacts=artifacts)
 
 
-PRESETS = (ArmSpec("vas.paper_fullgrid", "fit_seed", "flat_action", prepare, evaluate),)
+PRESETS = (ComparisonSpec("vas.paper_fullgrid", "fit_seed", "flat_action", prepare, evaluate),)
 
 
 __all__ = [

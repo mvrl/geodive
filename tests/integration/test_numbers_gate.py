@@ -150,9 +150,9 @@ def test_real_loaded_heads_match_reference_endpoints_on_subset(
     data = load_descent_data(bound_cache_stem)
     bundle = read_head_bundle(router_head_bundle)
     options = RunnerOptions(
-        mode="fixed", arms=("cosine", "direct_pinball", "sizeaware", "oracle"),
+        mode="fixed", policies=("cosine", "direct_pinball", "sizeaware", "oracle"),
         seeds=(0,), k=3, budget_pcts=(5.0, 10.0, 15.0, 25.0), n_boot=10,
-        baseline_arm="sizeaware", device="cpu", query_limit=5, fit=FitOptions(epochs=0),
+        baseline_policy="sizeaware", device="cpu", query_limit=5, fit=FitOptions(epochs=0),
     )
     result = run_descent(data, options, head_bundle=bundle)
     records = tmp_path / "real.records.npz"

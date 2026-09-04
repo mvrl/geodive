@@ -14,7 +14,7 @@ from geodive.records import CanonicalRecords
 
 
 @dataclass(frozen=True)
-class ArmSpec:
+class ComparisonSpec:
     """Describe one fixed comparison preset."""
 
     name: str
@@ -77,5 +77,5 @@ def comparison_output(
 
 
 __all__ = [
-    "ArmSpec", "ComparisonOutput", "comparison_output", "summary_table",
+    "ComparisonSpec", "ComparisonOutput", "comparison_output", "summary_table",
 ]

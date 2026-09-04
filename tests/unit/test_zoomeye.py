@@ -12,7 +12,7 @@ import yaml
 from PIL import Image
 
 from geodive.comparisons.config import LLAVA_MODEL, QWEN3_MODEL, ZoomEyeParameters
-from geodive.comparisons import get_arm_spec
+from geodive.comparisons import get_comparison_spec
 from geodive.comparisons.zoomeye.client import (
     NO_TOKEN_ID,
     OpenAIClient,
@@ -192,7 +192,7 @@ def test_zoom_config_presets_are_registered(preset: str, engine: str) -> None:
     assert parameters.query_indices == tuple(range(50))
     assert parameters.tiles == 4
     assert parameters.k_values == (1, 5, 10)
-    assert get_arm_spec(preset).evaluate.__module__.endswith("zoomeye.run")
+    assert get_comparison_spec(preset).evaluate.__module__.endswith("zoomeye.run")
 
 
 @pytest.mark.parametrize("key", ("engine", "model_revision", "kind", "tiles"))

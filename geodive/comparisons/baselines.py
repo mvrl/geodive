@@ -8,7 +8,7 @@ from typing import Any
 
 import numpy as np
 
-from geodive.comparisons.spec import ArmSpec, comparison_output
+from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
 from geodive.records import append_visit, canonical_records, empty_rows
@@ -133,7 +133,7 @@ def evaluate(request: BaselineRequest):
                              k_values=parameters["k_values"], details=_control_details(records, ancestor))
 
 
-PRESETS = (ArmSpec("baselines.paper", "subsample_draw", "exact_selected_nodes", prepare, evaluate),)
+PRESETS = (ComparisonSpec("baselines.paper", "subsample_draw", "exact_selected_nodes", prepare, evaluate),)
 
 
 __all__ = ["PRESETS", "ancestor_chains"]

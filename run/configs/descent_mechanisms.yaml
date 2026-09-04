@@ -4,14 +4,14 @@ cache: results:caches/image
 mode: fixed
 preset: image.mechanism_arms
 device: cuda
-arms:
+policies:
 - variance_fixedk
 - variance_blom
 - sizezoom
 - sizeaware
 - direct_pinball
 - oracle
-baseline_arm: direct_pinball
+baseline_policy: direct_pinball
 budget_pcts:
 - 5.0
 - 10.0

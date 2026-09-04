@@ -3,11 +3,11 @@ output: descent/smoke.json
 mode: fixed
 preset: smoke.chain
 device: cpu
-arms:
+policies:
 - cosine
 - sizeaware
 - oracle
-baseline_arm: sizeaware
+baseline_policy: sizeaware
 budget_pcts:
 - 25.0
 - 50.0

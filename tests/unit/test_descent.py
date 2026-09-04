@@ -85,21 +85,21 @@ def _fit() -> FitOptions:
 
 def test_fixed_mode_writes_schema_and_composes_zoomeye(tmp_path: Path) -> None:
     options = RunnerOptions(
-        mode="fixed", arms=("cosine", "direct_pinball", "zoomeye_b00", "oracle"),
+        mode="fixed", policies=("cosine", "direct_pinball", "zoomeye_b00", "oracle"),
         seeds=(0,), k=2, budget_pcts=(40.0, 70.0), n_boot=10,
-        baseline_arm="cosine", record_visits=True, fit=_fit(),
+        baseline_policy="cosine", record_visits=True, fit=_fit(),
     )
     result = run_descent(_data(), options)
     assert len(result.records) == 12 * 4 * 2
     assert result.records.visits is not None
-    assert set(result.table) == set(options.arms)
+    assert set(result.table) == set(options.policies)
     assert result.table["cosine"]["40.0"]["n"] == 12
     assert "MRR" in result.table["zoomeye_b00"]["70.0"]
     assert {record.arm for record in result.heads} == {"direct_pinball"}
     path = tmp_path / "records.npz"
     write_canonical_records(path, result.records)
     loaded = read_canonical_records(path)
-    assert loaded.arms == options.arms
+    assert loaded.arms == options.policies
     np.testing.assert_array_equal(loaded.columns["rank"], result.records.columns["rank"])
     assert loaded.visits is not None and loaded.visits.unpack() == result.records.visits.unpack()
 
@@ -124,8 +124,8 @@ def test_descent_cli_writes_dotted_summary_and_records(tmp_path: Path) -> None:
         "fit": {"epochs": 0, "learning_rate": 0.001, "batch_pairs": 8,
                 "max_descendants": 4, "quantile": 0.99, "seed_mode": "labeled"},
         "cache": str(cache), "head_bundle": "", "mode": "fixed",
-        "arms": ["cosine"], "budget_pcts": [40.0], "tau_grid": [],
-        "tau_source": "", "baseline_arm": "cosine", "record_mode": "scalar",
+        "policies": ["cosine"], "budget_pcts": [40.0], "tau_grid": [],
+        "tau_source": "", "baseline_policy": "cosine", "record_mode": "scalar",
     }
     config = tmp_path / "descent.yaml"
     config.write_text(yaml.safe_dump(raw, sort_keys=False))
@@ -142,9 +142,9 @@ def test_descent_cli_writes_dotted_summary_and_records(tmp_path: Path) -> None:
 
 def test_adaptive_mode_selects_tau_on_validation() -> None:
     options = RunnerOptions(
-        mode="adaptive", arms=("cosine", "sizeaware"), seeds=(0,), k=2,
+        mode="adaptive", policies=("cosine", "sizeaware"), seeds=(0,), k=2,
         tau_grid=(0.0, 0.2), target_reach=80.0, cap_frac=0.8, n_boot=10,
-        baseline_arm="cosine", record_visits=True, fit=_fit(),
+        baseline_policy="cosine", record_visits=True, fit=_fit(),
     )
     result = run_descent(_data(), options)
     assert len(result.records) == 12 * 2
@@ -165,8 +165,8 @@ def test_flat_forest_has_finite_zoomeye_priority_and_valid_adaptive_cap() -> Non
     )
     assert np.isfinite(priority).all()
     options = RunnerOptions(
-        mode="adaptive", arms=("cosine",), seeds=(0,), k=2,
-        tau_grid=(0.0,), cap_frac=0.5, n_boot=10, baseline_arm="cosine",
+        mode="adaptive", policies=("cosine",), seeds=(0,), k=2,
+        tau_grid=(0.0,), cap_frac=0.5, n_boot=10, baseline_policy="cosine",
         record_visits=True,
     )
     result = run_descent(data, options)
@@ -194,10 +194,10 @@ def test_adaptive_summary_reuses_the_grid_consumed_by_the_run() -> None:
     assert summary["tau_grid"] == [0.3]
 
 
-def test_base_seed_mode_rejects_non_tdm_arms() -> None:
+def test_base_seed_mode_rejects_non_tdm_policies() -> None:
     options = RunnerOptions(
-        mode="fixed", arms=("tdm", "cosine"), seeds=(0,), k=2,
-        budget_pcts=(40.0,), n_boot=10, baseline_arm="tdm",
+        mode="fixed", policies=("tdm", "cosine"), seeds=(0,), k=2,
+        budget_pcts=(40.0,), n_boot=10, baseline_policy="tdm",
         fit_seed_mode="base", fit=_fit(),
     )
     with pytest.raises(ValueError, match="tdm-only base seed mode"):
@@ -242,9 +242,9 @@ def test_summary_treats_unreached_rows_as_zero_recall_and_mrr() -> None:
         "realized_cap": [2, 2], "reached": [1, 0], "rank": [2, 1],
     }
     records = make_canonical_records(("cosine",), columns)
-    options = RunnerOptions(mode="fixed", arms=("cosine",), seeds=(0,), k=2,
+    options = RunnerOptions(mode="fixed", policies=("cosine",), seeds=(0,), k=2,
                             budget_pcts=(10.0,), k_values=(1, 5, 50, 100),
-                            baseline_arm="cosine", n_boot=10)
+                            baseline_policy="cosine", n_boot=10)
     table, _ = summarize_records(records, options, n_nodes=2)
     assert table["cosine"]["10.0"] == {
         "reach": 50.0, "R@1": 0.0, "R@5": 50.0, "R@50": 50.0,

@@ -4,7 +4,7 @@ cache: results:caches/image
 mode: fixed
 preset: image.router_all_arms
 device: cuda
-arms:
+policies:
 - cosine
 - tdm
 - variance_fixedk
@@ -18,7 +18,7 @@ arms:
 - zoomeye_b10
 - sizeaware
 - oracle
-baseline_arm: sizeaware
+baseline_policy: sizeaware
 budget_pcts:
 - 5.0
 - 10.0

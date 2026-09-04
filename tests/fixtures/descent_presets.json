@@ -1,6 +1,6 @@
 {
   "image.router_all_arms": {
-    "arms": [
+    "policies": [
       "cosine",
       "tdm",
       "variance_fixedk",
@@ -15,7 +15,7 @@
       "sizeaware",
       "oracle"
     ],
-    "baseline_arm": "sizeaware",
+    "baseline_policy": "sizeaware",
     "budget_pcts": [
       5.0,
       10.0,
@@ -57,14 +57,14 @@
     "tau_source": ""
   },
   "image.budget_sweep": {
-    "arms": [
+    "policies": [
       "sizeaware",
       "direct_pinball",
       "cosine",
       "zoomeye_b00",
       "oracle"
     ],
-    "baseline_arm": "sizeaware",
+    "baseline_policy": "sizeaware",
     "budget_pcts": [
       1.5,
       1.75,
@@ -121,11 +121,11 @@
     "tau_source": ""
   },
   "image.adaptive_fine": {
-    "arms": [
+    "policies": [
       "cosine",
       "sizeaware"
     ],
-    "baseline_arm": "cosine",
+    "baseline_policy": "cosine",
     "budget_pcts": [],
     "cache": "/results/caches/image",
     "cap_frac": 0.6,
@@ -186,11 +186,11 @@
     "tau_source": ""
   },
   "image.adaptive_maxsim": {
-    "arms": [
+    "policies": [
       "sizeaware",
       "direct_pinball"
     ],
-    "baseline_arm": "sizeaware",
+    "baseline_policy": "sizeaware",
     "budget_pcts": [],
     "cache": "/results/caches/image",
     "cap_frac": 0.6,
@@ -227,7 +227,7 @@
     "tau_source": "/results/descent/adaptive_fine.json"
   },
   "image.mechanism_arms": {
-    "arms": [
+    "policies": [
       "variance_fixedk",
       "variance_blom",
       "sizezoom",
@@ -235,7 +235,7 @@
       "direct_pinball",
       "oracle"
     ],
-    "baseline_arm": "direct_pinball",
+    "baseline_policy": "direct_pinball",
     "budget_pcts": [
       5.0,
       10.0,
@@ -277,13 +277,13 @@
     "tau_source": ""
   },
   "image.direct_l2_control": {
-    "arms": [
+    "policies": [
       "direct_l2",
       "direct_pinball",
       "direct_trapezoid",
       "sizeaware"
     ],
-    "baseline_arm": "direct_pinball",
+    "baseline_policy": "direct_pinball",
     "budget_pcts": [
       5.0,
       10.0,
@@ -325,10 +325,10 @@
     "tau_source": ""
   },
   "image.tdm_paper": {
-    "arms": [
+    "policies": [
       "tdm"
     ],
-    "baseline_arm": "tdm",
+    "baseline_policy": "tdm",
     "budget_pcts": [
       5.0,
       10.0,

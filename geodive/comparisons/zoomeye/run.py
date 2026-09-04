@@ -13,7 +13,7 @@ import numpy as np
 
 from geodive.cache.schema import validate_bound_cache
 from geodive.comparisons.config import ZoomEyeParameters
-from geodive.comparisons.spec import ArmSpec, ComparisonOutput, comparison_output
+from geodive.comparisons.spec import ComparisonSpec, ComparisonOutput, comparison_output
 from geodive.comparisons.zoomeye.client import OpenAIClient, QueryScorer
 from geodive.comparisons.zoomeye.images import ImageRepository
 from geodive.comparisons.zoomeye.manifest import load_manifest, sha256_json
@@ -235,8 +235,8 @@ def evaluate(request: ZoomEyeRequest) -> ComparisonOutput:
 
 
 PRESETS = (
-    ArmSpec("zoomeye.llava_caption_first_tiles4", "manifest", "tile_forwards", prepare, evaluate),
-    ArmSpec("zoomeye.qwen3_caption_first_tiles4", "manifest", "tile_forwards", prepare, evaluate),
+    ComparisonSpec("zoomeye.llava_caption_first_tiles4", "manifest", "tile_forwards", prepare, evaluate),
+    ComparisonSpec("zoomeye.qwen3_caption_first_tiles4", "manifest", "tile_forwards", prepare, evaluate),
 )
 
 

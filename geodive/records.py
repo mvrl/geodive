@@ -10,6 +10,7 @@ import numpy as np
 
 from geodive.io import ArtifactInfo, atomic_write
 
+# "arm" is the record column and remains part of the stable NPZ schema.
 CANONICAL_COLUMNS = (
     "seed", "fold", "query", "site", "arm", "budget_pct", "requested_cap",
     "realized_cap", "reached", "rank",

@@ -39,7 +39,7 @@ class DescentConfig(ScriptConfig):
 
     preset: str
     mode: str
-    arms: tuple[str, ...]
+    policies: tuple[str, ...]
     budget_pcts: tuple[float, ...]
     tau_grid: tuple[float, ...]
     tau_source: str
@@ -48,7 +48,7 @@ class DescentConfig(ScriptConfig):
     cap_frac: float
     k_values: tuple[int, ...]
     n_boot: int
-    baseline_arm: str
+    baseline_policy: str
     folds: FoldOptions
     fit: DescentFitOptions
     cache: str
@@ -60,10 +60,14 @@ def validate_descent_config(config: Any) -> None:
     """Validate descent-only combinations without loading data or models."""
     if config.mode not in {"fixed", "adaptive"}:
         raise ConfigError(f"mode: expected fixed or adaptive, got {config.mode}")
-    if not config.arms or len(set(config.arms)) != len(config.arms):
-        raise ConfigError(f"arms: expected unique non-empty names, got {list(config.arms)}")
-    if config.baseline_arm not in config.arms:
-        raise ConfigError(f"baseline_arm: expected configured arm, got {config.baseline_arm!r}")
+    if not config.policies or len(set(config.policies)) != len(config.policies):
+        raise ConfigError(
+            f"policies: expected unique non-empty names, got {list(config.policies)}"
+        )
+    if config.baseline_policy not in config.policies:
+        raise ConfigError(
+            f"baseline_policy: expected configured policy, got {config.baseline_policy!r}"
+        )
     if config.record_mode not in {"scalar", "visited_csr"}:
         raise ConfigError(f"record_mode: expected scalar or visited_csr, got {config.record_mode}")
     if config.mode == "fixed" and not config.budget_pcts:
@@ -83,8 +87,10 @@ def validate_descent_config(config: Any) -> None:
         raise ConfigError(
             f"fit.seed_mode: expected labeled or base, got {config.fit.seed_mode}"
         )
-    if config.fit.seed_mode == "base" and tuple(config.arms) != ("tdm",):
-        raise ConfigError(f"arms: expected tdm-only base seed mode, got {list(config.arms)}")
+    if config.fit.seed_mode == "base" and tuple(config.policies) != ("tdm",):
+        raise ConfigError(
+            f"policies: expected tdm-only base seed mode, got {list(config.policies)}"
+        )
 
 
 def load_descent_config(path: str | Path) -> DescentConfig:

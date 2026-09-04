@@ -77,7 +77,7 @@ def test_descent_text_presets_validate(preset: str) -> None:
 
 def test_extended_text_descent_grid_is_exact() -> None:
     config = load_descent_config(ROOT / "run/configs/text_descent_gallery_s74.yaml")
-    assert config.arms == (
+    assert config.policies == (
         "cosine", "direct_pinball", "sizeaware", "oracle",
     )
     assert config.budget_pcts == (2.0, 5.0, 10.0, 15.0, 25.0, 40.0, 50.0)

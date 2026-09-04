@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 
-from geodive.comparisons.spec import ArmSpec, ComparisonOutput
+from geodive.comparisons.spec import ComparisonSpec, ComparisonOutput
 from geodive.descent import load_descent_data
 from geodive.records import read_canonical_records
 
@@ -87,7 +87,7 @@ def evaluate(prepared):
     return ComparisonOutput(records, summary, {})
 
 
-PRESETS = (ArmSpec("systems.paper", "runtime_repeat", "wall_seconds", prepare, evaluate),)
+PRESETS = (ComparisonSpec("systems.paper", "runtime_repeat", "wall_seconds", prepare, evaluate),)
 
 
 __all__ = ["PRESETS", "cached_exhaustive_query_seconds", "percentile_summary"]

@@ -11,7 +11,7 @@ import numpy as np
 import torch
 import torch.nn.functional as functional
 
-from geodive.comparisons.spec import ArmSpec, comparison_output
+from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import site_kfold
 from geodive.records import append_visit, canonical_records, empty_rows
@@ -102,7 +102,7 @@ def evaluate(request: CascadeRequest):
                              k_values=parameters["k_values"], details=details)
 
 
-PRESETS = (ArmSpec("cascade.paper", "fold_seed", "two_stage", prepare, evaluate),)
+PRESETS = (ComparisonSpec("cascade.paper", "fold_seed", "two_stage", prepare, evaluate),)
 
 
 __all__ = ["PRESETS", "cascade_visits"]
