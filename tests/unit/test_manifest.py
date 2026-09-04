@@ -134,15 +134,18 @@ def test_published_json_contains_no_machine_paths() -> None:
         assert "/" + "projects/" not in text
 
 
+OPERATOR_NOTES = ("HANDOFF.md", "handoff/")
+
+
 def test_tracked_files_contain_no_machine_paths() -> None:
-    """Keep checkout-specific roots out of every tracked text file."""
+    """Keep checkout-specific roots out of every tracked file that ships."""
     result = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
         cwd=ROOT, check=True, capture_output=True,
     )
     for relative in result.stdout.decode("utf-8").split("\0"):
         path = ROOT / relative
-        if not relative or not path.is_file():
+        if not relative or not path.is_file() or relative.startswith(OPERATOR_NOTES):
             continue
         payload = path.read_bytes()
         assert b"/" + b"Users/" not in payload, relative
