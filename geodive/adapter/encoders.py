@@ -179,7 +179,7 @@ class CheckpointModel(nn.Module):
         return F.normalize(embeddings, dim=-1)
 
     def bound(self, query: torch.Tensor, tile: torch.Tensor, subtree_size: torch.Tensor) -> torch.Tensor:
-        """Return the optional joint upper-bound prediction."""
+        """Return the optional inference-time upper-bound prediction."""
         if self.bound_head is None:
             raise ValueError("bound_head: expected enabled head, got disabled")
         return self.bound_head.sim_upper(query, tile, subtree_size)

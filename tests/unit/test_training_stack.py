@@ -159,7 +159,7 @@ def test_retrieval_training_matches_one_way_infonce() -> None:
     }
 
 
-def test_joint_bound_checkpoint_rejects_non_logn_feature() -> None:
+def test_bound_head_checkpoint_rejects_non_logn_feature() -> None:
     hparams = checkpoint_hparams(
         backbone="geodive/tiny-patch16", embed_dim=3,
         lora={"rank": 1, "alpha": 1.0, "dropout": 0.0, "targets": ["q"]},
