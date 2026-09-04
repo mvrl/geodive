@@ -17,7 +17,7 @@ from geodive.protocol import node_root_index
 from geodive.records import read_visited_records, write_canonical_records
 from geodive.rerank import evaluate_maxsim_universes, evaluate_visited
 from geodive.descent.search import cosine_matrices
-from geodive.tree import PyramidTree, tree_from_metadata
+from geodive.tree import tree_from_metadata
 
 
 def _cache_inputs(config: RerankConfig):

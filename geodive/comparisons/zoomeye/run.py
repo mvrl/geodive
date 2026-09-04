@@ -21,7 +21,7 @@ from geodive.comparisons.zoomeye.preflight import run_preflight
 from geodive.comparisons.zoomeye.search import EnginePolicy, arm_name, run_tiles4_search
 from geodive.costs import budget_percent_to_cap
 from geodive.records import make_canonical_records, empty_rows
-from geodive.tree import tree_from_metadata
+from geodive.tree import PyramidTree, tree_from_metadata
 
 
 @dataclass(frozen=True)

@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from geodive.data.crops import crop_query
 from geodive.io import atomic_write, divergent_duplicate, resolve_tile, sha256_file
-from geodive.tree import parent_id, parse_tile_id
+from geodive.tree import parent_id
 
 PANEL_SIZE = (960, 300)
 
