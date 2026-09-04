@@ -11,10 +11,10 @@ from geodive.cache.schema import validate_bound_cache
 from geodive.cache.subset import build_cache_subset
 from geodive.cache.text import build_text_cache
 from geodive.cache.config import CacheConfig
-from geodive.data.evalset import (
-    build_dense20k_evalset,
+from geodive.data.gallery import (
+    build_evalset,
     build_smoke_evalset,
-    load_dense20k_imagery,
+    load_tiled_imagery,
 )
 from geodive.io import roots
 from geodive.text_config import (
@@ -55,8 +55,8 @@ def _evalset(config: CacheConfig):
     root = roots().data / config.dataset
     if not root.is_dir():
         raise ValueError(f"dataset: expected a directory below the data root, got {root}")
-    imagery = load_dense20k_imagery(root / "imagery")
-    return build_dense20k_evalset(
+    imagery = load_tiled_imagery(root / "imagery")
+    return build_evalset(
         imagery, root / "instances/inst_metadata.npz",
         tag_vocab=config.tag_vocab, num_queries=config.num_queries,
         seed=config.seed, min_pixel_area=config.min_pixel_area,
