@@ -40,6 +40,6 @@ def test_only_tests_and_operator_material_are_exempt() -> None:
     tracked = subprocess.check_output(
         ["git", "ls-files", "*.py"], cwd=ROOT, text=True
     ).splitlines()
-    allowed_roots = {path.name for path in SOURCE_ROOTS} | {"tests", "handoff"}
+    allowed_roots = {path.name for path in SOURCE_ROOTS} | {"tests"}
     unexpected = [path for path in tracked if Path(path).parts[0] not in allowed_roots]
     assert not unexpected, f"python surfaces outside enforced or exempt roots: {unexpected}"
