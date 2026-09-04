@@ -66,7 +66,7 @@ def test_the_plan_says_what_happens_to_an_existing_output(capsys) -> None:
     assert '"existing_output": "fail"' in capsys.readouterr().out
 
 
-def test_submitted_gate_uses_a_seeded_results_root(tmp_path: Path, monkeypatch, capsys) -> None:
+def test_submitted_verification_uses_a_seeded_results_root(tmp_path: Path, monkeypatch, capsys) -> None:
     data_root = tmp_path / "data"
     results_root = tmp_path / "results"
     data_root.mkdir()
@@ -77,7 +77,7 @@ def test_submitted_gate_uses_a_seeded_results_root(tmp_path: Path, monkeypatch, 
 
     assert verify_main([
         "--config", str(ROOT / "paper/configs/verify.yaml"),
-        "--output", str(results_root / "gate.json"),
+        "--output", str(results_root / "report.json"),
     ]) == 0
     assert capsys.readouterr().out.strip() == (
         "submitted profile verified: 62 artifacts, 307 cells, 6 tables, "

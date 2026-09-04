@@ -18,7 +18,7 @@ _TEMPLATE_ROOT = Path(__file__).with_name("table_templates")
 
 
 def non_comment_text(text: str) -> str:
-    """Remove full-line provenance comments without changing live TeX lines."""
+    """Remove full-line source comments without changing live TeX lines."""
     lines = [line for line in text.splitlines() if not line.lstrip().startswith("%")]
     return "\n".join(lines) + "\n"
 

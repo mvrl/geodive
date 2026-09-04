@@ -1,4 +1,4 @@
-"""Run the local paper-bundle verification profile and emit one gate report."""
+"""Run the local paper-bundle verification profile and emit one verification report."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from geodive.publication.config import (
     load_report_config,
 )
 from geodive.publication.inputs import load_json, source_paths
-from geodive.publication.provenance import UNRESOLVED_WAIVERS
+from geodive.publication.sources import UNRESOLVED_WAIVERS
 from geodive.publication.tables import non_comment_text
 
 
@@ -39,7 +39,7 @@ def _external_root_mounted(value: str, path_roots: Mapping[str, Path]) -> bool:
     return root.is_dir() and next(root.iterdir(), None) is not None
 
 
-def _identities(report: ReportConfig) -> dict[str, Any]:
+def _artifact_identities(report: ReportConfig) -> dict[str, Any]:
     manifest = load_json(Path(report.output) / report.manifest)
     deployed = roots()
     path_roots = {"data": deployed.data, "results": deployed.results,
@@ -181,9 +181,9 @@ def _figures(report: ReportConfig) -> dict[str, Any]:
 
 
 def _camera_flags(report: ReportConfig) -> dict[str, Any]:
-    provenance = load_json(Path(report.output) / report.provenance)
-    declarations = provenance.get("camera_ready_flags", [])
-    unresolved = provenance.get("unresolved", [])
+    sources = load_json(Path(report.output) / report.sources)
+    declarations = sources.get("camera_ready_flags", [])
+    unresolved = sources.get("unresolved", [])
     unwaived = [
         row for row in unresolved
         if (row.get("asset"), row.get("field")) not in UNRESOLVED_WAIVERS
@@ -236,7 +236,7 @@ def _source_digest(root: Path) -> str:
     return digest.hexdigest()
 
 
-def _gate_identities(config: VerifyConfig, report: ReportConfig) -> dict[str, Any]:
+def _identities(config: VerifyConfig, report: ReportConfig) -> dict[str, Any]:
     manifest = load_json(Path(report.output) / report.manifest)
     sources = manifest.get("external_inputs", [])
     return {
@@ -268,24 +268,24 @@ def _summary_line(profile: str, rows: list[dict[str, Any]]) -> str:
 def run_verification(config: VerifyConfig, report: ReportConfig, mode: str) -> ArtifactInfo:
     """Run all mandatory local checks and write their combined status."""
     checks = {
-        "identities": lambda: _identities(report),
+        "identities": lambda: _artifact_identities(report),
         "cells": lambda: _cells(report), "tables": lambda: _tables(report),
         "figures": lambda: _figures(report), "camera_ready_flags": lambda: _camera_flags(report),
     }
     rows = [checks[name]() for name in VERIFY_CHECKS]
     failures = [row["name"] for row in rows if row["status"] != "pass"]
     payload = {"schema_version": 1, "profile": report.profile,
-               "identities": _gate_identities(config, report),
+               "identities": _identities(config, report),
                "status": "pass" if not failures else "fail", "failures": failures, "checks": rows}
     artifact = atomic_write(config.output, payload, kind="json", mode=mode)
     if failures:
-        raise ValueError(f"numbers gate: expected pass, got failures {failures}")
+        raise ValueError(f"verification: expected pass, got failures {failures}")
     print(_summary_line(report.profile, rows))
     return artifact
 
 
 def execute(config, mode: str) -> None:
-    """Validate schemas and run the complete publication bundle gate."""
+    """Validate schemas and run the complete publication bundle verification."""
     if not isinstance(config, VerifyConfig):
         raise NotImplementedError(
             f"verify config: expected verify schema, got {type(config).__name__}"

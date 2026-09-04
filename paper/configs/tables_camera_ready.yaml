@@ -78,7 +78,7 @@ inline_ledgers:
 - s_t9
 - s_t10
 manifest: manifest.json
-provenance: PROVENANCE.json
+sources: sources.json
 reference_ledgers: reference_ledgers_camera_ready
 reference_tables: reference_tables_camera_ready
 submitted_values: submitted_values

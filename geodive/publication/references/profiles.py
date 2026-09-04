@@ -1,4 +1,4 @@
-"""Define executable report and gate source profiles."""
+"""Define executable report and reference source profiles."""
 
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ OTM_PROFILE_SOURCES = MappingProxyType({
 })
 
 
-def otm_profile_gate(
+def check_otm_profile(
     profile: str, observations: Mapping[str, Mapping[str, int | float]],
 ) -> dict[str, Any]:
     """Apply the bounded OTM CPU-reference policy for one numeric profile."""
@@ -186,7 +186,7 @@ def comparison_source_map(preset: str) -> list[dict[str, str]]:
 
 
 def router_source_rows(profile: str) -> list[dict[str, str]]:
-    """Serialize one router source profile for reports and provenance."""
+    """Serialize one router source profile for reports and source records."""
     if profile not in ROUTER_PROFILE_SOURCES:
         raise ValueError(f"profile: expected submitted or camera_ready, got {profile!r}")
     return [asdict(source) for source in ROUTER_PROFILE_SOURCES[profile]]
@@ -202,8 +202,8 @@ def router_record_key(profile: str, arm: str, budget: float | None) -> str:
     return selected.record_key
 
 
-def router_gate_record_key(profile: str, arm: str, budget: float | None) -> str:
-    """Select the loaded gate reference for one router row."""
+def router_reference_record_key(profile: str, arm: str, budget: float | None) -> str:
+    """Select the loaded reference for one router row."""
     if profile == "camera_ready":
         return "actual_records"
     return router_record_key(profile, arm, budget)
@@ -301,7 +301,7 @@ def mechanism_source_path(source: MechanismSource, paths: Mapping[str, Path]) ->
 
 
 def mechanism_source_rows(profile: str) -> list[dict[str, str]]:
-    """Serialize one mechanism source profile for reports and provenance."""
+    """Serialize one mechanism source profile for reports and source records."""
     if profile not in MECHANISM_PROFILE_SOURCES:
         raise ValueError(f"profile: expected submitted or camera_ready, got {profile!r}")
     rows = []
@@ -354,6 +354,6 @@ __all__ = [
     "COMPARISON_SOURCE_MAP", "MECHANISM_PROFILE_SOURCES", "ROUTER_PROFILE_SOURCES",
     "MechanismSource", "RouterSource", "comparison_source_map",
     "mechanism_profile_reference", "mechanism_source_path", "mechanism_source_rows",
-    "router_gate_record_key", "router_profile_reference", "router_record_key",
+    "router_reference_record_key", "router_profile_reference", "router_record_key",
     "router_source_rows",
 ]

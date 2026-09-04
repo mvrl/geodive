@@ -174,7 +174,7 @@ def test_report_names_missing_external_source_bundle(
 def test_report_runner_passes_the_cli_write_mode_through(monkeypatch) -> None:
     import geodive.publication.aggregates as aggregates
     import geodive.publication.inputs as inputs
-    import geodive.publication.provenance as provenance
+    import geodive.publication.sources as sources
     import geodive.publication.publish as publish
     import geodive.publication.tables as tables
 
@@ -184,7 +184,7 @@ def test_report_runner_passes_the_cli_write_mode_through(monkeypatch) -> None:
     monkeypatch.setattr(aggregates, "build_inputs", lambda _config, mode: calls.append(mode))
     monkeypatch.setattr(tables, "emit_tables", lambda _config, mode: calls.append(mode))
     monkeypatch.setattr(publish, "build_ledgers", lambda _config, mode: calls.append(mode))
-    monkeypatch.setattr(provenance, "build_provenance", lambda _config, mode: calls.append(mode))
+    monkeypatch.setattr(sources, "write_sources", lambda _config, mode: calls.append(mode))
     monkeypatch.setattr(publish, "build_manifest", lambda _config, mode: calls.append(mode))
     run_report(config, "error")
     assert calls == ["error"] * 5

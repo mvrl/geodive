@@ -78,15 +78,15 @@ def _camera_ready_flags() -> list[dict[str, Any]]:
 
 
 def unresolved_rows() -> list[dict[str, str]]:
-    """Return unresolved provenance rows in frozen payload order."""
+    """Return unresolved source rows in frozen payload order."""
     return [
         {"asset": asset, "field": field, "reason": reason}
         for (asset, field), reason in UNRESOLVED_WAIVERS.items()
     ]
 
 
-def build_provenance(config: ReportConfig, mode: str) -> ArtifactInfo:
-    """Write source-field provenance for all prose sections and profile flags."""
+def write_sources(config: ReportConfig, mode: str) -> ArtifactInfo:
+    """Write the source field of every prose number and every profile flag."""
     paths = source_paths(config)
     assets = {}
     for asset, sources in PROSE_FIELDS.items():
@@ -112,7 +112,7 @@ def build_provenance(config: ReportConfig, mode: str) -> ArtifactInfo:
     for records in assets.values():
         for record in records:
             record["path"] = portable_path(record["path"], path_roots)
-    return atomic_write(Path(config.output) / config.provenance, payload, kind="json", mode=mode)
+    return atomic_write(Path(config.output) / config.sources, payload, kind="json", mode=mode)
 
 
-__all__ = ["UNRESOLVED_WAIVERS", "build_provenance", "unresolved_rows"]
+__all__ = ["UNRESOLVED_WAIVERS", "write_sources", "unresolved_rows"]

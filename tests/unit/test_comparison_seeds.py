@@ -1,4 +1,4 @@
-"""Test comparison randomness provenance and entry-point seed overrides."""
+"""Test comparison randomness sources and entry-point seed overrides."""
 
 from dataclasses import replace
 import json
