@@ -43,7 +43,7 @@ def test_figure_config_uses_external_schema() -> None:
     config = load_figure_config(ROOT / "paper/configs/figures.yaml")
     assert isinstance(config, FigureConfig)
     assert config.pareto_basis == "submitted"
-    assert config.inputs.unified == "unified"
+    assert config.inputs.unified_results_root == "unified"
 
 
 def test_figure_config_rejects_unknown_asset(tmp_path: Path) -> None:

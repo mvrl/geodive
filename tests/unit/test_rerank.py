@@ -164,7 +164,7 @@ def test_rerank_stage_writes_same_cohort_outputs(
     artifact_sibling(patch_stem, ".patch.json").write_text(json.dumps({
         "modality": "image_patches", "bound_identity": identity,
     }), encoding="utf-8")
-    records_path = data_root / "results/descent/router_all_arms.records.npz"
+    records_path = data_root / "results/descent/router_all_arms_visited.records.npz"
     records_path.parent.mkdir(parents=True)
     source = _records()
     selected = np.asarray([1, 3])

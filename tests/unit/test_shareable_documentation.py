@@ -134,10 +134,6 @@ def test_shipped_trees_contain_no_machine_paths(tmp_path: Path, profile: str) ->
             assert b"/" + b"projects/" not in payload, path.relative_to(destination)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="deferred publication imports are owned by the runner workers",
-)
 def test_every_submitted_module_imports_without_publication(tmp_path: Path) -> None:
     destination = build_shareable(tmp_path / "tree")
     modules = []
