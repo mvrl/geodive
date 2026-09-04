@@ -9,20 +9,20 @@ All background workers, monitors and agents were stopped at handoff time.
 
 | Thing | State |
 |---|---|
-| `github.com/mvrl/geodive` branch `lean` | `441f203` — full dev tree, all tests |
-| `github.com/mvrl/geodive` branch `main` | `b7d6969` — stripped shareable tree, built from lean `21f2820` (**stale by 5 commits**) |
-| `~/grad/geodive_lean` | worktree of the shared boundeo repo, on `geodive_lean` = `441f203`, clean, remote `geodive` |
+| `github.com/mvrl/geodive` branch `lean` | `f2fbc52` — full dev tree, all tests |
+| `github.com/mvrl/geodive` branch `main` | `b7d6969` — stripped shareable tree, built from lean `21f2820` (**stale by 8 commits**) |
+| `~/grad/geodive_lean` | worktree of the shared boundeo repo, on `geodive_lean` = `f2fbc52`, clean, remote `geodive` |
 | `~/grad/geodive_submitted` | separate git repo, clone of `mvrl/geodive` `main` |
 | `~/grad/boundeo_dan` | **READ-ONLY** reference data + the original implementation. Never write here. |
 | Cluster queue | empty. Nothing of ours is running. |
 | Local workers | none. All codex workers, monitors and agents stopped. |
 
-`lean` at `441f203`: fast suite **547 passed / 42 skipped**, submitted gate
+`lean` at `f2fbc52`: fast suite **547 passed / 42 skipped**, submitted gate
 `62 artifacts, 307 cells, 6 tables, 9 figures, 7 camera-ready flags`,
 `git status --porcelain paper/artifacts` empty.
 
-**First thing to do:** regenerate `main` from `441f203` (see §5), because the
-public branch is missing the last five commits.
+**First thing to do:** regenerate `main` from `f2fbc52` (see §5), because the
+public branch is missing the last eight commits.
 
 ---
 
@@ -60,11 +60,7 @@ suite, the reference suite and the publication gate before merge.
   instead of being re-read from an 8.27 GB memmap per candidate. Scores and
   ranks proven bit-identical.
 
-Full decision log: `<scratchpad>/acct/DECISIONS.md`, rulings 155–170.
-Per-worker reports: `<scratchpad>/build/fix/*_report.md`.
-Cold-reader reviews: `<scratchpad>/review/cold_{first_time,own_data,structure}.md`.
-
-The session scratchpad they came from is gone, so the material that matters is
+The per-worker reports lived in a session scratchpad that is now gone, so the material that matters is
 copied into `handoff/` in this repo (stripped from shareable trees):
 
 | File | What it is |
@@ -75,6 +71,7 @@ copied into `handoff/` in this repo (stripped from shareable trees):
 | `handoff/rerank_timeout_diagnosis.md` | why the rerank took 8 hours (§4b) |
 | `handoff/DECISIONS.md` | the full decision log, rulings 1–170 |
 | `handoff/review_*.md` | the three cold-reader reviews of the shareable tree |
+| `handoff/cluster_scripts/` | prepared sbatch, deploy steps, fixed gate script |
 
 ---
 
@@ -82,7 +79,7 @@ copied into `handoff/` in this repo (stripped from shareable trees):
 
 **The layout reorganization and the two vocabulary renames.** The user chose
 these explicitly. A complete brief is written and ready to run:
-`<scratchpad>/build/fix/fixreorg.md`.
+`handoff/NEXT_TASK_reorg.md`.
 
 It covers: config modules into their packages, `descent` and `rerank` become
 packages, `eval/` → `run/`, `geodive/reports/` → `geodive/publication/`,
@@ -117,7 +114,7 @@ model. Mismatches grow with budget (69/80/95 at 5/10/25 percent), 221 of 244 are
 A diagnosis agent was **stopped mid-flight** with the note "Strong signal found.
 Let me run the decisive cross-implementation test on CPU." Its analysis file was
 never written. **Relaunch it**; the brief is recoverable from this file's §4 and
-the gate report `<scratchpad>/build/gate_171429_onecell.md`.
+the gate report `handoff/rl_onecell_gate.md`.
 Compare `geodive/comparisons/rl_pointer/` against
 `~/grad/boundeo_dan/scripts/rl_pointer/` looking at initialization order and RNG
 consumption, dropout at train versus eval, batch/microbatch gradient weighting,
@@ -130,8 +127,10 @@ Job 171323 hit its 8-hour wall clock; the identical work took 8h01m before. With
 the GPU-residency fix merged it should take 20–30 minutes, but that is a
 **projection from a 1.07× local benchmark, not a measurement**. A prepared
 sbatch with `--time=14:00:00` and `PYTHONUNBUFFERED=1` is at
-`<scratchpad>/build/guard/rerank_final/rerank_final5.sbatch` with
-`DEPLOY_COMMANDS.md` beside it. Deploy from `441f203` or later, not from the
+`handoff/cluster_scripts/rerank_final5.sbatch` with `DEPLOY_COMMANDS.md` beside
+it, along with the fixed `compare_gate.py` and the one-cell scripts. None of
+these are part of the repository's own run surface; they are operator scripts
+kept so the next session does not rebuild them. Deploy from `f2fbc52` or later, not from the
 stale cluster tree at `ac39896` whose YAML the current validator rejects.
 Two preconditions the ops agent flagged: three `slurm_logs/` sidecar scripts are
 not in the repo and must be copied into a fresh deploy, and the generated
