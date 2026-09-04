@@ -5,7 +5,7 @@
 - Machine-check modules in `geodive`, `run`, `train`, `paper`, and `tools` at or below 800 lines and ordinary functions at or below 150 lines; `tests` and operator material are excluded, and no size exceptions are supported. Prefer one readable function to an artificial split.
 - Format with `uvx ruff@0.12.11 format .` and lint with `uvx ruff@0.12.11 check .`; the configuration lives in `pyproject.toml` (120 columns), and both must be clean before a commit.
 - Use one-sentence module docstrings and concise errors in the form `field: expected X, got Y`.
-- Keep scientific choices in the per-experiment YAML. Scripts may expose only `--config`, `--output`, `--overwrite`, `--dry-run`, and, where meaningful, `--device` and `--seed`.
+- Keep scientific choices in the per-experiment YAML. Scripts may expose only `--config`, `--output`, `--overwrite`, `--dry-run`, and, where meaningful, `--device` and `--seed`; the training script additionally exposes `--resume`.
 - Use the shared atomic writer with mode `error`, `replace`, or `resume` for artifacts.
 - Do not commit generated environments, caches, records, checkpoints, logs, rendered builds, or other runtime outputs.
 - Do not place dates, job IDs, personal names, process history, or result claims in code or configuration.
