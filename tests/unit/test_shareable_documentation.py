@@ -23,6 +23,18 @@ OPERATOR_PATHS = ("CLAUDE.md",)
 PAPER_ID = re.compile(r"\b[MS]-[TF]\d+\b")
 PAPER_PATH = re.compile(r"paper/[A-Za-z0-9_.*-]+(?:/[A-Za-z0-9_.*-]+)*")
 YAML_TOKEN = re.compile(r"`([^`\n]+\.ya?ml)`")
+PROCESS_WORDS = re.compile(
+    r"\b(legacy|historical\w*|formerly|previously|deprecat\w*|obsolete|superseded|archival"
+    r"|ruling\w*|handoff|boundeo|compatibility|no longer|kept for|retained (?:for|so)"
+    r"|old name|original (?:path|module)|dev-only)\b",
+    re.IGNORECASE,
+)
+SUBMITTED_ONLY_WORDS = re.compile(r"\b(smoke|camera.ready|submitted)\b", re.IGNORECASE)
+DATE = re.compile(r"\b20\d\d-\d\d-\d\d\b")
+TEXT_SUFFIXES = {"", ".py", ".md", ".yaml", ".yml", ".toml", ".txt", ".example", ".sbatch", ".sh", ".json"}
+VOCABULARY_EXEMPT = ("paper/submitted/", "LICENSE", "uv.lock")
+# The results bundle directory is an identity recorded inside the frozen provenance.
+BUNDLE_DIRECTORIES = ("unified_2026-08-28",)
 
 
 def _yaml_issues(tree: Path) -> list[str]:
@@ -106,6 +118,36 @@ def test_operator_material_never_reaches_a_shipped_tree(tmp_path: Path, profile:
         text = document.read_text(encoding="utf-8")
         for value in OPERATOR_PATHS:
             assert value not in text, f"{document.relative_to(destination)} cites {value}"
+
+
+def _vocabulary_issues(tree: Path, profile: str) -> list[str]:
+    issues = []
+    for path in sorted(tree.rglob("*")):
+        if not path.is_file() or path.suffix not in TEXT_SUFFIXES:
+            continue
+        relative = path.relative_to(tree).as_posix()
+        if relative.startswith(VOCABULARY_EXEMPT):
+            continue
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except UnicodeDecodeError:
+            continue
+        for number, line in enumerate(lines, 1):
+            words = [match.group(0) for match in PROCESS_WORDS.finditer(line)]
+            if profile == "submitted":
+                words += [match.group(0) for match in SUBMITTED_ONLY_WORDS.finditer(line)]
+            if DATE.search(line) and not any(name in line for name in BUNDLE_DIRECTORIES):
+                words.append(DATE.search(line).group(0))
+            issues.extend(f"{relative}:{number}: {word}" for word in words)
+    return issues
+
+
+@pytest.mark.parametrize("profile", ["submitted", "camera_ready"])
+def test_shipped_trees_carry_no_process_vocabulary(tmp_path: Path, profile: str) -> None:
+    """Keep every shipped file free of words that only make sense with the repository's history."""
+    destination = build_shareable(tmp_path / profile, profile=profile)
+    issues = _vocabulary_issues(destination, profile)
+    assert not issues, "\n".join(issues)
 
 
 @pytest.mark.parametrize("profile", ["submitted", "camera_ready"])
