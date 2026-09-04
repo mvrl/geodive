@@ -1074,3 +1074,27 @@ reversible; items marked ASK are surfaced to the owner with a recommendation.
      `paper/verify.py` pass inside each built tree, the submitted build's gate certifies
      the numbers with no figure material present, and neither README names a path absent
      from its own tree.
+
+### Owner rulings on the branch topology and the public tree
+
+224. Supersedes 219. The public `main` tree is shareable code and READMEs only. It ships no
+     `paper/` directory of any kind — not the scripts, not the configs, not the frozen
+     snapshot — no smoke recipes (`run/configs/*_smoke.yaml`, `train/config_smoke.yaml`),
+     and no `geodive/publication/`. Numbers are produced by running the stages against the
+     published data; rendering the paper's own tables and figures is a separate surface on
+     a separate branch. The owner's standard: "just make shareable code and readmes only",
+     and figures "are non essential to running and using the repo".
+225. So that the submitted tree imports cleanly without it, `geodive/publication` may only
+     be reached through a deferred import from a run stage. Two sites hold eager imports
+     today: `geodive/rerank/runner.py:19` and `geodive/comparisons/runner.py:12`, both of
+     `geodive.publication.numbers_gate`. They become function-level imports, raising a
+     clear error only when a recipe actually configures a reference comparison.
+226. Supersedes 218. A `camera_ready` branch is cut and carries the extras: the paper
+     surface, the figure-rendering code and configs, the nine submitted figure PDFs and the
+     smoke recipes. Ruling 220 still governs its figure content, and the hand-authoring
+     sources still do not ship anywhere.
+227. Shipped READMEs state `uv sync --locked` once and then plain `uv run python ...`. The
+     `--locked --no-sync` pair stays in operator and verification recipes, where a silent
+     re-resolve would invalidate a gate result; it is noise in reader-facing documentation.
+228. Supersedes the session-scoped half of 215. The public remote is pushed continually so
+     the owner and collaborators see the working state, rather than once at the end.
