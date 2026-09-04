@@ -115,6 +115,8 @@ def _validate_parameters(config: Any) -> None:
     if config.preset == "vas.paper_fullgrid":
         for field in ("epochs", "baseline_epochs"):
             validate_positive_integer(f"parameters.{field}", parameters[field])
+    if config.preset in {"mechanisms.paper", "mechanisms.admissibility"}:
+        validate_positive_integer("parameters.epochs", parameters["epochs"])
     if config.preset == "mechanisms.paper":
         validate_positive_integer("parameters.levelsync_topk", parameters["levelsync_topk"])
     if config.preset.startswith("rl_pointer."):

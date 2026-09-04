@@ -95,7 +95,8 @@ _PRESETS = (
         ),
     ),
     PresetMetadata(
-        "mechanisms.admissibility", frozenset({"cache", "head_bundle", "seeds", "k", "val_frac", "query_limit"})
+        "mechanisms.admissibility",
+        frozenset({"cache", "head_bundle", "seeds", "k", "val_frac", "query_limit", "epochs"}),
     ),
     PresetMetadata(
         "otm.image_fullgrid",

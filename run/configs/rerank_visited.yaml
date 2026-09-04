@@ -3,6 +3,7 @@ output: rerank/visited.json
 preset: paper.visited
 device: cuda
 query_batch: 4
+shortlist: 200  # MaxSim scores the cosine top-k candidates within each visited set.
 allow_tf32: false
 gallery_residency: device
 adaptive_records: ''

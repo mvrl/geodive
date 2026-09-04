@@ -64,6 +64,15 @@ def _build_data(config: TrainConfig, module: AdapterModule):
     )
 
 
+def _trainer_device(device: str) -> dict[str, str | int | list[int]]:
+    if device in {"cpu", "cuda"}:
+        return {"accelerator": "gpu" if device == "cuda" else "cpu", "devices": 1}
+    prefix, separator, index = device.partition(":")
+    if prefix == "cuda" and separator and index.isascii() and index.isdecimal():
+        return {"accelerator": "gpu", "devices": [int(index)]}
+    raise ValueError(f"device: expected cpu, cuda, or cuda:<index>, got {device!r}")
+
+
 def _trainer(config: TrainConfig, output: Path) -> pl.Trainer:
     callback = pl.callbacks.ModelCheckpoint(
         dirpath=output / "training",
@@ -74,11 +83,8 @@ def _trainer(config: TrainConfig, output: Path) -> pl.Trainer:
         save_last=True,
         auto_insert_metric_name=False,
     )
-    device = config.device
-    accelerator = "gpu" if device == "cuda" else device
     return pl.Trainer(
-        accelerator=accelerator,
-        devices=1,
+        **_trainer_device(config.device),
         max_epochs=config.trainer.epochs,
         accumulate_grad_batches=config.trainer.accumulate_grad_batches,
         deterministic=True,
@@ -107,21 +113,19 @@ def execute(config: TrainConfig | TextTrainConfig, mode: str) -> None:
     if isinstance(config, TextTrainConfig):
         train_text_adapter(config, mode)
         return
+    _trainer_device(config.device)
     validate_train_config(config)
     output = Path(config.output)
     released = output / "released.ckpt"
     if mode == "error" and released.exists():
         raise FileExistsError(f"output: expected absent artifact, got {released}")
-    resume = output / "training" / "last.ckpt" if mode == "resume" else None
-    if resume is not None and not resume.is_file():
-        raise ValueError(f"resume: expected checkpoint file, got {resume}")
     reset_rngs(config.run_seed)
     module = _build_module(config)
     data = _build_data(config, module)
     trainer = _trainer(config, output)
-    trainer.fit(module, datamodule=data, ckpt_path=resume)
+    trainer.fit(module, datamodule=data)
     _restore_best_state(trainer, module)
-    write_mode = "replace" if mode in {"replace", "resume"} else "error"
+    write_mode = "replace" if mode == "replace" else "error"
     export_model_state(
         module.model.state_dict(),
         module.checkpoint_hparams,

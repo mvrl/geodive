@@ -197,8 +197,13 @@ def load_typed_config(
 def override_config(config: ConfigT, values: Mapping[str, Any]) -> ConfigT:
     """Apply supported command-line values to one typed configuration."""
     updates = {key: values[key] for key in ("run_seed", "device", "output") if values.get(key) is not None}
-    if values.get("run_seed") is not None and hasattr(config, "seed"):
-        updates["seed"] = values["run_seed"]
+    seed = values.get("run_seed")
+    if seed is not None:
+        if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+            raise ConfigError(f"seed: expected non-negative integer, got {seed}")
+        for field in ("seed", "sampling_seed", "subset_seed"):
+            if hasattr(config, field):
+                updates[field] = seed
     output = updates.get("output")
     if output == "":
         raise ConfigError("output: expected non-empty path, got ''")

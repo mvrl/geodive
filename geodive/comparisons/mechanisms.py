@@ -302,12 +302,6 @@ def _zoom_candidates(parameters: Mapping[str, Any]):
     )
 
 
-def _selection_candidates(name: str, parameters: Mapping[str, Any]):
-    if name != "zoomsearch":
-        raise ValueError(f"selection: expected zoomsearch, got {name}")
-    return _zoom_candidates(parameters)
-
-
 def _validation_matrices(request, fold, module):
     data = request.data
     queries = np.asarray(fold.split.val_q, dtype=np.int64)
@@ -320,7 +314,7 @@ def _select_parameters(name, request, fold, cap, matrices):
     data, parameters = request.data, request.parameters
     queries, cosine, priority = matrices
     best = None
-    for candidate in _selection_candidates(name, parameters):
+    for candidate in _zoom_candidates(parameters):
         costs, hits = [], []
         for local, query in enumerate(queries):
             visit = _search_visit(

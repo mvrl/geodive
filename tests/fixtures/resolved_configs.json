@@ -220,6 +220,7 @@
   "output": "fixture-data/results/compare/mechanisms.admissibility.json",
   "parameters": {
    "cache": "fixture-data/results/caches/image",
+   "epochs": 400,
    "head_bundle": "",
    "k": 3,
    "query_limit": null,

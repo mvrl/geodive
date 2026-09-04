@@ -140,3 +140,29 @@ def test_text_snapshot_binds_merge_counts(monkeypatch) -> None:
     monkeypatch.setattr(text_train, "merge_lora", lambda _tower: 0)
     with pytest.raises(ValueError, match="merged LoRA coverage: expected 6, got 0"):
         text_train._merged_snapshot(model)
+
+
+@pytest.mark.parametrize("targets", [TARGETS, ("q_proj",)])
+def test_text_snapshot_preserves_configured_target_subsets(targets) -> None:
+    torch.manual_seed(9)
+    model = TinyOpenClip().eval()
+    text_train._adapt_model(
+        SimpleNamespace(model=model),
+        SimpleNamespace(lora=SimpleNamespace(rank=2, alpha=4.0, targets=targets)),
+    )
+    for module in model.modules():
+        if isinstance(module, LoRALinear):
+            with torch.no_grad():
+                module.lora_b.normal_(std=0.01)
+    inputs = torch.randn(5, 3, 8)
+    mask = torch.full((5, 5), float("-inf")).triu(1)
+    towers = (model.visual.transformer.resblocks, model.transformer.resblocks)
+    expected = [_attention(tower[0], inputs, mask) for tower in towers]
+    state = text_train._merged_snapshot(model, targets)
+    restored = TinyOpenClip().eval()
+    restored.load_state_dict(state, strict=True)
+    for tower, output in zip(
+        (restored.visual.transformer.resblocks, restored.transformer.resblocks), expected, strict=True
+    ):
+        torch.testing.assert_close(_attention(tower[0], inputs, mask), output, rtol=1e-5, atol=1e-6)
+    assert all(isinstance(tower[0].attn, SplitAttention) for tower in towers)

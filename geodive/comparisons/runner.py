@@ -8,7 +8,7 @@ from pathlib import Path
 from geodive.bounds.bundle import write_head_bundle
 from geodive.comparisons import get_comparison_spec
 from geodive.comparisons.config import CompareConfig
-from geodive.io import artifact_sibling, atomic_write, preflight_torch_artifact
+from geodive.io import artifact_sibling, atomic_write, check_output_paths, preflight_torch_artifact
 from geodive.records import write_canonical_records
 
 
@@ -54,11 +54,13 @@ def _write_artifacts(config: CompareConfig, result, output: Path, mode: str) -> 
 
 def execute(config: CompareConfig, mode: str) -> None:
     """Run one fixed comparison preset and atomically write its artifacts."""
+    output = Path(config.output)
+    siblings = (".records.npz", ".heads.pt", ".bound_mats.npz", ".checkpoint.pt", ".queries.npz", ".trace.npz")
+    check_output_paths((output, *(artifact_sibling(output, suffix) for suffix in siblings)), mode)
     spec = get_comparison_spec(config.preset)
     if config.preset.startswith("rl_pointer."):
         preflight_torch_artifact()
     result = spec.evaluate(spec.prepare(config))
-    output = Path(config.output)
     records_path = artifact_sibling(output, ".records.npz")
     write_canonical_records(records_path, result.records, mode=mode)
     artifacts = _write_artifacts(config, result, output, mode)
