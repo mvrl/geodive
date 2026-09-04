@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from importlib.util import find_spec
 from types import MappingProxyType
 from typing import Any
 
@@ -34,6 +35,12 @@ def _rl_pointer_details() -> dict[str, Any]:
     }
 
 
+if find_spec("geodive.comparisons.archival") is not None:
+    from geodive.comparisons.archival.registry import PRESETS as _ARCHIVAL_PRESETS
+else:
+    _ARCHIVAL_PRESETS = ()
+
+
 _PRESETS = (
     PresetMetadata("baselines.paper", frozenset({"cache", "seeds", "k", "val_frac", "draw_seed", "budget_pcts", "depth_levels", "k_values"})),
     PresetMetadata("tdm.paper", frozenset({"cache", "head_bundle", "seeds", "k", "val_frac", "budget_pcts", "k_values", "n_boot", "bootstrap_seed", "epochs", "learning_rate", "batch_pairs", "max_descendants", "query_limit"}), defaults=MappingProxyType({"bootstrap_seed": 0})),
@@ -46,9 +53,7 @@ _PRESETS = (
     PresetMetadata("rl_pointer.image_ninecell", frozenset({"cache", "head_bundle", "cells", "seeds", "k", "val_frac", "policy_val_frac", "head_epochs", "k_values", "hidden", "dropout", "bc_epochs", "patience", "batch_size", "microbatch_states", "learning_rate", "weight_decay", "query_limit"}), dry_run_details=_rl_pointer_details),
     PresetMetadata("rl_pointer.text_s74", frozenset({"cache", "head_bundle", "cells", "seeds", "k", "val_frac", "policy_val_frac", "head_epochs", "k_values", "hidden", "dropout", "bc_epochs", "patience", "batch_size", "microbatch_states", "learning_rate", "weight_decay", "query_limit"}), dry_run_details=_rl_pointer_details),
     PresetMetadata("cascade.paper", frozenset({"cache", "cheap_gallery", "cheap_queries", "shortlists", "cheap_flops", "backbone_flops", "seeds", "k", "val_frac", "k_values", "latency_ratio"})),
-    PresetMetadata("systems.paper", frozenset({"cache", "records", "latency_measurement", "ann_query_seconds", "warmup", "repeats", "budgets", "query_limit"})),
-    PresetMetadata("adapter_overlap.paper", frozenset({"canonical_records", "heldout_records", "heldout_pool", "arms", "budget_pcts", "k_values", "n_boot", "bootstrap_seed"}), defaults=MappingProxyType({"bootstrap_seed": 0})),
-    PresetMetadata("synthetic_depth.paper", frozenset({"dim", "n_trees", "depths", "rho", "query_mix", "n_queries", "seeds", "calibration_seed_offset", "budget_pcts", "quantile"})),
+    *_ARCHIVAL_PRESETS,
     PresetMetadata("sampled_target_bias.paper", frozenset({"cache", "sampling_seed", "sensitivity_seeds", "k", "val_frac", "max_descendants"})),
     PresetMetadata("zoomeye.llava_caption_first_tiles4", frozenset({"api_key", "budget_pcts", "cache", "endpoint", "engine", "imagery", "k_values", "kind", "manifest", "model_revision", "query_concurrency", "query_indices", "request_concurrency", "tiles", "timeout_seconds"})),
     PresetMetadata("zoomeye.qwen3_caption_first_tiles4", frozenset({"api_key", "budget_pcts", "cache", "endpoint", "engine", "imagery", "k_values", "kind", "manifest", "model_revision", "query_concurrency", "query_indices", "request_concurrency", "tiles", "timeout_seconds"})),

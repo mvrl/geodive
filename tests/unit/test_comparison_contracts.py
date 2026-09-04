@@ -15,7 +15,10 @@ from geodive.comparisons.spec import comparison_output
 from geodive.comparisons.rl_pointer import evaluate as pointer
 from geodive.bounds.targets import subtree_member_rows
 from geodive.protocol import node_root_index, site_kfold
-from geodive.records import CanonicalRecord, canonical_records, empty_rows
+from geodive.records import (
+    CanonicalRecord, CapValue, canonical_records, empty_rows,
+    read_external_npz, write_canonical_records,
+)
 
 
 ROOT = Path(__file__).parents[2]
@@ -50,6 +53,53 @@ def test_overlap_requires_every_configured_arm_budget_cell() -> None:
                                   "k_values": [1], "n_boot": 4})
     with pytest.raises(ValueError, match="expected matched rows.*budget_pct 10, got 0"):
         adapter_overlap.evaluate(request)
+
+
+def test_overlap_legacy_percentages_match_canonical_records(tmp_path) -> None:
+    legacy = tmp_path / "legacy.npz"
+    np.savez(
+        legacy, arms=np.asarray(["sizeaware"]), arm=np.asarray([0, 0]),
+        query=np.asarray([1, 1]), site=np.asarray([4, 4]),
+        seed=np.asarray([0, 0]), fold=np.asarray([0, 0]),
+        pct=np.asarray([5.0, 10.0]), reached=np.asarray([True, True]),
+        rank=np.asarray([2, 1]),
+    )
+    original_bytes = legacy.read_bytes()
+    decoded = read_external_npz(legacy)
+    assert [view.aliases["pct"] for view in decoded] == [5.0, 10.0]
+    assert all("budget_pct" not in view.record.metrics for view in decoded)
+    canonical = tmp_path / "canonical.npz"
+    rows = {
+        "seed": [0, 0], "fold": [0, 0], "query": [1, 1], "site": [4, 4],
+        "arm": [0, 0], "budget_pct": [5.0, 10.0], "requested_cap": [1, 2],
+        "realized_cap": [1, 2], "reached": [1, 1], "rank": [2, 1],
+    }
+    write_canonical_records(canonical, canonical_records(("sizeaware",), rows))
+    legacy_records = adapter_overlap._records(str(legacy))
+    canonical_rows = adapter_overlap._records(str(canonical))
+    request = replace(
+        _overlap(canonical_rows, legacy_records),
+        parameters={"arms": ["sizeaware"], "budget_pcts": [5.0, 10.0],
+                    "k_values": [1], "n_boot": 4},
+    )
+    actual = adapter_overlap.evaluate(request)
+    expected = adapter_overlap.evaluate(replace(request, heldout=canonical_rows))
+    assert actual.summary == expected.summary
+    for key, values in expected.records.payload().items():
+        np.testing.assert_array_equal(actual.records.payload()[key], values)
+    assert legacy.read_bytes() == original_bytes
+    assert legacy_records == tuple(view.record for view in decoded)
+
+
+def test_overlap_uses_requested_percentage_and_rejects_missing_budget() -> None:
+    record = replace(
+        _record(1, 4), metrics={"reached": True, "rank": 1},
+        requested_cap=CapValue(count=2, percent=5.0),
+        realized_cap=CapValue(count=1, percent=2.5),
+    )
+    assert set(adapter_overlap._index([record])) == {(0, 1, "sizeaware", 5.0)}
+    with pytest.raises(ValueError, match="records.budget_pct: expected requested percentage"):
+        adapter_overlap._index([replace(record, requested_cap=None)])
 
 
 def test_comparison_summary_requires_rows_for_every_arm() -> None:

@@ -1,7 +1,13 @@
 """Test that every comparison preset is registered once for validation and for dispatch."""
 
+from importlib import import_module
 from pathlib import Path
+import subprocess
+import sys
+import textwrap
 from types import SimpleNamespace
+
+import pytest
 
 from geodive.comparisons import COMPARISON_SPECS
 from geodive.comparisons.registry import COMPARISON_PRESETS, dry_run_details
@@ -91,3 +97,64 @@ def test_other_comparison_recipes_have_no_bootstrap_seed() -> None:
     for recipe in recipes:
         present = "bootstrap_seed" in load_compare_config(recipe).parameters
         assert present == (recipe.name in bootstrap)
+
+
+@pytest.mark.parametrize("name", ["systems", "adapter_overlap", "synthetic_depth"])
+def test_archival_modules_preserve_compatibility_imports(name) -> None:
+    legacy = import_module(f"geodive.comparisons.{name}")
+    archived = import_module(f"geodive.comparisons.archival.{name}")
+    assert legacy is archived
+    assert COMPARISON_SPECS[f"{name}.paper"] is legacy.PRESETS[0]
+    assert legacy.PRESETS[0].prepare is archived.prepare
+    assert legacy.PRESETS[0].evaluate is archived.evaluate
+
+
+def test_missing_archival_package_rejects_presets_at_config_load() -> None:
+    code = textwrap.dedent('''
+        from dataclasses import replace
+        from importlib.util import find_spec
+        from unittest.mock import patch
+        import sys
+
+        def available(name, package=None):
+            if name == "geodive.comparisons.archival":
+                return None
+            return find_spec(name, package)
+
+        with patch("importlib.util.find_spec", available):
+            from geodive.comparisons import COMPARISON_SPECS, get_comparison_spec
+            from geodive.comparisons.config import load_compare_config, validate_compare_config
+            from geodive.comparisons.registry import COMPARISON_PRESETS
+            from geodive.config import ConfigError
+
+            assert set(COMPARISON_PRESETS) == set(COMPARISON_SPECS)
+            for name in ("systems", "adapter_overlap", "synthetic_depth"):
+                preset = f"{name}.paper"
+                assert preset not in COMPARISON_PRESETS
+                try:
+                    load_compare_config(f"run/configs/compare_{name}.yaml")
+                except ConfigError as exc:
+                    assert str(exc) == f"preset: expected registered preset, got {preset}"
+                else:
+                    raise AssertionError(f"accepted stripped preset {preset}")
+                try:
+                    get_comparison_spec(preset)
+                except ValueError as exc:
+                    assert preset in str(exc)
+                else:
+                    raise AssertionError(f"dispatched stripped preset {preset}")
+
+            retained = load_compare_config("run/configs/compare_baselines.yaml")
+            parameters = dict(retained.parameters)
+            del parameters["cache"]
+            for broken, field in ((replace(retained, parameters=parameters), "parameters"),
+                                  (replace(retained, timed=True), "timed")):
+                try:
+                    validate_compare_config(broken)
+                except ConfigError as exc:
+                    assert str(exc).startswith(f"{field}: expected")
+                else:
+                    raise AssertionError(f"accepted invalid {field}")
+            assert not any(name.startswith("geodive.comparisons.archival") for name in sys.modules)
+    ''')
+    subprocess.run([sys.executable, "-c", code], check=True, capture_output=True, text=True)
