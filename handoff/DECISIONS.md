@@ -1098,3 +1098,9 @@ reversible; items marked ASK are surfaced to the owner with a recommendation.
      re-resolve would invalidate a gate result; it is noise in reader-facing documentation.
 228. Supersedes the session-scoped half of 215. The public remote is pushed continually so
      the owner and collaborators see the working state, rather than once at the end.
+
+229. The `main` README is operational only: what the code is, how to install it, and how to
+     run each stage. The paper artifact map — the paper-id to producer-config to output
+     tables for M-T, S-T, M-F and S-F, the frozen comparison inputs and the TeX labels —
+     moves to the camera-ready branch with the rest of the paper surface. Nothing in the
+     `main` README may name a paper id, a `paper/` path or a figure.
