@@ -14,7 +14,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run a comparison from one YAML configuration."""
     return run_script(
         load_compare_config, execute, argv, name="run/compare.py",
-        description="Evaluate a GeoDIVE comparison.", device=True,
+        description="Evaluate a GeoDIVE comparison.", device=True, seed=True,
         dry_run_details=dry_run_details,
     )
 

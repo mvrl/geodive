@@ -17,6 +17,14 @@ def _artifact_path(output: Path, name: str, kind: str) -> Path:
     return artifact_sibling(output, f".{name}{suffix}")
 
 
+def _arm_spec(spec) -> dict[str, str]:
+    return {
+        "name": spec.name,
+        "seed_label": spec.randomness_source,
+        "cost_policy": spec.cost_policy,
+    }
+
+
 def _write_artifacts(config: CompareConfig, result, output: Path, mode: str) -> dict[str, str]:
     paths = {}
     for name, (kind, payload) in result.artifacts.items():
@@ -43,7 +51,6 @@ def execute(config: CompareConfig, mode: str) -> None:
     write_canonical_records(records_path, result.records, mode=mode)
     artifacts = _write_artifacts(config, result, output, mode)
     summary = {**result.summary, "run_id": config.run_id, "records": str(records_path),
-               "artifacts": artifacts, "arm_spec": {"name": spec.name,
-               "seed_label": spec.seed_label, "cost_policy": spec.cost_policy},
+               "artifacts": artifacts, "arm_spec": _arm_spec(spec),
                "source_map": comparison_source_map(config.preset)}
     atomic_write(output, summary, kind="json", mode=mode)
