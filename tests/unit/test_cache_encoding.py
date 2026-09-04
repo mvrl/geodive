@@ -108,8 +108,8 @@ def test_a_cache_records_its_dataset_and_refuses_to_resume_against_another(tmp_p
 def test_the_cache_runner_reads_the_dataset_directory_the_config_names(tmp_path, monkeypatch) -> None:
     """The configured dataset selects the directory, not a fixed dense20k path."""
     from geodive.cache.runner import _evalset
-    from geodive.cache_config import BatchOptions, CacheConfig
-    from geodive.train_config import CropOptions
+    from geodive.cache.config import BatchOptions, CacheConfig
+    from geodive.adapter.config import CropOptions
 
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path))
     monkeypatch.setenv("GEODIVE_CKPT_ROOT", str(tmp_path / "ckpt"))
@@ -137,8 +137,8 @@ def test_a_dataset_directory_in_the_documented_layout_loads(tmp_path, monkeypatc
     from PIL import Image
 
     from geodive.cache.runner import _evalset
-    from geodive.cache_config import BatchOptions, CacheConfig
-    from geodive.train_config import CropOptions
+    from geodive.cache.config import BatchOptions, CacheConfig
+    from geodive.adapter.config import CropOptions
 
     locations, sites = [], []
     for site in range(3):

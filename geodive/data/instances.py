@@ -17,7 +17,7 @@ from torchvision import transforms
 
 from geodive.adapter.encoders import get_normalization
 from geodive.data.crops import crop_with_padding
-from geodive.train_config import InstanceOptions
+from geodive.adapter.config import InstanceOptions
 
 
 def image_to_rgb(value: Any) -> Image.Image:

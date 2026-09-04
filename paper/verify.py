@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from geodive.reports.verify import execute
-from geodive.report_config import load_verify_config
+from geodive.reports.config import load_verify_config
 from geodive.script import run_script
 
 

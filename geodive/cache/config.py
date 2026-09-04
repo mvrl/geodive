@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from geodive.config import ConfigError, ScriptConfig, load_mapping, load_typed_config
-from geodive.train_config import CropOptions, DatasetRefs
+from geodive.adapter.config import CropOptions, DatasetRefs
 
 CACHE_DEFAULTS = {
     "crop": {"padding": 0.15, "min_pixels": 4},

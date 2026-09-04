@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 
 from geodive.io import ArtifactInfo, atomic_write, portable_payload, roots
-from geodive.report_config import ReportConfig
+from geodive.reports.config import ReportConfig
 from geodive.metrics import PIXEL_AREA_BUCKETS, POLICY_SIZE_BUCKETS
 from geodive.protocol import paired_site_bootstrap, site_bootstrap_ci
 from geodive.reports.assets import PROSE_FIELDS

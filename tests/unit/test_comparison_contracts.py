@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from geodive.compare_config import load_compare_config, validate_compare_config
+from geodive.comparisons.config import load_compare_config, validate_compare_config
 from geodive.comparisons import adapter_overlap, mechanisms, otm, sampled_targets, tdm
 from geodive.comparisons.common import canonical_records, comparison_output, empty_rows
 from geodive.comparisons.rl_pointer import evaluate as pointer

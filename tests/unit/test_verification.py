@@ -12,7 +12,7 @@ import pytest
 
 import geodive.reports.verification as verification
 import geodive.reports.verify as verify_runner
-from geodive.report_config import load_report_config, load_verify_config
+from geodive.reports.config import load_report_config, load_verify_config
 from geodive.reports.provenance import _camera_ready_flags
 import tests.gates as record_checks
 from tests.gates import ComparableRecords, cell_gate, record_gate, selection_gate

@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from geodive.cache_config import CacheConfig, load_cache_config
-from geodive.compare_config import load_compare_config
+from geodive.cache.config import CacheConfig, load_cache_config
+from geodive.comparisons.config import load_compare_config
 from geodive.config import ConfigError, config_to_dict, override_config
 from geodive.descent_config import DescentConfig, load_descent_config
-from geodive.fit_config import load_fit_config
+from geodive.bounds.config import load_fit_config
 from geodive.io import resolve_portable_path, roots
 from geodive.rerank_config import RerankConfig, load_rerank_config
 
@@ -310,7 +310,7 @@ def test_rerank_record_sources_replace_the_visited_universe_token(tmp_path: Path
 @pytest.mark.parametrize("value", ["../secrets", "/etc", "a/b", "..", ".", ""])
 def test_a_dataset_may_not_escape_the_data_root(tmp_path: Path, value: str) -> None:
     """The dataset names one directory below the data root and nothing else."""
-    from geodive.cache_config import load_cache_config
+    from geodive.cache.config import load_cache_config
 
     recipe = tmp_path / "cache.yaml"
     recipe.write_text(
@@ -327,7 +327,7 @@ def test_a_dataset_may_not_escape_the_data_root(tmp_path: Path, value: str) -> N
 
 def test_a_dataset_directory_other_than_dense20k_is_accepted(tmp_path: Path) -> None:
     """A caller may cache their own tiles from a sibling dataset directory."""
-    from geodive.cache_config import load_cache_config
+    from geodive.cache.config import load_cache_config
 
     recipe = tmp_path / "cache.yaml"
     recipe.write_text(

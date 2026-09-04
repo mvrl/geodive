@@ -11,7 +11,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from geodive.compare_config import LLAVA_MODEL, QWEN3_MODEL, ZoomEyeParameters
+from geodive.comparisons.config import LLAVA_MODEL, QWEN3_MODEL, ZoomEyeParameters
 from geodive.comparisons import get_arm_spec
 from geodive.comparisons.zoomeye.client import (
     NO_TOKEN_ID,
@@ -39,7 +39,7 @@ from geodive.comparisons.zoomeye.search import (
     confidence_weight,
     run_tiles4_search,
 )
-from geodive.compare_config import CompareConfig, load_compare_config
+from geodive.comparisons.config import CompareConfig, load_compare_config
 from geodive.tree import PyramidTree, child_ids
 
 ROOT = Path(__file__).parents[2]

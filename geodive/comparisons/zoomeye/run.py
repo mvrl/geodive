@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 
 from geodive.cache.schema import validate_bound_cache
-from geodive.compare_config import ZoomEyeParameters
+from geodive.comparisons.config import ZoomEyeParameters
 from geodive.comparisons.common import (
     ArmSpec, ComparisonOutput, canonical_records, comparison_output, empty_rows,
 )

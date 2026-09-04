@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from geodive.report_config import ReportConfig, VerifyConfig, load_report_config
+from geodive.reports.config import ReportConfig, VerifyConfig, load_report_config
 
 
 def execute(config, mode: str) -> None:

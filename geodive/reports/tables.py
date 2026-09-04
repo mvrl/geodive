@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from geodive.report_config import ReportConfig
+from geodive.reports.config import ReportConfig
 from geodive.io import ArtifactInfo, atomic_write
 from geodive.reports.aggregates import load_json
 from geodive.reports.assets import TABLE_EMITTER_INPUTS as TABLE_INPUTS

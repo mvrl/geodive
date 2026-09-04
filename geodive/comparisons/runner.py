@@ -6,7 +6,7 @@ from pathlib import Path
 
 from geodive.bounds.bundle import write_head_bundle
 from geodive.comparisons import get_arm_spec
-from geodive.compare_config import CompareConfig
+from geodive.comparisons.config import CompareConfig
 from geodive.io import artifact_sibling, atomic_write, preflight_torch_artifact
 from geodive.records import write_canonical_records
 from geodive.reports.numbers_gate import comparison_source_map

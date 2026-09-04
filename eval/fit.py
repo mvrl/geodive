@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from geodive.bounds.runner import execute
-from geodive.fit_config import load_fit_config
+from geodive.bounds.config import load_fit_config
 from geodive.script import run_script
 
 

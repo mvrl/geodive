@@ -6,7 +6,7 @@ from pathlib import Path
 
 from geodive.io import roots
 from geodive.qualitative.export_cases import export_case_pack
-from geodive.qualitative_config import QualitativeConfig
+from geodive.qualitative.config import QualitativeConfig
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 

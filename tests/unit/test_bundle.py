@@ -18,7 +18,7 @@ from geodive.bounds.bundle import (
 from geodive.bounds.heads import M1cModule, SizeAwareBound, SizeZoomBound
 from geodive.bounds.runner import _resume_bundle
 from geodive.config import config_to_dict
-from geodive.fit_config import load_fit_config
+from geodive.bounds.config import load_fit_config
 
 ROOT = Path(__file__).parents[2]
 

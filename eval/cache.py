@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from geodive.cache_config import DataConfig, load_cache_config
+from geodive.cache.config import DataConfig, load_cache_config
 from geodive.script import run_script
 
 

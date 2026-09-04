@@ -12,8 +12,8 @@ from pathlib import Path
 from geodive.reports.renderers import corpus_map, money_traversal, order_stats, pareto_pair
 from geodive.reports.renderers import qualitative_traversal, rerank_frontier
 
-from geodive.figure_compare import compare_pdfs
-from geodive.figure_config import FigureConfig
+from geodive.reports.figure_compare import compare_pdfs
+from geodive.reports.figure_config import FigureConfig
 from geodive.io import atomic_write, roots
 from geodive.reports.assets import FIGURE_FILENAMES as FILENAMES
 

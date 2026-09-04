@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from geodive.io import resolve_portable_path, sha256_file
-from geodive.report_config import load_report_config
+from geodive.reports.config import load_report_config
 from geodive.reports.assets import TABLE_FILES
 from geodive.reports.publish import _asset_artifacts, _external_inputs
 

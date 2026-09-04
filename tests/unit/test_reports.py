@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from geodive.report_config import load_report_config
+from geodive.reports.config import load_report_config
 from geodive.reports.aggregates import (
     _mechanism_rows,
     nine_cell_summary,

@@ -14,8 +14,8 @@ pytest.importorskip("matplotlib")
 from geodive.reports.renderers import corpus_map, money_traversal, order_stats, pareto_pair
 from geodive.reports.renderers import qualitative_traversal, rerank_frontier
 from geodive.config import ConfigError
-from geodive.figure_compare import compare_pdfs, structural_score
-from geodive.figure_config import FigureConfig, load_figure_config
+from geodive.reports.figure_compare import compare_pdfs, structural_score
+from geodive.reports.figure_config import FigureConfig, load_figure_config
 from geodive.qualitative.export_cases import export_case_pack
 
 ROOT = Path(__file__).parents[2]

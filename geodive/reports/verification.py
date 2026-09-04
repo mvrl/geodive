@@ -16,7 +16,7 @@ from geodive.io import (
     roots,
     sha256_file,
 )
-from geodive.report_config import VERIFY_CHECKS, ReportConfig, VerifyConfig
+from geodive.reports.config import VERIFY_CHECKS, ReportConfig, VerifyConfig
 from geodive.reports.aggregates import load_json, source_paths
 from geodive.reports.tables import non_comment_text
 

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_file
-from geodive.report_config import ReportConfig
+from geodive.reports.config import ReportConfig
 from geodive.reports.aggregates import load_json, source_paths
 from geodive.reports.assets import PROSE_FIELDS
 from geodive.reports.numbers_gate import mechanism_source_rows, router_source_rows

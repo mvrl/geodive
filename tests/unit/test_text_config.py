@@ -8,11 +8,11 @@ import pytest
 
 from geodive.adapter import runner as train_runner
 from geodive.cache import runner as cache_runner
-from geodive.cache_config import load_cache_config
-from geodive.compare_config import CompareConfig, load_compare_config
+from geodive.cache.config import load_cache_config
+from geodive.comparisons.config import CompareConfig, load_compare_config
 from geodive.descent_config import DescentConfig, load_descent_config
 from geodive.io import roots
-from geodive.report_config import load_report_config
+from geodive.reports.config import load_report_config
 from geodive.rerank_config import RerankConfig, load_rerank_config
 from geodive.text_config import (
     TextCacheConfig,
@@ -20,7 +20,7 @@ from geodive.text_config import (
     TextSubsetConfig,
     TextTrainConfig,
 )
-from geodive.train_config import load_train_config
+from geodive.adapter.config import load_train_config
 
 ROOT = Path(__file__).parents[2]
 

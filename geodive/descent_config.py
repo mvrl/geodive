@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from geodive.config import ConfigError, ScriptConfig, load_typed_config
-from geodive.fit_config import FoldOptions
+from geodive.bounds.config import FoldOptions
 
 DESCENT_DEFAULTS = {
     "k_values": [1, 5, 10],

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from geodive.compare_config import load_compare_config
+from geodive.comparisons.config import load_compare_config
 from geodive.comparisons.rl_pointer.train import (
     CANONICAL_TARGET_RULE, TIE_PREVALENCE_THRESHOLD, UNIFORM_TARGET_RULE,
 )

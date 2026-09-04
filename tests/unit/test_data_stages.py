@@ -11,7 +11,7 @@ import pytest
 import torch
 from PIL import Image
 
-from geodive.cache_config import DataConfig, load_cache_config
+from geodive.cache.config import DataConfig, load_cache_config
 from geodive.data.evalset import build_dense20k_evalset, load_dense20k_imagery
 from geodive.data.instances import Git10MInstanceDataset, InstanceOptions, instance_collate
 from geodive.data.runner import execute as validate_data
