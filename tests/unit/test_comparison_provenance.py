@@ -1,7 +1,12 @@
 """Test comparison randomness provenance and entry-point seed overrides."""
 
+import builtins
 import json
 from pathlib import Path
+import subprocess
+import sys
+
+import pytest
 
 from geodive.comparisons import COMPARISON_SPECS, get_comparison_spec
 from geodive.comparisons import runner
@@ -53,3 +58,27 @@ def test_compare_seed_overrides_only_the_shared_header(capsys) -> None:
     assert compare_main(["--config", str(recipe), "--dry-run"]) == 0
     default = json.loads(capsys.readouterr().out)
     assert default["config"]["run_seed"] == 0
+
+
+def test_comparison_runner_import_does_not_load_publication() -> None:
+    code = (
+        "import sys; import geodive.comparisons.runner; "
+        "assert 'geodive.publication' not in sys.modules"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True, capture_output=True, text=True)
+
+
+def test_source_map_names_a_missing_publication_surface(monkeypatch) -> None:
+    real_import = builtins.__import__
+
+    def blocked_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "geodive.publication.numbers_gate":
+            raise ModuleNotFoundError("publication surface missing", name=name)
+        return real_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", blocked_import)
+    with pytest.raises(
+        RuntimeError,
+        match="geodive.publication.numbers_gate: expected installed publication surface, got missing",
+    ):
+        runner._comparison_source_map("tdm.paper")

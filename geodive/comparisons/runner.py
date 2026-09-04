@@ -9,7 +9,6 @@ from geodive.comparisons import get_comparison_spec
 from geodive.comparisons.config import CompareConfig
 from geodive.io import artifact_sibling, atomic_write, preflight_torch_artifact
 from geodive.records import write_canonical_records
-from geodive.publication.numbers_gate import comparison_source_map
 
 
 def _artifact_path(output: Path, name: str, kind: str) -> Path:
@@ -23,6 +22,19 @@ def _arm_spec(spec) -> dict[str, str]:
         "seed_label": spec.randomness_source,
         "cost_policy": spec.cost_policy,
     }
+
+
+def _comparison_source_map(preset: str) -> list[dict[str, str]]:
+    try:
+        from geodive.publication.numbers_gate import comparison_source_map
+    except ModuleNotFoundError as exc:
+        missing = str(exc.name or "")
+        if missing == "geodive.publication" or missing.startswith("geodive.publication."):
+            raise RuntimeError(
+                "geodive.publication.numbers_gate: expected installed publication surface, got missing"
+            ) from exc
+        raise
+    return comparison_source_map(preset)
 
 
 def _write_artifacts(config: CompareConfig, result, output: Path, mode: str) -> dict[str, str]:
@@ -52,5 +64,5 @@ def execute(config: CompareConfig, mode: str) -> None:
     artifacts = _write_artifacts(config, result, output, mode)
     summary = {**result.summary, "run_id": config.run_id, "records": str(records_path),
                "artifacts": artifacts, "arm_spec": _arm_spec(spec),
-               "source_map": comparison_source_map(config.preset)}
+               "source_map": _comparison_source_map(config.preset)}
     atomic_write(output, summary, kind="json", mode=mode)
