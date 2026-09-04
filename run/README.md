@@ -1,49 +1,43 @@
 # Pipeline runs
 
-Run from the repository root. These commands validate every pipeline-stage entry point without opening data or starting GPU work:
+Run from the repository root. Every entry point below accepts `--dry-run`, which resolves the recipe
+without opening data or starting GPU work:
 
 ```bash
-uv run --locked --no-sync python run/cache.py --config run/configs/data_validate.yaml --dry-run
-uv run --locked --no-sync python run/cache.py --config run/configs/cache_image.yaml --device cpu --dry-run
-uv run --locked --no-sync python run/cache.py --config run/configs/cache_patches.yaml --device cpu --dry-run
-uv run --locked --no-sync python run/fit.py --config run/configs/fit_image.yaml --device cpu --dry-run
-uv run --locked --no-sync python run/descent.py --config run/configs/descent_router.yaml --device cpu --dry-run
-uv run --locked --no-sync python run/rerank.py --config run/configs/rerank_canonical.yaml --device cpu --dry-run
-uv run --locked --no-sync python run/compare.py --config run/configs/compare_otm.yaml --device cpu --dry-run
+uv run python run/cache.py   --config run/configs/data_validate.yaml --dry-run
+uv run python run/cache.py   --config run/configs/cache_image.yaml --device cpu --dry-run
+uv run python run/cache.py   --config run/configs/cache_patches.yaml --device cpu --dry-run
+uv run python run/fit.py     --config run/configs/fit_image.yaml --device cpu --dry-run
+uv run python run/descent.py --config run/configs/descent_router.yaml --device cpu --dry-run
+uv run python run/rerank.py  --config run/configs/rerank_visited.yaml --device cpu --dry-run
+uv run python run/compare.py --config run/configs/compare_otm.yaml --device cpu --dry-run
 ```
 
-Remove `--dry-run` only after the prior stage has produced the required input.
+**This block checks entry points; it is not a pipeline.** These recipes do not all feed one another.
+The connected image chain is in the [root guide](../README.md#run-the-image-pipeline): image cache,
+patch cache, `descent_router.yaml`, `descent_router_visited.yaml`, then `rerank_visited.yaml`. Only
+that order is guaranteed to consume its predecessor's output.
 
-| Order | Stage | Needs | Writes | Rough cost |
-|---:|---|---|---|---|
-| 1 | Paper dataset provenance check | The configured `datasets.instance_metadata` file | `manifests/data.json` with its size and hash | Seconds |
-| 2 | Image cache | Evaluation imagery and instances plus the released adapter | `caches/image.npz` and `caches/image.json` | GPU-hours |
-| 3 | Patch cache | Image cache, imagery, instances, and adapter | Gallery/query arrays and patch metadata beside its output stem | GPU-hours |
-| 4 | Bound fit | Image or text cache | A head bundle below `heads/` | Minutes to hours |
-| 5 | Descent | Cache and optional fitted heads | Summary plus record and optional head siblings | Minutes to hours |
-| 6 | Rerank | Descent records, cache, and optional patch cache | Summary and rerank records | Up to about eight hours on one H100 for full visited MaxSim |
-| 7 | Compare | Inputs listed by the selected preset | Preset-specific summary, records, and optional artifacts | Minutes to hours |
+| Stage | Needs | Writes | Rough cost |
+|---|---|---|---|
+| Dataset provenance check | The configured `datasets.instance_metadata` file | `manifests/data.json` with its size and hash | Seconds |
+| Image cache | Evaluation imagery and instances plus the released adapter | `caches/image.npz` and `caches/image.json` | GPU-hours |
+| Patch cache | Image cache, imagery, instances, and adapter | Gallery/query arrays and patch metadata beside its output stem | GPU-hours |
+| Bound fit | Image or text cache | A head bundle below `heads/` | Minutes to hours |
+| Descent | Cache and optional fitted heads | Summary plus record and optional head siblings | Minutes to hours |
+| Rerank | Descent records, cache, and optional patch cache | Summary and rerank records | Up to about eight hours on one H100 for full visited MaxSim |
+| Compare | Inputs listed by the selected preset | Preset-specific summary, records, and optional artifacts | Minutes to hours |
 
-fit_image.yaml retains the legacy fit-sizeaware run_id, but head_spec: image.all fits all eight registered image heads.
+Descent fits its own heads when `head_bundle` is empty, so a separate bound fit is optional.
+`fit_image.yaml` keeps the legacy `fit-sizeaware` run id, but its `head_spec: image.all` fits all
+eight registered image heads.
 
-The paper dataset provenance check opens only the configured instance metadata file. Dataset ids and revisions are recorded as provenance; this command does not inspect imagery, the split, the location index, or caption parquet files. Custom datasets do not run `data_validate.yaml`; begin with `cache_image.yaml`.
+Reranking a visited set requires a producer that wrote `record_mode: visited_csr`; a producer that
+recorded scalars only cannot feed it.
 
-## Offline smoke chain
-
-The complete CPU smoke chain needs no network, data bundle, or released checkpoint:
-
-```bash
-uv run --locked --no-sync python train/train.py --config train/config_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python run/cache.py --config run/configs/cache_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python run/cache.py --config run/configs/cache_patches_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python run/fit.py --config run/configs/fit_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python run/descent.py --config run/configs/descent_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python run/rerank.py --config run/configs/rerank_smoke.yaml --device cpu --dry-run
-```
-
-Remove `--dry-run` and execute the same commands in order: train → cache → patches → fit → descent → rerank. The cache feeds fit and descent; rerank consumes the descent records and patch cache.
-
-The [root smoke-output checklist](../README.md#offline-smoke-chain) gives every consumable path. For chaining, the `caches/smoke` stem supplies its `.npz` and `.json` siblings, `caches/smoke.patches` supplies `.gallery.npy`, `.query.npy`, and `.patch.json`, descent supplies `.records.npz` and an optional `.heads.pt` beside its summary, and rerank supplies record and universe siblings beside its summary.
+The dataset provenance check opens only the configured instance metadata file. Dataset ids and
+revisions are recorded as provenance; it does not inspect imagery, the split, the location index, or
+caption parquet files. Custom datasets skip `data_validate.yaml` and begin with `cache_image.yaml`.
 
 ## Focused config reference
 
@@ -85,7 +79,6 @@ Empty string, empty list, and null are field-specific values rather than interch
 | `budget_pcts: []` | Select no fixed-budget grid. This is valid for adaptive descent or rerank runs without fixed records, but invalid for fixed descent or fixed record replay. |
 | `tau_grid: []` | Supply thresholds through non-empty `tau_source` in adaptive mode; fixed mode ignores the grid. |
 | `arms: []` | Select no record arms. This is valid only when no record source is configured, such as direct-universe reranking. |
-| `case_ids: []` | Export every case in the reviewed qualitative manifest. |
 | `num_queries: null` / `gallery_size: null` | Apply no query-count cap / use the full gallery. |
 | `tag_vocab: null` | Disable category reporting and record `categories_source: disabled`. |
 | `max_train_samples: null` / `max_val_samples: null` | Apply no training/validation sample cap. |
@@ -107,7 +100,6 @@ Current preset tokens have stage-specific roles:
 |---|---|---|
 | Image descent labels | `image.adaptive_maxsim`, `image.adaptive_fine`, `image.budget_sweep`, `image.direct_l2_control`, `image.mechanism_arms`, `image.router_all_arms`, `image.tdm_paper` | Free-form provenance copied into descent output metadata. |
 | Text descent/rerank labels | `text.ablation_s74`, `text.adaptive_s74`, `text.gallery_s74_ext`, `text.tower_s74` | Free-form provenance copied into descent or rerank output metadata. |
-| Smoke labels | `smoke.chain` | Free-form provenance shared by the smoke descent and rerank recipes. |
 | Paper rerank labels | `paper.adaptive`, `paper.canonical`, `paper.exhaustive`, `paper.visited` | Free-form provenance copied into rerank output metadata. |
 | Registered comparison dispatch | `adapter_overlap.paper`, `baselines.paper`, `cascade.paper`, `mechanisms.admissibility`, `mechanisms.paper`, `otm.image_fullgrid`, `otm.image_sizeaware_control`, `otm.text_s74`, `rl_pointer.image_ninecell`, `rl_pointer.text_s74`, `sampled_target_bias.paper`, `synthetic_depth.paper`, `systems.paper`, `tdm.paper`, `vas.paper_fullgrid`, `zoomeye.llava_caption_first_tiles4`, `zoomeye.qwen3_caption_first_tiles4` | Validated registry keys that select comparison code and an exact parameter schema. |
 

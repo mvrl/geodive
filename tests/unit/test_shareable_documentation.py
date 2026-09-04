@@ -76,10 +76,6 @@ def test_strip_inventory_tolerates_an_absent_entry(
     assert shareable_builder.strip_paths(tmp_path) == (Path("optional/missing"),)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="submitted README promotion is an orchestrator integration handoff",
-)
 def test_the_submitted_tree_names_no_absent_config_or_paper_surface(tmp_path: Path) -> None:
     destination = build_shareable(tmp_path / "tree")
     issues = _submitted_readme_issues(destination)

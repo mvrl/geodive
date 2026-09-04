@@ -25,7 +25,7 @@ SCRIPTS = {
     "run/compare.py": "run/configs/compare_baselines.yaml",
     "run/descent.py": "run/configs/descent_router.yaml",
     "run/fit.py": "run/configs/fit_image.yaml",
-    "run/rerank.py": "run/configs/rerank_canonical.yaml",
+    "run/rerank.py": "run/configs/rerank_visited.yaml",
 }
 
 

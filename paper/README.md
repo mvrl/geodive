@@ -102,3 +102,61 @@ GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
 ```
 
 Editable figure sources are archived outside this tree. `paper/submitted/static_manifest.json` records their checksums and archive paths; restored files below `paper/assets/static/` are checked before use.
+## Paper artifact map
+
+The tracked [manifest](submitted/manifest.json) records these producers. Public ids use uppercase hyphenated prefixes while file stems use lowercase underscores: `M-T` is a main-paper table, `S-T` a supplementary table or ledger, `M-F` a main-paper figure, and `S-F` a supplementary figure.
+
+| Paper id | Producer config | Output | Paper/TeX label |
+|---|---|---|---|
+| M-T1 | `paper/configs/tables.yaml` | `inputs/m_t1_ablation.json`, `tables/tab_ablation_joint.tex` | `tab:router` |
+| M-T2 | `paper/configs/tables.yaml` | `inputs/m_t2_rerank.json`, `tables/tab_rerank.tex` | `tab:rerank` |
+| M-T3 | `paper/configs/tables.yaml` | `inputs/m_t3_size_strata.json`, `ledgers/m_t3.json` | ledger only |
+| S-T1 | `paper/configs/tables.yaml` | `inputs/s_t1_text_grid.json`, `ledgers/s_t1.json` | ledger only |
+| S-T2 | `paper/configs/tables.yaml` | `inputs/s_t2_text_encoders.json`, `tables/supp_tab_text_encoders.tex` | `tab:text-towers` |
+| S-T3 | `paper/configs/tables.yaml` | `inputs/s_t3_image_encoders.json`, `tables/supp_tab_encoders.tex` | `tab:encoders` |
+| S-T4 | `paper/configs/tables.yaml` | `inputs/s_t4_strata.json`, `tables/supp_tab_strata.tex` | `tab:strata` |
+| S-T5 | `paper/configs/tables.yaml` | `inputs/s_t5_main_full.json`, `tables/supp_tab_main_full.tex` | `tab:main-full` |
+| S-T6 | `paper/configs/tables.yaml` | `inputs/s_t6_blom.json`, `ledgers/s_t6.json` | ledger only |
+| S-T7 | `paper/configs/tables.yaml` | `inputs/s_t7_zoomeye.json`, `ledgers/s_t7.json` | ledger only |
+| S-T8 | `paper/configs/tables.yaml` | `inputs/s_t8_policies.json`, `ledgers/s_t8.json` | ledger only |
+| S-T9 | `paper/configs/tables.yaml` | `inputs/s_t9_mechanisms.json`, `ledgers/s_t9.json` | ledger only |
+| S-T10 | `paper/configs/tables.yaml` | `inputs/s_t10_synthetic_depth.json`, `ledgers/s_t10.json` | ledger only |
+
+Table outputs are below `$GEODIVE_RESULTS_ROOT/paper/artifacts/`. Figure rendering and frozen comparison inputs use separate paths:
+
+| Paper id | Producer config | Rendered output | Frozen comparison input | Paper/TeX label |
+|---|---|---|---|---|
+| M-F1 | `paper/configs/figures.yaml` | `figures/rendered/hierarchical_search.pdf` | `paper/submitted/reference_figures/m_f1.pdf` | `fig:descent-trace` |
+| M-F2 | `paper/configs/figures.yaml` | `figures/rendered/geodive_arch.pdf` | `paper/submitted/reference_figures/m_f2.pdf` | `fig:architecture-bound` |
+| M-F3 | `paper/configs/figures.yaml` | `figures/rendered/pareto_pair.pdf` | `paper/submitted/reference_figures/m_f3.pdf` | `fig:pareto`, `fig:pareto-text` |
+| M-F4 | `paper/configs/figures.yaml` | `figures/rendered/qualitative_traversal.pdf` | `paper/submitted/reference_figures/m_f4.pdf` | `fig:qualitative-traversal` |
+| M-F5 | `paper/configs/figures.yaml` | `figures/rendered/rerank_frontier.pdf` | `paper/submitted/reference_figures/m_f5.pdf` | `fig:rerank-frontier` |
+| S-F1 | `paper/configs/figures.yaml` | `figures/rendered/corpus_map_quadtree.pdf` | `paper/submitted/reference_figures/s_f1.pdf` | `fig:corpus-map` |
+| S-F2 | `paper/configs/figures.yaml` | `figures/rendered/capability.pdf` | `paper/submitted/reference_figures/s_f2.pdf` | `fig:caption-example` |
+| S-F3 | `paper/configs/figures.yaml` | `figures/rendered/order_stats.pdf` | `paper/submitted/reference_figures/s_f3.pdf` | `fig:order-stats` |
+| S-F4 | `paper/configs/figures.yaml` | `figures/rendered/money_traversal.pdf` | `paper/submitted/reference_figures/s_f4.pdf` | `fig:money-traversal` |
+
+M-F4 also consumes the cases produced by `paper/configs/qualitative.yaml`.
+
+## Verify
+
+The verifier reads generated artifacts from `$GEODIVE_RESULTS_ROOT/paper/artifacts/`. A fresh clone has no `paper/artifacts/` until a build writes it or a seed creates it. When `GEODIVE_RESULTS_ROOT` is unset, it defaults to `$GEODIVE_DATA_ROOT/results`, not the checkout.
+
+To verify the tracked snapshot, seed a separate results root from `paper/submitted/` and keep the data root empty so it does not represent a mounted external reference bundle:
+
+```bash
+paper_data="$(mktemp -d)"
+paper_results="$(mktemp -d)"
+mkdir -p "$paper_results/paper"
+cp -R paper/submitted "$paper_results/paper/artifacts"
+GEODIVE_DATA_ROOT="$paper_data" GEODIVE_RESULTS_ROOT="$paper_results" \
+  uv run --locked --no-sync python paper/verify.py --config paper/configs/verify.yaml \
+  --output "$paper_results/gate.json"
+```
+
+It compares artifact identities, table cells, tables, and figures inside the
+seeded snapshot and records source-tree, configuration, and lock-file digests.
+Contributor size limits are enforced by the development test suite. The gate
+exits non-zero on any published-artifact mismatch.
+
+

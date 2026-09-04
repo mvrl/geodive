@@ -107,7 +107,10 @@ SUBMITTED_PROFILE_STRIP = (
     "run/configs/fit_smoke.yaml",
     "run/configs/fit_all_smoke.yaml",
     "run/configs/rerank_smoke.yaml",
+    "run/configs/cache_smoke_deep.yaml",
+    "run/smoke.md",
     "train/config_smoke.yaml",
+    "run/configs/rerank_canonical.yaml",
 )
 
 
