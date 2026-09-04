@@ -9,8 +9,6 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-pytest.importorskip("matplotlib")
-
 from geodive.publication.renderers import corpus_map, money_traversal, order_stats, pareto_pair
 from geodive.publication.renderers import qualitative_traversal, rerank_frontier
 from geodive.config import ConfigError
