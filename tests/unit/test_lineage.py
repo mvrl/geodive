@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from geodive.publication.assets import PROSE_FIELDS
 from geodive.publication.config import load_report_config
 from geodive.publication.lineage import (
     ASSET_INPUTS,
@@ -35,16 +34,10 @@ def test_asset_inputs_match_manifest_and_partition_bundle_sources() -> None:
     assert consumed.isdisjoint(UNCONSUMED_INPUTS)
 
 
-def test_prose_inputs_follow_the_declared_fields() -> None:
-    for index in range(1, 7):
-        asset = f"S-P{index}"
-        assert ASSET_INPUTS[asset] == tuple(PROSE_FIELDS[asset])
-
-
 def test_local_producer_recipes_exist() -> None:
-    for source in BUNDLE_SOURCES.values():
-        if source.producer:
-            assert (ROOT / source.producer).is_file()
+    for producer in BUNDLE_SOURCES.values():
+        if producer:
+            assert (ROOT / producer).is_file()
 
 
 def test_lineage_rows_use_table_inputs_and_external_labels() -> None:

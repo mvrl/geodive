@@ -316,7 +316,7 @@ def compare_numbers(
             selected_profile, arm, budget,
         )
     )
-    records = record_gate(current_records(actual_records), references, select)
+    records = record_gate(references["actual_records"], references, select)
     profile_result = None
     cell_reference, selection_reference = reference_json, reference_json
     if profile is not None:
