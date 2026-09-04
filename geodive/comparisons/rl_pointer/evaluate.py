@@ -17,7 +17,6 @@ from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.comparisons.rl_pointer.features import (
     FeatureBuilder, SearchEnvironment, TreeSpec, derived_seed,
 )
-from geodive.comparisons.rl_pointer.model import PointwiseControl, PointerPolicy
 from geodive.comparisons.rl_pointer.recipe import PointerRecipe
 from geodive.comparisons.rl_pointer.train import (
     CANONICAL_TARGET_RULE, UNIFORM_TARGET_RULE,

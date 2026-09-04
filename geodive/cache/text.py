@@ -14,7 +14,7 @@ from geodive.bounds.targets import object_ancestor_gaps
 from geodive.cache.schema import BOUND_ARRAYS, BoundCacheInfo, CacheExpectation, validate_bound_cache
 from geodive.io import artifact_sibling, atomic_write, sha256_file
 from geodive.text_config import TextCacheConfig
-from geodive.tree import PyramidTree, tree_from_metadata
+from geodive.tree import tree_from_metadata
 
 
 def _caption_rows(config: TextCacheConfig, node_ids: tuple[str, ...]) -> pd.DataFrame:

@@ -11,7 +11,6 @@ import torch
 import torch.nn as nn
 
 from geodive.bounds.heads import (
-    M1cModule,
     RungModule,
     SizeAwareBound,
     SizeZoomBound,

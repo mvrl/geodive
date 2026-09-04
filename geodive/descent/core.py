@@ -26,7 +26,7 @@ from geodive.metrics import (
 from geodive.protocol import Fold, site_kfold
 from geodive.records import CanonicalRecords, make_canonical_records
 from geodive.descent.policies import (
-    BLOM_SCALES, FIT_FREE_POLICIES, VARIANCE_KAPPAS, VARIANCE_POLICIES, ZOOMEYE_BIASES,
+    VARIANCE_POLICIES, ZOOMEYE_BIASES,
     fit_policy_names, is_registered_policy, requires_direct_scores, requires_variance_scores, variance_grid, zoomeye_priority,
 )
 from geodive.descent.search import adaptive_order, bestfirst_order, cosine_matrices, plain_rank
