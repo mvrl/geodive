@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import numpy as np
-import torch
 
 WRITE_MODES = {"error", "replace", "resume"}
 ARTIFACT_KINDS = {"bytes", "json", "npz", "parquet", "text", "torch"}
@@ -73,6 +72,8 @@ def _torch_safe_globals() -> list[Any]:
 
 
 def _load_torch(source: Any, *, mmap: bool) -> Any:
+    import torch
+
     with torch.serialization.safe_globals(_torch_safe_globals()):
         return torch.load(source, map_location="cpu", mmap=mmap, weights_only=True)
 
@@ -84,6 +85,8 @@ def load_torch_artifact(path: str | Path) -> Any:
 
 def preflight_torch_artifact() -> None:
     """Check safe NumPy-in-Torch serialization before expensive computation."""
+    import torch
+
     buffer = io.BytesIO()
     arrays = {name: np.zeros(1, dtype=np.dtype(name)) for name in TORCH_NUMPY_DTYPES}
     torch.save({"arrays": arrays}, buffer)
@@ -252,6 +255,8 @@ def _write_payload(handle: Any, kind: str, payload: Any) -> None:
             raise ValueError(f"payload: expected mapping for npz, got {type(payload).__name__}")
         np.savez_compressed(handle, **payload)
     elif kind == "torch":
+        import torch
+
         torch.save(payload, handle)
     elif kind == "parquet":
         payload.to_parquet(handle, index=False)

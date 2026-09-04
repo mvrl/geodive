@@ -16,17 +16,8 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
 from geodive.adapter.encoders import get_normalization
-from geodive.data.crops import crop_with_padding
+from geodive.data.crops import crop_with_padding, image_to_rgb
 from geodive.adapter.config import InstanceOptions
-
-
-def image_to_rgb(value: Any) -> Image.Image:
-    """Convert a supported imagery value to RGB PIL."""
-    if isinstance(value, Image.Image):
-        return value.convert("RGB")
-    if isinstance(value, np.ndarray):
-        return Image.fromarray(value).convert("RGB")
-    raise ValueError(f"image: expected PIL image or ndarray, got {type(value).__name__}")
 
 
 def resolve_data_path(root: str | Path, value: str, field: str) -> Path:
@@ -98,7 +89,7 @@ def _spatial_mask(count: int, path: Path, key: str) -> np.ndarray:
     return mask
 
 
-def _read_metadata(path: Path) -> dict[str, np.ndarray]:
+def read_instance_metadata(path: Path) -> dict[str, np.ndarray]:
     required = ("pixel_area_at_anchor", "anchor_zoom", "anchor_x", "anchor_y", "bbox_px")
     with np.load(path, allow_pickle=False) as archive:
         missing = sorted(set(required).difference(archive.files))
@@ -110,6 +101,10 @@ def _read_metadata(path: Path) -> dict[str, np.ndarray]:
         shapes = {key: value.shape for key, value in arrays.items()}
         raise ValueError(f"instances.metadata: expected aligned rows and bbox [N,4], got {shapes}")
     return arrays
+
+
+# _read_metadata is the compatibility name for read_instance_metadata.
+_read_metadata = read_instance_metadata
 
 
 def _active_ids(
@@ -173,7 +168,7 @@ class Git10MInstanceDataset(Dataset):
         options: InstanceOptions, *, split: str, backbone: str, crop_padding: float,
         crop_min_pixels: int, image_size: int = 224,
     ) -> None:
-        self.arrays = _read_metadata(metadata) if isinstance(metadata, Path) else dict(metadata)
+        self.arrays = read_instance_metadata(metadata) if isinstance(metadata, Path) else dict(metadata)
         self.index = load_location_index(location_index) if isinstance(location_index, Path) else dict(location_index)
         self.imagery = imagery
         limit = options.max_train_samples if split == "train" else options.max_val_samples
@@ -281,7 +276,7 @@ def build_instance_datamodule(
     location = resolve_data_path(data_root, options.location_index, "instances.location_index")
     spatial = resolve_data_path(data_root, options.spatial_split, "instances.spatial_split")
     imagery = load_git10m_imagery(imagery_path)
-    arrays = _read_metadata(metadata)
+    arrays = read_instance_metadata(metadata)
     tile_index = load_location_index(location)
     factory = lambda split: Git10MInstanceDataset(
         arrays, imagery, tile_index, spatial, options, split=split, backbone=backbone,
@@ -300,5 +295,5 @@ __all__ = [
     "Git10MInstanceDataset", "InstanceDataModule", "InstanceOptions",
     "build_instance_datamodule",
     "build_synthetic_datamodule", "image_to_rgb", "instance_collate",
-    "load_git10m_imagery", "load_location_index", "split_mask",
+    "load_git10m_imagery", "load_location_index", "read_instance_metadata", "split_mask",
 ]

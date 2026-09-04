@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Any, Sequence
 
 import numpy as np
+from PIL import Image
 
 from geodive.adapter.encoders import SATELLITE_MEAN
 
@@ -143,10 +144,20 @@ def crop_query(
     )
 
 
+def image_to_rgb(value: Any) -> Image.Image:
+    """Convert a supported imagery value to RGB PIL."""
+    if isinstance(value, Image.Image):
+        return value.convert("RGB")
+    if isinstance(value, np.ndarray):
+        return Image.fromarray(value).convert("RGB")
+    raise ValueError(f"image: expected PIL image or ndarray, got {type(value).__name__}")
+
+
 __all__ = [
     "CROP_PRESETS",
     "CropPreset",
     "IMAGE_QUERY_CROP",
     "crop_query",
     "crop_with_padding",
+    "image_to_rgb",
 ]

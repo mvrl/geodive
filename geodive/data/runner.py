@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from geodive.cache.config import DataConfig
-from geodive.data.instances import _read_metadata
+from geodive.data.instances import read_instance_metadata
 from geodive.io import atomic_write, roots, sha256_file
 
 _COMMIT_LENGTH = 40
@@ -43,7 +43,7 @@ def execute(config: DataConfig, mode: str) -> None:
         raise ValueError(
             f"datasets.instance_metadata: expected path under data_root, got {metadata}"
         ) from exc
-    _read_metadata(metadata)
+    read_instance_metadata(metadata)
     payload = {
         "schema_version": 1,
         "run_id": config.run_id,

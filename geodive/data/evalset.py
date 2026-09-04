@@ -11,8 +11,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from geodive.data.crops import crop_with_padding
-from geodive.data.instances import image_to_rgb
+from geodive.data.crops import crop_with_padding, image_to_rgb
 
 TIER1_KEYS = frozenset({
     "building", "amenity", "shop", "office", "tourism", "leisure", "landuse",
