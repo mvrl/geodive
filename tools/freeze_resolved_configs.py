@@ -10,6 +10,8 @@ from typing import Any
 
 from geodive.config import config_to_dict
 
+_CONFIG_GROUP_ORDER = {"run": 0, "paper": 1, "train": 2}
+
 
 def _pin_fixture_environment() -> tuple[dict[str, str], str | None]:
     previous = {
@@ -52,13 +54,30 @@ def build_resolved_config_table(
         _restore_environment(previous, api_key)
 
 
+def _stable_fixture_table(table: dict[str, Any]) -> dict[str, Any]:
+    def sort_nested(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {key: sort_nested(value[key]) for key in sorted(value)}
+        if isinstance(value, list):
+            return [sort_nested(item) for item in value]
+        return value
+
+    ordered = sorted(
+        table,
+        key=lambda key: (_CONFIG_GROUP_ORDER.get(key.split("/", 1)[0], 3), key),
+    )
+    return {key: sort_nested(table[key]) for key in ordered}
+
+
 def main() -> int:
     """Write the deterministic resolved-config fixture."""
     from tests.unit.test_resolved_configs import ROOT, SHIPPED_CONFIGS, _loader
 
-    table = build_resolved_config_table(ROOT, SHIPPED_CONFIGS, _loader)
+    table = _stable_fixture_table(
+        build_resolved_config_table(ROOT, SHIPPED_CONFIGS, _loader)
+    )
     output = ROOT / "tests/fixtures/resolved_configs.json"
-    output.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    output.write_text(json.dumps(table, indent=1) + "\n", encoding="utf-8")
     print(f"resolved configs: {len(table)} written to {output}")
     return 0
 

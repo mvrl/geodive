@@ -24,6 +24,8 @@ Remove `--dry-run` only after the prior stage has produced the required input.
 | 6 | Rerank | Descent records, cache, and optional patch cache | Summary and rerank records | Up to about eight hours on one H100 for full visited MaxSim |
 | 7 | Compare | Inputs listed by the selected preset | Preset-specific summary, records, and optional artifacts | Minutes to hours |
 
+fit_image.yaml retains the legacy fit-sizeaware run_id, but head_spec: image.all fits all eight registered image heads.
+
 The paper dataset provenance check opens only the configured instance metadata file. Dataset ids and revisions are recorded as provenance; this command does not inspect imagery, the split, the location index, or caption parquet files. Custom datasets do not run `data_validate.yaml`; begin with `cache_image.yaml`.
 
 ## Offline smoke chain

@@ -46,6 +46,37 @@ def test_tdm_paper_uses_base_seed_mode() -> None:
     assert config.fit.seed_mode == "base"
 
 
+def test_descent_query_limit_defaults_to_none() -> None:
+    config = load_descent_config(CONFIGS / "descent_router.yaml")
+    assert config.query_limit is None
+
+
+@pytest.mark.parametrize(("value", "expected"), [(None, None), (7, 7)])
+def test_descent_query_limit_accepts_null_and_positive(
+    tmp_path: Path, value: int | None, expected: int | None,
+) -> None:
+    path = _write_variant(
+        tmp_path, CONFIGS / "descent_router.yaml",
+        lambda raw: raw.update({"query_limit": value}),
+    )
+    assert load_descent_config(path).query_limit == expected
+
+
+@pytest.mark.parametrize("value", [0, -1, 1.5, "one"])
+def test_descent_query_limit_rejects_non_positive_or_non_integer(
+    tmp_path: Path, value: object,
+) -> None:
+    path = _write_variant(
+        tmp_path, CONFIGS / "descent_router.yaml",
+        lambda raw: raw.update({"query_limit": value}),
+    )
+    with pytest.raises(ConfigError) as exc_info:
+        load_descent_config(path)
+    assert str(exc_info.value) == (
+        f"query_limit: expected positive integer or null, got {value}"
+    )
+
+
 def test_optional_roots_override_derived_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:

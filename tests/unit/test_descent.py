@@ -27,7 +27,8 @@ from geodive.records import (
     read_canonical_records,
     write_canonical_records,
 )
-from geodive.descent.runner import _summary
+from geodive.descent.config import load_descent_config
+from geodive.descent.runner import _runner_options, _summary
 from geodive.descent.search import cosine_matrices
 from geodive.tree import PyramidTree
 from run.descent import main
@@ -182,8 +183,6 @@ def test_adaptive_tau_grid_can_come_from_artifact(tmp_path: Path) -> None:
 
 
 def test_adaptive_summary_reuses_the_grid_consumed_by_the_run() -> None:
-    from geodive.descent.config import load_descent_config
-
     root = Path(__file__).parents[2]
     config = load_descent_config(root / "run/configs/descent_adaptive.yaml")
     result = type("Result", (), {
@@ -192,6 +191,15 @@ def test_adaptive_summary_reuses_the_grid_consumed_by_the_run() -> None:
     summary = _summary(config, result, Path("adaptive.records.npz"), None, "synthetic")
     assert summary["dataset"] == "synthetic"
     assert summary["tau_grid"] == [0.3]
+
+
+def test_configured_query_limit_reaches_runner_options(tmp_path: Path) -> None:
+    root = Path(__file__).parents[2]
+    raw = yaml.safe_load((root / "run/configs/descent_smoke.yaml").read_text())
+    raw["query_limit"] = 1
+    path = tmp_path / "descent.yaml"
+    path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+    assert _runner_options(load_descent_config(path)).query_limit == 1
 
 
 def test_base_seed_mode_rejects_non_tdm_policies() -> None:

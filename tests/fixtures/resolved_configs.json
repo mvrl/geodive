@@ -757,6 +757,7 @@
    "sizeaware"
   ],
   "preset": "image.adaptive_fine",
+  "query_limit": null,
   "record_mode": "scalar",
   "run_id": "descent-image",
   "run_seed": 0,
@@ -827,6 +828,7 @@
    "direct_pinball"
   ],
   "preset": "image.adaptive_maxsim",
+  "query_limit": null,
   "record_mode": "visited_csr",
   "run_id": "descent-image",
   "run_seed": 0,
@@ -896,6 +898,7 @@
    "oracle"
   ],
   "preset": "image.budget_sweep",
+  "query_limit": null,
   "record_mode": "visited_csr",
   "run_id": "descent-image",
   "run_seed": 0,
@@ -949,6 +952,7 @@
    "sizeaware"
   ],
   "preset": "image.direct_l2_control",
+  "query_limit": null,
   "record_mode": "scalar",
   "run_id": "descent-image",
   "run_seed": 0,
@@ -1004,6 +1008,7 @@
    "oracle"
   ],
   "preset": "image.mechanism_arms",
+  "query_limit": null,
   "record_mode": "scalar",
   "run_id": "descent-image",
   "run_seed": 0,
@@ -1066,6 +1071,7 @@
    "oracle"
   ],
   "preset": "image.router_all_arms",
+  "query_limit": null,
   "record_mode": "scalar",
   "run_id": "descent-image",
   "run_seed": 0,
@@ -1114,6 +1120,7 @@
    "oracle"
   ],
   "preset": "smoke.chain",
+  "query_limit": null,
   "record_mode": "visited_csr",
   "run_id": "descent-smoke",
   "run_seed": 0,
@@ -1163,6 +1170,7 @@
    "tdm"
   ],
   "preset": "image.tdm_paper",
+  "query_limit": null,
   "record_mode": "scalar",
   "run_id": "descent-image",
   "run_seed": 0,
@@ -1702,6 +1710,7 @@
    "oracle"
   ],
   "preset": "text.ablation_s74",
+  "query_limit": null,
   "record_mode": "scalar",
   "run_id": "descent-text",
   "run_seed": 0,
@@ -1751,6 +1760,7 @@
    "sizeaware"
   ],
   "preset": "text.adaptive_s74",
+  "query_limit": null,
   "record_mode": "scalar",
   "run_id": "descent-text",
   "run_seed": 0,
@@ -1817,6 +1827,7 @@
    "oracle"
   ],
   "preset": "text.gallery_s74_ext",
+  "query_limit": null,
   "record_mode": "visited_csr",
   "run_id": "descent-text",
   "run_seed": 0,
@@ -1871,6 +1882,7 @@
    "oracle"
   ],
   "preset": "text.tower_s74",
+  "query_limit": null,
   "record_mode": "scalar",
   "run_id": "descent-text",
   "run_seed": 0,

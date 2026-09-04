@@ -32,11 +32,6 @@ budget_pcts:
 - 40.0
 - 60.0
 record_mode: visited_csr
-tau_grid: []
-tau_source: ''
-stop_k: 1
-target_reach: 95.0
-cap_frac: 0.6
 folds:
   val_frac: 0.2
 fit:
