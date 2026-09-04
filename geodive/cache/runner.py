@@ -51,6 +51,7 @@ def _evalset(config: CacheConfig):
             num_queries=config.num_queries, seed=config.seed,
             min_pixel_area=config.min_pixel_area,
             gallery_size=config.gallery_size, tile_px=config.tile_px,
+            depth=config.smoke_depth,
         )
     root = roots().data / config.dataset
     if not root.is_dir():

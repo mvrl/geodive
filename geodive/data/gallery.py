@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 
 from geodive.data.crops import crop_with_padding, image_to_rgb
+from geodive.tree import child_ids
 
 TIER1_KEYS = frozenset({
     "building", "amenity", "shop", "office", "tourism", "leisure", "landuse",
@@ -302,9 +303,11 @@ def build_evalset(
 
 def build_smoke_evalset(
     *, num_queries: int | None, seed: int, min_pixel_area: int,
-    gallery_size: int | None, tile_px: int,
+    gallery_size: int | None, tile_px: int, depth: int = 1,
 ) -> EvalSet:
     """Build a tiny complete forest with synthetic PIL imagery."""
+    if depth < 1:
+        raise ValueError(f"depth: expected positive integer, got {depth}")
     _validate_evalset_options(num_queries, min_pixel_area, gallery_size, tile_px)
     rng = np.random.default_rng(seed)
     node_ids = []
@@ -312,7 +315,10 @@ def build_smoke_evalset(
     for site in range(6):
         x = 100 + site
         members = [f"10_{x}_{x}"]
-        members.extend(f"11_{2 * x + dx}_{2 * x + dy}" for dx in range(2) for dy in range(2))
+        frontier = members
+        for _ in range(depth):
+            frontier = [child for tile in frontier for child in child_ids(tile)]
+            members.extend(frontier)
         node_ids.extend(members)
         site_of.update({tile: str(site) for tile in members})
     node_ids = sorted(node_ids)
@@ -321,7 +327,7 @@ def build_smoke_evalset(
         for _ in node_ids
     ]
     tile_to_row = {tile: index for index, tile in enumerate(node_ids)}
-    targets = [tile for tile in node_ids if tile.startswith("11_")]
+    targets = [tile for tile in node_ids if tile.startswith(f"{10 + depth}_")]
     pixel_area = 0.1 * tile_px * tile_px
     eligible = [index for index in range(len(targets)) if pixel_area >= min_pixel_area]
     if num_queries is not None and num_queries < len(eligible):
