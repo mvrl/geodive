@@ -113,7 +113,7 @@ def _render_one(config: FigureConfig, asset: str, output: Path, mode: str) -> di
     reference = _repo_path(config.inputs.reference_root) / reference_name
     if asset in {"m_f1", "m_f2", "s_f2"}:
         _copy_pdf(reference, target, mode)
-        values = {"static_source": str(reference.relative_to(REPOSITORY_ROOT))}
+        values = {"static_source": str(reference.relative_to(roots().results))}
     elif target.exists() and mode == "resume":
         values = {"resumed": True}
     else:
