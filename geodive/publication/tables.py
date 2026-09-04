@@ -8,10 +8,10 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from geodive.reports.config import ReportConfig
+from geodive.publication.config import ReportConfig
 from geodive.io import ArtifactInfo, atomic_write
-from geodive.reports.aggregates import load_json
-from geodive.reports.assets import TABLE_EMITTER_INPUTS as TABLE_INPUTS
+from geodive.publication.aggregates import load_json
+from geodive.publication.assets import TABLE_EMITTER_INPUTS as TABLE_INPUTS
 
 _PLACEHOLDER = re.compile(r"@@(?:ROW|CELL):[a-z0-9_.]+@@")
 _TEMPLATE_ROOT = Path(__file__).with_name("table_templates")

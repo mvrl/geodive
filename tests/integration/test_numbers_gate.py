@@ -14,7 +14,7 @@ from geodive.descent import RunnerOptions, load_descent_data, run_descent
 from geodive.io import atomic_write
 from geodive.metrics import retrieval_metrics
 from geodive.records import make_canonical_records, write_canonical_records
-from geodive.reports.numbers_gate import (
+from geodive.publication.numbers_gate import (
     BEAM_WIDTHS,
     COMPARISON_SOURCE_MAP,
     MECHANISM_PROFILE_SOURCES,
@@ -24,9 +24,9 @@ from geodive.reports.numbers_gate import (
     otm_profile_gate,
     router_profile_reference,
 )
-from geodive.reports.numbers_gate.cells import display_equal
-from geodive.reports.numbers_gate import profiles as profile_checks
-from geodive.reports.numbers_gate import rerank as rerank_checks
+from geodive.publication.numbers_gate.cells import display_equal
+from geodive.publication.numbers_gate import profiles as profile_checks
+from geodive.publication.numbers_gate import rerank as rerank_checks
 import tests.gates as gate_checks
 from tests.gates import compare_numbers
 

@@ -5,7 +5,7 @@ Run these non-submitting checks from the repository root:
 ```bash
 for script in launch/submit.sh launch/*.sbatch; do bash -n "$script"; done
 launch/submit.sh --dry-run launch/setup.sbatch
-SCRIPT=eval/descent.py CONFIG=eval/configs/descent_router.yaml \
+SCRIPT=run/descent.py CONFIG=run/configs/descent_router.yaml \
   launch/submit.sh --dry-run launch/geodive.sbatch
 ZOOMEYE_ENGINE=llava launch/submit.sh --dry-run launch/zoomeye.sbatch
 ```
@@ -29,4 +29,4 @@ The jobs rely on Slurm's normal export of the submitting shell environment, incl
 
 Set `GEODIVE_REPO` if submission does not start in the checkout. `ZOOMEYE_ENGINE` accepts `llava` or `qwen3`. `VLLM_API_KEY` supplies an optional bearer token; unset defaults to `EMPTY` for the local launcher.
 
-The ZoomEye CUDA serving environment is managed separately. A Linux administrator must provide `envs/zoomeye/uv.lock` and a synchronized `envs/zoomeye/.venv`; the launcher checks both before uv runs. See [envs/zoomeye/README.md](../envs/zoomeye/README.md).
+The ZoomEye CUDA serving environment is managed separately. A Linux administrator must provide `zoomeye_runtime/uv.lock` and a synchronized `zoomeye_runtime/.venv`; the launcher checks both before uv runs. See [zoomeye_runtime/README.md](../zoomeye_runtime/README.md).

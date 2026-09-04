@@ -16,8 +16,8 @@ from geodive.io import sha256_file
 from geodive.qualitative.export_cases import export_case_pack
 from geodive.qualitative.mine import mine_transition_cases
 from geodive.records import make_canonical_records
-from geodive.reports.renderers import qualitative_traversal
-from geodive.reports.renderers import money_traversal
+from geodive.publication.renderers import qualitative_traversal
+from geodive.publication.renderers import money_traversal
 from geodive.tree import PyramidTree
 
 

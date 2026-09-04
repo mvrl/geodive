@@ -11,7 +11,7 @@ import numpy as np
 from matplotlib.patches import Rectangle
 from PIL import Image
 
-from geodive.reports.renderers.style import BLUE, INK, MUTED, ORANGE, apply_style, save_figure
+from geodive.publication.renderers.style import BLUE, INK, MUTED, ORANGE, apply_style, save_figure
 from geodive.data.crops import crop_query
 from geodive.io import divergent_duplicate, resolve_tile, sha256_file
 from geodive.tree import child_ids, parent_id, parse_tile_id

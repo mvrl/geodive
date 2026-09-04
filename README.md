@@ -47,12 +47,12 @@ export GEODIVE_CKPT_ROOT="$PWD/checkpoints"
 export GEODIVE_RESULTS_ROOT="$PWD/results"
 ```
 
-`GEODIVE_DATA_ROOT` is required. The checkpoint and results roots otherwise default to `checkpoints/` and `results/` below it. Copy [envs/geodive.env.example](envs/geodive.env.example) when a shell environment file is useful.
+`GEODIVE_DATA_ROOT` is required. The checkpoint and results roots otherwise default to `checkpoints/` and `results/` below it. Copy [.env.example](.env.example) when a shell environment file is useful.
 
 ## Quick check
 
 ```bash
-uv run --locked --no-sync python eval/descent.py --config eval/configs/descent_router.yaml --dry-run
+uv run --locked --no-sync python run/descent.py --config run/configs/descent_router.yaml --dry-run
 ```
 
 Run commands from the repository root. A dry-run parses the YAML, applies command-line overrides, resolves deployment roots, and prints every merged default. It does not check paths, open data, load a checkpoint, or prove that the stage can execute.
@@ -61,16 +61,17 @@ Every pipeline Python entry point accepts `--config`, `--output`, `--overwrite`,
 
 ## Repository layout
 
-| Directory | Contents |
+| Path | Contents |
 |---|---|
-| `envs/` | Environment template and the separately managed ZoomEye serving project. |
-| `eval/` | Cache, fit, descent, rerank, and comparison entry points plus their YAML recipes. |
+| `.env.example` | Template for the deployment roots. |
+| `run/` | Cache, fit, descent, rerank, and comparison entry points plus their YAML recipes. |
 | `geodive/` | Reusable library code; the method files are listed above. |
 | `launch/` | Site-neutral Slurm launchers and validation wrapper. |
 | `paper/` | Publication entry points, configs, assets, and the tracked submitted snapshot. |
 | `tests/` | Development tests; shareable builds keep a small installed-package smoke test. |
 | `tools/` | Shareable-tree builder and maintenance utilities. |
 | `train/` | Image/text adapter training, checkpoint export, and their configs. |
+| `zoomeye_runtime/` | Separately managed ZoomEye CUDA serving project. |
 
 The eleven pipeline scripts are:
 
@@ -78,11 +79,11 @@ The eleven pipeline scripts are:
 |---|---|
 | `train/train.py` | Train an image or text adapter. |
 | `train/export.py` | Convert a Lightning checkpoint to the slim release format. |
-| `eval/cache.py` | Validate instance metadata or build image, patch, text, and subset caches. |
-| `eval/fit.py` | Fit bound heads from a cache. |
-| `eval/descent.py` | Run fixed-budget or adaptive hierarchical search. |
-| `eval/rerank.py` | Rerank descent candidates with cosine or MaxSim. |
-| `eval/compare.py` | Run one registered comparison preset. |
+| `run/cache.py` | Validate instance metadata or build image, patch, text, and subset caches. |
+| `run/fit.py` | Fit bound heads from a cache. |
+| `run/descent.py` | Run fixed-budget or adaptive hierarchical search. |
+| `run/rerank.py` | Rerank descent candidates with cosine or MaxSim. |
+| `run/compare.py` | Run one registered comparison preset. |
 | `paper/tables.py` | Aggregate source artifacts and render paper tables. |
 | `paper/qualitative.py` | Export qualitative cases used by the figure stage. |
 | `paper/figures.py` | Render or validate the paper figures. |
@@ -123,11 +124,11 @@ This CPU chain constructs its own tiny backbone, images, queries, and tree. It n
 
 ```bash
 uv run --locked --no-sync python train/train.py --config train/config_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/cache.py --config eval/configs/cache_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/cache.py --config eval/configs/cache_patches_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/fit.py --config eval/configs/fit_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/descent.py --config eval/configs/descent_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/rerank.py --config eval/configs/rerank_smoke.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/cache.py --config run/configs/cache_smoke.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/cache.py --config run/configs/cache_patches_smoke.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/fit.py --config run/configs/fit_smoke.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/descent.py --config run/configs/descent_smoke.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/rerank.py --config run/configs/rerank_smoke.yaml --device cpu --dry-run
 ```
 
 Remove `--dry-run` and run the same commands in order to execute train → cache → patches → fit → descent → rerank. The cache feeds fit and descent; rerank consumes the descent records and patch cache. All outputs stay below `$GEODIVE_RESULTS_ROOT`.
@@ -144,7 +145,7 @@ Remove `--dry-run` and run the same commands in order to execute train → cache
 | Compare | Preset-specific artifacts | One preset-specific result stem | Minutes to hours; ZoomEye can take up to 24 hours |
 | Paper | External source bundle or tracked submitted snapshot | Tables, images, figures, and gate JSON | Seconds to minutes after inputs exist |
 
-See [train/README.md](train/README.md), [eval/README.md](eval/README.md), [paper/README.md](paper/README.md), and [launch/README.md](launch/README.md) for commands, prerequisites, outputs, and limits.
+See [train/README.md](train/README.md), [run/README.md](run/README.md), [paper/README.md](paper/README.md), and [launch/README.md](launch/README.md) for commands, prerequisites, outputs, and limits.
 
 ## Paper artifact map
 

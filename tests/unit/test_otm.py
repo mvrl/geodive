@@ -15,7 +15,7 @@ import torch
 from geodive.bounds.heads import M1cModule
 from geodive.bounds.targets import subtree_member_rows
 from geodive.comparisons import otm as otm_module
-from geodive.comparisons.common import canonical_records, empty_rows
+from geodive.records import canonical_records, empty_rows
 from geodive.comparisons.otm import (
     OTMRequest, OnPolicyBatch, evaluate, mine_onpolicy_from_matrices, train_onpolicy,
 )

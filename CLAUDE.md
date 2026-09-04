@@ -1,7 +1,7 @@
 # Contributor contract
 
 - Use uv only. Do not invoke pip, activate a virtual environment, export `PYTHONPATH`, or mutate `sys.path`.
-- Keep reusable code under `geodive` and keep the scripts in `train`, `eval`, and `paper` thin.
+- Keep reusable code under `geodive` and keep the scripts in `train`, `run`, and `paper` thin.
 - Keep modules at or below 600 lines and ordinary functions at or below 60 lines.
 - Use one-sentence module docstrings and concise errors in the form `field: expected X, got Y`.
 - Keep scientific choices in the per-experiment YAML. Scripts may expose only `--config`, `--output`, `--overwrite`, `--dry-run`, and, where meaningful, `--device` and `--seed`.
@@ -28,8 +28,8 @@ uv run --locked --no-sync python tools/make_shareable.py <dir> --profile camera_
 
 The camera-ready build additionally gives that profile's configs the default
 names, because the gate refuses a snapshot built under a different profile than
-the one it verifies. Its `paper/artifacts` must therefore be rebuilt under that
-profile before the tree is committed:
+the one it verifies. Its `paper/artifacts` must therefore contain artifacts
+built under that profile before the tree is committed:
 
 ```bash
 GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT=$PWD \

@@ -2,22 +2,22 @@
 
 from __future__ import annotations
 
-from geodive.reports.config import ReportConfig
+from geodive.publication.config import ReportConfig
 from geodive.text_config import TextReportConfig
 
 
 def execute(config, mode: str) -> None:
     if isinstance(config, TextReportConfig):
-        from geodive.reports.text import aggregate_rlp_text
+        from geodive.publication.text import aggregate_rlp_text
         aggregate_rlp_text(config, mode)
         return
     if not isinstance(config, ReportConfig):
         raise NotImplementedError(f"report config: expected report schema, got {type(config).__name__}")
-    from geodive.reports.aggregates import build_inputs
-    from geodive.reports.aggregates import required_source_paths
-    from geodive.reports.provenance import build_provenance
-    from geodive.reports.publish import build_ledgers, build_manifest
-    from geodive.reports.tables import emit_tables
+    from geodive.publication.aggregates import build_inputs
+    from geodive.publication.aggregates import required_source_paths
+    from geodive.publication.provenance import build_provenance
+    from geodive.publication.publish import build_ledgers, build_manifest
+    from geodive.publication.tables import emit_tables
     missing = sorted(str(path) for path in required_source_paths(config).values() if not path.exists())
     if missing:
         raise ValueError(

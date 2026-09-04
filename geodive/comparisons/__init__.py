@@ -6,7 +6,7 @@ from geodive.comparisons import (
     adapter_overlap, baselines, cascade, mechanisms, otm, sampled_targets,
     synthetic_depth, systems, tdm, vas, zoomeye,
 )
-from geodive.comparisons.common import ArmSpec, ComparisonOutput
+from geodive.comparisons.spec import ArmSpec, ComparisonOutput
 from geodive.comparisons.rl_pointer import PRESETS as POINTER_PRESETS
 
 _GROUPS = (

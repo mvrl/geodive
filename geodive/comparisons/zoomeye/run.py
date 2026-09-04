@@ -13,15 +13,14 @@ import numpy as np
 
 from geodive.cache.schema import validate_bound_cache
 from geodive.comparisons.config import ZoomEyeParameters
-from geodive.comparisons.common import (
-    ArmSpec, ComparisonOutput, canonical_records, comparison_output, empty_rows,
-)
+from geodive.comparisons.spec import ArmSpec, ComparisonOutput, comparison_output
 from geodive.comparisons.zoomeye.client import OpenAIClient, QueryScorer
 from geodive.comparisons.zoomeye.images import ImageRepository
 from geodive.comparisons.zoomeye.manifest import load_manifest, sha256_json
 from geodive.comparisons.zoomeye.preflight import run_preflight
 from geodive.comparisons.zoomeye.search import EnginePolicy, arm_name, run_tiles4_search
 from geodive.costs import budget_fraction_to_cap
+from geodive.records import canonical_records, empty_rows
 from geodive.tree import tree_from_metadata
 
 

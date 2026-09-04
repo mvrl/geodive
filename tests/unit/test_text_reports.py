@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from geodive.reports.text import aggregate_rlp_text, ten_text_cells
+from geodive.publication.text import aggregate_rlp_text, ten_text_cells
 from geodive.text_config import TextReportConfig
 
 

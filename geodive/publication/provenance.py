@@ -7,10 +7,10 @@ from pathlib import Path
 from typing import Any
 
 from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_file
-from geodive.reports.config import ReportConfig
-from geodive.reports.aggregates import load_json, source_paths
-from geodive.reports.assets import PROSE_FIELDS
-from geodive.reports.numbers_gate import mechanism_source_rows, router_source_rows
+from geodive.publication.config import ReportConfig
+from geodive.publication.aggregates import load_json, source_paths
+from geodive.publication.assets import PROSE_FIELDS
+from geodive.publication.numbers_gate import mechanism_source_rows, router_source_rows
 
 
 def _numeric_fields(value: Any, prefix: str = "") -> list[dict[str, Any]]:

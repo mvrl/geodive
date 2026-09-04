@@ -1,15 +1,15 @@
-# Evaluation
+# Pipeline runs
 
-Run from the repository root. These commands validate every evaluation entry point without opening data or starting GPU work:
+Run from the repository root. These commands validate every pipeline-stage entry point without opening data or starting GPU work:
 
 ```bash
-uv run --locked --no-sync python eval/cache.py --config eval/configs/data_validate.yaml --dry-run
-uv run --locked --no-sync python eval/cache.py --config eval/configs/cache_image.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/cache.py --config eval/configs/cache_patches.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/fit.py --config eval/configs/fit_image.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/descent.py --config eval/configs/descent_router.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/rerank.py --config eval/configs/rerank_canonical.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/compare.py --config eval/configs/compare_otm.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/cache.py --config run/configs/data_validate.yaml --dry-run
+uv run --locked --no-sync python run/cache.py --config run/configs/cache_image.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/cache.py --config run/configs/cache_patches.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/fit.py --config run/configs/fit_image.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/descent.py --config run/configs/descent_router.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/rerank.py --config run/configs/rerank_canonical.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/compare.py --config run/configs/compare_otm.yaml --device cpu --dry-run
 ```
 
 Remove `--dry-run` only after the prior stage has produced the required input.
@@ -32,11 +32,11 @@ The complete CPU smoke chain needs no network, data bundle, or released checkpoi
 
 ```bash
 uv run --locked --no-sync python train/train.py --config train/config_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/cache.py --config eval/configs/cache_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/cache.py --config eval/configs/cache_patches_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/fit.py --config eval/configs/fit_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/descent.py --config eval/configs/descent_smoke.yaml --device cpu --dry-run
-uv run --locked --no-sync python eval/rerank.py --config eval/configs/rerank_smoke.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/cache.py --config run/configs/cache_smoke.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/cache.py --config run/configs/cache_patches_smoke.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/fit.py --config run/configs/fit_smoke.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/descent.py --config run/configs/descent_smoke.yaml --device cpu --dry-run
+uv run --locked --no-sync python run/rerank.py --config run/configs/rerank_smoke.yaml --device cpu --dry-run
 ```
 
 Remove `--dry-run` and execute the same commands in order: train → cache → patches → fit → descent → rerank. The cache feeds fit and descent; rerank consumes the descent records and patch cache.

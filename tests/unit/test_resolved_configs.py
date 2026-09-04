@@ -13,20 +13,20 @@ from geodive.cache.config import CacheConfig, load_cache_config
 from geodive.comparisons.config import load_compare_config
 from geodive.config import config_to_dict
 from geodive.descent.config import load_descent_config
-from geodive.reports.figure_config import load_figure_config
+from geodive.publication.figure_config import load_figure_config
 from geodive.bounds.config import load_fit_config
 from geodive.io import artifact_sibling
 from geodive.qualitative.config import load_qualitative_config
-from geodive.reports.config import ReportConfig, load_report_config, load_verify_config
+from geodive.publication.config import ReportConfig, load_report_config, load_verify_config
 from geodive.rerank.config import load_rerank_config
-from geodive.reports.aggregates import source_paths
+from geodive.publication.aggregates import source_paths
 from geodive.text_config import TextCacheConfig, TextSubsetConfig
 from geodive.adapter.config import load_export_config, load_train_config
 from tools.freeze_resolved_configs import build_resolved_config_table
 
 ROOT = Path(__file__).parents[2]
 SHIPPED_CONFIGS = sorted([
-    *(ROOT / "eval/configs").glob("*.yaml"),
+    *(ROOT / "run/configs").glob("*.yaml"),
     *(ROOT / "train").glob("*.yaml"),
     *(ROOT / "paper/configs").glob("*.yaml"),
 ])
@@ -75,7 +75,7 @@ def test_comparison_outputs_are_unique(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_primary_cache_workers_are_nested(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GEODIVE_DATA_ROOT", "fixture-data")
     for name in ("cache_image.yaml", "cache_patches.yaml"):
-        config = load_cache_config(ROOT / "eval/configs" / name)
+        config = load_cache_config(ROOT / "run/configs" / name)
         assert "workers" not in config_to_dict(config)
         assert config.batch.workers == 8
 

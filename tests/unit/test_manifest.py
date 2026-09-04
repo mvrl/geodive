@@ -10,11 +10,18 @@ from pathlib import Path
 import pytest
 
 from geodive.io import resolve_portable_path, sha256_file
-from geodive.reports.config import load_report_config
-from geodive.reports.assets import TABLE_FILES
-from geodive.reports.publish import _asset_artifacts, _external_inputs
+from geodive.publication.config import load_report_config
+from geodive.publication.assets import TABLE_FILES
+from geodive.publication.publish import _asset_artifacts, _external_inputs
 
 ROOT = Path(__file__).parents[2]
+
+
+def _producer_config(value: str) -> Path:
+    relative = Path(value)
+    if relative.parts[:1] == ("eval",):
+        relative = Path("run", *relative.parts[1:])
+    return ROOT / relative
 
 
 def _assert_identity(path: Path, entry: dict) -> None:
@@ -36,13 +43,15 @@ def test_manifest_declares_all_asset_ids_and_valid_configs() -> None:
     assert manifest["schema_version"] == 1
     assert set(manifest["assets"]) == expected
     for entry in manifest["assets"].values():
-        assert (ROOT / entry["producer"]["config"]).is_file()
+        assert _producer_config(entry["producer"]["config"]).is_file()
         assert entry["artifacts"]
         for artifact in entry["artifacts"]:
             if artifact["external"]:
                 assert artifact["path"].startswith("data:")
             else:
-                path = resolve_portable_path(artifact["path"], {"results": ROOT, "repo": ROOT})
+                path = resolve_portable_path(
+                    artifact["path"], {"results": ROOT, "repo": ROOT},
+                )
                 _assert_identity(path, artifact)
             assert artifact["consumers"]
     assert manifest["external_inputs"]

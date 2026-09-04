@@ -11,11 +11,11 @@ import pytest
 
 from geodive.comparisons.config import load_compare_config, validate_compare_config
 from geodive.comparisons import adapter_overlap, mechanisms, otm, sampled_targets, tdm
-from geodive.comparisons.common import canonical_records, comparison_output, empty_rows
+from geodive.comparisons.spec import comparison_output
 from geodive.comparisons.rl_pointer import evaluate as pointer
 from geodive.bounds.targets import subtree_member_rows
 from geodive.protocol import node_root_index, site_kfold
-from geodive.records import CanonicalRecord
+from geodive.records import CanonicalRecord, canonical_records, empty_rows
 
 
 ROOT = Path(__file__).parents[2]
@@ -162,13 +162,13 @@ def test_comparison_bundles_require_requested_heads(comparison_data) -> None:
 
 
 def test_fixed_and_fail_closed_comparison_configuration() -> None:
-    vas = load_compare_config(ROOT / "eval/configs/compare_vas.yaml")
+    vas = load_compare_config(ROOT / "run/configs/compare_vas.yaml")
     with pytest.raises(ValueError, match="parameters.reward"):
         validate_compare_config(replace(vas, parameters={**vas.parameters, "reward": "targte"}))
     for field in ("epochs", "baseline_epochs"):
         with pytest.raises(ValueError, match=rf"parameters\.{field}: expected positive integer"):
             validate_compare_config(replace(vas, parameters={**vas.parameters, field: 0}))
-    pointer_config = load_compare_config(ROOT / "eval/configs/compare_rl.yaml")
+    pointer_config = load_compare_config(ROOT / "run/configs/compare_rl.yaml")
     assert "budget_pcts" not in pointer_config.parameters
     with pytest.raises(ValueError, match="parameters.cells"):
         validate_compare_config(
@@ -177,7 +177,7 @@ def test_fixed_and_fail_closed_comparison_configuration() -> None:
     for field in ("bc_epochs", "head_epochs"):
         with pytest.raises(ValueError, match=rf"parameters\.{field}: expected positive integer"):
             validate_compare_config(replace(pointer_config, parameters={**pointer_config.parameters, field: False}))
-    mechanisms_config = load_compare_config(ROOT / "eval/configs/compare_mechanisms.yaml")
+    mechanisms_config = load_compare_config(ROOT / "run/configs/compare_mechanisms.yaml")
     with pytest.raises(ValueError, match="parameters.query_limit"):
         validate_compare_config(
             replace(mechanisms_config, parameters={**mechanisms_config.parameters, "query_limit": -1})
@@ -187,7 +187,7 @@ def test_fixed_and_fail_closed_comparison_configuration() -> None:
 def test_shipped_comparison_outputs_and_sidecars_are_disjoint() -> None:
     configs = [
         load_compare_config(path)
-        for path in sorted((ROOT / "eval/configs").glob("compare_*.yaml"))
+        for path in sorted((ROOT / "run/configs").glob("compare_*.yaml"))
     ]
     assert len(configs) == 15
     outputs = [Path(config.output) for config in configs]

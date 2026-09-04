@@ -12,11 +12,11 @@ ROOT = Path(__file__).parents[2]
 SCRIPTS = {
     "train/export.py": "train/export.yaml",
     "train/train.py": "train/config_smoke.yaml",
-    "eval/cache.py": "eval/configs/cache_smoke.yaml",
-    "eval/compare.py": "eval/configs/compare_baselines.yaml",
-    "eval/descent.py": "eval/configs/descent_router.yaml",
-    "eval/fit.py": "eval/configs/fit_smoke.yaml",
-    "eval/rerank.py": "eval/configs/rerank_canonical.yaml",
+    "run/cache.py": "run/configs/cache_smoke.yaml",
+    "run/compare.py": "run/configs/compare_baselines.yaml",
+    "run/descent.py": "run/configs/descent_router.yaml",
+    "run/fit.py": "run/configs/fit_smoke.yaml",
+    "run/rerank.py": "run/configs/rerank_canonical.yaml",
     "paper/figures.py": "paper/configs/figures.yaml",
     "paper/qualitative.py": "paper/configs/qualitative.yaml",
     "paper/tables.py": "paper/configs/tables.yaml",
@@ -56,7 +56,7 @@ def test_stripped_tree_imports_and_every_script_dry_runs(tmp_path: Path) -> None
         [sys.executable, "-c", "import geodive"], cwd=target,
         env=environment, check=True, capture_output=True, text=True,
     )
-    discovered = {str(path.relative_to(target)) for folder in ("train", "eval", "paper")
+    discovered = {str(path.relative_to(target)) for folder in ("train", "run", "paper")
                   for path in (target / folder).glob("*.py")}
     assert discovered == set(SCRIPTS)
     for script, config in SCRIPTS.items():
@@ -146,7 +146,7 @@ def test_marked_development_sections_leave_the_shareable_tree(tmp_path: Path) ->
                         "tools/freeze_resolved_configs.py"):
             assert removed not in body, f"{relative} cites stripped path {removed}"
 
-    environment = (target / "envs/geodive.env.example").read_text(encoding="utf-8")
+    environment = (target / ".env.example").read_text(encoding="utf-8")
     for test_only in ("GEODIVE_REFERENCE_ROOT", "GEODIVE_TEXT_REFERENCE_ROOT"):
         assert test_only not in environment, f"env example keeps test-only {test_only}"
 

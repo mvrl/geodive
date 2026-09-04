@@ -1,6 +1,6 @@
 """Expose the rerank and profile numbers-gate helpers."""
 
-from geodive.reports.numbers_gate.profiles import (
+from geodive.publication.numbers_gate.profiles import (
     BEAM_WIDTHS,
     COMPARISON_SOURCE_MAP,
     MECHANISM_PROFILE_SOURCES,
@@ -16,7 +16,7 @@ from geodive.reports.numbers_gate.profiles import (
     router_record_key,
     router_source_rows,
 )
-from geodive.reports.numbers_gate.rerank import compare_rerank_references
+from geodive.publication.numbers_gate.rerank import compare_rerank_references
 
 __all__ = [
     "BEAM_WIDTHS", "COMPARISON_SOURCE_MAP", "MECHANISM_PROFILE_SOURCES",

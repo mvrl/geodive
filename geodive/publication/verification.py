@@ -16,9 +16,14 @@ from geodive.io import (
     roots,
     sha256_file,
 )
-from geodive.reports.config import VERIFY_CHECKS, ReportConfig, VerifyConfig
-from geodive.reports.aggregates import load_json, source_paths
-from geodive.reports.tables import non_comment_text
+from geodive.publication.config import (
+    VERIFY_CHECKS,
+    ReportConfig,
+    VerifyConfig,
+    load_report_config,
+)
+from geodive.publication.aggregates import load_json, source_paths
+from geodive.publication.tables import non_comment_text
 
 
 def _check(name: str, status: str, **details: Any) -> dict[str, Any]:
@@ -279,4 +284,18 @@ def run_verification(config: VerifyConfig, report: ReportConfig, mode: str) -> A
     return artifact
 
 
-__all__ = ["run_verification"]
+def execute(config, mode: str) -> None:
+    """Validate schemas and run the complete publication bundle gate."""
+    if not isinstance(config, VerifyConfig):
+        raise NotImplementedError(
+            f"verify config: expected verify schema, got {type(config).__name__}"
+        )
+    report = load_report_config(config.report_config)
+    if not isinstance(report, ReportConfig):
+        raise ValueError(
+            f"report config: expected report schema, got {type(report).__name__}"
+        )
+    run_verification(config, report, mode)
+
+
+__all__ = ["execute", "run_verification"]

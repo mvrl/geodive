@@ -10,8 +10,7 @@ import numpy as np
 
 from geodive.costs import budget_label
 from geodive.metrics import retrieval_metrics
-from geodive.records import CanonicalRecords, make_canonical_records
-from geodive.descent.search import plain_rank
+from geodive.records import CanonicalRecords
 
 
 @dataclass(frozen=True)
@@ -32,41 +31,6 @@ class ComparisonOutput:
     records: CanonicalRecords
     summary: Mapping[str, Any]
     artifacts: Mapping[str, tuple[str, Any]]
-
-
-def empty_rows() -> dict[str, list[Any]]:
-    """Return mutable builders for every required canonical column."""
-    return {
-        "seed": [], "fold": [], "query": [], "site": [], "arm": [],
-        "budget_pct": [], "requested_cap": [], "realized_cap": [],
-        "reached": [], "rank": [],
-    }
-
-
-def append_visit(
-    rows: dict[str, list[Any]], *, seed: int, fold: int, query: int, site: int,
-    arm: int, budget_pct: float, requested_cap: int, visited: Sequence[int],
-    retrieval: np.ndarray, target: int,
-) -> None:
-    """Append one traversal outcome to canonical column builders."""
-    reached, rank = plain_rank(retrieval, int(target), visited)
-    rows["seed"].append(int(seed))
-    rows["fold"].append(int(fold))
-    rows["query"].append(int(query))
-    rows["site"].append(int(site))
-    rows["arm"].append(int(arm))
-    rows["budget_pct"].append(float(budget_pct))
-    rows["requested_cap"].append(int(requested_cap))
-    rows["realized_cap"].append(len(visited))
-    rows["reached"].append(reached)
-    rows["rank"].append(rank)
-
-
-def canonical_records(
-    arms: Sequence[str], rows: Mapping[str, Sequence[Any]], visits: Sequence[Sequence[int]] | None = None,
-) -> CanonicalRecords:
-    """Freeze comparison row builders into the shared record schema."""
-    return make_canonical_records(arms, rows, visits)
 
 
 def summary_table(records: CanonicalRecords, k_values: Sequence[int]) -> dict[str, Any]:
@@ -113,6 +77,5 @@ def comparison_output(
 
 
 __all__ = [
-    "ArmSpec", "ComparisonOutput", "append_visit", "canonical_records",
-    "comparison_output", "empty_rows", "summary_table",
+    "ArmSpec", "ComparisonOutput", "comparison_output", "summary_table",
 ]

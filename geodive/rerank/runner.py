@@ -16,7 +16,7 @@ from geodive.metrics import retrieval_summary_schema
 from geodive.protocol import node_root_index
 from geodive.records import read_visited_records, write_canonical_records
 from geodive.rerank import evaluate_maxsim_universes, evaluate_visited
-from geodive.reports.numbers_gate import compare_rerank_references
+from geodive.publication.numbers_gate import compare_rerank_references
 from geodive.descent.search import cosine_matrices
 from geodive.tree import PyramidTree, tree_from_metadata
 

@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from geodive.reports.numbers_gate.cells import display_equal, load_json
+from geodive.publication.numbers_gate.cells import display_equal, load_json
 
 
 def _required_table(path: Path) -> Mapping[str, Any]:

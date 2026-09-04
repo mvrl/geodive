@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from geodive.config import ConfigError, ScriptConfig, load_typed_config
-from geodive.reports.assets import FIGURE_FILENAMES
+from geodive.publication.assets import FIGURE_FILENAMES
 
 FIGURE_ASSETS = set(FIGURE_FILENAMES)
 

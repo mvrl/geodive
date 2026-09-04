@@ -12,7 +12,7 @@ from geodive.cache.config import load_cache_config
 from geodive.comparisons.config import CompareConfig, load_compare_config
 from geodive.descent.config import DescentConfig, load_descent_config
 from geodive.io import roots
-from geodive.reports.config import load_report_config
+from geodive.publication.config import load_report_config
 from geodive.rerank.config import RerankConfig, load_rerank_config
 from geodive.text_config import (
     TextCacheConfig,
@@ -47,7 +47,7 @@ def test_cache_text_recipes_are_typed(preset: str, expected: type) -> None:
     name = "text_subset_s74.yaml" if preset == "text.subset_s74" else (
         f"text_cache_{preset.removeprefix('text.')}.yaml"
     )
-    config = load_cache_config(ROOT / "eval/configs" / name)
+    config = load_cache_config(ROOT / "run/configs" / name)
     assert isinstance(config, expected)
 
 
@@ -68,7 +68,7 @@ def test_descent_text_presets_validate(preset: str) -> None:
         "text.adaptive_s74": "text_descent_adaptive_s74.yaml",
         "text.tower_s74": "text_descent_tower_s74.yaml",
     }
-    config = load_descent_config(ROOT / "eval/configs" / names[preset])
+    config = load_descent_config(ROOT / "run/configs" / names[preset])
     assert isinstance(config, DescentConfig)
     assert 50 in config.k_values
     if preset != "text.gallery_s74_ext":
@@ -76,7 +76,7 @@ def test_descent_text_presets_validate(preset: str) -> None:
 
 
 def test_extended_text_descent_grid_is_exact() -> None:
-    config = load_descent_config(ROOT / "eval/configs/text_descent_gallery_s74.yaml")
+    config = load_descent_config(ROOT / "run/configs/text_descent_gallery_s74.yaml")
     assert config.arms == (
         "cosine", "direct_pinball", "sizeaware", "oracle",
     )
@@ -86,7 +86,7 @@ def test_extended_text_descent_grid_is_exact() -> None:
 
 
 def test_text_rerank_replays_plain_cosine_without_patch_tokens() -> None:
-    config = load_rerank_config(ROOT / "eval/configs/text_rerank_gallery_s74.yaml")
+    config = load_rerank_config(ROOT / "run/configs/text_rerank_gallery_s74.yaml")
     assert isinstance(config, RerankConfig)
     assert config.candidate_universes == ()
     assert config.patch_cache == ""
@@ -94,8 +94,8 @@ def test_text_rerank_replays_plain_cosine_without_patch_tokens() -> None:
 
 
 def test_comparison_and_report_text_presets_are_typed() -> None:
-    otm = load_compare_config(ROOT / "eval/configs/text_compare_otm_s74.yaml")
-    pointer = load_compare_config(ROOT / "eval/configs/text_compare_rl_s74.yaml")
+    otm = load_compare_config(ROOT / "run/configs/text_compare_otm_s74.yaml")
+    pointer = load_compare_config(ROOT / "run/configs/text_compare_rl_s74.yaml")
     report = load_report_config(ROOT / "paper/configs/tables_text.yaml")
     assert isinstance(otm, CompareConfig) and otm.parameters["quantile"] == 0.9
     assert otm.parameters["rounds"] == 3
@@ -118,7 +118,7 @@ def test_generic_train_executor_dispatches_text_config(monkeypatch) -> None:
 @pytest.mark.parametrize("preset", ["text.adapted", "text.subset_s74"])
 def test_generic_cache_executor_dispatches_text_configs(monkeypatch, preset: str) -> None:
     name = "text_cache_adapted.yaml" if preset == "text.adapted" else "text_subset_s74.yaml"
-    config = load_cache_config(ROOT / "eval/configs" / name)
+    config = load_cache_config(ROOT / "run/configs" / name)
     calls = []
     function = "build_text_cache" if isinstance(config, TextCacheConfig) else "build_cache_subset"
     monkeypatch.setattr(cache_runner, function, lambda value, mode: calls.append((value, mode)))

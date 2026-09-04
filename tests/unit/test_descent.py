@@ -30,7 +30,7 @@ from geodive.records import (
 from geodive.descent.runner import _summary
 from geodive.descent.search import cosine_matrices
 from geodive.tree import PyramidTree
-from eval.descent import main
+from run.descent import main
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -185,7 +185,7 @@ def test_adaptive_summary_reuses_the_grid_consumed_by_the_run() -> None:
     from geodive.descent.config import load_descent_config
 
     root = Path(__file__).parents[2]
-    config = load_descent_config(root / "eval/configs/descent_adaptive.yaml")
+    config = load_descent_config(root / "run/configs/descent_adaptive.yaml")
     result = type("Result", (), {
         "table": {}, "paired": {}, "selection": (), "fit": {}, "tau_grid": (0.3,),
     })()

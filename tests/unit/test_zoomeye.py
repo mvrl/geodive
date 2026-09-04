@@ -181,7 +181,7 @@ def test_image_repository_rejects_duplicate_locations(monkeypatch) -> None:
 )
 def test_zoom_config_presets_are_registered(preset: str, engine: str) -> None:
     name = "compare_zoomeye_llava.yaml" if "llava" in preset else "compare_zoomeye_qwen3.yaml"
-    path = ROOT / "eval/configs" / name
+    path = ROOT / "run/configs" / name
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert not {"engine", "model_revision", "kind", "tiles"}.intersection(raw["parameters"])
     config = load_compare_config(path)
@@ -197,7 +197,7 @@ def test_zoom_config_presets_are_registered(preset: str, engine: str) -> None:
 
 @pytest.mark.parametrize("key", ("engine", "model_revision", "kind", "tiles"))
 def test_zoom_config_rejects_preset_derived_yaml_keys(tmp_path: Path, key: str) -> None:
-    source = ROOT / "eval/configs/compare_zoomeye_llava.yaml"
+    source = ROOT / "run/configs/compare_zoomeye_llava.yaml"
     raw = yaml.safe_load(source.read_text(encoding="utf-8"))
     raw["parameters"][key] = "duplicate"
     path = tmp_path / "zoomeye.yaml"
@@ -220,7 +220,7 @@ def test_shipped_zoomeye_budgets_use_shared_exact_caps() -> None:
 
 
 def test_run_manifest_keeps_required_counts(tmp_path: Path) -> None:
-    config = load_compare_config(ROOT / "eval/configs/compare_zoomeye_llava.yaml")
+    config = load_compare_config(ROOT / "run/configs/compare_zoomeye_llava.yaml")
     tree = PyramidTree(["10_0_0", "10_1_1"])
     request = ZoomEyeRequest(
         config.preset, config.run_id, config.run_seed, _parameters(config.parameters),

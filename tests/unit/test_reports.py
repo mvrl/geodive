@@ -8,14 +8,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from geodive.reports.config import load_report_config
-from geodive.reports.aggregates import (
+from geodive.publication.config import load_report_config
+from geodive.publication.aggregates import (
     _mechanism_rows,
     nine_cell_summary,
     required_source_paths,
     zoomeye_rows,
 )
-from geodive.reports.runner import execute as run_report
+from geodive.publication.runner import execute as run_report
 
 ROOT = Path(__file__).parents[2]
 
@@ -181,10 +181,10 @@ def test_report_names_missing_external_source_bundle(
 
 
 def test_report_runner_passes_the_cli_write_mode_through(monkeypatch) -> None:
-    import geodive.reports.aggregates as aggregates
-    import geodive.reports.provenance as provenance
-    import geodive.reports.publish as publish
-    import geodive.reports.tables as tables
+    import geodive.publication.aggregates as aggregates
+    import geodive.publication.provenance as provenance
+    import geodive.publication.publish as publish
+    import geodive.publication.tables as tables
 
     config = load_report_config(ROOT / "paper/configs/tables.yaml")
     calls = []

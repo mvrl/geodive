@@ -14,7 +14,7 @@ import geodive.comparisons.rl_pointer.evaluate as pointer_evaluate
 import geodive.comparisons.rl_pointer.train as pointer_train
 from geodive.bounds.fit import FitOptions, fit_head
 from geodive.bounds.targets import subtree_member_rows
-from geodive.comparisons.common import empty_rows
+from geodive.records import empty_rows
 from geodive.comparisons.rl_pointer.evaluate import derived_seed, policy_query_split
 from geodive.comparisons.rl_pointer.features import FeatureBuilder, SearchEnvironment, TreeSpec
 from geodive.comparisons.rl_pointer.model import PointwiseControl, PointerPolicy

@@ -1,5 +1,5 @@
 {
- "eval/configs/cache_image.yaml": {
+ "run/configs/cache_image.yaml": {
   "batch": {
    "size": 128,
    "workers": 8
@@ -23,7 +23,7 @@
   "tag_vocab": "instances/tag_vocab.pt",
   "tile_px": 256
  },
- "eval/configs/cache_patches.yaml": {
+ "run/configs/cache_patches.yaml": {
   "batch": {
    "size": 128,
    "workers": 8
@@ -47,7 +47,7 @@
   "tag_vocab": "instances/tag_vocab.pt",
   "tile_px": 256
  },
- "eval/configs/cache_patches_smoke.yaml": {
+ "run/configs/cache_patches_smoke.yaml": {
   "batch": {
    "size": 8,
    "workers": 0
@@ -71,7 +71,7 @@
   "tag_vocab": null,
   "tile_px": 32
  },
- "eval/configs/cache_smoke.yaml": {
+ "run/configs/cache_smoke.yaml": {
   "batch": {
    "size": 8,
    "workers": 0
@@ -95,7 +95,7 @@
   "tag_vocab": null,
   "tile_px": 32
  },
- "eval/configs/compare_adapter_overlap.yaml": {
+ "run/configs/compare_adapter_overlap.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/adapter_overlap.paper.json",
   "parameters": {
@@ -122,7 +122,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/compare_baselines.yaml": {
+ "run/configs/compare_baselines.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/baselines.paper.json",
   "parameters": {
@@ -152,7 +152,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/compare_cascade.yaml": {
+ "run/configs/compare_cascade.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/cascade.paper.json",
   "parameters": {
@@ -183,7 +183,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/compare_mechanism_admissibility.yaml": {
+ "run/configs/compare_mechanism_admissibility.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/mechanisms.admissibility.json",
   "parameters": {
@@ -203,7 +203,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/compare_mechanisms.yaml": {
+ "run/configs/compare_mechanisms.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/mechanisms.paper.json",
   "parameters": {
@@ -256,7 +256,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/compare_otm.yaml": {
+ "run/configs/compare_otm.yaml": {
   "device": "cuda",
   "output": "fixture-data/results/compare/otm.image_fullgrid.json",
   "parameters": {
@@ -298,7 +298,7 @@
   "run_seed": 0,
   "timed": true
  },
- "eval/configs/compare_otm_control.yaml": {
+ "run/configs/compare_otm_control.yaml": {
   "device": "cuda",
   "output": "fixture-data/results/compare/otm.image_sizeaware_control.json",
   "parameters": {
@@ -335,7 +335,7 @@
   "run_seed": 0,
   "timed": true
  },
- "eval/configs/compare_rl.yaml": {
+ "run/configs/compare_rl.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/rl_pointer.image_ninecell.json",
   "parameters": {
@@ -381,7 +381,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/compare_sampled_targets.yaml": {
+ "run/configs/compare_sampled_targets.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/sampled_target_bias.paper.json",
   "parameters": {
@@ -401,7 +401,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/compare_synthetic_depth.yaml": {
+ "run/configs/compare_synthetic_depth.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/synthetic_depth.paper.json",
   "parameters": {
@@ -435,7 +435,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/compare_systems.yaml": {
+ "run/configs/compare_systems.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/systems.paper.json",
   "parameters": {
@@ -457,7 +457,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/compare_tdm.yaml": {
+ "run/configs/compare_tdm.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/tdm.paper.json",
   "parameters": {
@@ -493,7 +493,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/compare_vas.yaml": {
+ "run/configs/compare_vas.yaml": {
   "device": "cuda",
   "output": "fixture-data/results/compare/vas.paper_fullgrid.json",
   "parameters": {
@@ -537,7 +537,7 @@
   "run_seed": 0,
   "timed": true
  },
- "eval/configs/compare_zoomeye_llava.yaml": {
+ "run/configs/compare_zoomeye_llava.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/zoomeye.llava_caption_first_tiles4.json",
   "parameters": {
@@ -621,7 +621,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/compare_zoomeye_qwen3.yaml": {
+ "run/configs/compare_zoomeye_qwen3.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/zoomeye.qwen3_caption_first_tiles4.json",
   "parameters": {
@@ -705,7 +705,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/data_validate.yaml": {
+ "run/configs/data_validate.yaml": {
   "datasets": {
    "dense20k_id": "dcher95/global-dense-satellite",
    "dense20k_revision": "pinned",
@@ -719,7 +719,7 @@
   "run_id": "data-validate",
   "run_seed": 0
  },
- "eval/configs/descent_adaptive.yaml": {
+ "run/configs/descent_adaptive.yaml": {
   "arms": [
    "cosine",
    "sizeaware"
@@ -789,7 +789,7 @@
   ],
   "tau_source": ""
  },
- "eval/configs/descent_adaptive_maxsim.yaml": {
+ "run/configs/descent_adaptive_maxsim.yaml": {
   "arms": [
    "sizeaware",
    "direct_pinball"
@@ -835,7 +835,7 @@
   "tau_grid": [],
   "tau_source": "fixture-data/results/descent/adaptive_fine.json"
  },
- "eval/configs/descent_budget_sweep.yaml": {
+ "run/configs/descent_budget_sweep.yaml": {
   "arms": [
    "sizeaware",
    "direct_pinball",
@@ -904,7 +904,7 @@
   "tau_grid": [],
   "tau_source": ""
  },
- "eval/configs/descent_controls.yaml": {
+ "run/configs/descent_controls.yaml": {
   "arms": [
    "direct_l2",
    "direct_pinball",
@@ -957,7 +957,7 @@
   "tau_grid": [],
   "tau_source": ""
  },
- "eval/configs/descent_mechanisms.yaml": {
+ "run/configs/descent_mechanisms.yaml": {
   "arms": [
    "variance_fixedk",
    "variance_blom",
@@ -1012,7 +1012,7 @@
   "tau_grid": [],
   "tau_source": ""
  },
- "eval/configs/descent_router.yaml": {
+ "run/configs/descent_router.yaml": {
   "arms": [
    "cosine",
    "tdm",
@@ -1074,7 +1074,7 @@
   "tau_grid": [],
   "tau_source": ""
  },
- "eval/configs/descent_smoke.yaml": {
+ "run/configs/descent_smoke.yaml": {
   "arms": [
    "cosine",
    "sizeaware",
@@ -1122,7 +1122,7 @@
   "tau_grid": [],
   "tau_source": ""
  },
- "eval/configs/descent_tdm_paper.yaml": {
+ "run/configs/descent_tdm_paper.yaml": {
   "arms": [
    "tdm"
   ],
@@ -1171,7 +1171,7 @@
   "tau_grid": [],
   "tau_source": ""
  },
- "eval/configs/fit_all_smoke.yaml": {
+ "run/configs/fit_all_smoke.yaml": {
   "cache": "fixture-data/results/caches/smoke",
   "device": "cpu",
   "epochs": 0,
@@ -1201,7 +1201,7 @@
    "positives": 8
   }
  },
- "eval/configs/fit_image.yaml": {
+ "run/configs/fit_image.yaml": {
   "cache": "fixture-data/results/caches/image",
   "device": "cuda",
   "epochs": 400,
@@ -1231,7 +1231,7 @@
    "positives": 2048
   }
  },
- "eval/configs/fit_smoke.yaml": {
+ "run/configs/fit_smoke.yaml": {
   "cache": "fixture-data/results/caches/smoke",
   "device": "cpu",
   "epochs": 2,
@@ -1261,7 +1261,7 @@
    "positives": 8
   }
  },
- "eval/configs/rerank_adaptive.yaml": {
+ "run/configs/rerank_adaptive.yaml": {
   "adaptive_records": "fixture-data/results/descent/adaptive_maxsim.records.npz",
   "allow_tf32": false,
   "arms": [
@@ -1292,7 +1292,7 @@
   "shortlist": 200,
   "visited_batch": 32
  },
- "eval/configs/rerank_canonical.yaml": {
+ "run/configs/rerank_canonical.yaml": {
   "adaptive_records": "fixture-data/results/descent/adaptive_maxsim.records.npz",
   "allow_tf32": false,
   "arms": [
@@ -1342,7 +1342,7 @@
   "shortlist": 200,
   "visited_batch": 32
  },
- "eval/configs/rerank_exhaustive.yaml": {
+ "run/configs/rerank_exhaustive.yaml": {
   "adaptive_records": "",
   "allow_tf32": false,
   "arms": [],
@@ -1373,7 +1373,7 @@
   "shortlist": 200,
   "visited_batch": 32
  },
- "eval/configs/rerank_smoke.yaml": {
+ "run/configs/rerank_smoke.yaml": {
   "adaptive_records": "",
   "allow_tf32": false,
   "arms": [
@@ -1406,7 +1406,7 @@
   "shortlist": 8,
   "visited_batch": 8
  },
- "eval/configs/rerank_visited.yaml": {
+ "run/configs/rerank_visited.yaml": {
   "adaptive_records": "",
   "allow_tf32": false,
   "arms": [
@@ -1441,7 +1441,7 @@
   "shortlist": 200,
   "visited_batch": 32
  },
- "eval/configs/text_cache_adapted.yaml": {
+ "run/configs/text_cache_adapted.yaml": {
   "batch_size": 128,
   "captions": "fixture-data/captions/dense20k_v8.parquet",
   "category_column": "sample_label",
@@ -1461,7 +1461,7 @@
   "sampling_seed": 42,
   "source_cache": "fixture-data/results/caches/image_adapted"
  },
- "eval/configs/text_cache_clip.yaml": {
+ "run/configs/text_cache_clip.yaml": {
   "batch_size": 128,
   "captions": "fixture-data/captions/dense20k_v8.parquet",
   "category_column": "sample_label",
@@ -1481,7 +1481,7 @@
   "sampling_seed": 42,
   "source_cache": "fixture-data/results/caches/image_clip"
  },
- "eval/configs/text_cache_georsclip.yaml": {
+ "run/configs/text_cache_georsclip.yaml": {
   "batch_size": 128,
   "captions": "fixture-data/captions/dense20k_v8.parquet",
   "category_column": "sample_label",
@@ -1501,7 +1501,7 @@
   "sampling_seed": 42,
   "source_cache": "fixture-data/results/caches/image_georsclip"
  },
- "eval/configs/text_cache_openclip.yaml": {
+ "run/configs/text_cache_openclip.yaml": {
   "batch_size": 128,
   "captions": "fixture-data/captions/dense20k_v8.parquet",
   "category_column": "sample_label",
@@ -1521,7 +1521,7 @@
   "sampling_seed": 42,
   "source_cache": "fixture-data/results/caches/image_openclip"
  },
- "eval/configs/text_cache_remoteclip.yaml": {
+ "run/configs/text_cache_remoteclip.yaml": {
   "batch_size": 128,
   "captions": "fixture-data/captions/dense20k_v8.parquet",
   "category_column": "sample_label",
@@ -1541,7 +1541,7 @@
   "sampling_seed": 42,
   "source_cache": "fixture-data/results/caches/image_remoteclip"
  },
- "eval/configs/text_cache_siglip2.yaml": {
+ "run/configs/text_cache_siglip2.yaml": {
   "batch_size": 128,
   "captions": "fixture-data/captions/dense20k_v8.parquet",
   "category_column": "sample_label",
@@ -1561,7 +1561,7 @@
   "sampling_seed": 42,
   "source_cache": "fixture-data/results/caches/image_siglip2"
  },
- "eval/configs/text_compare_otm_s74.yaml": {
+ "run/configs/text_compare_otm_s74.yaml": {
   "device": "cuda",
   "output": "fixture-data/results/compare/otm_text_s74.json",
   "parameters": {
@@ -1604,7 +1604,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/text_compare_rl_s74.yaml": {
+ "run/configs/text_compare_rl_s74.yaml": {
   "device": "cuda",
   "output": "fixture-data/results/compare/rlp_cells",
   "parameters": {
@@ -1653,7 +1653,7 @@
   "run_seed": 0,
   "timed": false
  },
- "eval/configs/text_descent_ablation_s74.yaml": {
+ "run/configs/text_descent_ablation_s74.yaml": {
   "arms": [
    "cosine",
    "variance_fixedk",
@@ -1710,7 +1710,7 @@
   "tau_grid": [],
   "tau_source": ""
  },
- "eval/configs/text_descent_adaptive_s74.yaml": {
+ "run/configs/text_descent_adaptive_s74.yaml": {
   "arms": [
    "cosine",
    "cv_adaptive.bound",
@@ -1768,7 +1768,7 @@
   ],
   "tau_source": ""
  },
- "eval/configs/text_descent_gallery_s74.yaml": {
+ "run/configs/text_descent_gallery_s74.yaml": {
   "arms": [
    "cosine",
    "direct_pinball",
@@ -1825,7 +1825,7 @@
   "tau_grid": [],
   "tau_source": ""
  },
- "eval/configs/text_descent_tower_s74.yaml": {
+ "run/configs/text_descent_tower_s74.yaml": {
   "arms": [
    "cosine",
    "direct_pinball",
@@ -1879,7 +1879,7 @@
   "tau_grid": [],
   "tau_source": ""
  },
- "eval/configs/text_rerank_gallery_s74.yaml": {
+ "run/configs/text_rerank_gallery_s74.yaml": {
   "adaptive_records": "",
   "allow_tf32": false,
   "arms": [
@@ -1921,7 +1921,7 @@
   "shortlist": 200,
   "visited_batch": 32
  },
- "eval/configs/text_subset_s74.yaml": {
+ "run/configs/text_subset_s74.yaml": {
   "device": "cuda",
   "mode": "subset",
   "n_sites": 74,

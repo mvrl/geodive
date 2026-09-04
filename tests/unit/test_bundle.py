@@ -104,7 +104,7 @@ def test_bundle_writer_rejects_duplicate_head_keys(tmp_path: Path) -> None:
 
 
 def test_resume_rejects_incomplete_configured_coverage(tmp_path: Path) -> None:
-    config = load_fit_config(ROOT / "eval/configs/fit_smoke.yaml")
+    config = load_fit_config(ROOT / "run/configs/fit_smoke.yaml")
     record = make_head_record(
         "sizeaware", 0, 0, SizeAwareBound(3, hidden=5),
         train_q=np.asarray([0]), val_q=np.asarray([1]), test_q=np.asarray([2]),

@@ -15,10 +15,10 @@ from geodive.cache.schema import validate_patch_cache
 from geodive.cache.subset import build_cache_subset
 from geodive.records import read_visited_records
 from geodive.text_config import TextSubsetConfig
-from eval.cache import main as cache_main
-from eval.descent import main as descent_main
-from eval.fit import main as fit_main
-from eval.rerank import main as rerank_main
+from run.cache import main as cache_main
+from run.descent import main as descent_main
+from run.fit import main as fit_main
+from run.rerank import main as rerank_main
 from train.train import main as train_main
 
 ROOT = Path(__file__).parents[2]
@@ -27,10 +27,10 @@ ROOT = Path(__file__).parents[2]
 def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     data_root = Path(os.environ["GEODIVE_DATA_ROOT"])
     assert train_main(["--config", str(ROOT / "train/config_smoke.yaml")]) == 0
-    assert cache_main(["--config", str(ROOT / "eval/configs/cache_smoke.yaml")]) == 0
-    assert cache_main(["--config", str(ROOT / "eval/configs/cache_patches_smoke.yaml")]) == 0
-    assert fit_main(["--config", str(ROOT / "eval/configs/fit_smoke.yaml")]) == 0
-    assert fit_main(["--config", str(ROOT / "eval/configs/fit_all_smoke.yaml")]) == 0
+    assert cache_main(["--config", str(ROOT / "run/configs/cache_smoke.yaml")]) == 0
+    assert cache_main(["--config", str(ROOT / "run/configs/cache_patches_smoke.yaml")]) == 0
+    assert fit_main(["--config", str(ROOT / "run/configs/fit_smoke.yaml")]) == 0
+    assert fit_main(["--config", str(ROOT / "run/configs/fit_all_smoke.yaml")]) == 0
     result_root = data_root / "results"
     arrays, metadata_json, tree, bound = load_bound_cache(result_root / "caches/smoke")
     assert arrays["node_emb"].shape == (30, 16)
@@ -58,8 +58,8 @@ def test_cpu_stage_chain_builds_reloadable_artifacts() -> None:
     subset_arrays, _, _, _ = load_bound_cache(subset)
     assert subset_arrays["node_emb"].shape == (5, 16)
     assert subset_arrays["query_emb"].shape == (4, 16)
-    assert descent_main(["--config", str(ROOT / "eval/configs/descent_smoke.yaml")]) == 0
-    assert rerank_main(["--config", str(ROOT / "eval/configs/rerank_smoke.yaml")]) == 0
+    assert descent_main(["--config", str(ROOT / "run/configs/descent_smoke.yaml")]) == 0
+    assert rerank_main(["--config", str(ROOT / "run/configs/rerank_smoke.yaml")]) == 0
     descended = read_visited_records(result_root / "descent/smoke.records.npz")
     assert len(descended) == 144
     assert descended.arms == ("cosine", "sizeaware", "oracle")
@@ -87,7 +87,7 @@ def test_bound_training_is_rejected(tmp_path: Path) -> None:
 def test_launcher_uses_plain_scripts_and_has_environment_template() -> None:
     launcher = (ROOT / "launch/geodive.sbatch").read_text()
     submit = (ROOT / "launch/submit.sh").read_text()
-    template = (ROOT / "envs/geodive.env.example").read_text()
+    template = (ROOT / ".env.example").read_text()
     assert 'python "$SCRIPT" --config "$CONFIG"' in launcher
     assert "GEODIVE_DATA_ROOT=" in template
     assert '"${SCRIPT:?SCRIPT is required}"' in launcher

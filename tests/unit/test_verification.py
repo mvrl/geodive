@@ -10,10 +10,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import geodive.reports.verification as verification
-import geodive.reports.verify as verify_runner
-from geodive.reports.config import load_report_config, load_verify_config
-from geodive.reports.provenance import _camera_ready_flags
+import geodive.publication.verification as verification
+from geodive.publication.config import load_report_config, load_verify_config
+from geodive.publication.provenance import _camera_ready_flags
 import tests.gates as record_checks
 from tests.gates import ComparableRecords, cell_gate, record_gate, selection_gate
 
@@ -183,14 +182,14 @@ def test_verify_runner_passes_the_cli_write_mode_through(monkeypatch) -> None:
     config = load_verify_config(ROOT / "paper/configs/verify.yaml")
     report = load_report_config(ROOT / "paper/configs/tables.yaml")
     calls = []
-    monkeypatch.setattr(verify_runner, "load_report_config", lambda _path: report)
+    monkeypatch.setattr(verification, "load_report_config", lambda _path: report)
     monkeypatch.setattr(
         verification, "run_verification",
         lambda actual_config, actual_report, mode: calls.append(
             (actual_config, actual_report, mode)
         ),
     )
-    verify_runner.execute(config, "error")
+    verification.execute(config, "error")
     assert calls == [(config, report, "error")]
 
 

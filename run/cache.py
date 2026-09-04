@@ -19,7 +19,7 @@ def _execute(config, mode: str) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run cache construction or data validation."""
     return run_script(
-        load_cache_config, _execute, argv, name="eval/cache.py",
+        load_cache_config, _execute, argv, name="run/cache.py",
         description="Build or validate GeoDIVE data.", device=True, seed=True,
     )
 

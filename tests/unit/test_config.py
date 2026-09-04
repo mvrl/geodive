@@ -17,7 +17,7 @@ from geodive.io import resolve_portable_path, roots
 from geodive.rerank.config import RerankConfig, load_rerank_config
 
 ROOT = Path(__file__).parents[2]
-CONFIGS = ROOT / "eval/configs"
+CONFIGS = ROOT / "run/configs"
 
 
 def test_image_cache_uses_released_batch_shape() -> None:

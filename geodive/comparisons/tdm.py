@@ -8,7 +8,7 @@ from typing import Any
 
 from geodive.bounds.bundle import HeadBundle, read_head_bundle
 from geodive.bounds.fit import FitOptions
-from geodive.comparisons.common import ArmSpec, ComparisonOutput
+from geodive.comparisons.spec import ArmSpec, ComparisonOutput
 from geodive.descent import DescentData, RunnerOptions, load_descent_data, run_descent
 
 

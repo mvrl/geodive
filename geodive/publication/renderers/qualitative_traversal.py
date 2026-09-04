@@ -10,7 +10,7 @@ from matplotlib.patches import Rectangle
 from PIL import Image
 
 from geodive.io import sha256_file
-from geodive.reports.renderers.style import INK, MUTED, ORANGE, apply_style, save_figure
+from geodive.publication.renderers.style import INK, MUTED, ORANGE, apply_style, save_figure
 
 
 def _validate_hashes(case_pack: Path, case: dict) -> None:

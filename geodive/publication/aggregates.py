@@ -11,18 +11,18 @@ from typing import Any
 import numpy as np
 
 from geodive.io import ArtifactInfo, atomic_write, portable_payload, roots
-from geodive.reports.config import ReportConfig
+from geodive.publication.config import ReportConfig
 from geodive.metrics import PIXEL_AREA_BUCKETS, POLICY_SIZE_BUCKETS
 from geodive.protocol import paired_site_bootstrap, site_bootstrap_ci
-from geodive.reports.assets import PROSE_FIELDS
-from geodive.reports.numbers_gate import (
+from geodive.publication.assets import PROSE_FIELDS
+from geodive.publication.numbers_gate import (
     MECHANISM_PROFILE_SOURCES,
     mechanism_profile_reference,
     mechanism_source_path,
     router_profile_reference,
     router_record_key,
 )
-from geodive.reports.text import encoder_text_rows
+from geodive.publication.text import encoder_text_rows
 from geodive.tree import tree_from_metadata
 
 IMAGE_AREA = 256 * 256

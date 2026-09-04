@@ -9,11 +9,11 @@ import yaml
 
 pytest.importorskip("matplotlib")
 
-from eval.cache import main as cache_main
-from eval.compare import main as compare_main
-from eval.descent import main as descent_main
-from eval.fit import main as fit_main
-from eval.rerank import main as rerank_main
+from run.cache import main as cache_main
+from run.compare import main as compare_main
+from run.descent import main as descent_main
+from run.fit import main as fit_main
+from run.rerank import main as rerank_main
 from paper.figures import main as figures_main
 from paper.qualitative import main as qualitative_main
 from paper.tables import main as tables_main
@@ -24,7 +24,7 @@ from train.train import main as train_main
 ROOT = Path(__file__).parents[2]
 SHIPPED_CONFIGS = sorted([
     *(ROOT / "train").glob("*.yaml"),
-    *(ROOT / "eval/configs").glob("*.yaml"),
+    *(ROOT / "run/configs").glob("*.yaml"),
     *(ROOT / "paper/configs").glob("*.yaml"),
 ])
 MAINS = {
@@ -80,7 +80,7 @@ def test_each_config_contains_one_experiment() -> None:
 
 def test_the_plan_says_what_happens_to_an_existing_output(capsys) -> None:
     """Both branches are reported, and neither reads as a failed plan."""
-    arguments = ["--config", str(ROOT / "eval/configs/data_validate.yaml"), "--dry-run"]
+    arguments = ["--config", str(ROOT / "run/configs/data_validate.yaml"), "--dry-run"]
 
     assert cache_main([*arguments, "--overwrite"]) == 0
     assert '"existing_output": "replace"' in capsys.readouterr().out
@@ -91,4 +91,4 @@ def test_the_plan_says_what_happens_to_an_existing_output(capsys) -> None:
 
 def test_unknown_script_flag_is_rejected() -> None:
     with pytest.raises(SystemExit):
-        descent_main(["--config", "eval/configs/descent_router.yaml", "--unknown"])
+        descent_main(["--config", "run/configs/descent_router.yaml", "--unknown"])

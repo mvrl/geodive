@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-import geodive.reports.tables as tables
-from geodive.reports.tables import TABLE_INPUTS, non_comment_text, render_table
+import geodive.publication.tables as tables
+from geodive.publication.tables import TABLE_INPUTS, non_comment_text, render_table
 
 ROOT = Path(__file__).parents[2]
 ARTIFACTS = ROOT / "paper/artifacts"

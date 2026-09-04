@@ -15,11 +15,10 @@ import torch.nn as nn
 from geodive.bounds.fit import FitOptions, fit_head
 from geodive.bounds.heads import HeadScorer
 from geodive.bounds.targets import subtree_member_rows
-from geodive.comparisons.common import (
-    ArmSpec, append_visit, canonical_records, comparison_output, empty_rows,
-)
+from geodive.comparisons.spec import ArmSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
+from geodive.records import append_visit, canonical_records, empty_rows
 from geodive.descent.search import bestfirst_order, cosine_matrices
 from geodive.tree import parse_tile_id, subtree_sizes
 

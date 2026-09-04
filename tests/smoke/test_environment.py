@@ -46,7 +46,7 @@ import pytest
         "geodive.data.crops",
         "geodive.data.evalset",
         "geodive.data.instances",
-        "geodive.reports.text",
+        "geodive.publication.text",
         "geodive.text_config",
         "numpy",
         "yaml",
@@ -62,7 +62,7 @@ def test_feature_imports_when_installed(module: str) -> None:
     pytest.importorskip(module)
 
 
-def test_eval_script_import_does_not_import_matplotlib() -> None:
+def test_run_script_import_does_not_import_matplotlib() -> None:
     code = """
 import importlib.abc
 import sys
@@ -74,7 +74,7 @@ class BlockFigures(importlib.abc.MetaPathFinder):
         return None
 
 sys.meta_path.insert(0, BlockFigures())
-import eval.cache
+import run.cache
 """
     result = subprocess.run([sys.executable, "-c", code], check=False, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

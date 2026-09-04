@@ -8,13 +8,13 @@ from pathlib import Path
 from typing import Any
 
 from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_file
-from geodive.reports.config import ReportConfig
-from geodive.reports.aggregates import load_json, required_source_paths, source_paths
-from geodive.reports.assets import (
+from geodive.publication.config import ReportConfig
+from geodive.publication.aggregates import load_json, required_source_paths, source_paths
+from geodive.publication.assets import (
     FIGURE_ASSETS, FIGURE_CUSTODY_INPUTS, TABLE_FILES, TABLE_INPUTS,
     TABLE_SUPPORT_FILES,
 )
-from geodive.reports.numbers_gate import (
+from geodive.publication.numbers_gate import (
     MECHANISM_PROFILE_SOURCES, ROUTER_PROFILE_SOURCES,
 )
 
@@ -203,10 +203,10 @@ def _producer(asset: str) -> dict[str, str]:
     if asset.startswith("U-"):
         producers = {
             "U-1": ("train/train.py", "train/config.yaml"),
-            "U-2": ("eval/cache.py", "eval/configs/cache_image.yaml"),
-            "U-3": ("eval/cache.py", "eval/configs/cache_patches.yaml"),
-            "U-4": ("eval/fit.py", "eval/configs/fit_image.yaml"),
-            "U-5": ("eval/descent.py", "eval/configs/descent_router.yaml"),
+            "U-2": ("run/cache.py", "run/configs/cache_image.yaml"),
+            "U-3": ("run/cache.py", "run/configs/cache_patches.yaml"),
+            "U-4": ("run/fit.py", "run/configs/fit_image.yaml"),
+            "U-5": ("run/descent.py", "run/configs/descent_router.yaml"),
         }
         script, config = producers[asset]
         return {"script": script, "config": config}

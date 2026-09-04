@@ -26,7 +26,7 @@ from geodive.rerank import (
     summarize_visited,
 )
 from geodive.descent.search import cosine_matrices
-from eval.rerank import main
+from run.rerank import main
 
 
 def _records():
@@ -172,7 +172,7 @@ def test_rerank_stage_writes_same_cohort_outputs(
     visits = [source.visits.row(index) for index in selected]
     write_canonical_records(records_path, make_canonical_records(source.arms, columns, visits))
     raw = yaml.safe_load(
-        (Path(__file__).parents[2] / "eval/configs/rerank_visited.yaml").read_text()
+        (Path(__file__).parents[2] / "run/configs/rerank_visited.yaml").read_text()
     )
     raw["budget_pcts"] = [100.0]
     config_path = tmp_path / "rerank.yaml"

@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 
-from geodive.comparisons.common import ArmSpec, ComparisonOutput
+from geodive.comparisons.spec import ArmSpec, ComparisonOutput
 from geodive.descent import load_descent_data
 from geodive.records import read_canonical_records
 

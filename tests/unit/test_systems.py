@@ -8,7 +8,7 @@ import numpy as np
 
 from geodive.comparisons import systems
 from geodive.comparisons.cascade import cascade_visits
-from geodive.comparisons.common import canonical_records, empty_rows
+from geodive.records import canonical_records, empty_rows
 
 
 def test_cached_exhaustive_timing() -> None:
