@@ -66,6 +66,12 @@ def _raw_config(name: str) -> dict[str, Any]:
     return value
 
 
+def _raw_train_config(name: str) -> dict[str, Any]:
+    value = yaml.safe_load((ROOT / "train" / name).read_text(encoding="utf-8"))
+    assert isinstance(value, dict)
+    return value
+
+
 def test_publication_profile_raw_config_differences_are_intentional() -> None:
     tables = _raw_config("tables.yaml")
     camera_tables = _raw_config("tables_camera_ready.yaml")
@@ -79,6 +85,18 @@ def test_publication_profile_raw_config_differences_are_intentional() -> None:
     for config in (verify, camera_verify):
         assert config["run_id"] == "verify-bundle"
         assert config["output"] == "verify/gate.json"
+
+
+def test_training_control_configs_differ_in_exactly_five_leaves() -> None:
+    paper = _raw_train_config("config.yaml")
+    heldout = _raw_train_config("config_heldout_overlap.yaml")
+    assert _differing_leaf_paths(paper, heldout) == {
+        "run_id",
+        "output",
+        "profile",
+        "instances.spatial_split",
+        "instances.spatial_split_key",
+    }
 
 
 def _loader(path: Path):
