@@ -11,7 +11,7 @@ import numpy as np
 
 from geodive.descent import DescentData
 from geodive.tree import PyramidTree
-from tests.reference_inventory import REFERENCE_ENTRIES, require
+from tests.reference_inventory import require
 from tests.state_isolation import preserved_global_state
 
 
@@ -29,13 +29,6 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         if "slow" in item.keywords:
             item.add_marker(skip)
-
-
-_REFERENCE_LOCATIONS = REFERENCE_ENTRIES
-
-
-def _reference_file(reference_root: Path, name: str) -> Path:
-    return require(reference_root, name)
 
 
 @pytest.fixture(scope="session")
@@ -71,49 +64,49 @@ def bound_cache_stem(reference_root: Path) -> Path:
 @pytest.fixture(scope="session")
 def router_head_bundle(reference_root: Path) -> Path:
     """Return the router head bundle path."""
-    return _reference_file(reference_root, "router_head_bundle")
+    return require(reference_root, "router_head_bundle")
 
 
 @pytest.fixture(scope="session")
 def budget_head_bundle(reference_root: Path) -> Path:
     """Return the budget-sweep head bundle path."""
-    return _reference_file(reference_root, "budget_head_bundle")
+    return require(reference_root, "budget_head_bundle")
 
 
 @pytest.fixture(scope="session")
 def mechanism_head_bundle(reference_root: Path) -> Path:
     """Return the mechanism head bundle path."""
-    return _reference_file(reference_root, "mechanism_head_bundle")
+    return require(reference_root, "mechanism_head_bundle")
 
 
 @pytest.fixture(scope="session")
 def router_summary(reference_root: Path) -> Path:
     """Return the router summary path."""
-    return _reference_file(reference_root, "router_summary")
+    return require(reference_root, "router_summary")
 
 
 @pytest.fixture(scope="session")
 def router_records(reference_root: Path) -> Path:
     """Return the router records path."""
-    return _reference_file(reference_root, "router_records")
+    return require(reference_root, "router_records")
 
 
 @pytest.fixture(scope="session")
 def tdm_verification(reference_root: Path) -> Path:
     """Return the fixed-trainer TDM verification summary path."""
-    return _reference_file(reference_root, "tdm_verification")
+    return require(reference_root, "tdm_verification")
 
 
 @pytest.fixture(scope="session")
 def otm_records(reference_root: Path) -> Path:
     """Return the full OTM comparison records."""
-    return _reference_file(reference_root, "otm_records")
+    return require(reference_root, "otm_records")
 
 
 @pytest.fixture(scope="session")
 def vas_records(reference_root: Path) -> Path:
     """Return the full VAS comparison records."""
-    return _reference_file(reference_root, "vas_records")
+    return require(reference_root, "vas_records")
 
 
 @pytest.fixture(autouse=True)

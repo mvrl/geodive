@@ -8,15 +8,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
 SOURCE_ROOTS = tuple(ROOT / name for name in ("geodive", "run", "train", "paper", "tools"))
-ALLOWLIST_PATH = ROOT / "tests/module_size_allowlist.txt"
-
-
-def _allowlist() -> set[str]:
-    return {
-        line.strip()
-        for line in ALLOWLIST_PATH.read_text().splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
-    }
 
 
 def test_python_modules_do_not_exceed_six_hundred_lines() -> None:
@@ -30,7 +21,6 @@ def test_python_modules_do_not_exceed_six_hundred_lines() -> None:
 
 
 def test_ordinary_functions_do_not_exceed_sixty_lines() -> None:
-    allowlist = _allowlist()
     oversized = []
     for source_root in SOURCE_ROOTS:
         for path in source_root.rglob("*.py"):
@@ -41,14 +31,9 @@ def test_ordinary_functions_do_not_exceed_sixty_lines() -> None:
                     continue
                 lines = int(node.end_lineno) - node.lineno + 1
                 key = f"{relative}:{node.name}"
-                if lines > 60 and key not in allowlist:
+                if lines > 60:
                     oversized.append(f"{key}:{lines}")
     assert not oversized, f"functions exceed 60 lines: {oversized}"
-
-
-def test_the_size_allowlist_is_empty() -> None:
-    allowlist = _allowlist()
-    assert allowlist == set(), f"size allowlist: expected no exceptions, got {sorted(allowlist)}"
 
 
 def test_only_tests_and_operator_material_are_exempt() -> None:

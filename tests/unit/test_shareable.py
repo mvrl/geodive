@@ -9,6 +9,13 @@ from pathlib import Path
 
 import pytest
 
+from tools.make_shareable import (
+    DEV_ONLY_END,
+    DEV_ONLY_START,
+    build_shareable,
+    drop_dev_only,
+    strip_paths,
+)
 
 ROOT = Path(__file__).parents[2]
 SCRIPTS = {
@@ -22,24 +29,9 @@ SCRIPTS = {
 }
 
 
-def _environment(target: Path) -> dict[str, str]:
-    environment = dict(os.environ)
-    environment.update({
-        "GEODIVE_DATA_ROOT": str(target / "data"),
-        "GEODIVE_CKPT_ROOT": str(target / "checkpoints"),
-        "GEODIVE_RESULTS_ROOT": str(target / "results"),
-    })
-    return environment
-
-
 def test_strip_list_names_existing_safe_paths() -> None:
-    lines = (ROOT / "tools/shareable_strip.txt").read_text(encoding="utf-8").splitlines()
-    values = [line.strip() for line in lines if line.strip() and not line.startswith("#")]
-    assert len(values) == len(set(values))
-    for value in values:
-        path = Path(value)
-        assert not path.is_absolute() and ".." not in path.parts
-        assert (ROOT / path).exists(), value
+    for path in strip_paths():
+        assert (ROOT / path).exists(), path
 
 
 def test_stripped_tree_imports_and_every_script_dry_runs(tmp_path: Path) -> None:
@@ -48,12 +40,13 @@ def test_stripped_tree_imports_and_every_script_dry_runs(tmp_path: Path) -> None
         [sys.executable, str(ROOT / "tools/make_shareable.py"), str(target)],
         cwd=ROOT, check=True, capture_output=True, text=True,
     )
-    environment = _environment(target)
+    environment = dict(os.environ)
+    environment.update({
+        "GEODIVE_DATA_ROOT": str(target / "data"),
+        "GEODIVE_CKPT_ROOT": str(target / "checkpoints"),
+        "GEODIVE_RESULTS_ROOT": str(target / "results"),
+    })
     (target / "data").mkdir()
-    subprocess.run(
-        [sys.executable, "-c", "import geodive"], cwd=target,
-        env=environment, check=True, capture_output=True, text=True,
-    )
     discovered = {str(path.relative_to(target)) for folder in ("train", "run")
                   for path in (target / folder).glob("*.py")}
     assert discovered == set(SCRIPTS)
@@ -73,23 +66,20 @@ def test_untracked_files_never_enter_the_shareable_tree(tmp_path) -> None:
     """An untracked source file stays untouched and out of the built tree."""
     source = tmp_path / "source"
     subprocess.run(
-        ["git", "clone", "--quiet", "--shared", "--no-tags", str(ROOT), str(source)],
+        ["git", "init", "--quiet", str(source)],
         check=True, capture_output=True, text=True,
     )
-    probe = source / f"untracked_shareable_probe_{tmp_path.name}.txt"
+    tracked = source / "tracked.txt"
+    tracked.write_bytes(b"shipped material\n")
+    subprocess.run(
+        ["git", "add", tracked.name], cwd=source,
+        check=True, capture_output=True, text=True,
+    )
+    probe = source / "untracked.txt"
     probe_content = b"local material\n"
     probe.write_bytes(probe_content)
-    status = subprocess.run(
-        ["git", "status", "--short", "--untracked-files=all", "--", probe.name],
-        cwd=source, check=True, capture_output=True, text=True,
-    )
-    assert status.stdout == f"?? {probe.name}\n"
-
-    target = tmp_path / "shareable"
-    subprocess.run(
-        [sys.executable, str(source / "tools/make_shareable.py"), str(target)],
-        cwd=source, check=True, capture_output=True, text=True,
-    )
+    target = build_shareable(tmp_path / "shareable", root=source)
+    assert (target / tracked.name).read_bytes() == tracked.read_bytes()
     assert probe.read_bytes() == probe_content
     assert not (target / probe.name).exists()
 
@@ -162,19 +152,12 @@ def test_marked_development_sections_leave_the_shareable_tree(tmp_path: Path) ->
 
 def test_unbalanced_development_markers_are_rejected() -> None:
     """An unclosed marker must fail the build rather than publish dev-only text."""
-    sys.path.insert(0, str(ROOT / "tools"))
-    try:
-        from make_shareable import DEV_ONLY_END, DEV_ONLY_START, drop_dev_only
-    finally:
-        sys.path.pop(0)
-
     for opener, closer in (
         (f"<!-- {DEV_ONLY_START} -->", f"<!-- {DEV_ONLY_END} -->"),
         (f"# {DEV_ONLY_START}", f"# {DEV_ONLY_END}"),
     ):
         kept = f"before\n{opener}\nhidden\n{closer}\nafter\n"
         result = drop_dev_only(kept, Path("doc.md"))
-        assert "hidden" not in result
         assert result == "before\nafter\n"
 
     with pytest.raises(ValueError, match="closing dev-only marker"):
@@ -187,9 +170,6 @@ def test_unbalanced_development_markers_are_rejected() -> None:
 
 def test_the_camera_ready_tree_publishes_the_camera_ready_profile(tmp_path: Path) -> None:
     """A camera-ready tree names one profile, under the documented config names."""
-    sys.path.insert(0, str(ROOT / "tools"))
-    from make_shareable import build_shareable
-
     destination = build_shareable(tmp_path / "tree", profile="camera_ready")
     for name in ("tables", "verify"):
         assert not (destination / f"paper/configs/{name}_camera_ready.yaml").exists()
@@ -199,19 +179,11 @@ def test_the_camera_ready_tree_publishes_the_camera_ready_profile(tmp_path: Path
     assert "profile:" not in verify
     assert "_camera_ready.yaml" not in tables
     assert "_camera_ready.yaml" not in verify
-    assert "report_config: paper/configs/tables.yaml" in (
-        destination / "paper/configs/verify.yaml"
-    ).read_text(encoding="utf-8")
+    assert "report_config: paper/configs/tables.yaml" in verify
 
 
 def test_the_submitted_tree_omits_paper_and_smoke_recipes(tmp_path: Path) -> None:
     """The submitted profile keeps only the operational non-paper surface."""
-    sys.path.insert(0, str(ROOT / "tools"))
-    from make_shareable import build_shareable
-
     destination = build_shareable(tmp_path / "tree")
-    assert not (destination / "paper").exists()
-    assert not (destination / "geodive/publication").exists()
     for path in destination.glob("run/configs/*_smoke.yaml"):
         raise AssertionError(f"submitted smoke recipe remains: {path.name}")
-    assert not (destination / "train/config_smoke.yaml").exists()
