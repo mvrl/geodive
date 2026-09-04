@@ -13,7 +13,7 @@ from geodive.records import write_canonical_records
 
 
 def _artifact_path(output: Path, name: str, kind: str) -> Path:
-    suffix = {"npz": ".npz", "torch": ".pt", "head_records": ".pt"}[kind]
+    suffix = {"npz": ".npz", "torch": ".pt", "head_records": ".pt", "text": ".jsonl"}[kind]
     return artifact_sibling(output, f".{name}{suffix}")
 
 
@@ -55,7 +55,15 @@ def _write_artifacts(config: CompareConfig, result, output: Path, mode: str) -> 
 def execute(config: CompareConfig, mode: str) -> None:
     """Run one fixed comparison preset and atomically write its artifacts."""
     output = Path(config.output)
-    siblings = (".records.npz", ".heads.pt", ".bound_mats.npz", ".checkpoint.pt", ".queries.npz", ".trace.npz")
+    siblings = (
+        ".records.npz",
+        ".heads.pt",
+        ".bound_mats.npz",
+        ".checkpoint.pt",
+        ".queries.npz",
+        ".trace.npz",
+        ".manifest.jsonl",
+    )
     check_output_paths((output, *(artifact_sibling(output, suffix) for suffix in siblings)), mode)
     spec = get_comparison_spec(config.preset)
     if config.preset.startswith("rl_pointer."):

@@ -19,6 +19,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="Train a GeoDIVE adapter.",
         device=True,
         seed=True,
+        resume=True,
     )
 
 

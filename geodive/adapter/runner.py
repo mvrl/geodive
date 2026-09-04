@@ -110,6 +110,8 @@ def _restore_best_state(trainer: pl.Trainer, module: AdapterModule) -> None:
 
 
 def execute(config: TrainConfig | TextTrainConfig, mode: str) -> None:
+    if mode == "resume" and config.task != "image":
+        raise ValueError(f"resume: expected task image, got {config.task}")
     if isinstance(config, TextTrainConfig):
         train_text_adapter(config, mode)
         return
@@ -119,13 +121,16 @@ def execute(config: TrainConfig | TextTrainConfig, mode: str) -> None:
     released = output / "released.ckpt"
     if mode == "error" and released.exists():
         raise FileExistsError(f"output: expected absent artifact, got {released}")
+    checkpoint = output / "training/last.ckpt"
+    if mode == "resume" and not checkpoint.is_file():
+        raise ValueError(f"resume: expected checkpoint file, got {checkpoint}")
     reset_rngs(config.run_seed)
     module = _build_module(config)
     data = _build_data(config, module)
     trainer = _trainer(config, output)
-    trainer.fit(module, datamodule=data)
+    trainer.fit(module, datamodule=data, ckpt_path=str(checkpoint) if mode == "resume" else None)
     _restore_best_state(trainer, module)
-    write_mode = "replace" if mode == "replace" else "error"
+    write_mode = "replace" if mode in {"replace", "resume"} else "error"
     export_model_state(
         module.model.state_dict(),
         module.checkpoint_hparams,

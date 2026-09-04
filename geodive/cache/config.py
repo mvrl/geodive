@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping
 
-from geodive.config import ConfigError, ScriptConfig, load_mapping, load_typed_config
+from geodive.config import ConfigError, ScriptConfig, load_mapping, load_typed_config, validate_positive_integer
 from geodive.adapter.config import CropOptions, DatasetRefs
 
 CACHE_DEFAULTS = {
@@ -38,7 +38,7 @@ class CacheConfig(ScriptConfig):
     """Configure image or patch cache construction."""
 
     mode: str
-    encoder: str
+    encoder: str | Mapping[str, Any]
     dataset: str
     num_queries: int | None
     seed: int
@@ -89,6 +89,8 @@ def load_cache_config(path: str | Path) -> ScriptConfig:
 
         _validate_dataset(config.dataset)
         validate_dataset_options(config.dataset, config.dataset_options)
+        if isinstance(config.encoder, Mapping) and config.encoder.get("type") == "checkpoint":
+            validate_positive_integer("encoder.image_size", config.encoder.get("image_size", 224))
     return config
 
 

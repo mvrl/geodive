@@ -146,6 +146,8 @@ def _cache_payload(
         "node_ids": list(evalset.gallery_ids),
         "query_ids": list(evalset.query_ids),
         "dataset": evalset.name,
+        "dataset_builder": evalset.dataset_builder or evalset.name,
+        "dataset_options": dict(evalset.dataset_options),
         "encoder": encoder_name,
         "categories": list(evalset.categories),
         "n_queries": len(evalset.queries),
@@ -212,6 +214,8 @@ def _validate_resumed_cache(
         "node_ids": list(evalset.gallery_ids),
         "categories": list(evalset.categories),
         "dataset": evalset.name,
+        "dataset_builder": evalset.dataset_builder or evalset.name,
+        "dataset_options": dict(evalset.dataset_options),
         "encoder": encoder_name,
         "evalset_sampling": {
             "num_queries": evalset.num_queries,

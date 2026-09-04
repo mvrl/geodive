@@ -32,11 +32,13 @@ Set `GEODIVE_REPO` if submission does not start in the checkout. `ZOOMEYE_ENGINE
 The ZoomEye CUDA serving environment is managed separately. A Linux administrator must provide `zoomeye_runtime/uv.lock` and a synchronized `zoomeye_runtime/.venv`; the launcher checks both before uv runs. See [zoomeye_runtime/README.md](../zoomeye_runtime/README.md).
 
 Both `compare_zoomeye_llava.yaml` and `compare_zoomeye_qwen3.yaml` read
-`$GEODIVE_DATA_ROOT/references/zoomeye/zoomeye_500_manifest.jsonl`. Supply this file; no command builds it.
+`$GEODIVE_RESULTS_ROOT/compare/zoomeye_500.manifest.jsonl`. Build the image cache, then run
+`run/compare.py --config run/configs/compare_zoomeye_manifest.yaml` before launching a comparison.
+See the [comparison commands](../run/README.md#comparison-notes).
 
 | JSONL record | Fields |
 |---|---|
-| First row | `record_type: manifest_header`, `ordered_queries_sha256`, `subset_size`, `ordered_gallery_sha256`. |
+| First row | `record_type: manifest_header`, `selection_seed`, `ordered_queries_sha256`, `subset_size`, `ordered_gallery_sha256`. |
 | Each query | `record_type: query`, `subset_index`, `parent_pool_index`, `inst_id`, `site_id`, `target_tile`, `root_tile`, `target_depth`, `query_image_sha256`, `bbox`. |
 
 `ordered_queries_sha256` hashes the ordered query rows without `record_type` through

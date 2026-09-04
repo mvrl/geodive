@@ -30,6 +30,7 @@ RANDOMNESS_SOURCES = {
     "systems.paper": "runtime_repeat",
     "tdm.paper": "fit_seed",
     "vas.paper_fullgrid": "fit_seed",
+    "zoomeye.manifest": "selection_seed",
     "zoomeye.llava_caption_first_tiles4": "manifest",
     "zoomeye.qwen3_caption_first_tiles4": "manifest",
 }

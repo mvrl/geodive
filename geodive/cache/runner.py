@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from geodive.adapter.encoders import CheckpointEncoder
+from geodive.adapter.encoders import CheckpointEncoder, build_encoder
 from geodive.cache.image import build_image_cache
 from geodive.cache.patches import build_patch_cache
 from geodive.cache.schema import validate_bound_cache
@@ -24,10 +24,20 @@ from geodive.text_config import (
 )
 
 
-def _checkpoint_path(config: CacheConfig) -> Path:
-    value = config.encoder
-    path = Path(value)
-    return path if path.is_absolute() else roots().checkpoints / path
+def _encoder(config: CacheConfig):
+    if isinstance(config.encoder, str):
+        path = Path(config.encoder)
+        checkpoint = path if path.is_absolute() else roots().checkpoints / path
+        spec = {"type": "checkpoint", "checkpoint": str(checkpoint)}
+    else:
+        spec = {key: value for key, value in config.encoder.items() if value != ""}
+    encoder_type = spec.get("type")
+    if config.mode == "patch" and encoder_type != "checkpoint":
+        raise ValueError(f"encoder: expected a checkpoint encoder for patch, got {encoder_type}")
+    encoder = build_encoder(spec, device=config.device)
+    if config.mode == "patch" and not isinstance(encoder, CheckpointEncoder):
+        raise ValueError(f"encoder: expected a checkpoint encoder for patch, got {type(encoder).__name__}")
+    return encoder
 
 
 def _source_cache(config: CacheConfig) -> Path:
@@ -80,8 +90,8 @@ def execute(
         )
     if config.mode == "patch" and not config.source_cache:
         raise ValueError("source_cache: expected non-empty path for patch, got empty")
+    encoder = _encoder(config)
     evalset = _evalset(config)
-    encoder = CheckpointEncoder(str(_checkpoint_path(config)), device=config.device)
     if config.mode == "image":
         build_image_cache(
             evalset,

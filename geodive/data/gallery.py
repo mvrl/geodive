@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
@@ -72,6 +72,9 @@ class EvalSet:
     min_pad_px: int = 4
     crop_fill_value: Sequence[float] = (0.430, 0.411, 0.296)
     name: str = "dense20k"
+    site_ids: Mapping[str, str] = field(default_factory=dict)
+    dataset_builder: str | None = None
+    dataset_options: Mapping[str, Any] = field(default_factory=dict)
 
     @property
     def query_ids(self) -> list[int]:
@@ -346,6 +349,7 @@ def build_evalset(
         min_pad_px,
         crop_fill_value,
         name,
+        site_ids=site_of,
     )
 
 

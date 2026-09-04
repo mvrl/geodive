@@ -27,8 +27,16 @@ Caption anchors must map to imagery rows through the tile parquet. The recipe ho
 and requires more than eight usable regions.
 
 Image training writes a slim `released.ckpt` for inference and Lightning checkpoints under `training/`.
-The entry point does not resume training from those checkpoints. `--device` accepts `cpu`, `cuda`, or
-`cuda:<index>`. The export command converts a checkpoint containing `state_dict` and inference constructor
+`--resume` continues image training from `<output>/training/last.ckpt`, which must exist. It restores
+the Lightning training state and replaces `released.ckpt` and `resolved.json` after fitting.
+`--resume` and `--overwrite` are mutually exclusive; text training does not accept `--resume`.
+A dry-run prints `existing_output: resume` without checking the checkpoint.
+
+```bash
+uv run python train/train.py --config train/config.yaml --resume
+```
+
+`--device` accepts `cpu`, `cuda`, or `cuda:<index>`. The export command converts a checkpoint containing `state_dict` and inference constructor
 metadata in `hyper_parameters`; set `input`, `output`, and `source_key_mapping` in an export recipe
 to match the checkpoint.
 

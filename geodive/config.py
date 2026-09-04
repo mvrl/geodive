@@ -7,7 +7,7 @@ import types
 from collections.abc import Callable, Mapping as MappingABC
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, TypeVar, get_args, get_origin, get_type_hints
+from typing import Any, Mapping, TypeVar, Union, get_args, get_origin, get_type_hints
 
 import yaml
 
@@ -132,12 +132,13 @@ def _coerce(value: Any, annotation: Any, field_name: str) -> Any:
     collection = _coerce_collection(value, annotation, field_name)
     if collection is not None:
         return collection
-    if get_origin(annotation) is types.UnionType:
+    if get_origin(annotation) in (types.UnionType, Union):
         for option in get_args(annotation):
             try:
                 return _coerce(value, option, field_name)
             except ConfigError:
                 continue
+        raise ConfigError(f"{field_name}: expected {annotation}, got {type(value).__name__}")
     if annotation is Path and isinstance(value, str):
         return Path(value)
     if annotation is float and isinstance(value, (int, float)) and not isinstance(value, bool):

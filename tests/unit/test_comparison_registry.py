@@ -29,6 +29,7 @@ PRESET_NAMES = {
     "systems.paper",
     "tdm.paper",
     "vas.paper_fullgrid",
+    "zoomeye.manifest",
     "zoomeye.llava_caption_first_tiles4",
     "zoomeye.qwen3_caption_first_tiles4",
 }
@@ -126,7 +127,7 @@ def test_other_comparison_recipes_have_no_bootstrap_seed() -> None:
         ]
     )
     bootstrap = {"compare_adapter_overlap.yaml", "compare_tdm.yaml"}
-    assert len(recipes) == 17
+    assert len(recipes) == 18
     for recipe in recipes:
         present = "bootstrap_seed" in load_compare_config(recipe).parameters
         assert present == (recipe.name in bootstrap)

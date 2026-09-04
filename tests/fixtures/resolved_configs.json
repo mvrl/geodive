@@ -24,6 +24,215 @@
   "tag_vocab": "instances/tag_vocab.pt",
   "tile_px": 256
  },
+ "run/configs/cache_image_adapted.yaml": {
+  "batch": {
+   "size": 128,
+   "workers": 8
+  },
+  "crop": {
+   "min_pixels": 4,
+   "padding": 0.15
+  },
+  "dataset": "dense20k",
+  "dataset_options": {},
+  "device": "cuda",
+  "encoder": {
+   "checkpoint": "fixture-data/results/train/text/georsclip_git10m.pt",
+   "model_name": "ViT-L-14",
+   "pretrained": "",
+   "type": "open_clip"
+  },
+  "gallery_size": null,
+  "min_pixel_area": 300,
+  "mode": "image",
+  "num_queries": 5000,
+  "output": "fixture-data/results/caches/image_adapted",
+  "run_id": "cache-image",
+  "run_seed": 0,
+  "seed": 42,
+  "source_cache": "",
+  "tag_vocab": "instances/tag_vocab.pt",
+  "tile_px": 256
+ },
+ "run/configs/cache_image_clip.yaml": {
+  "batch": {
+   "size": 128,
+   "workers": 8
+  },
+  "crop": {
+   "min_pixels": 4,
+   "padding": 0.15
+  },
+  "dataset": "dense20k",
+  "dataset_options": {},
+  "device": "cuda",
+  "encoder": {
+   "checkpoint": "",
+   "model_name": "ViT-L-14",
+   "pretrained": "openai",
+   "type": "open_clip"
+  },
+  "gallery_size": null,
+  "min_pixel_area": 300,
+  "mode": "image",
+  "num_queries": 5000,
+  "output": "fixture-data/results/caches/image_clip",
+  "run_id": "cache-image",
+  "run_seed": 0,
+  "seed": 42,
+  "source_cache": "",
+  "tag_vocab": "instances/tag_vocab.pt",
+  "tile_px": 256
+ },
+ "run/configs/cache_image_georsclip.yaml": {
+  "batch": {
+   "size": 128,
+   "workers": 8
+  },
+  "crop": {
+   "min_pixels": 4,
+   "padding": 0.15
+  },
+  "dataset": "dense20k",
+  "dataset_options": {},
+  "device": "cuda",
+  "encoder": {
+   "checkpoint": "fixture-data/checkpoints/encoders/RS5M_ViT-L-14.pt",
+   "model_name": "ViT-L-14",
+   "pretrained": "",
+   "type": "open_clip"
+  },
+  "gallery_size": null,
+  "min_pixel_area": 300,
+  "mode": "image",
+  "num_queries": 5000,
+  "output": "fixture-data/results/caches/image_georsclip",
+  "run_id": "cache-image",
+  "run_seed": 0,
+  "seed": 42,
+  "source_cache": "",
+  "tag_vocab": "instances/tag_vocab.pt",
+  "tile_px": 256
+ },
+ "run/configs/cache_image_lores96.yaml": {
+  "batch": {
+   "size": 128,
+   "workers": 8
+  },
+  "crop": {
+   "min_pixels": 4,
+   "padding": 0.15
+  },
+  "dataset": "dense20k",
+  "dataset_options": {},
+  "device": "cuda",
+  "encoder": {
+   "checkpoint": "fixture-data/checkpoints/released/cropmid_final.sanitized.ckpt",
+   "image_size": 96,
+   "type": "checkpoint"
+  },
+  "gallery_size": null,
+  "min_pixel_area": 300,
+  "mode": "image",
+  "num_queries": 5000,
+  "output": "fixture-data/results/caches/image_lores96",
+  "run_id": "cache-image",
+  "run_seed": 0,
+  "seed": 42,
+  "source_cache": "",
+  "tag_vocab": "instances/tag_vocab.pt",
+  "tile_px": 256
+ },
+ "run/configs/cache_image_openclip.yaml": {
+  "batch": {
+   "size": 128,
+   "workers": 8
+  },
+  "crop": {
+   "min_pixels": 4,
+   "padding": 0.15
+  },
+  "dataset": "dense20k",
+  "dataset_options": {},
+  "device": "cuda",
+  "encoder": {
+   "checkpoint": "",
+   "model_name": "ViT-L-14",
+   "pretrained": "laion2b_s32b_b82k",
+   "type": "open_clip"
+  },
+  "gallery_size": null,
+  "min_pixel_area": 300,
+  "mode": "image",
+  "num_queries": 5000,
+  "output": "fixture-data/results/caches/image_openclip",
+  "run_id": "cache-image",
+  "run_seed": 0,
+  "seed": 42,
+  "source_cache": "",
+  "tag_vocab": "instances/tag_vocab.pt",
+  "tile_px": 256
+ },
+ "run/configs/cache_image_remoteclip.yaml": {
+  "batch": {
+   "size": 128,
+   "workers": 8
+  },
+  "crop": {
+   "min_pixels": 4,
+   "padding": 0.15
+  },
+  "dataset": "dense20k",
+  "dataset_options": {},
+  "device": "cuda",
+  "encoder": {
+   "checkpoint": "fixture-data/checkpoints/encoders/RemoteCLIP-ViT-L-14.pt",
+   "model_name": "ViT-L-14",
+   "pretrained": "",
+   "type": "open_clip"
+  },
+  "gallery_size": null,
+  "min_pixel_area": 300,
+  "mode": "image",
+  "num_queries": 5000,
+  "output": "fixture-data/results/caches/image_remoteclip",
+  "run_id": "cache-image",
+  "run_seed": 0,
+  "seed": 42,
+  "source_cache": "",
+  "tag_vocab": "instances/tag_vocab.pt",
+  "tile_px": 256
+ },
+ "run/configs/cache_image_siglip2.yaml": {
+  "batch": {
+   "size": 128,
+   "workers": 8
+  },
+  "crop": {
+   "min_pixels": 4,
+   "padding": 0.15
+  },
+  "dataset": "dense20k",
+  "dataset_options": {},
+  "device": "cuda",
+  "encoder": {
+   "checkpoint": "",
+   "model_name": "ViT-SO400M-14-SigLIP2",
+   "pretrained": "webli",
+   "type": "open_clip"
+  },
+  "gallery_size": null,
+  "min_pixel_area": 300,
+  "mode": "image",
+  "num_queries": 5000,
+  "output": "fixture-data/results/caches/image_siglip2",
+  "run_id": "cache-image",
+  "run_seed": 0,
+  "seed": 42,
+  "source_cache": "",
+  "tag_vocab": "instances/tag_vocab.pt",
+  "tile_px": 256
+ },
  "run/configs/cache_patches.yaml": {
   "batch": {
    "size": 128,
@@ -190,9 +399,8 @@
   "parameters": {
    "backbone_flops": 125.68,
    "cache": "fixture-data/results/caches/image",
+   "cheap_cache": "fixture-data/results/caches/image_lores96",
    "cheap_flops": 5.68,
-   "cheap_gallery": "fixture-data/references/cascade/lores96.gallery.npy",
-   "cheap_queries": "fixture-data/references/cascade/lores96.query.npy",
    "k": 3,
    "k_values": [
     1,
@@ -600,7 +808,7 @@
     10
    ],
    "kind": "zoomeye",
-   "manifest": "fixture-data/references/zoomeye/zoomeye_500_manifest.jsonl",
+   "manifest": "fixture-data/results/compare/zoomeye_500.manifest.jsonl",
    "model_revision": "0d50680527681998e456c7b78950205bedd8a068",
    "query_concurrency": 10,
    "query_indices": [
@@ -664,6 +872,19 @@
   "run_seed": 0,
   "timed": false
  },
+ "run/configs/compare_zoomeye_manifest.yaml": {
+  "device": "cpu",
+  "output": "fixture-data/results/compare/zoomeye_500.json",
+  "parameters": {
+   "cache": "fixture-data/results/caches/image",
+   "selection_seed": 20260817,
+   "subset_size": 500
+  },
+  "preset": "zoomeye.manifest",
+  "run_id": "compare-zoomeye-manifest",
+  "run_seed": 0,
+  "timed": false
+ },
  "run/configs/compare_zoomeye_qwen3.yaml": {
   "device": "cpu",
   "output": "fixture-data/results/compare/zoomeye.qwen3_caption_first_tiles4.json",
@@ -684,7 +905,7 @@
     10
    ],
    "kind": "zoomeye",
-   "manifest": "fixture-data/references/zoomeye/zoomeye_500_manifest.jsonl",
+   "manifest": "fixture-data/results/compare/zoomeye_500.manifest.jsonl",
    "model_revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
    "query_concurrency": 10,
    "query_indices": [

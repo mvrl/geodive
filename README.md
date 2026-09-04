@@ -77,8 +77,9 @@ Compute stages accept `--device`; `run/cache.py` and `train/train.py` also accep
   pretrained weights for `facebook/dinov3-vitl16-pretrain-sat493m` through `dinov3_sat_vitl16`.
   Request model access and authenticate first. Populate the cache selected by `HF_HOME` before
   offline jobs. The loader sets `trust_remote_code=True`.
-- **Text-lane inputs.** Supply matching image-gallery caches, captions, and encoder weights for
-  [text queries](run/README.md#text-queries), plus the parquet and imagery inputs for
+- **Text-lane inputs.** Supply captions and encoder weights where the mapping names a checkpoint
+  file. The `cache_image_*.yaml` recipes produce the matching galleries for
+  [text queries](run/README.md#text-queries). Supply the parquet and imagery inputs for
   [text training](train/README.md).
 - **A vLLM server**, for the ZoomEye comparison only, provisioned separately.
 
@@ -100,8 +101,8 @@ No download URL is claimed until the released files are hosted.
 `z_x_y` is `(z-1)_(x>>1)_(y>>1)`. **Supply the parent tiles at every required level**: the cache
 builder links existing rows and does not build a pyramid from a flat gallery.
 
-The imagery `site_id` groups gallery tiles only; all tiles from a selected gallery unit enter
-together. Cross-validation blocks by quadtree root, not by `site_id`.
+The imagery `site_id` groups gallery tiles and stratifies the ZoomEye query sample; all tiles from a
+selected gallery unit enter together. Cross-validation blocks by quadtree root, not by `site_id`.
 
 `min_pixel_area` filters query objects by area, while `crop.min_pixels` and `data.min_pixels` set the
 minimum padding on each side and are recorded as `min_pad_px`.

@@ -50,6 +50,8 @@ The YAML surface is strict: unknown or missing keys fail during typed loading. T
 | Field | Stage | Type and unit | Active modes | Empty/default meaning |
 |---|---|---|---|---|
 | `dataset` | Cache | Registered dataset builder name or one directory name below `$GEODIVE_DATA_ROOT` | All | Required; no empty form. |
+| `encoder` | Cache | Checkpoint path string or registry mapping with `type`, `model_name`, `pretrained`, and `checkpoint` | Image and patch | Strings resolve below the checkpoint root; mapping checkpoint paths accept `results:` and `checkpoint:`. Empty `pretrained` and `checkpoint` mapping values omit those arguments. Patch mode requires `type: checkpoint`. |
+| `encoder.image_size` | Cache | Positive integer pixels per side | `type: checkpoint` mapping | Defaults to `224`; `cache_image_lores96.yaml` uses `96`. OpenCLIP uses its native preprocessing. |
 | `dataset_options` | Cache | Mapping validated by the selected dataset builder | Registered builders | Defaults to `{}`; directory datasets accept only `{}`. |
 | `cap_frac` | Descent | Float fraction of all tree nodes in `(0, 1]` | Adaptive | Maximum adaptive cap; no empty form. |
 | `target_reach` | Descent | Float percent in `[0, 100]` | Adaptive validation selection | Sorts thresholds numerically and selects the smallest that reaches the target. Otherwise selects the threshold with greatest measured reach and records `cleared_target: false`. |
@@ -98,18 +100,24 @@ Null is typed absence only for the named nullable keys above; it is not a genera
 
 ## Text queries
 
-Each `text_cache_*.yaml` reads a supplied image-gallery cache below `$GEODIVE_RESULTS_ROOT`.
-No shipped recipe produces these caches. Encode each gallery with the OpenCLIP image tower matching
-the recipe's `encoder` mapping; text caching copies its gallery embeddings and encodes only queries.
+Start with `cache_image_*.yaml`, then run the matching `text_cache_*.yaml`.
+The image recipe encodes the gallery and crop queries with the matching OpenCLIP image tower.
+Text caching copies those gallery embeddings and encodes caption queries. Both caches are written
+below `$GEODIVE_RESULTS_ROOT`.
 
-| Recipe | Required image-gallery cache |
-|---|---|
-| `text_cache_adapted.yaml` | `caches/image_adapted` |
-| `text_cache_clip.yaml` | `caches/image_clip` |
-| `text_cache_georsclip.yaml` | `caches/image_georsclip` |
-| `text_cache_openclip.yaml` | `caches/image_openclip` |
-| `text_cache_remoteclip.yaml` | `caches/image_remoteclip` |
-| `text_cache_siglip2.yaml` | `caches/image_siglip2` |
+```bash
+uv run python run/cache.py --config run/configs/cache_image_adapted.yaml
+uv run python run/cache.py --config run/configs/text_cache_adapted.yaml
+```
+
+| Text recipe | Image recipe | Image-gallery cache |
+|---|---|---|
+| `text_cache_adapted.yaml` | `cache_image_adapted.yaml` | `caches/image_adapted` |
+| `text_cache_clip.yaml` | `cache_image_clip.yaml` | `caches/image_clip` |
+| `text_cache_georsclip.yaml` | `cache_image_georsclip.yaml` | `caches/image_georsclip` |
+| `text_cache_openclip.yaml` | `cache_image_openclip.yaml` | `caches/image_openclip` |
+| `text_cache_remoteclip.yaml` | `cache_image_remoteclip.yaml` | `caches/image_remoteclip` |
+| `text_cache_siglip2.yaml` | `cache_image_siglip2.yaml` | `caches/image_siglip2` |
 
 The adapted recipe also needs `results:train/text/georsclip_git10m.pt` from `train/config_text.yaml`.
 GeoRSCLIP and RemoteCLIP require the checkpoints named in their `encoder` mappings under
@@ -129,11 +137,35 @@ each `output`; comparison caches live under `parameters.cache`.
 
 ## Comparison notes
 
-Supply `references/cascade/lores96.gallery.npy` and `references/cascade/lores96.query.npy` below
-`$GEODIVE_DATA_ROOT`. They must be numeric `[N,D]` and `[Q,D]` arrays with equal widths, aligned to the
-image cache's gallery and query row order. ZoomEye also requires the supplied
-`references/zoomeye/zoomeye_500_manifest.jsonl`; the [launcher guide](../launch/README.md) defines its
-fields and alignment. No shipped command builds these comparison inputs.
+The cascade reads `parameters.cheap_cache`, an image-cache stem whose `node_emb` and `query_emb`
+provide the cheap gallery and queries. `cache_image_lores96.yaml` runs the released checkpoint at
+96 pixels over the same gallery and query crops as `cache_image.yaml`. The comparison requires the
+same ordered node ids, query ids, target indices, categories, and areas in both caches. Its summary
+identifies the cheap encoder as `lores96`; the configured FLOP and latency ratios set its cost.
+
+```bash
+uv run python run/cache.py --config run/configs/cache_image.yaml
+uv run python run/cache.py --config run/configs/cache_image_lores96.yaml
+uv run python run/compare.py --config run/configs/compare_cascade.yaml
+```
+
+`zoomeye.manifest` rebuilds the image cache's evaluation sample from its dataset, sampling, and crop
+metadata. Image caches record the dataset builder and its options alongside these settings. The
+producer verifies gallery and query alignment, selects `parameters.subset_size` queries with
+`parameters.selection_seed`, and hashes their RGB crops. Selection covers sites first, permits two
+queries per site, then relaxes that cap only when needed. It balances depth, within-depth area
+quartiles, and category buckets; categories represented fewer than five times become `other_rare`.
+
+```bash
+uv run python run/cache.py --config run/configs/cache_image.yaml
+uv run python run/compare.py --config run/configs/compare_zoomeye_manifest.yaml
+uv run python run/compare.py --config run/configs/compare_zoomeye_llava.yaml
+```
+
+The manifest recipe writes `compare/zoomeye_500.manifest.jsonl` and a summary at
+`compare/zoomeye_500.json` with hashes, a stratification audit, and selection exceptions. Both ZoomEye
+comparison recipes read that artifact; `compare_zoomeye_qwen3.yaml` selects the other endpoint model.
+The [launcher guide](../launch/README.md) describes the manifest fields and serving prerequisites.
 
 Current preset tokens have stage-specific roles:
 
@@ -142,7 +174,7 @@ Current preset tokens have stage-specific roles:
 | Image descent labels | `image.adaptive_maxsim`, `image.adaptive_fine`, `image.budget_sweep`, `image.direct_l2_control`, `image.mechanism_arms`, `image.router_all_arms`, `image.tdm_paper` | Free-form labels copied into descent output metadata. |
 | Text descent/rerank labels | `text.ablation_s74`, `text.adaptive_s74`, `text.gallery_s74_ext`, `text.tower_s74` | Free-form labels copied into descent or rerank output metadata. |
 | Paper rerank labels | `paper.adaptive`, `paper.canonical`, `paper.exhaustive`, `paper.visited` | Free-form labels copied into rerank output metadata. |
-| Registered comparison dispatch | `baselines.paper`, `cascade.paper`, `mechanisms.admissibility`, `mechanisms.paper`, `otm.image_fullgrid`, `otm.image_sizeaware_control`, `otm.text_s74`, `rl_pointer.image_ninecell`, `rl_pointer.text_s74`, `sampled_target_bias.paper`, `tdm.paper`, `vas.paper_fullgrid`, `zoomeye.llava_caption_first_tiles4`, `zoomeye.qwen3_caption_first_tiles4` | Validated registry keys that select comparison code and an exact parameter schema. |
+| Registered comparison dispatch | `baselines.paper`, `cascade.paper`, `mechanisms.admissibility`, `mechanisms.paper`, `otm.image_fullgrid`, `otm.image_sizeaware_control`, `otm.text_s74`, `rl_pointer.image_ninecell`, `rl_pointer.text_s74`, `sampled_target_bias.paper`, `tdm.paper`, `vas.paper_fullgrid`, `zoomeye.manifest`, `zoomeye.llava_caption_first_tiles4`, `zoomeye.qwen3_caption_first_tiles4` | Validated registry keys that select comparison code and an exact parameter schema. |
 
 ### Pointer recipe
 
