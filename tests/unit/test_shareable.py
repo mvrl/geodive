@@ -81,18 +81,28 @@ def test_stripped_tree_imports_and_every_script_dry_runs(tmp_path: Path) -> None
 
 
 def test_untracked_files_never_enter_the_shareable_tree(tmp_path) -> None:
-    """An untracked working-tree file must not be copied into the shareable tree."""
-    leak = ROOT / "untracked_local_note.txt"
-    leak.write_text("local material\n", encoding="ascii")
+    """An untracked source file stays untouched and out of the built tree."""
+    source = tmp_path / "source"
+    subprocess.run(
+        ["git", "clone", "--quiet", "--shared", "--no-tags", str(ROOT), str(source)],
+        check=True, capture_output=True, text=True,
+    )
+    probe = source / f"untracked_shareable_probe_{tmp_path.name}.txt"
+    probe_content = b"local material\n"
+    probe.write_bytes(probe_content)
+    status = subprocess.run(
+        ["git", "status", "--short", "--untracked-files=all", "--", probe.name],
+        cwd=source, check=True, capture_output=True, text=True,
+    )
+    assert status.stdout == f"?? {probe.name}\n"
+
     target = tmp_path / "shareable"
-    try:
-        subprocess.run(
-            [sys.executable, str(ROOT / "tools/make_shareable.py"), str(target)],
-            check=True, capture_output=True,
-        )
-        assert not (target / leak.name).exists()
-    finally:
-        leak.unlink(missing_ok=True)
+    subprocess.run(
+        [sys.executable, str(source / "tools/make_shareable.py"), str(target)],
+        cwd=source, check=True, capture_output=True, text=True,
+    )
+    assert probe.read_bytes() == probe_content
+    assert not (target / probe.name).exists()
 
 
 def test_the_strip_never_removes_an_artifact_the_gate_verifies() -> None:

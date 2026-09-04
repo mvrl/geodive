@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from geodive.cache.config import CacheConfig, load_cache_config
 from geodive.comparisons.config import load_compare_config
@@ -30,6 +31,54 @@ SHIPPED_CONFIGS = sorted([
     *(ROOT / "train").glob("*.yaml"),
     *(ROOT / "paper/configs").glob("*.yaml"),
 ])
+
+
+def _differing_leaf_paths(
+    left: Any, right: Any, prefix: tuple[str, ...] = (),
+) -> set[str]:
+    if isinstance(left, dict) and isinstance(right, dict):
+        differences = set()
+        for key in left.keys() | right.keys():
+            path = (*prefix, str(key))
+            if key not in left:
+                differences.update(_leaf_paths(right[key], path))
+            elif key not in right:
+                differences.update(_leaf_paths(left[key], path))
+            else:
+                differences.update(_differing_leaf_paths(left[key], right[key], path))
+        return differences
+    return {".".join(prefix)} if left != right else set()
+
+
+def _leaf_paths(value: Any, prefix: tuple[str, ...]) -> set[str]:
+    if isinstance(value, dict) and value:
+        return {
+            path
+            for key, child in value.items()
+            for path in _leaf_paths(child, (*prefix, str(key)))
+        }
+    return {".".join(prefix)}
+
+
+def _raw_config(name: str) -> dict[str, Any]:
+    value = yaml.safe_load((ROOT / "paper/configs" / name).read_text(encoding="utf-8"))
+    assert isinstance(value, dict)
+    return value
+
+
+def test_publication_profile_raw_config_differences_are_intentional() -> None:
+    tables = _raw_config("tables.yaml")
+    camera_tables = _raw_config("tables_camera_ready.yaml")
+    verify = _raw_config("verify.yaml")
+    camera_verify = _raw_config("verify_camera_ready.yaml")
+
+    assert _differing_leaf_paths(tables, camera_tables) == {
+        "profile", "reference_ledgers", "reference_tables",
+    }
+    assert _differing_leaf_paths(verify, camera_verify) == {"report_config"}
+    for config in (verify, camera_verify):
+        assert config["run_id"] == "verify-bundle"
+        assert config["output"] == "verify/gate.json"
 
 
 def _loader(path: Path):
