@@ -147,10 +147,15 @@ def validate_compare_config(config: Any) -> None:
 
 def _runtime_values(raw: dict[str, Any]) -> dict[str, Any]:
     preset = str(raw.get("preset", ""))
-    if not preset.startswith("zoomeye."):
-        return raw
     result = dict(raw)
     parameters = dict(result.get("parameters", {}))
+    metadata = COMPARISON_PRESETS.get(preset)
+    if metadata is not None:
+        for key, value in metadata.defaults.items():
+            parameters.setdefault(key, value)
+    result["parameters"] = parameters
+    if not preset.startswith("zoomeye."):
+        return result
     for key in _DERIVED_ZOOMEYE_KEYS:
         if key in parameters:
             raise ConfigError(

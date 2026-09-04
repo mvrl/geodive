@@ -10,6 +10,7 @@ from typing import Any
 
 import numpy as np
 
+from geodive.comparisons.registry import COMPARISON_PRESETS
 from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.protocol import paired_site_bootstrap
 from geodive.records import (
@@ -73,7 +74,10 @@ def _index(records: Sequence[CanonicalRecord]) -> dict[tuple[int, int, str, floa
 def evaluate(request: OverlapRequest):
     """Compute paired deltas and emit both matched populations."""
     left, right = _index(request.canonical), _index(request.heldout)
-    parameters = request.parameters
+    parameters = {
+        **COMPARISON_PRESETS["adapter_overlap.paper"].defaults,
+        **request.parameters,
+    }
     selected_left = {
         key for key in left
         if key[2] in parameters["arms"]
@@ -120,7 +124,8 @@ def evaluate(request: OverlapRequest):
                 canonical = [pair[0].metrics["rank"] <= cutoff for pair in matched]
                 heldout = [pair[1].metrics["rank"] <= cutoff for pair in matched]
                 deltas[f"{arm}/{pct:g}/R@{cutoff}"] = paired_site_bootstrap(
-                    site, heldout, canonical, n_boot=parameters["n_boot"], scale=100.0,
+                    site, heldout, canonical, n_boot=parameters["n_boot"],
+                    seed=int(parameters["bootstrap_seed"]), scale=100.0,
                 ).as_dict()
     records = canonical_records(arms, rows)
     return comparison_output(records, preset="adapter_overlap.paper", dataset="adapter_overlap",
