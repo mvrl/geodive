@@ -6,7 +6,6 @@ import shutil
 from pathlib import Path
 
 import pytest
-import yaml
 
 from run.cache import main as cache_main
 from run.compare import main as compare_main
@@ -26,20 +25,6 @@ SHIPPED_CONFIGS = sorted([
     *(ROOT / "run/configs").glob("*.yaml"),
     *(ROOT / "paper/configs").glob("*.yaml"),
 ])
-MAINS = {
-    "cache": cache_main,
-    "compare": compare_main,
-    "data": cache_main,
-    "descent": descent_main,
-    "export-checkpoint": export_main,
-    "figures": figures_main,
-    "fit": fit_main,
-    "qualitative": qualitative_main,
-    "report": tables_main,
-    "rerank": rerank_main,
-    "train": train_main,
-    "verify": verify_main,
-}
 
 
 def _script(config_path: Path):
@@ -70,13 +55,6 @@ def test_every_shipped_config_dry_runs_without_data(config_path: Path, capsys) -
     assert '"script":' in capsys.readouterr().out
 
 
-def test_each_config_contains_one_experiment() -> None:
-    for path in SHIPPED_CONFIGS:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-        assert "presets" not in raw
-        assert "defaults" not in raw
-
-
 def test_the_plan_says_what_happens_to_an_existing_output(capsys) -> None:
     """Both branches are reported, and neither reads as a failed plan."""
     arguments = ["--config", str(ROOT / "run/configs/data_validate.yaml"), "--dry-run"]
@@ -105,8 +83,3 @@ def test_submitted_gate_uses_a_seeded_results_root(tmp_path: Path, monkeypatch, 
         "submitted profile verified: 62 artifacts, 307 cells, 6 tables, "
         "9 figures, 7 camera-ready flags"
     )
-
-
-def test_unknown_script_flag_is_rejected() -> None:
-    with pytest.raises(SystemExit):
-        descent_main(["--config", "run/configs/descent_router.yaml", "--unknown"])

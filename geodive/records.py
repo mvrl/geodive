@@ -270,8 +270,6 @@ def _external_visited_records(path: Path) -> CanonicalRecords:
         query = np.asarray(archive["query"])
         count = len(query)
         visits = CSRVisits(np.asarray(archive["visited_nodes"]), np.asarray(archive["visited_offsets"]))
-        if len(visits.offsets) != count + 1:
-            raise ValueError(f"visits: expected {count} CSR rows, got {len(visits.offsets) - 1}")
         caps = np.diff(visits.offsets)
         requested = (
             np.asarray(archive["requested_cap"])

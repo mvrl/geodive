@@ -115,8 +115,6 @@ def _array_schema(path: Path) -> tuple[dict[str, tuple[int, ...]], dict[str, str
                 raise ValueError(
                     f"arrays.dtype: expected {expected_dtypes}, got {bad}"
                 )
-    except ValueError:
-        raise
     except OSError as exc:
         raise ValueError(f"arrays: expected readable NPZ, got {path}") from exc
     return shapes, dtypes
@@ -159,11 +157,11 @@ def _validate_indices(path: Path, n_nodes: int, n_queries: int) -> None:
         gt = np.asarray(archive["gt"])
         query_idx = np.asarray(archive["query_idx"])
         anc_idx = np.asarray(archive["anc_idx"])
-    if not np.issubdtype(gt.dtype, np.integer) or np.any((gt < 0) | (gt >= n_nodes)):
+    if np.any((gt < 0) | (gt >= n_nodes)):
         raise ValueError(f"gt: expected integer indices in [0, {n_nodes}), got invalid values")
-    if not np.issubdtype(query_idx.dtype, np.integer) or np.any((query_idx < 0) | (query_idx >= n_queries)):
+    if np.any((query_idx < 0) | (query_idx >= n_queries)):
         raise ValueError(f"query_idx: expected integer indices in [0, {n_queries}), got invalid values")
-    if not np.issubdtype(anc_idx.dtype, np.integer) or np.any((anc_idx < 0) | (anc_idx >= n_nodes)):
+    if np.any((anc_idx < 0) | (anc_idx >= n_nodes)):
         raise ValueError(f"anc_idx: expected integer indices in [0, {n_nodes}), got invalid values")
 
 

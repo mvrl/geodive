@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -176,13 +176,6 @@ def _resample_draws(site: np.ndarray, n_boot: int, seed: int):
         yield site_block_indices(site, rng)
 
 
-def _statistic(values: Sequence[float] | Callable[[np.ndarray], float]) -> Callable[[np.ndarray], float]:
-    if callable(values):
-        return values
-    array = np.asarray(values, dtype=np.float64)
-    return lambda indices: float(array[indices].mean())
-
-
 def _validate_bootstrap(site: np.ndarray, n_boot: int, alpha: float) -> None:
     if len(site) == 0:
         raise ValueError("site: expected at least one record, got empty")
@@ -194,8 +187,8 @@ def _validate_bootstrap(site: np.ndarray, n_boot: int, alpha: float) -> None:
 
 def paired_site_bootstrap(
     site: Sequence[int],
-    a: Sequence[float] | Callable[[np.ndarray], float],
-    b: Sequence[float] | Callable[[np.ndarray], float],
+    a: Sequence[float],
+    b: Sequence[float],
     *,
     n_boot: int = 1000,
     alpha: float = 0.05,
@@ -205,16 +198,18 @@ def paired_site_bootstrap(
     """Bootstrap a paired difference using one shared site draw per replicate."""
     sites = np.asarray(site)
     _validate_bootstrap(sites, n_boot, alpha)
-    if not callable(a) and len(a) != len(sites):
+    if len(a) != len(sites):
         raise ValueError(f"a: expected {len(sites)} values, got {len(a)}")
-    if not callable(b) and len(b) != len(sites):
+    if len(b) != len(sites):
         raise ValueError(f"b: expected {len(sites)} values, got {len(b)}")
-    stat_a, stat_b = _statistic(a), _statistic(b)
+    a_values = np.asarray(a, dtype=np.float64)
+    b_values = np.asarray(b, dtype=np.float64)
     all_indices = np.arange(len(sites))
-    a_observed = stat_a(all_indices) * scale
-    b_observed = stat_b(all_indices) * scale
+    a_observed = float(a_values[all_indices].mean()) * scale
+    b_observed = float(b_values[all_indices].mean()) * scale
     deltas = np.asarray(
-        [(stat_a(draw) - stat_b(draw)) * scale for draw in _resample_draws(sites, n_boot, seed)],
+        [(float(a_values[draw].mean()) - float(b_values[draw].mean())) * scale
+         for draw in _resample_draws(sites, n_boot, seed)],
         dtype=np.float64,
     )
     return BootstrapResult(
@@ -232,7 +227,7 @@ def paired_site_bootstrap(
 
 def site_bootstrap_ci(
     site: Sequence[int],
-    values: Sequence[float] | Callable[[np.ndarray], float],
+    values: Sequence[float],
     *,
     n_boot: int = 1000,
     alpha: float = 0.05,
@@ -242,12 +237,12 @@ def site_bootstrap_ci(
     """Provide the absolute interval companion imported by paper aggregation."""
     sites = np.asarray(site)
     _validate_bootstrap(sites, n_boot, alpha)
-    if not callable(values) and len(values) != len(sites):
+    if len(values) != len(sites):
         raise ValueError(f"values: expected {len(sites)} values, got {len(values)}")
-    statistic = _statistic(values)
-    observed = statistic(np.arange(len(sites))) * scale
+    array = np.asarray(values, dtype=np.float64)
+    observed = float(array[np.arange(len(sites))].mean()) * scale
     draws = np.asarray(
-        [statistic(draw) * scale for draw in _resample_draws(sites, n_boot, seed)],
+        [float(array[draw].mean()) * scale for draw in _resample_draws(sites, n_boot, seed)],
         dtype=np.float64,
     )
     return observed, float(np.quantile(draws, alpha / 2)), float(np.quantile(draws, 1 - alpha / 2))

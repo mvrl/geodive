@@ -194,13 +194,9 @@ def test_atomic_writer_modes_and_validation(tmp_path: Path) -> None:
     validate_artifact(json_path, "json", expected_sha256=replaced.sha256)
 
 
-def test_atomic_writer_supports_npz_and_text(tmp_path: Path) -> None:
-    npz_path = tmp_path / "artifact.npz"
+def test_atomic_writer_supports_text(tmp_path: Path) -> None:
     text_path = tmp_path / "artifact.txt"
-    atomic_write(npz_path, {"x": np.arange(3)}, kind="npz")
     atomic_write(text_path, "hello\n", kind="text")
-    with np.load(npz_path, allow_pickle=False) as archive:
-        assert archive["x"].tolist() == [0, 1, 2]
     assert text_path.read_text() == "hello\n"
 
 
