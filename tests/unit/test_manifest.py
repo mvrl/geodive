@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from geodive.io import resolve_portable_path, sha256_file
+from geodive.io import sha256_file
 from geodive.publication.config import load_report_config
 from geodive.publication.assets import TABLE_FILES
 from geodive.publication.publish import _asset_artifacts, _external_inputs
+from tests.reference_inventory import require
 
 ROOT = Path(__file__).parents[2]
 SUBMITTED = ROOT / "paper/submitted"
@@ -67,11 +67,16 @@ def test_manifest_declares_all_asset_ids_and_valid_configs() -> None:
         if source["available"]:
             assert source["bytes"] > 0
             assert len(source["sha256"]) == 64
-            reference = os.environ.get("GEODIVE_REFERENCE_ROOT")
-            if reference:
-                _assert_identity(resolve_portable_path(source["path"], {"data": reference}), source)
         else:
             assert source["required_profiles"] == ["camera_ready"]
+
+
+@pytest.mark.reference
+def test_manifest_available_external_inputs_match_reference_bundle(reference_root: Path) -> None:
+    manifest = json.loads((SUBMITTED / "manifest.json").read_text())
+    for source in manifest["external_inputs"]:
+        if source["available"]:
+            _assert_identity(require(reference_root, source["path"]), source)
 
 
 def test_manifest_checksum_rejects_same_size_artifact_mutation(tmp_path: Path) -> None:

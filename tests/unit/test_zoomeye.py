@@ -41,6 +41,7 @@ from geodive.comparisons.zoomeye.search import (
 )
 from geodive.comparisons.config import CompareConfig, load_compare_config
 from geodive.tree import PyramidTree, child_ids
+from tests.reference_inventory import require
 
 ROOT = Path(__file__).parents[2]
 GOLDENS = json.loads((ROOT / "tests/fixtures/zoomeye_goldens.json").read_text())
@@ -270,9 +271,7 @@ def test_run_records_follow_comparison_contract() -> None:
 
 @pytest.mark.reference
 def test_canonical_manifest_first_fifty_query_ids(reference_root: Path) -> None:
-    path = reference_root / "results_pull/zoomeye_system/zoomeye_500_manifest.jsonl"
-    if not path.is_file():
-        pytest.skip(f"ZoomEye manifest is missing: {path}")
+    path = require(reference_root, "zoomeye_manifest")
     _, rows = load_manifest(path)
     actual = [
         {"parent_pool_index": row["parent_pool_index"], "inst_id": row["inst_id"]}

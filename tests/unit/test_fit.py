@@ -316,6 +316,9 @@ def test_tdm_base_seed_fit_matches_frozen_source_path(real_tdm_base_fits) -> Non
         real_tdm_base_fits[0], real_tdm_base_fits[1], expected,
         fixture["platform_fingerprint"],
     )
+
+
+@pytest.mark.reference
 def test_corrected_tdm_beam_matches_frozen_old_cpu_rows(
     real_fits, bound_cache_stem: Path,
 ) -> None:
