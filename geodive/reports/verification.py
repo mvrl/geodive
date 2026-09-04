@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ast
 import hashlib
 import json
 from collections.abc import Mapping
@@ -26,6 +25,14 @@ def _check(name: str, status: str, **details: Any) -> dict[str, Any]:
     return {"name": name, "status": status, **details}
 
 
+def _external_root_mounted(value: str, path_roots: Mapping[str, Path]) -> bool:
+    name, separator, _relative = value.partition(":")
+    if not separator or name != "data":
+        return True
+    root = path_roots[name]
+    return root.is_dir() and next(root.iterdir(), None) is not None
+
+
 def _identities(report: ReportConfig) -> dict[str, Any]:
     manifest = load_json(Path(report.output) / report.manifest)
     deployed = roots()
@@ -37,7 +44,11 @@ def _identities(report: ReportConfig) -> dict[str, Any]:
     if manifest.get("profile") != report.profile:
         failures.append(f"profile expected {report.profile}, got {manifest.get('profile')}")
     for asset, entry in manifest.get("assets", {}).items():
-        for artifact in entry.get("artifacts", []):
+        artifacts = entry.get("artifacts")
+        if not isinstance(artifacts, list) or not artifacts:
+            failures.append(f"{asset}.artifacts: expected non-empty list, got {artifacts!r}")
+            continue
+        for artifact in artifacts:
             path = resolve_portable_path(artifact["path"], path_roots)
             if not path.is_file():
                 if not artifact.get("external", False):
@@ -51,10 +62,16 @@ def _identities(report: ReportConfig) -> dict[str, Any]:
             continue
         path = resolve_portable_path(source["path"], path_roots)
         if not path.is_file():
+            if _external_root_mounted(source["path"], path_roots):
+                failures.append(
+                    f"external_inputs.{source.get('name')}: expected file, got missing {path}"
+                )
             continue
         checked += 1
         if path.stat().st_size != source["bytes"] or sha256_file(path) != source["sha256"]:
             failures.append(f"external input identity mismatch {path}")
+    if checked == 0:
+        failures.append("identities.artifacts: expected at least one checked artifact, got 0")
     status = "pass" if not failures else "fail"
     return _check("identities", status, assets=len(manifest.get("assets", {})),
                   artifacts=checked, external_available=sum(
@@ -72,8 +89,8 @@ def _cells(report: ReportConfig) -> dict[str, Any]:
     failures = {name: counts.get(name) for name, count in expected.items() if counts.get(name) != count}
     missing = sorted(set(report.inline_ledgers).difference(counts))
     unexpected_ledgers = sorted(set(counts).difference(report.inline_ledgers))
-    reference_root = Path(report.output) / "reference_ledgers"
-    comparison = _ledger_changes(ledgers, reference_root, report.profile)
+    reference_root = Path(report.output) / report.reference_ledgers
+    comparison = _ledger_changes(ledgers, reference_root)
     changes = comparison["changes"]
     unexpected = [row for row in changes if not row["expected_change"]]
     literal_mismatches = sorted({row["ledger"] for row in changes})
@@ -90,9 +107,8 @@ def _cells(report: ReportConfig) -> dict[str, Any]:
 
 
 def _ledger_changes(
-    ledgers: Mapping[str, Mapping[str, Any]], reference_root: Path, profile: str,
+    ledgers: Mapping[str, Mapping[str, Any]], reference_root: Path,
 ) -> dict[str, Any]:
-    allowed = {"s_t9"} if profile == "camera_ready" else set()
     reference_names = {path.stem for path in reference_root.glob("*.json")}
     actual_names = set(ledgers)
     rows, compared = [], 0
@@ -106,7 +122,7 @@ def _ledger_changes(
                 continue
             rows.append({"ledger": name, "field": key, "submitted": submitted.get(key),
                          "current": current.get(key), "tolerance": "exact display literal",
-                         "expected_change": name in allowed})
+                         "expected_change": False})
     return {
         "changes": rows, "compared": compared,
         "missing_references": sorted(actual_names.difference(reference_names)),
@@ -128,9 +144,8 @@ def _tables(report: ReportConfig) -> dict[str, Any]:
         if current_text != reference_text:
             differences[filename] = {"generated_sha256": sha256_file(path),
                                      "reference_sha256": sha256_file(reference)}
-    allowed = {"supp_tab_encoders.tex", "supp_tab_strata.tex", "supp_tab_main_full.tex",
-               "tab_ablation_joint.tex", "tab_rerank.tex"} if report.profile == "camera_ready" else set()
-    unexpected = sorted(set(differences).difference(allowed))
+    allowed: set[str] = set()
+    unexpected = sorted(differences)
     missing_actual = sorted(expected.difference(actual))
     missing_references = sorted(expected.difference(references))
     unexpected_actual = sorted(actual.difference(expected))
@@ -192,34 +207,19 @@ def _camera_flags(report: ReportConfig) -> dict[str, Any]:
                   invalid=invalid, snapshot_availability=snapshot_availability)
 
 
-def _repository(verify: VerifyConfig) -> dict[str, Any]:
-    root = Path(verify.references["source_root"])
-    failures, modules, functions = [], 0, 0
-    for path in root.rglob("*.py"):
-        lines, tree = path.read_text(encoding="utf-8").splitlines(), ast.parse(path.read_text(encoding="utf-8"))
-        modules += 1
-        if len(lines) > 600:
-            failures.append(f"{path}: {len(lines)} lines")
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                functions += 1
-                if node.end_lineno and node.end_lineno - node.lineno + 1 > 60:
-                    failures.append(f"{path}:{node.lineno}: function {node.name}")
-    lock_ok = Path(verify.references["lock"]).is_file()
-    if not lock_ok:
-        failures.append("lock missing")
-    return _check("repository", "pass" if not failures else "fail", modules=modules,
-                  functions=functions, lock=lock_ok, failures=failures)
-
-
 def _digest(value: Any) -> str:
     payload = json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
 
 
 def _source_digest(root: Path) -> str:
+    if not root.is_dir():
+        raise ValueError(f"source_root: expected directory, got {root}")
+    paths = sorted(root.rglob("*.py"))
+    if not paths:
+        raise ValueError(f"source_root: expected Python modules, got 0 under {root}")
     digest = hashlib.sha256()
-    for path in sorted(root.rglob("*.py")):
+    for path in paths:
         digest.update(str(path.relative_to(root)).encode("utf-8"))
         digest.update(path.read_bytes())
     return digest.hexdigest()
@@ -245,7 +245,6 @@ SUMMARY_COUNTS = {
     "tables": lambda row: f"{row['compared']} tables",
     "figures": lambda row: f"{row['references']} figures",
     "camera_ready_flags": lambda row: f"{len(row['flags'])} camera-ready flags",
-    "repository": lambda row: f"{row['modules']} modules",
 }
 
 
@@ -267,7 +266,6 @@ def run_verification(config: VerifyConfig, report: ReportConfig, mode: str) -> A
         "identities": lambda: _identities(report),
         "cells": lambda: _cells(report), "tables": lambda: _tables(report),
         "figures": lambda: _figures(report), "camera_ready_flags": lambda: _camera_flags(report),
-        "repository": lambda: _repository(config),
     }
     rows = [checks[name]() for name in VERIFY_CHECKS]
     failures = [row["name"] for row in rows if row["status"] != "pass"]

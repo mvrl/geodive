@@ -11,7 +11,7 @@ from geodive.config import ConfigError, ScriptConfig, load_mapping, load_typed_c
 
 VERIFY_CHECKS = (
     "identities", "cells", "tables", "figures",
-    "camera_ready_flags", "repository",
+    "camera_ready_flags",
 )
 
 
@@ -34,11 +34,11 @@ class ReportConfig(ScriptConfig):
     bundle_inputs: Mapping[str, str]
     emitters: tuple[str, ...]
     inline_ledgers: tuple[str, ...]
+    reference_ledgers: str
     reference_tables: str
     submitted_values: str
     manifest: str
     provenance: str
-    publish_policy: str
     costs: ReportCostOptions
 
 
@@ -53,8 +53,6 @@ class VerifyConfig(ScriptConfig):
 def _validate_report(config: ReportConfig) -> None:
     if config.profile not in {"submitted", "camera_ready"}:
         raise ConfigError(f"profile: expected submitted or camera_ready, got {config.profile}")
-    if config.publish_policy not in {"replace", "validate"}:
-        raise ConfigError(f"publish_policy: expected replace or validate, got {config.publish_policy}")
     if any(value <= 0 for value in dataclasses.astuple(config.costs)):
         raise ConfigError(f"costs: expected positive values, got {list(dataclasses.astuple(config.costs))}")
 

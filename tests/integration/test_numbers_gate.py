@@ -24,6 +24,10 @@ from geodive.reports.numbers_gate import (
     otm_profile_gate,
     router_profile_reference,
 )
+from geodive.reports.numbers_gate.cells import display_equal
+from geodive.reports.numbers_gate import profiles as profile_checks
+from geodive.reports.numbers_gate import rerank as rerank_checks
+import tests.gates as gate_checks
 from tests.gates import compare_numbers
 
 
@@ -53,6 +57,34 @@ def _synthetic_files(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
 
 def _write_json(path: Path, value: dict) -> None:
     path.write_text(json.dumps(value), encoding="utf-8")
+
+
+def _fixed_tdm(value: float = 0.0) -> dict:
+    metrics = ("reach", "R@1", "R@5", "R@10")
+    return {
+        key: {metric: {"percent_float64": value} for metric in metrics}
+        for key in ("5.0", "10.0", "25.0")
+    }
+
+
+def _reference_with_actual_caps(reference: Path, actual: Path, output: Path) -> None:
+    current = gate_checks.current_records(actual)
+    caps = {
+        (int(current.seed[index]), int(current.query[index]), str(current.arm[index]),
+         round(float(current.budget[index]), 8)): int(current.realized_cap[index])
+        for index in range(len(current.arm))
+    }
+    with np.load(reference, allow_pickle=False) as archive:
+        payload = {key: np.asarray(archive[key]) for key in archive.files}
+    names = [value.decode() if isinstance(value, bytes) else str(value)
+             for value in payload["arms"]]
+    payload["enc"] = np.asarray([
+        caps.get((int(seed), int(query), names[int(arm)], round(float(pct), 8)), 0)
+        for seed, query, arm, pct in zip(
+            payload["seed"], payload["query"], payload["arm"], payload["pct"], strict=True,
+        )
+    ])
+    np.savez(output, **payload)
 
 
 def _current(
@@ -124,10 +156,12 @@ def test_real_loaded_heads_match_reference_endpoints_on_subset(
     )
     result = run_descent(data, options, head_bundle=bundle)
     records = tmp_path / "real.records.npz"
+    reference = tmp_path / "router_with_caps.npz"
     summary = tmp_path / "real.json"
     write_canonical_records(records, result.records)
+    _reference_with_actual_caps(router_records, records, reference)
     atomic_write(summary, {"metrics": {"table": result.table, "selection": []}}, kind="json")
-    gate = compare_numbers(summary, records, router_summary, router_records)
+    gate = compare_numbers(summary, records, router_summary, reference)
     assert gate["records"]["status"] == "pass"
     assert gate["records"]["exact"] == len(result.records)
 
@@ -201,6 +235,82 @@ def test_otm_camera_ready_profile_requires_exact_records() -> None:
     assert otm_profile_gate("camera_ready", exact)["status"] == "fail"
 
 
+@pytest.mark.parametrize("missing", ["total", "differing", "max_cell_delta"])
+def test_otm_profile_gate_requires_complete_observations(missing: str) -> None:
+    observation = {"total": 1, "differing": 0, "max_cell_delta": 0.0}
+    observation.pop(missing)
+    with pytest.raises(ValueError, match=f"observations.otm_r0: expected.*got missing.*{missing}"):
+        otm_profile_gate("camera_ready", {"otm_r0": observation})
+
+
+def test_tdm_cells_require_all_metrics_and_replace_router_cells() -> None:
+    incomplete = _fixed_tdm()
+    incomplete["5.0"].pop("R@5")
+    with pytest.raises(ValueError, match="tdm_verification.fixed.5.0"):
+        profile_checks._tdm_cells({"full_precision_cells": {"fixed": incomplete}})
+
+    metrics = {name: 1.0 for name in ("reach", "R@1", "R@5", "R@10")}
+    router = {"table": {"tdm": {
+        "5.0": {**metrics, "inherited": 9.0}, "10.0": metrics,
+        "15.0": {**metrics, "pass_through": 15.0}, "25.0": metrics,
+    }}}
+    selected = router_profile_reference(
+        "submitted", router, router, {"full_precision_cells": {"fixed": _fixed_tdm()}},
+    )["table"]["tdm"]
+    assert set(selected["5.0"]) == set(metrics)
+    assert selected["15.0"]["pass_through"] == 15.0
+
+
+def test_camera_ready_numbers_gate_rejects_topology_loss(tmp_path: Path) -> None:
+    actual_summary, actual_records, reference_summary, reference_records = _synthetic_files(tmp_path)
+    actual = json.loads(actual_summary.read_text(encoding="utf-8"))
+    actual["metrics"]["table"]["cosine"]["5.0"].pop("R@5")
+    _write_json(actual_summary, actual)
+    reference = json.loads(reference_summary.read_text(encoding="utf-8"))
+    reference["table"]["tdm"] = {
+        key: {metric: 0.0 for metric in ("reach", "R@1", "R@5", "R@10")}
+        for key in ("5.0", "10.0", "25.0")
+    }
+    _write_json(reference_summary, reference)
+    tdm = tmp_path / "tdm.json"
+    _write_json(tdm, {"full_precision_cells": {"fixed": _fixed_tdm()}})
+    result = compare_numbers(
+        actual_summary, actual_records, reference_summary, reference_records,
+        profile="camera_ready", tdm_reference=tdm,
+    )
+    assert result["status"] == "fail"
+    assert any(row.get("status") == "missing"
+               for row in result["differences_from_submitted"])
+
+
+def test_reference_records_require_caps(tmp_path: Path) -> None:
+    path = tmp_path / "reference.npz"
+    np.savez(
+        path, arms=np.asarray(["cosine"]), arm=np.asarray([0]), seed=np.asarray([0]),
+        query=np.asarray([1]), reached=np.asarray([1]), rank=np.asarray([1]),
+    )
+    with pytest.raises(ValueError, match="reference records: expected enc column"):
+        gate_checks.reference_records(path)
+
+
+def test_selection_tau_is_exact_and_display_values_must_be_numeric() -> None:
+    actual = {"selection": [{"seed": 0, "fold": 0, "arm": "sizeaware", "tau": 1e6}]}
+    reference = {
+        "selection": [{"seed": 0, "fold": 0, "arm": "sizeaware", "tau": 1e6 + 1e-4}]
+    }
+    assert gate_checks.selection_gate(actual, reference)["status"] == "fail"
+    with pytest.raises(ValueError, match="display values: expected numeric values"):
+        display_equal("malformed", "malformed", 2)
+
+
+def test_required_rerank_table_rejects_missing_or_empty_mapping(tmp_path: Path) -> None:
+    path = tmp_path / "reference.json"
+    for payload in ({}, {"table": {}}):
+        _write_json(path, payload)
+        with pytest.raises(ValueError, match="reference.json.table: expected non-empty mapping"):
+            rerank_checks._required_table(path)
+
+
 def test_ranker_is_part_of_record_identity(tmp_path: Path) -> None:
     rank = np.asarray([1, 2])
     ranker = np.asarray(["plain", "maxsim"])
@@ -242,11 +352,12 @@ def test_submitted_one_unit_boundary_reports_differing_count(tmp_path: Path) -> 
     _current(tmp_path / "actual.npz", actual_rank); _reference(tmp_path / "reference.npz", reference_rank)
     actual = {"table": {
         "sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}},
-        "tdm": {key: {"reach": 0.0} for key in ("5.0", "10.0", "25.0")},
+        "tdm": {key: {metric: 0.0 for metric in ("reach", "R@1", "R@5", "R@10")}
+                for key in ("5.0", "10.0", "25.0")},
     }}
     reference = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 99.99}},
                      "tdm": {key: {} for key in ("5.0", "10.0", "25.0")}}}
-    fixed = {key: {"reach": {"percent_float64": 0.0}} for key in ("5.0", "10.0", "25.0")}
+    fixed = _fixed_tdm()
     _write_json(tmp_path / "actual.json", actual); _write_json(tmp_path / "reference.json", reference)
     _write_json(tmp_path / "tdm.json", {"full_precision_cells": {"fixed": fixed}})
     result = compare_numbers(tmp_path / "actual.json", tmp_path / "actual.npz",
@@ -263,11 +374,12 @@ def test_submitted_boundary_rejects_excess_record_drift(tmp_path: Path) -> None:
     _current(tmp_path / "actual.npz", actual_rank); _reference(tmp_path / "reference.npz", reference_rank)
     actual = {"table": {
         "sizeaware": {"5.0": {"reach": 100.0, "R@10": 100.0}},
-        "tdm": {key: {"reach": 0.0} for key in ("5.0", "10.0", "25.0")},
+        "tdm": {key: {metric: 0.0 for metric in ("reach", "R@1", "R@5", "R@10")}
+                for key in ("5.0", "10.0", "25.0")},
     }}
     reference = {"table": {"sizeaware": {"5.0": {"reach": 100.0, "R@10": 99.99}},
                      "tdm": {key: {} for key in ("5.0", "10.0", "25.0")}}}
-    fixed = {key: {"reach": {"percent_float64": 0.0}} for key in ("5.0", "10.0", "25.0")}
+    fixed = _fixed_tdm()
     _write_json(tmp_path / "actual.json", actual); _write_json(tmp_path / "reference.json", reference)
     _write_json(tmp_path / "tdm.json", {"full_precision_cells": {"fixed": fixed}})
     result = compare_numbers(tmp_path / "actual.json", tmp_path / "actual.npz",

@@ -236,7 +236,12 @@ def _external_inputs(config: ReportConfig, paths: Mapping[str, Path]) -> list[di
         candidates = []
         if name in directory_sources:
             for pattern in directory_sources[name]:
-                candidates.extend(sorted(path.glob(pattern)))
+                matches = sorted(path.glob(pattern))
+                if not matches and name in required:
+                    raise ValueError(
+                        f"bundle_inputs.{name}: expected a match for {pattern}, got none"
+                    )
+                candidates.extend(matches)
         else:
             candidates.append(path)
         mapped = [profile for profile, keys in profile_keys.items() if name in keys]
@@ -251,24 +256,30 @@ def _external_inputs(config: ReportConfig, paths: Mapping[str, Path]) -> list[di
     return rows
 
 
-def _asset_artifacts(asset: str, root: Path, paths: Mapping[str, Path]) -> list[dict[str, Any]]:
+def _asset_artifacts(
+    asset: str, root: Path, paths: Mapping[str, Path], config: ReportConfig,
+) -> list[dict[str, Any]]:
     if asset in FIGURES:
         path = root / "reference_figures" / f"{asset.lower().replace('-', '_')}.pdf"
         artifacts = [_artifact(path)]
         input_name = FIGURE_CUSTODY_INPUTS.get(asset)
-        input_path = root / "inputs" / f"{input_name}.json"
-        if input_name is not None and input_path.is_file():
+        if input_name is not None:
+            input_path = root / "inputs" / f"{input_name}.json"
+            if not input_path.is_file():
+                raise ValueError(f"{asset}.custody: expected {input_path}, got missing")
             artifacts.append(_artifact(input_path))
         return artifacts
     if asset in TABLE_INPUT:
         items = [_artifact(root / "inputs" / f"{TABLE_INPUT[asset]}.json")]
         items.extend(_artifact(root / relative) for relative in TABLE_SUPPORT_FILES.get(asset, ()))
         if asset in TABLE_FILE:
-            items.append(_artifact(root / "tables" / f"{TABLE_FILE[asset]}.tex"))
+            filename = f"{TABLE_FILE[asset]}.tex"
+            items.append(_artifact(root / "tables" / filename))
+            items.append(_artifact(root / config.reference_tables / filename))
         ledger = root / "ledgers" / f"{asset.lower().replace('-', '_')}.json"
         if ledger.is_file():
             items.append(_artifact(ledger))
-            frozen = root / "reference_ledgers" / ledger.name
+            frozen = root / config.reference_ledgers / ledger.name
             if frozen.is_file():
                 items.append(_artifact(frozen))
         return items
@@ -289,7 +300,7 @@ def build_manifest(config: ReportConfig, mode: str) -> ArtifactInfo:
            *(f"U-{index}" for index in range(1, 6)))
     assets = {}
     for asset in ids:
-        artifacts = _asset_artifacts(asset, root, paths)
+        artifacts = _asset_artifacts(asset, root, paths, config)
         for artifact in artifacts:
             artifact["consumers"] = [asset]
         assets[asset] = {"producer": _producer(asset), "artifacts": artifacts}

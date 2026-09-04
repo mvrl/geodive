@@ -93,11 +93,19 @@ def otm_profile_gate(
     rows = []
     for arm, source, basis, allowed_differing, expected_total, allowed_delta in limits:
         values = observations.get(arm)
-        total = None if values is None else int(values.get("total", -1))
-        differing = None if values is None else int(values.get("differing", -1))
-        delta = None if values is None else float(values.get("max_cell_delta", math.inf))
-        total_ok = expected_total < 0 or total == expected_total
-        passed = values is not None and total_ok and differing <= allowed_differing and delta <= allowed_delta
+        required = ("total", "differing", "max_cell_delta")
+        missing = [] if values is None else sorted(set(required).difference(values))
+        if values is None or missing:
+            raise ValueError(
+                f"observations.{arm}: expected {list(required)}, got missing {missing or 'row'}"
+            )
+        total, differing = int(values["total"]), int(values["differing"])
+        delta = float(values["max_cell_delta"])
+        total_ok = total > 0 and (expected_total < 0 or total == expected_total)
+        passed = (
+            total_ok and 0 <= differing <= allowed_differing
+            and 0.0 <= delta <= allowed_delta
+        )
         rows.append({
             "arm": arm, "source": source, "basis": basis,
             "total": total, "differing": differing,
@@ -206,10 +214,20 @@ def _tdm_cells(verification: Mapping[str, Any]) -> dict[str, dict[str, float]]:
         fixed = verification["full_precision_cells"]["fixed"]
     except (KeyError, TypeError) as exc:
         raise ValueError("tdm_verification: expected full_precision_cells.fixed, got missing") from exc
-    return {str(budget): {
-        metric: float(values["percent_float64"])
-        for metric, values in cell.items() if metric in {"reach", "R@1", "R@5", "R@10"}
-    } for budget, cell in fixed.items()}
+    expected_metrics = ("reach", "R@1", "R@5", "R@10")
+    output = {}
+    for budget, cell in fixed.items():
+        missing = sorted(set(expected_metrics).difference(cell))
+        if missing:
+            raise ValueError(
+                f"tdm_verification.fixed.{budget}: expected {list(expected_metrics)}, "
+                f"got missing {missing}"
+            )
+        output[str(budget)] = {
+            metric: float(cell[metric]["percent_float64"])
+            for metric in expected_metrics
+        }
+    return output
 
 
 def _submitted_table(
@@ -221,9 +239,7 @@ def _submitted_table(
     fixed = _tdm_cells(tdm_verification)
     for source in ROUTER_PROFILE_SOURCES["submitted"]:
         if source.cell_key == "tdm_verification":
-            output[source.arm][source.budget] = {
-                **output[source.arm].get(source.budget, {}), **fixed[source.budget],
-            }
+            output[source.arm][source.budget] = dict(fixed[source.budget])
     return output
 
 
@@ -231,12 +247,21 @@ def _cell_movements(
     current: Mapping[str, Any], submitted: Mapping[str, Any], decimals: int,
 ) -> list[dict[str, Any]]:
     output = []
-    for key, cell in cells(current).items():
-        expected = cells(submitted).get(key, {})
+    current_cells, submitted_cells = cells(current), cells(submitted)
+    for key in sorted(set(current_cells).union(submitted_cells)):
+        cell = current_cells.get(key, {})
+        expected = submitted_cells.get(key, {})
         for metric in ("reach", "R@1", "R@5", "R@10"):
-            if metric in cell and metric in expected and not display_equal(
-                cell[metric], expected[metric], decimals,
-            ):
+            if metric not in cell and metric not in expected:
+                continue
+            if metric not in cell or metric not in expected:
+                output.append({
+                    "arm": key[0], "budget": key[1], "metric": metric,
+                    "submitted": expected.get(metric), "camera_ready": cell.get(metric),
+                    "difference": None, "status": "missing",
+                })
+                continue
+            if not display_equal(cell[metric], expected[metric], decimals):
                 output.append({
                     "arm": key[0], "budget": key[1], "metric": metric,
                     "submitted": expected[metric], "camera_ready": cell[metric],

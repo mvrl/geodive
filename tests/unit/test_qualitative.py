@@ -12,10 +12,12 @@ from PIL import Image
 
 pytest.importorskip("matplotlib")
 
+from geodive.io import sha256_file
 from geodive.qualitative.export_cases import export_case_pack
 from geodive.qualitative.mine import mine_transition_cases
 from geodive.records import make_canonical_records
 from geodive.reports.renderers import qualitative_traversal
+from geodive.reports.renderers import money_traversal
 from geodive.tree import PyramidTree
 
 
@@ -56,17 +58,29 @@ def _write_tile(path: Path, offset: int) -> None:
     Image.fromarray(array.astype(np.uint8), mode="RGB").save(path, quality=95)
 
 
-def test_case_export_hashes_are_stable(tmp_path: Path) -> None:
+def _export_inputs(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     tiles = tmp_path / "tiles"
     tiles.mkdir()
     _write_tile(tiles / "1_0_0.jpg", 3)
     _write_tile(tiles / "2_0_0.jpg", 17)
-    cases = tmp_path / "cases.json"
-    winners = tmp_path / "winners.json"
-    cases.write_text(json.dumps({"cases": [{"query": 7, "budget": 5, "label": "Synthetic"}]}))
-    winners.write_text(json.dumps({"7": {"root_tile": "1_0_0", "target_tile": "2_0_0",
-                                                "bbox": [32, 48, 96, 128]}}))
-    manifest = export_case_pack(cases, winners, tmp_path / "missing.json", (tiles,), tmp_path / "out")
+    cases, winners, elite = (
+        tmp_path / "cases.json", tmp_path / "winners.json", tmp_path / "elite.json",
+    )
+    cases.write_text(json.dumps({"cases": [{
+        "query": 7, "budget": 5, "label": "Synthetic", "root": "1_0_0",
+        "target": "2_0_0", "bbox": [32, 48, 96, 128],
+        "panel_sha256": "113e7a9023a5ea7b1783922b098c1d4c5e53142261b67af8633560fe86eda51b",
+    }]}))
+    winners.write_text(json.dumps({"7": {
+        "root_tile": "1_0_0", "target_tile": "2_0_0", "bbox": [32, 48, 96, 128],
+    }}))
+    elite.write_text(json.dumps({"budgets": {}}))
+    return tiles, cases, winners, elite
+
+
+def test_case_export_hashes_are_stable(tmp_path: Path) -> None:
+    tiles, cases, winners, elite = _export_inputs(tmp_path)
+    manifest = export_case_pack(cases, winners, elite, (tiles,), tmp_path / "out")
     assert manifest["cases"][0]["hashes"] == {
         "panel": "113e7a9023a5ea7b1783922b098c1d4c5e53142261b67af8633560fe86eda51b",
         "path_00": "c1ae4afb9ccfcd073b070608055a3870960da92ae66e98c2bea54b0720df2e80",
@@ -78,16 +92,9 @@ def test_case_export_hashes_are_stable(tmp_path: Path) -> None:
 
 
 def test_case_loader_rejects_image_mutation(tmp_path: Path) -> None:
-    tiles = tmp_path / "tiles"
-    tiles.mkdir()
-    _write_tile(tiles / "1_0_0.jpg", 3)
-    _write_tile(tiles / "2_0_0.jpg", 17)
-    cases, winners = tmp_path / "cases.json", tmp_path / "winners.json"
-    cases.write_text(json.dumps({"cases": [{"query": 7, "budget": 5, "label": "Synthetic"}]}))
-    winners.write_text(json.dumps({"7": {"root_tile": "1_0_0", "target_tile": "2_0_0",
-                                                "bbox": [32, 48, 96, 128]}}))
+    tiles, cases, winners, elite = _export_inputs(tmp_path)
     output = tmp_path / "out"
-    manifest = export_case_pack(cases, winners, tmp_path / "missing.json", (tiles,), output)
+    manifest = export_case_pack(cases, winners, elite, (tiles,), output)
     records = []
     for query in range(7, 12):
         if query != 7:
@@ -102,3 +109,46 @@ def test_case_loader_rejects_image_mutation(tmp_path: Path) -> None:
     changed.save(path)
     with pytest.raises(ValueError, match="case 7.query: expected sha256"):
         qualitative_traversal.load_values(output)
+
+
+def test_case_export_requires_complete_case_ids(tmp_path: Path) -> None:
+    tiles, cases, winners, elite = _export_inputs(tmp_path)
+    with pytest.raises(ValueError, match=r"case_ids: expected configured cases, got missing \[8\]"):
+        export_case_pack(
+            cases, winners, elite, (tiles,), tmp_path / "out", case_ids=(7, 8),
+        )
+
+
+def test_tile_root_precedence_records_duplicates_and_rejects_ambiguous_root(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    tiles, cases, winners, elite = _export_inputs(tmp_path)
+    duplicate = tmp_path / "duplicate"
+    duplicate.mkdir()
+    _write_tile(duplicate / "1_0_0.png", 9)
+    manifest = export_case_pack(
+        cases, winners, elite, (tiles, duplicate), tmp_path / "out",
+    )
+    assert money_traversal._find_image("1_0_0", (tiles, duplicate)) == tiles / "1_0_0.jpg"
+    assert manifest["duplicate_tiles"] == [{
+        "tile": "1_0_0", "used_root": str(tiles),
+        "roots": [
+            {"root": str(tiles), "files": [{
+                "path": str(tiles / "1_0_0.jpg"),
+                "sha256": sha256_file(tiles / "1_0_0.jpg"),
+            }]},
+            {"root": str(duplicate), "files": [{
+                "path": str(duplicate / "1_0_0.png"),
+                "sha256": sha256_file(duplicate / "1_0_0.png"),
+            }]},
+        ],
+    }]
+    assert capsys.readouterr().err == f"tile 1_0_0: divergent roots; using {tiles}\n"
+    money_traversal._warn_duplicate_tiles([{"chain": ("1_0_0",)}], (tiles, duplicate))
+    assert capsys.readouterr().err == f"tile 1_0_0: divergent roots; using {tiles}\n"
+
+    _write_tile(tiles / "1_0_0.png", 11)
+    with pytest.raises(
+        ValueError, match=rf"tile 1_0_0: expected one file in {tiles}, got 2",
+    ):
+        money_traversal._find_image("1_0_0", (tiles, duplicate))

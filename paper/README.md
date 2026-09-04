@@ -15,11 +15,14 @@ The submitted profile remains the default. Build and verify the camera-ready
 profile with the tracked `tables_camera_ready.yaml` and
 `verify_camera_ready.yaml` configs after first building `tables.yaml` into the
 same results root; the camera-ready build consumes submitted-value artifacts.
+It may move only the values produced by the declared camera-ready sources; its
+tables and ledgers must still match the separately frozen camera-ready references
+exactly.
 
 | Stage | Needs | Writes | Rough cost |
 |---|---|---|---|
-| Tables | Every profile-required `bundle_inputs` path, relative to `$GEODIVE_DATA_ROOT` | `$GEODIVE_RESULTS_ROOT/paper/artifacts` | Seconds to minutes |
-| Qualitative | Tracked case manifest plus winner, elite, and tile sources below `$GEODIVE_DATA_ROOT/references/qualitative` | `$GEODIVE_RESULTS_ROOT/qualitative/cases` | Minutes |
+| Tables | Every profile-required `bundle_inputs` path, relative to `$GEODIVE_DATA_ROOT`, plus the hand-frozen `paper/artifacts/inputs/s_f4_money_traversal.json` and `paper/artifacts/inputs/m_f4_qualitative.json` in the results root | `$GEODIVE_RESULTS_ROOT/paper/artifacts` | Seconds to minutes |
+| Qualitative | Tracked case manifest plus winner, elite, and ordered tile roots below `$GEODIVE_DATA_ROOT/references/qualitative`; the first root containing a tile wins | `$GEODIVE_RESULTS_ROOT/qualitative/cases` | Minutes |
 | Figures | Generated paper manifest, qualitative cases, result directories, the two CSVs under `paper/assets/data`, and reference PDFs | `$GEODIVE_RESULTS_ROOT/figures/rendered` | Minutes |
 | Verify | Generated artifacts, source tree, and lock | `$GEODIVE_RESULTS_ROOT/verify/gate.json` | Seconds to minutes |
 
@@ -34,7 +37,7 @@ GEODIVE_DATA_ROOT="$paper_scratch/data" GEODIVE_RESULTS_ROOT="$PWD" \
   --output "$paper_scratch/gate.json"
 ```
 
-This gate validates the tracked artifact identities, tables, figures, and repository structure. It records any available external source artifacts but does not require them. It does not claim to replay caches, records, checkpoint loading, or GPU traversal; those checks are no longer labeled required.
+This gate validates the tracked artifact identities, tables, and figures, and records source-tree, configuration, and lock-file digests. An entirely unmounted external data bundle is optional; once its data root is populated, every recorded-available external source must still exist with its recorded identity. It does not claim to replay caches, records, checkpoint loading, or GPU traversal; those checks are no longer labeled required.
 
 `figures.py` needs the `figures` extra installed by the root setup command. A `camera_ready` build additionally needs the current-cache S-T9 artifact configured by `mechanism_exact_cap`. Missing inputs fail closed. The editable figure sources are not kept in the tree; `artifacts/static_manifest.json` records each one's checksum and the archive tag holding it, and the figure stage checks any that have been restored under `paper/assets/static`.
 

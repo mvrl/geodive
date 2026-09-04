@@ -84,9 +84,9 @@ GEODIVE_DATA_ROOT="$(mktemp -d)" GEODIVE_RESULTS_ROOT="$PWD" uv run --locked pyt
 ```
 
 It compares artifact identities, table cells, tables, and figures against the
-tracked snapshot, and separately checks the repository: that `geodive/` parses
-and holds the contributor size limits and that `uv.lock` exists. It exits
-non-zero on any mismatch.
+tracked snapshot and records source-tree, configuration, and lock-file digests.
+Contributor size limits are enforced by the development test suite. The gate
+exits non-zero on any published-artifact mismatch.
 
 <!-- dev-only:start -->
 ## Test

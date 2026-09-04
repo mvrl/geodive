@@ -115,6 +115,17 @@ def test_structural_score_rejects_a_zero_projection_norm() -> None:
     )
 
 
+def test_pareto_series_reject_empty_and_non_finite_points(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="series.R@10: expected non-empty points"):
+        pareto_pair._series({}, "R@10")
+    with pytest.raises(ValueError, match="series.R@10: expected finite points"):
+        pareto_pair._series({"5.0": {"R@10": float("nan")}}, "R@10")
+    policy = tmp_path / "policy.csv"
+    policy.write_text("arm,pct,R@10\nother,5.0,1.0\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="series.sizeaware.R@10: expected non-empty points"):
+        pareto_pair._policy_series(policy, "sizeaware", "R@10")
+
+
 def _load_real_values(paths: dict[str, Path]) -> dict[str, dict]:
     pareto = pareto_pair.load_values(paths["unified"], paths["crop"], paths["policy"],
                                      paths["text"], basis="submitted")
