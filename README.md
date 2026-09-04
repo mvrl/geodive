@@ -172,6 +172,8 @@ to three decimals. Misses count as zero.
   the percentage it actually spent. Adaptive runs select a cap per query, so compare realized caps.
 - An **arm** is the recorded name of one retrieval or scoring variant. The NPZ `arm` column indexes the
   sibling `arms` catalog; a rerank recipe fails if a configured arm is absent from its source records.
+- Confidence intervals come from a site-level bootstrap: `geodive/protocol.py` takes one value per
+  record and resamples whole sites, and a paired comparison uses the same site draw for both arms.
 - Dataset, fold, seed label, and cost basis are preserved across stage boundaries. Changing them
   invalidates comparison against earlier records rather than producing a comparable number.
 

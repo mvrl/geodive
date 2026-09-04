@@ -105,6 +105,15 @@ Current preset tokens have stage-specific roles:
 
 The external `ann_query_seconds.json` input was measured in the research tree by `scripts/ann_query_seconds.py` with FAISS CPU (`IndexIVFFlat` and `IndexHNSWFlat`).
 
+### Reproducibility limit of the pointer comparison
+
+Rerunning the behaviour-cloned pointer does not reproduce recorded rows exactly. A one-cell rerun
+differed from the recorded records in 244 of 5,718 rows. The residual comes from the CUDA training
+path, which neither the recorded run nor this code pins; it is not a porting defect. Treat pointer
+records as reproducible in distribution rather than row for row, and compare summary metrics rather
+than individual rows. Pinning it would require deterministic algorithms, TF32 disabled and fixed
+dropout streams throughout training, plus a full retrain; that protocol is not applied here.
+
 The image OTM configs share fixed defaults in the typed loader and differ only in their budget grid. Every resolved value appears in `--dry-run` output. `descent_router.yaml` uses labeled per-fold TDM seeds; `descent_tdm_paper.yaml` uses the published outer-seed mapping.
 
 <!-- dev-only:start -->

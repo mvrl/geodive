@@ -160,3 +160,14 @@ Contributor size limits are enforced by the development test suite. The gate
 exits non-zero on any published-artifact mismatch.
 
 
+
+## Submitted verification
+
+Figure verification checks the frozen PDF inventory and the recorded identities. It does not certify
+a fresh rendering. Both publication profiles permit the unresolved provenance fields
+`S-P2: learned_stop.encode_range` and `S-P4: continental_tile_counts`; any additional unresolved
+field fails verification.
+
+`geodive.publication.lineage.lineage_rows()` links each paper asset to its normalized inputs, bundle
+keys, and producing recipe. `BUNDLE_SOURCES` maps a bundle key directly to its recipe path; an empty
+path marks an external source.

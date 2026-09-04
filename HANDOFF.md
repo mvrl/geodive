@@ -205,3 +205,29 @@ OPS=<scratchpad> nohup handoff/run_codex_worker.sh <worktree-path> <brief.md> <l
   from artifacts before they are quoted anywhere.
 - Commit and push only what the user asked for; an authorization to push in one
   session does not carry into the next.
+
+## Release hosting checklist (ruling 210)
+
+The upload needs the owner's credentials, so the shipped READMEs keep their no-URL statement until
+these steps are done. Host both artifacts on the Hugging Face Hub under the `mvrl` organisation.
+
+1. Create a **model** repository for the released adapter checkpoint and upload
+   `cropmid_final.sanitized.ckpt` (1,212,697,188 bytes, sha256
+   `767a96ad0f6ea817d0ba6e08f73812c143cb35d01a33dcef39aeaa9f053f45f6`).
+2. Create a **dataset** repository for the artifact and reference bundle, preserving the historical
+   directory names, which the frozen manifest pins and which therefore cannot be renamed.
+3. Record the licence at upload: the code stays Apache-2.0; state the bundle's licence explicitly,
+   since it is not automatically the code licence.
+4. Capture the pinned revision hash of each repository, plus the byte size and SHA-256 of every file
+   a reader is told to download.
+5. Replace the "What you need that is not in this repository" entries in the root README with those
+   pinned revisions, sizes and hashes, and delete the sentence stating that no download URL is
+   claimed. Cite revisions, never a branch name.
+6. Re-run both gate profiles and both shareable builds after the README edit, so the documentation
+   contract tests see the final text.
+
+## Pointer reproducibility (ruling 214)
+
+The behaviour-cloned pointer's rerun residual is documented for readers in `run/README.md`. The
+deterministic-CUDA protocol with a full retrain remains an optional follow-up, costing roughly
+22 GPU-hours for the settling test plus the nine cells.

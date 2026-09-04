@@ -2,7 +2,7 @@
 
 - Use uv only. Do not invoke pip, activate a virtual environment, export `PYTHONPATH`, or mutate `sys.path`.
 - Keep reusable code under `geodive` and keep the scripts in `train`, `run`, and `paper` thin.
-- Machine-check modules in `geodive`, `run`, `train`, `paper`, and `tools` at or below 600 lines and ordinary functions at or below 60 lines; `tests` and operator material are excluded, and an empty size allowlist means no exceptions.
+- Machine-check modules in `geodive`, `run`, `train`, `paper`, and `tools` at or below 600 lines and ordinary functions at or below 60 lines; `tests` and operator material are excluded, and no size exceptions are supported.
 - Use one-sentence module docstrings and concise errors in the form `field: expected X, got Y`.
 - Keep scientific choices in the per-experiment YAML. Scripts may expose only `--config`, `--output`, `--overwrite`, `--dry-run`, and, where meaningful, `--device` and `--seed`.
 - Use the shared atomic writer with mode `error`, `replace`, or `resume` for artifacts.
