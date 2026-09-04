@@ -1274,6 +1274,7 @@
   "candidate_universes": [],
   "device": "cuda",
   "gallery_batch": 256,
+  "gallery_residency": "device",
   "k_values": [
    1,
    5,
@@ -1323,6 +1324,7 @@
   ],
   "device": "cuda",
   "gallery_batch": 256,
+  "gallery_residency": "device",
   "k_values": [
    1,
    5,
@@ -1353,6 +1355,7 @@
   ],
   "device": "cuda",
   "gallery_batch": 256,
+  "gallery_residency": "device",
   "k_values": [
    1,
    5,
@@ -1386,6 +1389,7 @@
   ],
   "device": "cpu",
   "gallery_batch": 16,
+  "gallery_residency": "streaming",
   "k_values": [
    1,
    5
@@ -1419,6 +1423,7 @@
   "candidate_universes": [],
   "device": "cuda",
   "gallery_batch": 256,
+  "gallery_residency": "device",
   "k_values": [
    1,
    5,
@@ -1897,6 +1902,7 @@
   "candidate_universes": [],
   "device": "cuda",
   "gallery_batch": 256,
+  "gallery_residency": "streaming",
   "k_values": [
    1,
    5,

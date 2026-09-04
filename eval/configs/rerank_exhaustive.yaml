@@ -4,6 +4,7 @@ preset: paper.exhaustive
 device: cuda
 query_batch: 4
 allow_tf32: false
+gallery_residency: device
 adaptive_records: ''
 arms: []
 budget_pcts: []

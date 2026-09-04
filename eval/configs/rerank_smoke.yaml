@@ -19,6 +19,7 @@ k_values:
 n_boot: 32
 query_batch: 4
 allow_tf32: false
+gallery_residency: streaming
 gallery_batch: 16
 visited_batch: 8
 candidate_batch: 8

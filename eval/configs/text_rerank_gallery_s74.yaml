@@ -4,6 +4,7 @@ preset: text.gallery_s74_ext
 device: cuda
 query_batch: 4
 allow_tf32: false
+gallery_residency: streaming
 adaptive_records: ''
 arms:
 - cosine

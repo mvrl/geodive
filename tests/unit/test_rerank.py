@@ -181,6 +181,8 @@ def test_rerank_stage_writes_same_cohort_outputs(
     output = data_root / "results/rerank/visited.json"
     summary = json.loads(output.read_text(encoding="utf-8"))
     assert summary["artifacts"]["patch_count"] == 1
+    assert summary["config"]["gallery_residency"] == "device"
+    assert summary["artifacts"]["gallery_residency"] == "device"
     assert summary["metric_schema"] == {
         "MRR_decimals": 3, "miss_policy": "zero", "unit": "percentage_points",
     }

@@ -11,7 +11,7 @@ import torch
 from geodive.cache.schema import validate_bound_cache
 from geodive.rerank_config import RerankConfig
 from geodive.io import artifact_sibling, atomic_write
-from geodive.maxsim import load_patch_cache
+from geodive.maxsim import load_patch_cache, prepare_patch_cache
 from geodive.metrics import retrieval_summary_schema
 from geodive.protocol import node_root_index
 from geodive.records import read_visited_records, write_canonical_records
@@ -32,6 +32,10 @@ def _cache_inputs(config: RerankConfig):
     cosine = cosine_matrices(
         arrays["query_emb"], arrays["node_emb"], device=config.device, batch_size=256,
     )
+    if patches is not None:
+        patches = prepare_patch_cache(
+            patches, config.device, config.gallery_residency,
+        )
     return info, arrays, tree, patches, cosine
 
 
@@ -87,6 +91,7 @@ def _summary(config: RerankConfig, info, patches, fixed, adaptive, universes, ar
             "preset": config.preset, "candidate_universes": list(config.candidate_universes),
             "shortlist": config.shortlist, "arms": list(config.arms),
             "visited_batch": config.visited_batch,
+            "gallery_residency": config.gallery_residency,
             "allow_tf32": config.allow_tf32,
         },
         "metrics": metrics,
@@ -95,6 +100,7 @@ def _summary(config: RerankConfig, info, patches, fixed, adaptive, universes, ar
         "artifacts": {
             "patch_count": None if patches is None else patches.patch_count,
             "patch_cache": config.patch_cache,
+            "gallery_residency": None if patches is None else patches.gallery_residency,
         },
         "status": "ok",
     }
