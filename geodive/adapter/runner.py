@@ -12,27 +12,24 @@ from geodive.adapter.model import build_adapter_model, checkpoint_hparams
 from geodive.adapter.text_train import train_text_adapter
 from geodive.adapter.train import AdapterModule, validate_train_config
 from geodive.config import config_to_dict
-from geodive.data.instances import build_instance_datamodule, build_synthetic_datamodule
+from geodive.data.instances import TRAIN_DATA_FACTORIES, build_instance_datamodule
 from geodive.io import atomic_write, load_torch_artifact
 from geodive.rng import reset_rngs
 from geodive.text_config import TextTrainConfig
-from geodive.adapter.config import TrainConfig
+from geodive.adapter.config import TrainConfig, training_profiles
 from geodive.io import roots
 
 
 def _build_module(config: TrainConfig) -> AdapterModule:
-    backbone = "smoke" if config.profile == "smoke" else config.model.backbone
-    dimension = 16 if config.profile == "smoke" else 1024
+    backbone_override, dimension = training_profiles()[config.profile]
+    backbone = backbone_override or config.model.backbone
     lora = {
         "rank": config.model.lora.rank, "alpha": config.model.lora.alpha,
         "dropout": config.model.lora.dropout, "targets": config.model.lora.targets,
     }
-    bound = None
-    if config.loss.bound.enabled:
-        bound = {"hidden": config.loss.bound.hidden, "feature": "logn"}
     hparams = checkpoint_hparams(
         backbone=backbone, embed_dim=dimension, lora=lora,
-        query_encoder=config.model.query_encoder, bound=bound,
+        query_encoder=config.model.query_encoder, bound=None,
     )
     model = build_adapter_model(hparams)
     return AdapterModule(
@@ -41,14 +38,13 @@ def _build_module(config: TrainConfig) -> AdapterModule:
         learning_rate=config.optimizer.learning_rate,
         weight_decay=config.optimizer.weight_decay,
         warmup_steps=config.optimizer.warmup_steps,
-        bound_enabled=config.loss.bound.enabled, bound_kind=config.loss.bound.kind,
-        bound_quantile=config.loss.bound.quantile, bound_weight=config.loss.bound.weight,
     )
 
 
 def _build_data(config: TrainConfig, module: AdapterModule):
-    if config.profile == "smoke":
-        return build_synthetic_datamodule(config.trainer.batch_size, config.run_seed)
+    factory = TRAIN_DATA_FACTORIES.get(config.profile)
+    if factory is not None:
+        return factory(config.trainer.batch_size, config.run_seed)
     backbone = str(module.checkpoint_hparams["vision_config"]["model_name"])
     return build_instance_datamodule(
         config.instances, roots().data, backbone=backbone,

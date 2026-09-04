@@ -11,7 +11,7 @@ import numpy as np
 
 from geodive.cache.image import encode_gallery, encode_queries
 from geodive.cache.schema import BoundCacheInfo, PatchCacheInfo, validate_patch_cache
-from geodive.data.evalset import Dense20KEvalSet
+from geodive.data.gallery import EvalSet
 from geodive.io import ArtifactInfo, artifact_sibling, atomic_write, sha256_file
 
 
@@ -37,14 +37,14 @@ def _write_npy(path: Path, values: np.ndarray, mode: str) -> ArtifactInfo:
     return ArtifactInfo(path, sha256_file(path), path.stat().st_size, "npy", True)
 
 
-def _validate_identity(evalset: Dense20KEvalSet, bound_cache: BoundCacheInfo) -> None:
+def _validate_identity(evalset: EvalSet, bound_cache: BoundCacheInfo) -> None:
     metadata = bound_cache.metadata
     if list(evalset.gallery_ids) != list(metadata.get("node_ids", [])):
         raise ValueError("evalset.gallery_ids: expected bound-cache node order, got mismatch")
     if list(evalset.categories) != list(metadata.get("categories", [])):
         raise ValueError("evalset.categories: expected bound-cache query order, got mismatch")
-    with np.load(artifact_sibling(bound_cache.stem, ".npz"), allow_pickle=False) as archive:
-        targets = np.asarray(archive["gt"], dtype=np.int64)
+    with np.load(artifact_sibling(bound_cache.stem, ".npz"), allow_pickle=False) as npz_file:
+        targets = np.asarray(npz_file["gt"], dtype=np.int64)
     if not np.array_equal(evalset.ground_truth(), targets):
         raise ValueError("evalset.ground_truth: expected bound-cache target order, got mismatch")
     query_ids = metadata.get("query_ids")
@@ -70,7 +70,7 @@ def _preflight(
 
 
 def build_patch_cache(
-    evalset: Dense20KEvalSet, encoder: Any, bound_cache: BoundCacheInfo,
+    evalset: EvalSet, encoder: Any, bound_cache: BoundCacheInfo,
     stem: str | Path, *, batch_size: int = 128, workers: int = 8,
     mode: str = "error",
 ) -> PatchCacheInfo:

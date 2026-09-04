@@ -90,14 +90,14 @@ def _array_schema(path: Path) -> tuple[dict[str, tuple[int, ...]], dict[str, str
     if not path.is_file():
         raise ValueError(f"arrays: expected NPZ file, got {path}")
     try:
-        with np.load(path, allow_pickle=False) as archive:
-            missing = sorted(set(BOUND_ARRAYS).difference(archive.files))
+        with np.load(path, allow_pickle=False) as npz_file:
+            missing = sorted(set(BOUND_ARRAYS).difference(npz_file.files))
             if missing:
                 raise ValueError(f"arrays: expected keys {list(BOUND_ARRAYS)!r}, got missing {missing!r}")
             shapes = {}
             dtypes = {}
             for key in BOUND_ARRAYS:
-                array = archive[key]
+                array = npz_file[key]
                 shapes[key] = tuple(int(value) for value in array.shape)
                 dtypes[key] = str(array.dtype)
             expected_dtypes = {
@@ -115,8 +115,6 @@ def _array_schema(path: Path) -> tuple[dict[str, tuple[int, ...]], dict[str, str
                 raise ValueError(
                     f"arrays.dtype: expected {expected_dtypes}, got {bad}"
                 )
-    except ValueError:
-        raise
     except OSError as exc:
         raise ValueError(f"arrays: expected readable NPZ, got {path}") from exc
     return shapes, dtypes
@@ -155,15 +153,15 @@ def _validate_shapes(metadata: Mapping[str, Any], shapes: Mapping[str, tuple[int
 
 
 def _validate_indices(path: Path, n_nodes: int, n_queries: int) -> None:
-    with np.load(path, allow_pickle=False) as archive:
-        gt = np.asarray(archive["gt"])
-        query_idx = np.asarray(archive["query_idx"])
-        anc_idx = np.asarray(archive["anc_idx"])
-    if not np.issubdtype(gt.dtype, np.integer) or np.any((gt < 0) | (gt >= n_nodes)):
+    with np.load(path, allow_pickle=False) as npz_file:
+        gt = np.asarray(npz_file["gt"])
+        query_idx = np.asarray(npz_file["query_idx"])
+        anc_idx = np.asarray(npz_file["anc_idx"])
+    if np.any((gt < 0) | (gt >= n_nodes)):
         raise ValueError(f"gt: expected integer indices in [0, {n_nodes}), got invalid values")
-    if not np.issubdtype(query_idx.dtype, np.integer) or np.any((query_idx < 0) | (query_idx >= n_queries)):
+    if np.any((query_idx < 0) | (query_idx >= n_queries)):
         raise ValueError(f"query_idx: expected integer indices in [0, {n_queries}), got invalid values")
-    if not np.issubdtype(anc_idx.dtype, np.integer) or np.any((anc_idx < 0) | (anc_idx >= n_nodes)):
+    if np.any((anc_idx < 0) | (anc_idx >= n_nodes)):
         raise ValueError(f"anc_idx: expected integer indices in [0, {n_nodes}), got invalid values")
 
 
@@ -229,8 +227,8 @@ def validate_bound_cache(
     if link_mode != "exact":
         raise ValueError(f"link_mode: expected 'exact', got {link_mode!r}")
     if modality == "text" and metadata.get("size_fracs_are_placeholder"):
-        with np.load(artifact_sibling(stem_path, ".npz"), allow_pickle=False) as archive:
-            if not np.all(np.asarray(archive["size_fracs"]) == 1):
+        with np.load(artifact_sibling(stem_path, ".npz"), allow_pickle=False) as npz_file:
+            if not np.all(np.asarray(npz_file["size_fracs"]) == 1):
                 raise ValueError("size_fracs: expected all ones for text placeholder, got other values")
     if expected is not None:
         _check_expectation(metadata, modality, expected)
@@ -244,7 +242,7 @@ def validate_bound_cache(
 
 
 def _patch_metadata(stem: Path) -> dict[str, Any] | None:
-    """Read the optional patch sidecar, absent for caches built before it existed."""
+    """Read the optional patch sidecar when present."""
     path = artifact_sibling(stem, ".patch.json")
     return _load_metadata(path) if path.is_file() else None
 

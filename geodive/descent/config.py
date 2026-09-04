@@ -6,12 +6,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from geodive.config import ConfigError, ScriptConfig, load_typed_config
+from geodive.config import (
+    ConfigError, ScriptConfig, load_typed_config, validate_positive_integer,
+)
 from geodive.bounds.config import FoldOptions
 
 DESCENT_DEFAULTS = {
     "k_values": [1, 5, 10],
     "n_boot": 1000,
+    "bootstrap_seed": 0,
     "tau_grid": [],
     "tau_source": "",
     "stop_k": 1,
@@ -54,6 +57,7 @@ class DescentConfig(ScriptConfig):
     cap_frac: float
     k_values: tuple[int, ...]
     n_boot: int
+    bootstrap_seed: int
     baseline_policy: str
     folds: FoldOptions
     fit: DescentFitOptions
@@ -63,23 +67,14 @@ class DescentConfig(ScriptConfig):
     query_limit: int | None
 
 
-def _validate_query_limit(value: Any) -> None:
-    if value is not None and (
-        isinstance(value, bool) or not isinstance(value, int) or value <= 0
-    ):
-        raise ConfigError(
-            f"query_limit: expected positive integer or null, got {value}"
-        )
-
-
 def _validate_descent_mapping(values: dict[str, Any]) -> dict[str, Any]:
-    _validate_query_limit(values["query_limit"])
+    validate_positive_integer("query_limit", values["query_limit"], nullable=True)
     return values
 
 
 def validate_descent_config(config: Any) -> None:
     """Validate descent-only combinations without loading data or models."""
-    _validate_query_limit(config.query_limit)
+    validate_positive_integer("query_limit", config.query_limit, nullable=True)
     if config.mode not in {"fixed", "adaptive"}:
         raise ConfigError(f"mode: expected fixed or adaptive, got {config.mode}")
     if not config.policies or len(set(config.policies)) != len(config.policies):
@@ -105,6 +100,10 @@ def validate_descent_config(config: Any) -> None:
         raise ConfigError(f"rank cutoffs: expected positive values, got {config.stop_k} and {config.k_values}")
     if config.n_boot <= 0:
         raise ConfigError(f"n_boot: expected positive integer, got {config.n_boot}")
+    if config.bootstrap_seed < 0:
+        raise ConfigError(
+            f"bootstrap_seed: expected non-negative integer, got {config.bootstrap_seed}"
+        )
     if config.fit.seed_mode not in {"labeled", "base"}:
         raise ConfigError(
             f"fit.seed_mode: expected labeled or base, got {config.fit.seed_mode}"

@@ -1,4 +1,4 @@
-"""Train the image adapter with one-way retrieval and optional bound loss."""
+"""Train the image adapter with the one-way retrieval objective."""
 
 from __future__ import annotations
 
@@ -9,12 +9,7 @@ from typing import Any
 import lightning.pytorch as pl
 import torch
 
-from geodive.adapter.losses import (
-    exact_descendant_s_star,
-    one_way_infonce,
-    pinball_loss,
-    trapezoid_loss,
-)
+from geodive.adapter.losses import one_way_infonce
 from geodive.adapter.model import AdapterModel
 from geodive.adapter.config import TrainConfig
 
@@ -41,18 +36,6 @@ def validate_train_config(config: TrainConfig) -> None:
     for valid, field, expected, actual in checks:
         if not valid:
             raise ValueError(f"{field}: expected {expected}, got {actual!r}")
-    bound = config.loss.bound
-    if bound.enabled:
-        raise ValueError(
-            "loss.bound.enabled: expected false until descendant tiles are available, got true"
-        )
-    if bound.kind not in {"pinball", "trapezoid"}:
-        raise ValueError(f"loss.bound.kind: expected pinball or trapezoid, got {bound.kind!r}")
-    if not 0.0 < bound.quantile < 1.0:
-        raise ValueError(f"loss.bound.quantile: expected value in (0, 1), got {bound.quantile}")
-    if bound.weight < 0 or bound.hidden <= 0:
-        values = (bound.weight, bound.hidden)
-        raise ValueError(f"loss.bound: expected non-negative weight and positive hidden size, got {values!r}")
 
 
 class AdapterModule(pl.LightningModule):
@@ -61,8 +44,7 @@ class AdapterModule(pl.LightningModule):
     def __init__(
         self, model: AdapterModel, checkpoint_hparams: Mapping[str, Any], *,
         temperature: float, duplicate_anchor_mask: bool, learning_rate: float,
-        weight_decay: float, warmup_steps: int, bound_enabled: bool,
-        bound_kind: str, bound_quantile: float, bound_weight: float,
+        weight_decay: float, warmup_steps: int,
     ) -> None:
         super().__init__()
         self.model = model
@@ -72,10 +54,6 @@ class AdapterModule(pl.LightningModule):
         self.learning_rate = float(learning_rate)
         self.weight_decay = float(weight_decay)
         self.warmup_steps = int(warmup_steps)
-        self.bound_enabled = bool(bound_enabled)
-        self.bound_kind = str(bound_kind)
-        self.bound_quantile = float(bound_quantile)
-        self.bound_weight = float(bound_weight)
         self.save_hyperparameters(ignore=["model", "checkpoint_hparams"])
 
     def forward(self, images: torch.Tensor, role: str = "query") -> torch.Tensor:
@@ -94,27 +72,7 @@ class AdapterModule(pl.LightningModule):
             "loss": retrieval["loss"], "infonce": retrieval["loss"],
             "i2i_acc": retrieval["accuracy"], "positive_cosine": retrieval["positive_cosine"],
         }
-        if self.bound_enabled:
-            output.update(self._bound_terms(batch, queries, tiles))
-            output["loss"] = output["loss"] + self.bound_weight * output["bound"]
         return output
-
-    def _bound_terms(
-        self, batch: Mapping[str, Any], queries: torch.Tensor, tiles: torch.Tensor,
-    ) -> dict[str, torch.Tensor]:
-        descendants = self.model(batch["bound_descendant_images"], role="gallery")
-        descendant_owner = batch["bound_descendant_owner"].to(queries.device)
-        with torch.no_grad():
-            target = exact_descendant_s_star(queries.detach(), descendants.detach(), descendant_owner)
-        prediction = self.model.bound(queries, tiles, batch["subtree_size"].to(queries.device))
-        if self.bound_kind == "pinball":
-            loss = pinball_loss(prediction, target, self.bound_quantile)
-        else:
-            loss = trapezoid_loss(prediction, target)
-        return {
-            "bound": loss, "bound_target": target.mean(),
-            "bound_prediction": prediction.mean(),
-        }
 
     def _shared_step(self, batch: Mapping[str, Any], stage: str) -> torch.Tensor:
         terms = self.compute_loss(batch)

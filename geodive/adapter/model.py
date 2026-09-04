@@ -1,4 +1,4 @@
-"""Provide the frozen-backbone adapter and optional joint bound head."""
+"""Construct frozen-backbone adapters from checkpoint metadata."""
 
 from __future__ import annotations
 
@@ -6,13 +6,13 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 import torch
-import torch.nn as nn
-
-from geodive.adapter.encoders import CheckpointModel, TinyVisionBackbone
+from geodive.adapter.encoders import (
+    BACKBONE_ALIASES, CheckpointModel, backbone_factory, build_backbone,
+)
 
 _BACKBONES = {
     "dinov3_sat_vitl16": "facebook/dinov3-vitl16-pretrain-sat493m",
-    "smoke": "geodive/tiny-patch16",
+    **BACKBONE_ALIASES,
 }
 _TARGETS = {
     "q": "q_proj", "k": "k_proj", "v": "v_proj", "o": "o_proj",
@@ -25,8 +25,9 @@ def resolve_backbone(name: str) -> str:
     if name in _BACKBONES:
         return _BACKBONES[name]
     if "/" in name:
+        backbone_factory(name)
         return name
-    raise ValueError(f"model.backbone: expected registered alias or model id, got {name!r}")
+    raise ValueError(f"model.backbone: expected registered alias or model id, got unknown backbone {name!r}")
 
 
 def resolve_targets(targets: Sequence[str]) -> tuple[str, ...]:
@@ -74,16 +75,7 @@ def build_adapter_model(
 ) -> AdapterModel:
     """Construct the configured adapter without duplicating its backbone."""
     model_name = str(hparams["vision_config"]["model_name"])
-    if model_name == "geodive/tiny-patch16":
-        backbone: nn.Module | None = TinyVisionBackbone(int(hparams["embed_dim"]))
-    else:
-        from transformers import AutoConfig, AutoModel
-
-        if pretrained:
-            backbone = AutoModel.from_pretrained(model_name, trust_remote_code=True)
-        else:
-            config = AutoConfig.from_pretrained(model_name, trust_remote_code=True)
-            backbone = AutoModel.from_config(config, trust_remote_code=True)
+    backbone = build_backbone(model_name, int(hparams["embed_dim"]), pretrained=pretrained)
     return AdapterModel(hparams, backbone=backbone)
 
 

@@ -14,7 +14,7 @@ import torch.nn.functional as functional
 from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import site_kfold
-from geodive.records import append_visit, canonical_records, empty_rows
+from geodive.records import append_visit, make_canonical_records, empty_rows
 
 
 @dataclass(frozen=True)
@@ -95,7 +95,7 @@ def evaluate(request: CascadeRequest):
                                  site=int(fold.split.node_root[target]), arm=arm, budget_pct=pct,
                                  requested_cap=min(shortlist, len(data.tree.nodes)), visited=selected[local],
                                  retrieval=expensive[local], target=target); visits.append(selected[local])
-    records = canonical_records(arms, rows, visits)
+    records = make_canonical_records(arms, rows, visits)
     details = {"flops_ratio": flops_ratio, "latency_ratio": float(parameters["latency_ratio"]),
                "cost_formula": "cheap_full_gallery_plus_expensive_shortlist"}
     return comparison_output(records, preset="cascade.paper", dataset=str(data.metadata.get("dataset", "")),

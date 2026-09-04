@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from importlib.util import find_spec
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any, Protocol
 
 import torch
@@ -25,6 +25,8 @@ SATELLITE_STD = [0.213, 0.156, 0.143]
 CLIP_MEAN = [0.48145466, 0.4578275, 0.40821073]
 CLIP_STD = [0.26862954, 0.26130258, 0.27577711]
 ROLES = {"gallery", "query"}
+BACKBONE_ALIASES: dict[str, str] = {}
+BACKBONE_FACTORIES: dict[str, type[nn.Module]] = {}
 
 
 @dataclass(frozen=True)
@@ -97,46 +99,25 @@ def _global_features(backbone: nn.Module, images: torch.Tensor) -> torch.Tensor:
     return outputs.last_hidden_state[:, 0] if features is None else features
 
 
-def _build_checkpoint_backbone(spec: CheckpointSpec) -> nn.Module:
-    if spec.model_name == "geodive/tiny-patch16":
-        return TinyVisionBackbone(spec.embed_dim)
+def backbone_factory(model_name: str) -> type[nn.Module] | None:
+    """Resolve a local backbone by its registered model identifier."""
+    factory = BACKBONE_FACTORIES.get(model_name)
+    if model_name.partition("/")[0] == __package__.partition(".")[0] and factory is None:
+        raise ValueError(f"model.backbone: expected registered model, got unknown backbone {model_name!r}")
+    return factory
+
+
+def build_backbone(model_name: str, embed_dim: int, *, pretrained: bool) -> nn.Module:
+    """Build a registered local backbone or a Transformers model."""
+    factory = backbone_factory(model_name)
+    if factory is not None:
+        return factory(embed_dim)
     from transformers import AutoConfig, AutoModel
 
-    config = AutoConfig.from_pretrained(spec.model_name, trust_remote_code=True)
+    if pretrained:
+        return AutoModel.from_pretrained(model_name, trust_remote_code=True)
+    config = AutoConfig.from_pretrained(model_name, trust_remote_code=True)
     return AutoModel.from_config(config, trust_remote_code=True)
-
-
-class _TinyPatchEmbeddings(nn.Module):
-    def __init__(self, hidden: int) -> None:
-        super().__init__()
-        self.projection = nn.Conv2d(3, hidden, kernel_size=16, stride=16)
-
-    def forward(self, images: torch.Tensor) -> torch.Tensor:
-        return self.projection(images).flatten(2).transpose(1, 2)
-
-
-class TinyVisionBackbone(nn.Module):
-    """Provide a small DINO-shaped backbone for structural CPU runs."""
-
-    def __init__(self, hidden_size: int = 16) -> None:
-        super().__init__()
-        self.config = SimpleNamespace(hidden_size=int(hidden_size), num_register_tokens=0)
-        self.embeddings = nn.Module()
-        self.embeddings.patch_embeddings = _TinyPatchEmbeddings(int(hidden_size))
-        self.q_proj = nn.Linear(hidden_size, hidden_size)
-        self.k_proj = nn.Linear(hidden_size, hidden_size)
-        self.v_proj = nn.Linear(hidden_size, hidden_size)
-        self.o_proj = nn.Linear(hidden_size, hidden_size)
-        self.up_proj = nn.Linear(hidden_size, 2 * hidden_size)
-        self.down_proj = nn.Linear(2 * hidden_size, hidden_size)
-
-    def forward(self, pixel_values: torch.Tensor):
-        patches = self.embeddings.patch_embeddings(pixel_values)
-        pooled = patches.mean(1)
-        attention = (self.q_proj(pooled) + self.k_proj(pooled) + self.v_proj(pooled)) / 3.0
-        pooled = self.down_proj(torch.relu(self.up_proj(self.o_proj(attention))))
-        hidden = torch.cat([pooled.unsqueeze(1), patches], dim=1)
-        return SimpleNamespace(pooler_output=pooled, last_hidden_state=hidden)
 
 
 class CheckpointModel(nn.Module):
@@ -145,7 +126,9 @@ class CheckpointModel(nn.Module):
     def __init__(self, hparams: Mapping[str, Any], *, backbone: nn.Module | None = None) -> None:
         super().__init__()
         self.spec = CheckpointSpec.from_hparams(hparams)
-        self.backbone = backbone if backbone is not None else _build_checkpoint_backbone(self.spec)
+        self.backbone = backbone if backbone is not None else build_backbone(
+            self.spec.model_name, self.spec.embed_dim, pretrained=False,
+        )
         hidden = int(getattr(getattr(self.backbone, "config", None), "hidden_size", 0))
         if hidden <= 0:
             raise ValueError(f"backbone.hidden_size: expected positive integer, got {hidden}")
@@ -159,7 +142,7 @@ class CheckpointModel(nn.Module):
     def _bound_head(self) -> nn.Module | None:
         if self.spec.bound_head is None:
             return None
-        # cropmid_final_hparams.json predates explicit bound-head width metadata.
+        # The bound-head constructor uses width 256 when metadata omits hidden.
         hidden = int(self.spec.bound_head.get("hidden", 256))
         return SizeAwareBound(self.spec.embed_dim, hidden=hidden, feature="logn")
 
@@ -196,7 +179,7 @@ class CheckpointModel(nn.Module):
         return F.normalize(embeddings, dim=-1)
 
     def bound(self, query: torch.Tensor, tile: torch.Tensor, subtree_size: torch.Tensor) -> torch.Tensor:
-        """Return the optional joint upper-bound prediction."""
+        """Return the optional inference-time upper-bound prediction."""
         if self.bound_head is None:
             raise ValueError("bound_head: expected enabled head, got disabled")
         return self.bound_head.sim_upper(query, tile, subtree_size)
@@ -346,7 +329,6 @@ class OpenClipEncoder:
 
 ENCODER_REGISTRY: dict[str, EncoderRegistryEntry] = {
     "checkpoint": EncoderRegistryEntry(CheckpointEncoder, {
-        "geodive/tiny-patch16": (IMAGENET_MEAN, IMAGENET_STD),
         "dinov3_sat_vitl16": (SATELLITE_MEAN, SATELLITE_STD),
         "facebook/dinov3-vitl16-pretrain-sat493m": (SATELLITE_MEAN, SATELLITE_STD),
         "facebook/dinov3-vitl16-pretrain-lvd1689m": (IMAGENET_MEAN, IMAGENET_STD),
@@ -357,6 +339,17 @@ ENCODER_REGISTRY: dict[str, EncoderRegistryEntry] = {
         "ViT-SO400M-14-SigLIP2": (CLIP_MEAN, CLIP_STD),
     }),
 }
+
+
+if find_spec("geodive.adapter.tiny") is not None:
+    from geodive.adapter import tiny
+
+    BACKBONE_ALIASES.update(tiny.BACKBONE_ALIASES)
+    BACKBONE_FACTORIES[tiny.MODEL_NAME] = tiny.TinyVisionBackbone
+    ENCODER_REGISTRY["checkpoint"] = EncoderRegistryEntry(CheckpointEncoder, {
+        tiny.MODEL_NAME: (IMAGENET_MEAN, IMAGENET_STD),
+        **ENCODER_REGISTRY["checkpoint"].normalizations,
+    })
 
 
 def build_encoder(spec: Mapping[str, Any], device: str | torch.device | None = None) -> ImageEncoder:
@@ -385,7 +378,8 @@ __all__ = [
     "OpenClipEncoder",
     "SATELLITE_MEAN",
     "SATELLITE_STD",
-    "TinyVisionBackbone",
+    "backbone_factory",
+    "build_backbone",
     "build_encoder",
     "configure_gpu_math",
     "get_normalization",

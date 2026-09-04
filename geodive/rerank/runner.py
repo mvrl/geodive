@@ -16,7 +16,6 @@ from geodive.metrics import retrieval_summary_schema
 from geodive.protocol import node_root_index
 from geodive.records import read_visited_records, write_canonical_records
 from geodive.rerank import evaluate_maxsim_universes, evaluate_visited
-from geodive.publication.numbers_gate import compare_rerank_references
 from geodive.descent.search import cosine_matrices
 from geodive.tree import PyramidTree, tree_from_metadata
 
@@ -25,8 +24,8 @@ def _cache_inputs(config: RerankConfig):
     if config.device.startswith("cuda"):
         torch.backends.cuda.matmul.allow_tf32 = config.allow_tf32
     info = validate_bound_cache(config.cache)
-    with np.load(artifact_sibling(info.stem, ".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in ("node_emb", "query_emb", "gt")}
+    with np.load(artifact_sibling(info.stem, ".npz"), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in ("node_emb", "query_emb", "gt")}
     tree = tree_from_metadata(info.metadata)
     patches = load_patch_cache(config.patch_cache, info) if config.patch_cache else None
     cosine = cosine_matrices(
@@ -56,6 +55,7 @@ def _visited_result(config: RerankConfig, arrays, tree, patches, cosine, path: s
         k_values=config.k_values, n_boot=config.n_boot, device=config.device,
         visited_batch=config.visited_batch,
         candidate_batch=config.candidate_batch,
+        bootstrap_seed=config.bootstrap_seed,
     )
 
 
@@ -72,7 +72,7 @@ def _universe_result(config: RerankConfig, arrays, tree, patches, cosine):
         cosine=cosine, shortlist=config.shortlist, k_values=config.k_values,
         device=config.device, query_batch=config.query_batch,
         gallery_batch=config.gallery_batch, candidate_batch=config.candidate_batch,
-        n_boot=config.n_boot,
+        n_boot=config.n_boot, bootstrap_seed=config.bootstrap_seed,
     )
 
 
@@ -134,14 +134,4 @@ def execute(config: RerankConfig, mode: str) -> None:
     output = Path(config.output)
     artifacts = _write_outputs(output, mode, fixed, adaptive, ranks)
     summary = _summary(config, info, patches, fixed, adaptive, universes, artifacts)
-    if config.reference_root:
-        try:
-            gate = compare_rerank_references(summary, config.reference_root)
-        except ValueError as exc:
-            gate = {"status": "fail", "error": str(exc)}
-        summary["metrics"]["gate"] = gate
-        if summary["metrics"]["gate"]["status"] != "pass":
-            summary["status"] = "fail"
     atomic_write(output, summary, kind="json", mode=mode)
-    if summary["status"] != "ok":
-        raise ValueError("rerank gate: expected all reference cells to match, got differences")

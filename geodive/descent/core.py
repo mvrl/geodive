@@ -16,22 +16,22 @@ from geodive.bounds.bundle import HeadBundle, HeadRecord, make_head_record, rest
 from geodive.bounds.calibration import kappa_blom
 from geodive.bounds.fit import FitOptions, fit_head
 from geodive.bounds.heads import HeadScorer, M1cModule, RungModule, rung_matrices
-from geodive.bounds.registry import HEAD_SPECS
 from geodive.bounds.targets import oracle_priority, subtree_member_rows
 from geodive.cache.schema import validate_bound_cache
 from geodive.io import artifact_sibling
 from geodive.costs import CapAccounting, budget_label, budget_percent_to_cap
-from geodive.metrics import retrieval_metrics
-from geodive.protocol import Fold, paired_site_bootstrap, site_kfold
+from geodive.metrics import (
+    arm_budget_mask, paired_percentage_cell, retrieval_metrics,
+)
+from geodive.protocol import Fold, site_kfold
 from geodive.records import CanonicalRecords, make_canonical_records
+from geodive.descent.policies import (
+    BLOM_SCALES, FIT_FREE_POLICIES, VARIANCE_KAPPAS, VARIANCE_POLICIES, ZOOMEYE_BIASES,
+    fit_policy_names, is_registered_policy, requires_direct_scores, requires_variance_scores, variance_grid, zoomeye_priority,
+)
 from geodive.descent.search import adaptive_order, bestfirst_order, cosine_matrices, plain_rank
 from geodive.tree import PyramidTree, subtree_sizes, tree_from_metadata
 
-ZOOMEYE_BIASES = {f"zoomeye_b{value:02d}": value / 10.0 for value in range(0, 11, 2)}
-VARIANCE_KAPPAS = (-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0)
-BLOM_SCALES = (0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0)
-VARIANCE_POLICIES = {"variance_fixedk", "variance_blom"}
-FIT_FREE_POLICIES = {"cosine", "oracle"}
 ROW_FIELDS = ("anc_idx", "gap", "query_idx", "target_score", "dzoom")
 
 
@@ -69,6 +69,7 @@ class RunnerOptions:
     fit: FitOptions = FitOptions()
     fit_seed_mode: str = "labeled"
     query_limit: int | None = None
+    bootstrap_seed: int = 0
 
 
 @dataclass(frozen=True)
@@ -87,21 +88,14 @@ class DescentResult:
 def load_descent_data(stem: str | Path) -> DescentData:
     """Load arrays after validating the bound-cache pair."""
     info = validate_bound_cache(stem)
-    with np.load(artifact_sibling(info.stem, ".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    with np.load(artifact_sibling(info.stem, ".npz"), allow_pickle=False) as npz_file:
+        arrays = {key: np.asarray(npz_file[key]) for key in npz_file.files}
     tree = tree_from_metadata(info.metadata)
     return DescentData(arrays, info.metadata, tree, info.identity)
 
 
-def _known_policy(policy: str) -> bool:
-    return (
-        policy in HEAD_SPECS or policy in FIT_FREE_POLICIES
-        or policy in ZOOMEYE_BIASES or policy == "variance_blom"
-    )
-
-
 def _validate_options(options: RunnerOptions) -> None:
-    unknown = sorted(policy for policy in options.policies if not _known_policy(policy))
+    unknown = sorted(policy for policy in options.policies if not is_registered_policy(policy))
     if unknown:
         raise ValueError(f"policies: expected registered names, got {unknown}")
     if options.mode not in {"fixed", "adaptive"}:
@@ -156,17 +150,6 @@ def resolve_tau_grid(values: Sequence[float], source: str | Path = "") -> tuple[
     return _validated_tau_grid(grid)
 
 
-def _fit_policy_names(policies: Sequence[str]) -> tuple[str, ...]:
-    output: list[str] = []
-    for policy in policies:
-        candidate = "variance_fixedk" if policy == "variance_blom" else policy
-        if policy in ZOOMEYE_BIASES:
-            candidate = "direct_pinball"
-        if candidate not in FIT_FREE_POLICIES and candidate not in output:
-            output.append(candidate)
-    return tuple(output)
-
-
 def _train_rows(data: DescentData, fold: Fold) -> dict[str, np.ndarray]:
     train = set(int(value) for value in fold.split.train_q)
     mask = np.asarray([int(value) in train for value in data.arrays["query_idx"]], dtype=np.bool_)
@@ -186,7 +169,7 @@ def _obtain_heads(
     members: Sequence[np.ndarray], node_zoom: np.ndarray,
 ) -> tuple[dict[str, torch.nn.Module], list[HeadRecord], dict[str, Mapping[str, Any]]]:
     modules, records, metrics = {}, [], {}
-    for policy in _fit_policy_names(options.policies):
+    for policy in fit_policy_names(options.policies):
         if bundle is not None:
             record = bundle.select(policy, fold.seed, fold.index)
             _check_bundle_split(record, fold)
@@ -241,20 +224,6 @@ def _direct_priority(
         residual = head.sp(head.head(torch.cat([aligned, nodes], -1))).squeeze(-1)
         output[index] = ((nodes @ query) + residual).cpu().numpy()
     return output
-
-
-def _zscore(matrix: np.ndarray) -> np.ndarray:
-    values = np.asarray(matrix, dtype=np.float32)
-    return (values - values.mean(1, keepdims=True)) / (values.std(1, keepdims=True) + 1e-9)
-
-
-def _zoomeye_priority(
-    cosine: np.ndarray, direct: np.ndarray, depth: np.ndarray, bias: float,
-) -> np.ndarray:
-    max_depth = float(depth.max())
-    weight = (np.full_like(depth, bias) if max_depth == 0.0 else
-              ((1.0 - bias) / max_depth**2) * depth**2 + bias)
-    return (_zscore(cosine) * weight[None, :] + _zscore(direct) * (1.0 - weight[None, :])).astype(np.float32)
 
 
 def _variance_outputs(
@@ -378,7 +347,7 @@ def _fixed_table(records: CanonicalRecords, options: RunnerOptions) -> dict[str,
     for arm_index, arm in enumerate(records.arms):
         table[arm] = {}
         for pct in sorted(options.budget_pcts):
-            mask = (arm_col == arm_index) & np.isclose(budget, pct, rtol=0.0, atol=1e-9)
+            mask = arm_budget_mask(arm_col, budget, arm_index, pct, atol=1e-9, rtol=0.0)
             table[arm][budget_label(pct)] = _summary_cell(records, mask, options.k_values)
     return table
 
@@ -424,13 +393,10 @@ def _paired_cell(
     site = np.asarray(records.columns["site"])[left]
     left_values = retrieval_metrics(reached[left], rank[left], options.k_values).vectors
     right_values = retrieval_metrics(reached[right], rank[right], options.k_values).vectors
-    return {
-        name: paired_site_bootstrap(
-            site, left_values[name], right_values[name], n_boot=options.n_boot,
-            seed=0, scale=100.0,
-        ).as_dict()
-        for name in left_values
-    }
+    return paired_percentage_cell(
+        site, left_values, right_values,
+        n_boot=options.n_boot, seed=options.bootstrap_seed,
+    )
 
 
 def _paired_summary(records: CanonicalRecords, options: RunnerOptions) -> dict[str, Any]:
@@ -465,8 +431,7 @@ def _query_ids(fold: Fold, limit: int | None) -> np.ndarray:
 
 
 def _variance_priorities(
-    policy: str, module: RungModule, data: DescentData, fold: Fold, test_q: np.ndarray,
-    cosine_val: np.ndarray, options: RunnerOptions, sizes: np.ndarray,
+    policy: str, module: RungModule, data: DescentData, fold: Fold, test_q: np.ndarray, cosine_val: np.ndarray, options: RunnerOptions, sizes: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray, Mapping[str, Any]]:
     del sizes
     val_q = np.asarray(fold.split.val_q, dtype=np.int64)
@@ -476,7 +441,7 @@ def _variance_priorities(
     cap = budget_percent_to_cap(5.0, len(data.tree.nodes), len(view.roots)).requested_cap
     targets = np.asarray(data.arrays["gt"], dtype=np.int64)
     scale = np.asarray(kappa_blom(subtree_sizes(data.tree)), np.float32) if policy == "variance_blom" else 1.0
-    grid = BLOM_SCALES if policy == "variance_blom" else VARIANCE_KAPPAS
+    grid = variance_grid(policy)
     best_value, best_hits = None, -1
     for value in grid:
         priority = mu_val + float(value) * scale * sigma_val
@@ -491,8 +456,7 @@ def _variance_priorities(
 def _priority_pair(
     policy: str, modules: Mapping[str, torch.nn.Module], data: DescentData, fold: Fold,
     test_q: np.ndarray, cosine_val: np.ndarray, cosine_test: np.ndarray,
-    options: RunnerOptions, sizes: np.ndarray, zoom: np.ndarray, depth: np.ndarray,
-    direct: tuple[np.ndarray, np.ndarray] | None,
+    options: RunnerOptions, sizes: np.ndarray, zoom: np.ndarray, depth: np.ndarray, direct: tuple[np.ndarray, np.ndarray] | None,
 ) -> tuple[np.ndarray, np.ndarray | None, Mapping[str, Any]]:
     val_q = np.asarray(fold.split.val_q, dtype=np.int64)
     if policy == "cosine":
@@ -504,9 +468,8 @@ def _priority_pair(
             raise ValueError(
                 f"policy: expected direct_pinball dependency, got missing for {policy}"
             )
-        test = _zoomeye_priority(cosine_test, direct[1], depth, ZOOMEYE_BIASES[policy])
-        val = (_zoomeye_priority(cosine_val, direct[0], depth, ZOOMEYE_BIASES[policy])
-               if len(cosine_val) else None)
+        test = zoomeye_priority(cosine_test, direct[1], depth, ZOOMEYE_BIASES[policy])
+        val = zoomeye_priority(cosine_val, direct[0], depth, ZOOMEYE_BIASES[policy]) if len(cosine_val) else None
         return test, val, {"bias": ZOOMEYE_BIASES[policy]}
     if policy == "direct_pinball" and direct is not None:
         return direct[1], direct[0] if options.mode == "adaptive" else None, {}
@@ -518,8 +481,7 @@ def _priority_pair(
 
 
 def _run_fold(
-    data: DescentData, options: RunnerOptions, fold: Fold, bundle: HeadBundle | None,
-    rows: dict[str, list[Any]], visits: list[Sequence[int]] | None,
+    data: DescentData, options: RunnerOptions, fold: Fold, bundle: HeadBundle | None, rows: dict[str, list[Any]], visits: list[Sequence[int]] | None,
 ) -> tuple[list[HeadRecord], dict[str, Mapping[str, Any]], list[Mapping[str, Any]]]:
     view = data.tree.index_view()
     sizes = subtree_sizes(data.tree).astype(np.float32)
@@ -528,14 +490,11 @@ def _run_fold(
     modules, heads, fit_metrics = _obtain_heads(data, options, fold, bundle, members, zoom)
     test_q, val_q = _query_ids(fold, options.query_limit), np.asarray(fold.split.val_q, np.int64)
     cosine_test = cosine_matrices(data.arrays["query_emb"][test_q], data.arrays["node_emb"], device=options.device)
-    needs_val = options.mode == "adaptive" or any(
-        policy in VARIANCE_POLICIES for policy in options.policies
-    )
+    needs_val = options.mode == "adaptive" or requires_variance_scores(options.policies)
     cosine_val = cosine_matrices(data.arrays["query_emb"][val_q], data.arrays["node_emb"], device=options.device) if needs_val else np.empty((0, len(data.tree.nodes)), np.float32)
     direct = None
-    if any(policy in ZOOMEYE_BIASES for policy in options.policies):
-        direct = (_score_head(modules["direct_pinball"], data, val_q, sizes, zoom, options.device),
-                  _score_head(modules["direct_pinball"], data, test_q, sizes, zoom, options.device))
+    if requires_direct_scores(options.policies):
+        direct = (_score_head(modules["direct_pinball"], data, val_q, sizes, zoom, options.device), _score_head(modules["direct_pinball"], data, test_q, sizes, zoom, options.device))
     points = _budget_points(options, data) if options.mode == "fixed" else ()
     cap = min(
         len(data.tree.nodes),

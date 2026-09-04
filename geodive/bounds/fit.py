@@ -20,7 +20,7 @@ from geodive.bounds.heads import (
 )
 from geodive.bounds.registry import HeadSpec, get_head_spec
 from geodive.bounds.targets import padded_members, sampled_subtree_max_targets
-from geodive.rng import seed_fit
+from geodive.rng import reset_fit_rngs
 from geodive.tree import PyramidTree
 
 
@@ -116,7 +116,7 @@ def _seeded_head(
     head_hparams: Mapping[str, Any], options: FitOptions,
 ) -> tuple[int, nn.Module, str, dict[str, Any]]:
     seed = (
-        seed_fit(base_seed, fold, spec.seed_label)
+        reset_fit_rngs(base_seed, fold, spec.seed_label)
         if options.seed_override is None else int(options.seed_override)
     )
     if options.seed_override is not None:

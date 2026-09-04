@@ -16,6 +16,5 @@ budget_pcts:
 cache: results:caches/image
 candidate_universes: []
 patch_cache: results:caches/image.patches
-records: results:descent/router_all_arms.records.npz
-reference_root: ''
+records: results:descent/router_all_arms_visited.records.npz
 visited_batch: 32

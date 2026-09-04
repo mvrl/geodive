@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import numpy as np
-import torch
 
 WRITE_MODES = {"error", "replace", "resume"}
 ARTIFACT_KINDS = {"bytes", "json", "npz", "parquet", "text", "torch"}
@@ -73,6 +72,8 @@ def _torch_safe_globals() -> list[Any]:
 
 
 def _load_torch(source: Any, *, mmap: bool) -> Any:
+    import torch
+
     with torch.serialization.safe_globals(_torch_safe_globals()):
         return torch.load(source, map_location="cpu", mmap=mmap, weights_only=True)
 
@@ -84,6 +85,8 @@ def load_torch_artifact(path: str | Path) -> Any:
 
 def preflight_torch_artifact() -> None:
     """Check safe NumPy-in-Torch serialization before expensive computation."""
+    import torch
+
     buffer = io.BytesIO()
     arrays = {name: np.zeros(1, dtype=np.dtype(name)) for name in TORCH_NUMPY_DTYPES}
     torch.save({"arrays": arrays}, buffer)
@@ -92,7 +95,7 @@ def preflight_torch_artifact() -> None:
         _load_torch(buffer, mmap=False)
     except Exception as exc:
         raise ValueError(
-            "torch serialization: expected safe numpy round trip, got incompatible runtime"
+            "torch serialization: expected safe numpy round trip, got runtime serialization failure"
         ) from exc
 
 
@@ -202,9 +205,9 @@ def _validate_contents(path: Path, kind: str) -> None:
         with path.open("r", encoding="utf-8") as handle:
             json.load(handle)
     elif kind == "npz":
-        with np.load(path, allow_pickle=False) as archive:
-            for key in archive.files:
-                np.asarray(archive[key])
+        with np.load(path, allow_pickle=False) as npz_file:
+            for key in npz_file.files:
+                np.asarray(npz_file[key])
     elif kind == "torch":
         load_torch_artifact(path)
     elif kind == "parquet":
@@ -252,6 +255,8 @@ def _write_payload(handle: Any, kind: str, payload: Any) -> None:
             raise ValueError(f"payload: expected mapping for npz, got {type(payload).__name__}")
         np.savez_compressed(handle, **payload)
     elif kind == "torch":
+        import torch
+
         torch.save(payload, handle)
     elif kind == "parquet":
         payload.to_parquet(handle, index=False)

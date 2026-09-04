@@ -1,4 +1,4 @@
-run_id: fit-sizeaware  # Legacy provenance label; head_spec: image.all fits the complete registered image-head group.
+run_id: fit-image
 output: heads/image-all.pt
 cache: results:caches/image
 device: cuda

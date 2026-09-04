@@ -3,6 +3,11 @@ output: compare/rlp_cells
 preset: rl_pointer.text_s74
 device: cuda
 parameters:
+  budget_pcts: [5, 10, 25]
+  max_depth: 4
+  states_per_bin: 32
+  oracle_horizon_pct: 25
+  tie_prevalence_threshold: 0.001
   batch_size: 256
   bc_epochs: 30
   cache: results:caches/text_adapted_s74

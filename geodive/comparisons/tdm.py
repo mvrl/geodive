@@ -23,7 +23,7 @@ class TDMRequest:
 
 
 def prepare(config: Any) -> TDMRequest:
-    """Load TDM inputs and an optional compatible head bundle."""
+    """Load TDM inputs and an optional head bundle matched to the cache."""
     parameters = config.parameters
     data = load_descent_data(parameters["cache"])
     source = str(parameters["head_bundle"])
@@ -53,6 +53,7 @@ def _options(request: TDMRequest) -> RunnerOptions:
         k_values=tuple(parameters["k_values"]), n_boot=int(parameters["n_boot"]),
         baseline_policy="tdm", record_visits=True, device=request.device, fit=fit,
         query_limit=parameters["query_limit"],
+        bootstrap_seed=int(parameters["bootstrap_seed"]),
     )
 
 

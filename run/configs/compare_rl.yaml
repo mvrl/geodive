@@ -2,6 +2,11 @@ run_id: compare-mechanisms
 output: compare/rl_pointer.image_ninecell.json
 preset: rl_pointer.image_ninecell
 parameters:
+  budget_pcts: [5, 10, 25]
+  max_depth: 4
+  states_per_bin: 32
+  oracle_horizon_pct: 25
+  tie_prevalence_threshold: 0.001
   batch_size: 256
   bc_epochs: 30
   cache: results:caches/image

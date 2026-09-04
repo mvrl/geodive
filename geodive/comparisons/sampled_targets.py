@@ -12,7 +12,7 @@ from geodive.bounds.targets import padded_members, subtree_member_rows
 from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import node_root_index, site_kfold
-from geodive.records import canonical_records, empty_rows
+from geodive.records import make_canonical_records, empty_rows
 
 
 def sampled_target_gaps(
@@ -131,7 +131,7 @@ def evaluate(request: SampledTargetRequest):
             rows["budget_pct"].append(100.0); rows["requested_cap"].append(parameters["max_descendants"])
             rows["realized_cap"].append(min(int(sizes[index]), parameters["max_descendants"]))
             rows["reached"].append(int(gap == 0.0)); rows["rank"].append(1 if gap == 0.0 else 2)
-    records = canonical_records(arms, rows)
+    records = make_canonical_records(arms, rows)
     details = {"primary": cells[str(parameters["sampling_seed"])], "by_sampling_seed": cells,
                "cv_training_exposure": _cv_sensitivity(request),
                "population": "cached_positive_rows"}

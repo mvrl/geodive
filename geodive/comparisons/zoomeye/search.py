@@ -18,7 +18,7 @@ ZOOMEYE_ARMS = {
 
 @dataclass(frozen=True)
 class EnginePolicy:
-    """Define the original engine-specific stopping schedule."""
+    """Define the engine-specific stopping schedule."""
 
     upper: float
     lower: float

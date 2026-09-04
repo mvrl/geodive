@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 
 from geodive.costs import budget_label
-from geodive.metrics import retrieval_metrics
+from geodive.metrics import arm_budget_mask, retrieval_metrics
 from geodive.records import CanonicalRecords
 
 
@@ -18,7 +18,7 @@ class ComparisonSpec:
     """Describe one fixed comparison preset."""
 
     name: str
-    seed_label: str
+    randomness_source: str
     cost_policy: str
     prepare: Callable[[Any], Any]
     evaluate: Callable[[Any], "ComparisonOutput"]
@@ -49,7 +49,7 @@ def summary_table(records: CanonicalRecords, k_values: Sequence[int]) -> dict[st
         output[arm] = {}
         values = sorted(set(float(value) for value in budget[take_arm]))
         for pct in values:
-            take = (arm_col == arm_index) & np.isclose(budget, pct, atol=1e-9, rtol=0.0)
+            take = arm_budget_mask(arm_col, budget, arm_index, pct, atol=1e-9, rtol=0.0)
             output[arm][budget_label(pct)] = retrieval_metrics(
                 reached[take], rank[take], k_values,
             ).summary()

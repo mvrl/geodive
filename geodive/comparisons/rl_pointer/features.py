@@ -9,10 +9,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from geodive.comparisons.rl_pointer.recipe import DEFAULT_RECIPE, PointerRecipe, validate_feature_contract
+
 NODE_FEATURE_DIM = 9
 STATE_FEATURE_DIM = 29
-BUDGET_PCTS = (5, 10, 25)
-MAX_DEPTH = 4
 
 
 def _postorder(children: Sequence[Sequence[int]]) -> np.ndarray:
@@ -127,7 +127,9 @@ class SearchSnapshot:
 class SearchEnvironment:
     """Materialize exact-cap child expansions with roots charged at reset."""
 
-    def __init__(self, tree: TreeSpec, cosine: np.ndarray, budget: int) -> None:
+    def __init__(self, tree: TreeSpec, cosine: np.ndarray, budget: int, *, max_depth: int = DEFAULT_RECIPE.max_depth) -> None:
+        validate_feature_contract(max_depth=max_depth)
+        self.max_depth = max_depth
         self.tree, self.cosine = tree, np.asarray(cosine, dtype=np.float32)
         if self.cosine.shape != (tree.n_nodes,):
             raise ValueError(f"cosine: expected shape ({tree.n_nodes},), got {self.cosine.shape}")
@@ -137,9 +139,9 @@ class SearchEnvironment:
         self.visit_order = [int(value) for value in tree.roots]
         self.seen, self.frontier = set(self.visit_order), [node for node in self.visit_order if tree.children[node]]
         self._top = sorted((float(self.cosine[node]) for node in self.visit_order), reverse=True)[:10]
-        self._depth = np.zeros(MAX_DEPTH + 1, dtype=np.int64)
+        self._depth = np.zeros(self.max_depth + 1, dtype=np.int64)
         for node in self.visit_order:
-            self._depth[min(int(tree.depth[node]), MAX_DEPTH)] += 1
+            self._depth[min(int(tree.depth[node]), self.max_depth)] += 1
 
     @property
     def done(self) -> bool:
@@ -167,7 +169,7 @@ class SearchEnvironment:
                 raise RuntimeError(f"child: expected unseen node, got {child}")
             self.seen.add(child); self.visit_order.append(child); added.append(child)
             self._top = sorted([*self._top, float(self.cosine[child])], reverse=True)[:10]
-            self._depth[min(int(self.tree.depth[child]), MAX_DEPTH)] += 1
+            self._depth[min(int(self.tree.depth[child]), self.max_depth)] += 1
             if self.tree.children[child]: self.frontier.append(child)
         return tuple(added)
 
@@ -183,13 +185,16 @@ class RawFeatures:
 class FeatureBuilder:
     """Build nine node features and twenty-nine state features."""
 
-    def __init__(self, tree: TreeSpec) -> None:
+    def __init__(self, tree: TreeSpec, *, recipe: PointerRecipe = DEFAULT_RECIPE) -> None:
         self.tree = tree
+        self.recipe = recipe
         self._subtree_den = math.log1p(max(int(tree.subtree_size.max()), 1))
         self._node_den = math.log1p(max(tree.n_nodes, 1))
 
     def raw(self, snapshot, cosine, mu, sigma, *, budget: int, budget_pct: int) -> RawFeatures:
         """Build one ragged frontier feature matrix and state vector."""
+        if budget_pct not in self.recipe.budget_pcts:
+            raise ValueError(f"budget_pct: expected checkpoint token in {self.recipe.budget_pcts}, got {budget_pct}")
         frontier = np.asarray(snapshot.frontier, dtype=np.int64)
         cosine, mu, sigma = map(lambda value: np.asarray(value, np.float32), (cosine, mu, sigma))
         if not len(frontier) or any(value.shape != (self.tree.n_nodes,) for value in (cosine, mu, sigma)):
@@ -201,14 +206,16 @@ class FeatureBuilder:
         best, second = (float(top[0]) if len(top) else -1.0), (float(top[1]) if len(top) > 1 else -1.0)
         tenth, tenth_ok = (float(top[9]) if len(top) > 9 else -1.0), float(len(top) > 9)
         node = np.column_stack((fcos, fmu, np.log(fsigma + 1e-6), self.tree.zoom_normalized[frontier],
-            self.tree.depth[frontier].astype(np.float32) / MAX_DEPTH,
+            self.tree.depth[frontier].astype(np.float32) / self.recipe.max_depth,
             np.log1p(self.tree.subtree_size[frontier].astype(np.float32)) / self._subtree_den,
             np.asarray([len(self.tree.children[node]) for node in frontier], np.float32) / 4.0,
             fcos - best, fmu - float(fmu.max()))).astype(np.float32)
         depth_used = snapshot.visited_depth_counts.astype(np.float32); depth_used /= max(depth_used.sum(), 1.0)
-        depth_frontier = np.bincount(np.minimum(self.tree.depth[frontier], MAX_DEPTH), minlength=MAX_DEPTH + 1).astype(np.float32)
+        depth_frontier = np.bincount(np.minimum(self.tree.depth[frontier], self.recipe.max_depth),
+                                     minlength=self.recipe.max_depth + 1).astype(np.float32)
         depth_frontier /= max(depth_frontier.sum(), 1.0)
-        onehot = np.zeros(3, dtype=np.float32); onehot[BUDGET_PCTS.index(int(budget_pct))] = 1.0
+        onehot = np.zeros(len(self.recipe.budget_pcts), dtype=np.float32)
+        onehot[self.recipe.budget_pcts.index(budget_pct)] = 1.0
         used = snapshot.used
         state = np.concatenate((np.asarray([used / budget, (budget - used) / budget, used / self.tree.n_nodes,
             math.log1p(len(frontier)) / self._node_den, best, second, tenth, tenth_ok, fcos.max(), fcos.mean(),
@@ -222,7 +229,7 @@ class FeatureBuilder:
         """Build the seven state-free control features."""
         cosine, mu, sigma = map(lambda value: np.asarray(value, np.float32), (cosine, mu, sigma))
         return np.column_stack((cosine, mu, np.log(sigma + 1e-6), self.tree.zoom_normalized,
-            self.tree.depth.astype(np.float32) / MAX_DEPTH,
+            self.tree.depth.astype(np.float32) / self.recipe.max_depth,
             np.log1p(self.tree.subtree_size.astype(np.float32)) / self._subtree_den,
             np.asarray([len(row) for row in self.tree.children], np.float32) / 4.0)).astype(np.float32)
 
@@ -264,7 +271,7 @@ class FeatureScaler:
 
 
 class _RunningMoments:
-    """Accumulate float64 pooled moments in original demonstration order."""
+    """Accumulate float64 pooled moments in demonstration order."""
 
     def __init__(self, dim: int) -> None:
         self.dim, self.count = int(dim), 0
@@ -302,13 +309,13 @@ def fit_scaler(raws: Iterable[RawFeatures]) -> FeatureScaler:
 
 
 def derived_seed(base_seed: int, fold: int, stream: str) -> int:
-    """Derive the original stable RNG stream independent of salted hashes."""
+    """Derive a stable RNG stream independent of salted hashes."""
     payload = f"rl-pointer|{int(base_seed)}|{int(fold)}|{stream}".encode()
     return int.from_bytes(hashlib.sha256(payload).digest()[:4], "little")
 
 
 __all__ = [
-    "BUDGET_PCTS", "FeatureBuilder", "FeatureScaler", "NODE_FEATURE_DIM", "RawFeatures",
+    "FeatureBuilder", "FeatureScaler", "NODE_FEATURE_DIM", "RawFeatures",
     "STATE_FEATURE_DIM", "SearchEnvironment", "SearchSnapshot", "TreeSpec", "derived_seed",
     "fit_scaler",
 ]

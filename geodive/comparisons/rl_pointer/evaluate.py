@@ -15,17 +15,18 @@ from geodive.bounds.heads import rung_matrices
 from geodive.bounds.targets import subtree_member_rows
 from geodive.comparisons.spec import ComparisonSpec, comparison_output
 from geodive.comparisons.rl_pointer.features import (
-    BUDGET_PCTS, FeatureBuilder, SearchEnvironment, TreeSpec, derived_seed,
+    FeatureBuilder, SearchEnvironment, TreeSpec, derived_seed,
 )
 from geodive.comparisons.rl_pointer.model import PointwiseControl, PointerPolicy
+from geodive.comparisons.rl_pointer.recipe import PointerRecipe
 from geodive.comparisons.rl_pointer.train import (
-    CANONICAL_TARGET_RULE, TIE_PREVALENCE_THRESHOLD, UNIFORM_TARGET_RULE,
+    CANONICAL_TARGET_RULE, UNIFORM_TARGET_RULE,
     FeatureBank, build_oracle_demonstrations, fit_training_scaler, tie_statistics,
     train_pointer_and_control,
 )
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import Fold, site_kfold
-from geodive.records import append_visit, canonical_records, empty_rows
+from geodive.records import append_visit, make_canonical_records, empty_rows
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,9 @@ class PointerRequest:
 
 def prepare(config: Any) -> PointerRequest:
     """Load the cache and optional variance-head bundle."""
-    parameters = config.parameters; data = load_descent_data(parameters["cache"])
+    parameters = config.parameters
+    PointerRecipe.from_parameters(parameters)
+    data = load_descent_data(parameters["cache"])
     source = str(parameters["head_bundle"])
     bundle = None if not source else read_head_bundle(
         source, expected_nodes=len(data.tree.nodes), expected_queries=len(data.arrays["query_emb"]),
@@ -131,16 +134,16 @@ def _feature_bank(request: PointerRequest, module, tree: TreeSpec, query_ids: np
 
 def _rollout_pointer(policy, tree, bank, row, builder, scaler, pct, device):
     cosine = bank.cosine[row]; cap = int(float(pct) * tree.n_nodes / 100.0)
-    environment = SearchEnvironment(tree, cosine, cap); policy.eval()
+    environment = SearchEnvironment(tree, cosine, cap, max_depth=builder.recipe.max_depth); policy.eval()
     with torch.no_grad():
         while not environment.done:
             snapshot = environment.snapshot()
-            raw = builder.raw(snapshot, cosine, bank.mu[row], bank.sigma[row], budget=cap, budget_pct=int(pct))
+            raw = builder.raw(snapshot, cosine, bank.mu[row], bank.sigma[row], budget=cap, budget_pct=pct)
             scaled = scaler.transform(raw)
             node = torch.as_tensor(scaled.node[None], device=device)
             state = torch.as_tensor(scaled.state[None], device=device)
             mask = torch.ones((1, len(scaled.node)), dtype=torch.bool, device=device)
-            action = int(snapshot.frontier[int(policy(node, state, mask)[0].argmax(1).item())])
+            action = int(snapshot.frontier[int(policy.forward_logits(node, state, mask).argmax(1).item())])
             environment.expand(action)
     return np.asarray(environment.visit_order, dtype=np.int64)
 
@@ -162,10 +165,11 @@ def _rollout_static(tree, cosine, priority, pct):
 
 def _append_test_rows(rows, visits, request, fold, tree, bank, queries, policy, control, builder, scaler):
     parameters, targets = request.parameters, np.asarray(request.data.arrays["gt"], dtype=np.int64)
+    recipe = PointerRecipe.from_parameters(parameters)
     for local, query in enumerate(queries):
         tree.local_indices([targets[query]])
         priority = _control_priority(control, bank, local, builder, scaler, request.device)
-        for pct in BUDGET_PCTS:
+        for pct in recipe.budget_pcts:
             pointer_visit = _rollout_pointer(policy, tree, bank, local, builder, scaler, pct, request.device)
             control_visit = _rollout_static(tree, bank.cosine[local], priority, pct)
             site = int(fold.split.node_root[targets[query]]); cap = int(float(pct) * tree.n_nodes / 100.0)
@@ -193,6 +197,7 @@ def _selected_cell(parameters: Mapping[str, Any], seed: int, fold: int) -> bool:
 
 def _run_cell(request, fold, full_tree, members, rows, visits, fits, checkpoints):
     parameters = request.parameters
+    recipe = PointerRecipe.from_parameters(parameters)
     streams = {name: derived_seed(fold.seed, fold.index, name) for name in
                ("head", "policy_init", "state_sampler", "environment", "bc_shuffle", "rf_action")}
     streams["control_init"] = derived_seed(fold.seed, fold.index, "control-init")
@@ -204,18 +209,19 @@ def _run_cell(request, fold, full_tree, members, rows, visits, fits, checkpoints
     train_q = _limit(train_q, parameters["query_limit"], derived_seed(fold.seed, fold.index, "train-limit"))
     val_q = _limit(val_q, parameters["query_limit"], derived_seed(fold.seed, fold.index, "val-limit"))
     test_q = _limit(fold.split.test_q, parameters["query_limit"], derived_seed(fold.seed, fold.index, "test-limit"))
-    train_tree = full_tree.induced_subforest(fold.split.train_node_mask); train_builder = FeatureBuilder(train_tree)
+    train_tree = full_tree.induced_subforest(fold.split.train_node_mask)
+    train_builder = FeatureBuilder(train_tree, recipe=recipe)
     module, head_fit = _rung_head(request, fold, train_q, members)
     train_bank, val_bank = _feature_bank(request, module, train_tree, train_q), _feature_bank(request, module, train_tree, val_q)
     _, train_examples = build_oracle_demonstrations(
-        train_tree, train_bank, seed=streams["state_sampler"],
+        train_tree, train_bank, seed=streams["state_sampler"], per_bin=recipe.states_per_bin, recipe=recipe,
     )
     val_seed = derived_seed(streams["state_sampler"], fold.index, "val")
     val_oracle, val_examples = build_oracle_demonstrations(
-        train_tree, val_bank, seed=val_seed,
+        train_tree, val_bank, seed=val_seed, per_bin=recipe.states_per_bin, recipe=recipe,
     )
     scaler, clip_rates = fit_training_scaler(train_examples, train_bank, train_builder)
-    ties = tie_statistics(train_examples)
+    ties = tie_statistics(train_examples, threshold=recipe.tie_prevalence_threshold)
     policy, control, policy_fit = train_pointer_and_control(
         train_examples, val_examples, train_bank, val_bank, val_oracle,
         train_builder, scaler, parameters=parameters, device=request.device,
@@ -223,7 +229,7 @@ def _run_cell(request, fold, full_tree, members, rows, visits, fits, checkpoints
     )
     test_bank = _feature_bank(request, module, full_tree, test_q)
     _append_test_rows(rows, visits, request, fold, full_tree, test_bank, test_q,
-                      policy, control, FeatureBuilder(full_tree), scaler)
+                      policy, control, FeatureBuilder(full_tree, recipe=recipe), scaler)
     key = f"s{fold.seed}f{fold.index}"
     fits[key] = {
         "head": head_fit, "exact_vstar_ties": ties,
@@ -237,6 +243,7 @@ def _run_cell(request, fold, full_tree, members, rows, visits, fits, checkpoints
 def evaluate(request: PointerRequest):
     """Train and evaluate only the configured seed-fold cells."""
     data, parameters = request.data, request.parameters
+    recipe = PointerRecipe.from_parameters(parameters)
     rows, visits, fits, checkpoints = empty_rows(), [], {}, {}
     full_tree, members = TreeSpec.from_pyramid_tree(data.tree), subtree_member_rows(data.tree)
     for seed in parameters["seeds"]:
@@ -245,7 +252,7 @@ def evaluate(request: PointerRequest):
         for fold in folds:
             if _selected_cell(parameters, seed, fold.index):
                 _run_cell(request, fold, full_tree, members, rows, visits, fits, checkpoints)
-    records = canonical_records(("rl_pointer_bc", "rl_pointer_ctrl"), rows, visits)
+    records = make_canonical_records(("rl_pointer_bc", "rl_pointer_ctrl"), rows, visits)
     checkpoint = {"schema_version": 1, "models": {"pointer": "PointerPolicy", "control": "PointwiseControl"},
                   "cells": checkpoints}
     details = {
@@ -254,7 +261,7 @@ def evaluate(request: PointerRequest):
         "feature_widths": {"node": 9, "state": 29, "pointwise": 7},
         "tie_target_protocol": {
             "source": "measured_train_exact_vstar_tie_prevalence",
-            "threshold": TIE_PREVALENCE_THRESHOLD,
+            "threshold": recipe.tie_prevalence_threshold,
             "below_or_equal_threshold": CANONICAL_TARGET_RULE,
             "above_threshold": UNIFORM_TARGET_RULE,
         },
@@ -270,4 +277,4 @@ PRESETS = tuple(
 )
 
 
-__all__ = ["PRESETS", "derived_seed", "policy_query_split"]
+__all__ = ["PRESETS", "policy_query_split"]

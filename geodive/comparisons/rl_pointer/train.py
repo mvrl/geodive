@@ -12,10 +12,12 @@ import numpy as np
 import torch
 
 from geodive.comparisons.rl_pointer.features import (
-    BUDGET_PCTS, FeatureBuilder, FeatureScaler, RawFeatures, SearchEnvironment,
+    FeatureBuilder, FeatureScaler, RawFeatures, SearchEnvironment,
     SearchSnapshot, TreeSpec, derived_seed, fit_scaler,
 )
 from geodive.comparisons.rl_pointer.model import POINTWISE_FEATURE_DIM, PointwiseControl, PointerPolicy
+from geodive.comparisons.rl_pointer.recipe import DEFAULT_RECIPE, PointerRecipe, validate_tie_threshold
+from geodive.config import validate_positive_integer
 
 
 @dataclass(frozen=True)
@@ -87,10 +89,13 @@ def oracle_trace(tree: TreeSpec, cosine: np.ndarray, budget: int, values: np.nda
 
 
 def sample_progress_steps(
-    trace: OracleTrace, *, n_nodes: int, n_roots: int, rng: np.random.Generator, per_bin: int = 32,
+    trace: OracleTrace, *, n_nodes: int, n_roots: int, rng: np.random.Generator,
+    per_bin: int | None = None, recipe: PointerRecipe = DEFAULT_RECIPE,
 ) -> np.ndarray:
     """Sample a bounded number of states in each progress interval."""
-    caps = [int(value * n_nodes) for value in (0.05, 0.10, 0.25)]
+    per_bin = recipe.states_per_bin if per_bin is None else per_bin
+    validate_positive_integer("parameters.states_per_bin", per_bin)
+    caps = [int((pct / 100.0) * n_nodes) for pct in recipe.budget_pcts]
     masks = ((trace.used_before >= n_roots) & (trace.used_before < caps[0]),
              (trace.used_before >= caps[0]) & (trace.used_before < caps[1]),
              (trace.used_before >= caps[1]) & (trace.used_before < caps[2]))
@@ -104,16 +109,17 @@ def sample_progress_steps(
 
 def demonstrations_from_trace(
     tree: TreeSpec, cosine: np.ndarray, trace: OracleTrace, *, query_row: int,
-    rng: np.random.Generator, values: np.ndarray | None = None, per_bin: int = 32,
+    rng: np.random.Generator, values: np.ndarray | None = None, per_bin: int | None = None,
+    recipe: PointerRecipe = DEFAULT_RECIPE,
 ) -> list[PointerExample]:
     """Replay retained oracle states once for every still-live budget."""
     wanted = set(sample_progress_steps(trace, n_nodes=tree.n_nodes, n_roots=len(tree.roots),
-                                       rng=rng, per_bin=per_bin).tolist())
-    caps = {pct: int(pct * tree.n_nodes / 100.0) for pct in BUDGET_PCTS}
+                                       rng=rng, per_bin=per_bin, recipe=recipe).tolist())
+    caps = {pct: int(pct * tree.n_nodes / 100.0) for pct in recipe.budget_pcts}
     priority = oracle_subtree_values(cosine, tree) if values is None else np.asarray(values, np.float32)
     if priority.shape != (tree.n_nodes,):
         raise ValueError(f"values: expected shape ({tree.n_nodes},), got {priority.shape}")
-    environment = SearchEnvironment(tree, cosine, trace.budget)
+    environment = SearchEnvironment(tree, cosine, trace.budget, max_depth=recipe.max_depth)
     examples = []
     for step, action in enumerate(trace.actions):
         if step in wanted:
@@ -131,19 +137,21 @@ def demonstrations_from_trace(
 
 
 def build_demonstrations(
-    tree: TreeSpec, bank: FeatureBank, *, seed: int, per_bin: int = 32,
+    tree: TreeSpec, bank: FeatureBank, *, seed: int, per_bin: int | None = None,
+    recipe: PointerRecipe = DEFAULT_RECIPE,
 ) -> list[PointerExample]:
     """Build maximal oracle traces and sampled demonstrations for one split."""
-    return build_oracle_demonstrations(tree, bank, seed=seed, per_bin=per_bin)[1]
+    return build_oracle_demonstrations(tree, bank, seed=seed, per_bin=per_bin, recipe=recipe)[1]
 
 
 def build_oracle_demonstrations(
-    tree: TreeSpec, bank: FeatureBank, *, seed: int, per_bin: int = 32,
+    tree: TreeSpec, bank: FeatureBank, *, seed: int, per_bin: int | None = None,
+    recipe: PointerRecipe = DEFAULT_RECIPE,
 ) -> tuple[np.ndarray, list[PointerExample]]:
-    """Build oracle values and demonstrations with the original query stream."""
+    """Build oracle values and demonstrations with the query-specific RNG stream."""
     oracle = np.empty_like(bank.cosine, dtype=np.float32)
     examples = []
-    maximum = int(0.25 * tree.n_nodes)
+    maximum = int((recipe.oracle_horizon_pct / 100.0) * tree.n_nodes)
     for query in range(len(bank.cosine)):
         values = oracle_subtree_values(bank.cosine[query], tree)
         oracle[query] = values
@@ -151,7 +159,7 @@ def build_oracle_demonstrations(
         rng = np.random.default_rng(derived_seed(seed, query, "oracle-demo"))
         examples.extend(demonstrations_from_trace(tree, bank.cosine[query], trace,
                                                   query_row=query, rng=rng, values=values,
-                                                  per_bin=per_bin))
+                                                  per_bin=per_bin, recipe=recipe))
     return oracle, examples
 
 
@@ -173,21 +181,23 @@ def fit_training_scaler(
     return scaler, scaler.clip_rates(raw_features(examples, bank, builder))
 
 
-TIE_PREVALENCE_THRESHOLD = 0.001
 CANONICAL_TARGET_RULE = "canonical_smaller_node_index"
 UNIFORM_TARGET_RULE = "uniform_over_exact_argmax_set"
 
 
-def target_rule_from_prevalence(prevalence: float) -> str:
-    """Map measured exact-V* tie prevalence to the original target rule."""
+def target_rule_from_prevalence(prevalence: float, *, threshold: float = DEFAULT_RECIPE.tie_prevalence_threshold) -> str:
+    """Map measured exact-V* tie prevalence to the canonical or tie-uniform target rule."""
+    validate_tie_threshold(threshold)
     return (
         UNIFORM_TARGET_RULE
-        if float(prevalence) > TIE_PREVALENCE_THRESHOLD
+        if float(prevalence) > threshold
         else CANONICAL_TARGET_RULE
     )
 
 
-def tie_statistics(examples: Sequence[PointerExample]) -> dict[str, object]:
+def tie_statistics(
+    examples: Sequence[PointerExample], *, threshold: float = DEFAULT_RECIPE.tie_prevalence_threshold,
+) -> dict[str, object]:
     """Measure exact-V* ties over unique retained oracle prefixes."""
     unique: dict[tuple[int, int, tuple[int, ...]], PointerExample] = {}
     for example in examples:
@@ -199,12 +209,12 @@ def tie_statistics(examples: Sequence[PointerExample]) -> dict[str, object]:
     tied = sum(len(example.argmax_actions) > 1 for example in unique.values())
     states = len(unique)
     prevalence = float(tied / max(states, 1))
-    target_rule = target_rule_from_prevalence(prevalence)
+    target_rule = target_rule_from_prevalence(prevalence, threshold=threshold)
     return {
         "unique_prefix_states": int(states),
         "tied_prefix_states": int(tied),
         "prevalence": prevalence,
-        "threshold": TIE_PREVALENCE_THRESHOLD,
+        "threshold": threshold,
         "use_uniform_argmax_targets": target_rule == UNIFORM_TARGET_RULE,
     }
 
@@ -237,7 +247,7 @@ def materialize_batch(examples, bank, builder, scaler, device):
 
 def _loss(model, examples, bank, builder, scaler, device, use_tie, pointwise):
     node, state, mask = materialize_batch(examples, bank, builder, scaler, device)
-    logits = model(node[..., :POINTWISE_FEATURE_DIM], mask) if pointwise else model(node, state, mask)[0]
+    logits = model(node[..., :POINTWISE_FEATURE_DIM], mask) if pointwise else model.forward_logits(node, state, mask)
     target = torch.as_tensor(oracle_target_distributions(examples, logits.shape[1], use_tie_targets=use_tie),
                              device=device, dtype=logits.dtype)
     log_prob = torch.log_softmax(logits, 1).masked_fill(target == 0, 0.0)
@@ -247,22 +257,22 @@ def _loss(model, examples, bank, builder, scaler, device, use_tie, pointwise):
 PROGRESS_BINS = ("roots_to_5", "5_to_10", "10_to_25")
 
 
-def _progress_bin(example: PointerExample, n_nodes: int) -> str:
+def _progress_bin(example: PointerExample, n_nodes: int, budget_pcts=DEFAULT_RECIPE.budget_pcts) -> str:
     used = int(example.snapshot.used)
-    if used < int(0.05 * int(n_nodes)):
+    if used < int((budget_pcts[0] / 100.0) * int(n_nodes)):
         return PROGRESS_BINS[0]
-    if used < int(0.10 * int(n_nodes)):
+    if used < int((budget_pcts[1] / 100.0) * int(n_nodes)):
         return PROGRESS_BINS[1]
     return PROGRESS_BINS[2]
 
 
-def _nll_by_progress_bin(examples, losses, n_nodes: int) -> dict[str, dict[str, float]]:
+def _nll_by_progress_bin(examples, losses, n_nodes: int, budget_pcts=DEFAULT_RECIPE.budget_pcts) -> dict[str, dict[str, float]]:
     values = np.asarray(losses, dtype=np.float64)
     if values.shape != (len(examples),):
         raise ValueError(f"losses: expected shape ({len(examples)},), got {values.shape}")
     output = {}
     for name in PROGRESS_BINS:
-        take = np.asarray([_progress_bin(example, n_nodes) == name for example in examples])
+        take = np.asarray([_progress_bin(example, n_nodes, budget_pcts) == name for example in examples])
         output[name] = {
             "n_states": int(take.sum()),
             "nll": float(values[take].mean()) if take.any() else float("nan"),
@@ -297,7 +307,7 @@ def evaluate_bc(
         "top1_agreement": total_right / count,
         "oracle_value_regret": total_regret / count,
         "n_states": count,
-        "nll_by_progress_bin": _nll_by_progress_bin(examples, state_losses, builder.tree.n_nodes),
+        "nll_by_progress_bin": _nll_by_progress_bin(examples, state_losses, builder.tree.n_nodes, builder.recipe.budget_pcts),
     }
 
 
@@ -382,7 +392,7 @@ def train_pointer_and_control(
 
 __all__ = [
     "CANONICAL_TARGET_RULE", "FeatureBank", "OracleTrace", "PointerExample",
-    "TIE_PREVALENCE_THRESHOLD", "UNIFORM_TARGET_RULE", "build_demonstrations",
+    "UNIFORM_TARGET_RULE", "build_demonstrations",
     "build_oracle_demonstrations", "demonstrations_from_trace", "evaluate_bc",
     "fit_training_scaler", "materialize_batch", "oracle_subtree_values", "oracle_trace",
     "oracle_target_distributions", "sample_progress_steps", "target_rule_from_prevalence",

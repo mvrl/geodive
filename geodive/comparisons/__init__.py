@@ -2,17 +2,29 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
+
 from geodive.comparisons import (
-    adapter_overlap, baselines, cascade, mechanisms, otm, sampled_targets,
-    synthetic_depth, systems, tdm, vas, zoomeye,
+    baselines, cascade, mechanisms, otm, sampled_targets, tdm, vas, zoomeye,
 )
 from geodive.comparisons.spec import ComparisonSpec, ComparisonOutput
 from geodive.comparisons.rl_pointer import PRESETS as POINTER_PRESETS
 
+if find_spec("geodive.comparisons.studies") is not None:
+    from geodive.comparisons.studies import (
+        adapter_overlap as _overlap, synthetic_depth as _synthetic, systems as _systems,
+    )
+
+    _SYSTEMS_PRESETS = _systems.PRESETS
+    _OVERLAP_PRESETS = _overlap.PRESETS
+    _SYNTHETIC_PRESETS = _synthetic.PRESETS
+else:
+    _SYSTEMS_PRESETS = _OVERLAP_PRESETS = _SYNTHETIC_PRESETS = ()
+
 _GROUPS = (
     baselines.PRESETS, tdm.PRESETS, mechanisms.PRESETS, otm.PRESETS, vas.PRESETS,
-    POINTER_PRESETS, cascade.PRESETS, systems.PRESETS, zoomeye.PRESETS,
-    adapter_overlap.PRESETS, synthetic_depth.PRESETS, sampled_targets.PRESETS,
+    POINTER_PRESETS, cascade.PRESETS, _SYSTEMS_PRESETS, zoomeye.PRESETS,
+    _OVERLAP_PRESETS, _SYNTHETIC_PRESETS, sampled_targets.PRESETS,
 )
 COMPARISON_SPECS = {spec.name: spec for group in _GROUPS for spec in group}
 

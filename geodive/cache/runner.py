@@ -10,11 +10,12 @@ from geodive.cache.patches import build_patch_cache
 from geodive.cache.schema import validate_bound_cache
 from geodive.cache.subset import build_cache_subset
 from geodive.cache.text import build_text_cache
-from geodive.cache.config import CacheConfig
-from geodive.data.evalset import (
-    build_dense20k_evalset,
-    build_smoke_evalset,
-    load_dense20k_imagery,
+from geodive.cache.config import CacheConfig, _validate_dataset
+from geodive.data.gallery import (
+    build_evalset,
+    cache_evalset_factory,
+    load_tiled_imagery,
+    validate_dataset_options,
 )
 from geodive.io import roots
 from geodive.text_config import (
@@ -35,28 +36,17 @@ def _source_cache(config: CacheConfig) -> Path:
 
 
 def _evalset(config: CacheConfig):
-    """Build the evalset for one dataset directory below the data root.
-
-    Any name other than ``smoke`` is a directory holding the evaluation layout
-    the README documents, so a caller may cache their own tiles. The name is
-    recorded in the cache, which is what stops one dataset's cache from being
-    resumed against another.
-    """
-    if config.dataset == "smoke":
-        if config.tag_vocab is not None:
-            raise ValueError(
-                f"tag_vocab: expected null for smoke categories, got {config.tag_vocab!r}"
-            )
-        return build_smoke_evalset(
-            num_queries=config.num_queries, seed=config.seed,
-            min_pixel_area=config.min_pixel_area,
-            gallery_size=config.gallery_size, tile_px=config.tile_px,
-        )
+    """Build an evaluation set from a registered dataset or a directory."""
+    _validate_dataset(config.dataset)
+    validate_dataset_options(config.dataset, config.dataset_options)
+    factory = cache_evalset_factory(config.dataset)
+    if factory is not None:
+        return factory(config)
     root = roots().data / config.dataset
     if not root.is_dir():
-        raise ValueError(f"dataset: expected a directory below the data root, got {root}")
-    imagery = load_dense20k_imagery(root / "imagery")
-    return build_dense20k_evalset(
+        raise ValueError(f"dataset: expected a registered dataset or a directory name, got {config.dataset!r}")
+    imagery = load_tiled_imagery(root / "imagery")
+    return build_evalset(
         imagery, root / "instances/inst_metadata.npz",
         tag_vocab=config.tag_vocab, num_queries=config.num_queries,
         seed=config.seed, min_pixel_area=config.min_pixel_area,

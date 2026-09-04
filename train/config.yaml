@@ -22,12 +22,6 @@ instances:
   target_mode: parent
   val_ratio: 0.1
 loss:
-  bound:
-    enabled: false
-    hidden: 256
-    kind: pinball
-    quantile: 0.99
-    weight: 1.0
   duplicate_anchor_mask: true
   temperature_i2i: 0.03
 model:

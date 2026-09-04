@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Mapping
 
-from geodive.config import ScriptConfig, load_mapping, load_typed_config
+from geodive.config import ConfigError, ScriptConfig, load_mapping, load_typed_config
 
 
 @dataclass(frozen=True)
@@ -14,9 +15,9 @@ class DatasetRefs:
     """Identify external dataset snapshots and instance metadata."""
 
     git10m_id: str
-    git10m_revision: str
+    git10m_revision: str | None
     dense20k_id: str
-    dense20k_revision: str
+    dense20k_revision: str | None
     instance_metadata: str
 
 
@@ -40,23 +41,11 @@ class ModelOptions:
 
 
 @dataclass(frozen=True)
-class BoundLossOptions:
-    """Configure the optional bound regression objective."""
-
-    enabled: bool
-    kind: str
-    quantile: float
-    weight: float
-    hidden: int
-
-
-@dataclass(frozen=True)
 class LossOptions:
-    """Configure retrieval and optional bound losses."""
+    """Configure the retrieval loss temperature and duplicate-anchor mask."""
 
     temperature_i2i: float
     duplicate_anchor_mask: bool
-    bound: BoundLossOptions
 
 
 @dataclass(frozen=True)
@@ -128,6 +117,16 @@ class ExportCheckpointConfig(ScriptConfig):
     adapter_names: tuple[str, ...]
 
 
+def training_profiles() -> dict[str, tuple[str | None, int]]:
+    """Return training profiles whose model and data implementations are present."""
+    profiles = {"paper": (None, 1024), "heldout_overlap": (None, 1024)}
+    if find_spec("geodive.adapter.tiny") is not None and find_spec("geodive.data.synthetic") is not None:
+        from geodive.adapter.tiny import TRAIN_PROFILES
+
+        profiles.update(TRAIN_PROFILES)
+    return profiles
+
+
 def load_train_config(path: str | Path) -> ScriptConfig:
     """Load an image or text training recipe."""
     raw = load_mapping(path)
@@ -138,10 +137,12 @@ def load_train_config(path: str | Path) -> ScriptConfig:
         validate_text_config(config)
         return config
     config = load_typed_config(path, TrainConfig, defaults={"workers": 0})
-    if config.profile not in {"paper", "smoke", "heldout_overlap"}:
-        from geodive.config import ConfigError
+    profiles = training_profiles()
+    if config.profile not in profiles:
+        raise ConfigError(f"profile: expected one of {sorted(profiles)}, got unknown preset {config.profile!r}")
+    from geodive.adapter.model import resolve_backbone
 
-        raise ConfigError(f"profile: expected paper, smoke, or heldout_overlap, got {config.profile}")
+    resolve_backbone(config.model.backbone)
     return config
 
 
@@ -151,8 +152,6 @@ def load_export_config(path: str | Path) -> ExportCheckpointConfig:
     if len(config.adapter_names) != 1 or config.adapter_names[0] not in {
         "shared", "gallery", "query",
     }:
-        from geodive.config import ConfigError
-
         raise ConfigError(
             "adapter_names: expected one of shared, gallery, or query, "
             f"got {list(config.adapter_names)!r}"
@@ -161,7 +160,8 @@ def load_export_config(path: str | Path) -> ExportCheckpointConfig:
 
 
 __all__ = [
-    "DatasetRefs", "LoraOptions", "ModelOptions", "BoundLossOptions", "LossOptions",
+    "DatasetRefs", "LoraOptions", "ModelOptions", "LossOptions",
     "CropOptions", "InstanceOptions", "OptimizerOptions", "TrainerOptions",
     "TrainConfig", "ExportCheckpointConfig", "load_train_config", "load_export_config",
+    "training_profiles",
 ]

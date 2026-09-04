@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -12,15 +11,15 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from geodive.bounds.targets import object_ancestor_gaps
-from geodive.cache.schema import BoundCacheInfo, validate_bound_cache
-from geodive.data.evalset import Dense20KEvalSet
-from geodive.io import artifact_sibling, atomic_write
-from geodive.tree import PyramidTree, tree_from_metadata
+from geodive.cache.schema import BoundCacheInfo
+from geodive.cache import store
+from geodive.data.gallery import EvalSet
+from geodive.tree import PyramidTree
 
 
 class _GalleryRows(Dataset):
     def __init__(
-        self, evalset: Dense20KEvalSet, rows: list[int], preprocess: Callable,
+        self, evalset: EvalSet, rows: list[int], preprocess: Callable,
     ) -> None:
         self.evalset, self.rows, self.preprocess = evalset, rows, preprocess
 
@@ -33,7 +32,7 @@ class _GalleryRows(Dataset):
 
 class _QueryRows(Dataset):
     def __init__(
-        self, evalset: Dense20KEvalSet, queries: list[Any], preprocess: Callable,
+        self, evalset: EvalSet, queries: list[Any], preprocess: Callable,
     ) -> None:
         self.evalset, self.queries, self.preprocess = evalset, queries, preprocess
 
@@ -73,7 +72,7 @@ def _sorted_order(rows: list[int] | np.ndarray) -> tuple[np.ndarray, np.ndarray]
 
 
 def encode_gallery(
-    evalset: Dense20KEvalSet, preprocess: Callable,
+    evalset: EvalSet, preprocess: Callable,
     encode_fn: Callable[[torch.Tensor], torch.Tensor], batch_size: int, workers: int,
 ) -> torch.Tensor:
     """Encode gallery rows in their frozen node order."""
@@ -87,7 +86,7 @@ def encode_gallery(
 
 
 def encode_queries(
-    evalset: Dense20KEvalSet, preprocess: Callable,
+    evalset: EvalSet, preprocess: Callable,
     encode_fn: Callable[[torch.Tensor], torch.Tensor], batch_size: int, workers: int,
 ) -> torch.Tensor:
     """Encode crop queries in their frozen query order."""
@@ -101,7 +100,7 @@ def encode_queries(
 
 
 def _cache_payload(
-    evalset: Dense20KEvalSet, node_embeddings: np.ndarray,
+    evalset: EvalSet, node_embeddings: np.ndarray,
     query_embeddings: np.ndarray, encoder_name: str, tree: PyramidTree,
 ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
     gaps = object_ancestor_gaps(query_embeddings, evalset.target_ids, node_embeddings, tree)
@@ -135,7 +134,7 @@ def _cache_payload(
     return arrays, metadata
 
 
-def _gap_tree(evalset: Dense20KEvalSet) -> PyramidTree:
+def _gap_tree(evalset: EvalSet) -> PyramidTree:
     tree = PyramidTree(evalset.gallery_ids, link_mode="exact")
     view = tree.index_view()
     target_rows = [tree.index_of.get(target) for target in evalset.target_ids]
@@ -165,35 +164,8 @@ def _tree_metadata(tree: PyramidTree) -> dict[str, Any]:
     return output
 
 
-def _preflight_pair(stem: Path, mode: str) -> BoundCacheInfo | None:
-    paths = (artifact_sibling(stem, ".npz"), artifact_sibling(stem, ".json"))
-    present = tuple(path.is_file() for path in paths)
-    if mode == "resume" and all(present):
-        return validate_bound_cache(stem)
-    if mode == "resume" and any(present):
-        raise ValueError(f"cache: expected complete pair for resume, got {present}")
-    if mode == "error" and any(path.exists() for path in paths):
-        raise FileExistsError(f"cache: expected absent pair, got {stem}")
-    return None
-
-
-def write_bound_cache(
-    stem: str | Path, arrays: Mapping[str, np.ndarray], metadata: Mapping[str, Any],
-    *, mode: str,
-) -> BoundCacheInfo:
-    """Atomically write and validate a compatible cache pair."""
-    target = Path(stem)
-    resumed = _preflight_pair(target, mode)
-    if resumed is not None:
-        return resumed
-    write_mode = "replace" if mode == "replace" else "error"
-    atomic_write(artifact_sibling(target, ".npz"), dict(arrays), kind="npz", mode=write_mode)
-    atomic_write(artifact_sibling(target, ".json"), dict(metadata), kind="json", mode=write_mode)
-    return validate_bound_cache(target)
-
-
 def _validate_resumed_cache(
-    info: BoundCacheInfo, evalset: Dense20KEvalSet, encoder_name: str,
+    info: BoundCacheInfo, evalset: EvalSet, encoder_name: str,
 ) -> None:
     metadata = info.metadata
     expected = {
@@ -221,12 +193,12 @@ def _validate_resumed_cache(
 
 
 def build_image_cache(
-    evalset: Dense20KEvalSet, encoder: Any, stem: str | Path, *,
+    evalset: EvalSet, encoder: Any, stem: str | Path, *,
     batch_size: int = 256, workers: int = 8, mode: str = "error",
 ) -> BoundCacheInfo:
     """Encode one evaluation set and emit its bound-cache pair."""
     target = Path(stem)
-    resumed = _preflight_pair(target, mode)
+    resumed = store._preflight_pair(target, mode)
     if resumed is not None:
         _validate_resumed_cache(resumed, evalset, str(encoder.name))
         return resumed
@@ -242,23 +214,9 @@ def build_image_cache(
     arrays, metadata = _cache_payload(
         evalset, gallery.float().numpy(), queries.float().numpy(), str(encoder.name), tree,
     )
-    return write_bound_cache(target, arrays, metadata, mode=mode)
-
-
-def load_bound_cache(
-    stem: str | Path,
-) -> tuple[dict[str, np.ndarray], dict[str, Any], PyramidTree, BoundCacheInfo]:
-    """Load one validated cache pair and its exact-link tree."""
-    info = validate_bound_cache(stem)
-    source = Path(stem)
-    with np.load(artifact_sibling(source, ".npz"), allow_pickle=False) as archive:
-        arrays = {key: np.asarray(archive[key]) for key in archive.files}
-    metadata = json.loads(artifact_sibling(source, ".json").read_text(encoding="utf-8"))
-    tree = tree_from_metadata(metadata)
-    return arrays, metadata, tree, info
+    return store.write_bound_cache(target, arrays, metadata, mode=mode)
 
 
 __all__ = [
-    "build_image_cache", "encode_gallery", "encode_queries", "load_bound_cache",
-    "write_bound_cache",
+    "build_image_cache", "encode_gallery", "encode_queries",
 ]
