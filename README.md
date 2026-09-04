@@ -114,7 +114,7 @@ uv run python run/cache.py --config run/configs/data_validate.yaml
 
 ## Run the image pipeline
 
-These four commands form one connected chain. Each stage writes a summary JSON plus siblings that the
+These five commands form one connected chain. Each stage writes a summary JSON plus siblings that the
 next stage reads; run them in order from the repository root.
 
 ```bash
