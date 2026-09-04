@@ -16,7 +16,6 @@ from geodive.metrics import retrieval_summary_schema
 from geodive.protocol import node_root_index
 from geodive.records import read_visited_records, write_canonical_records
 from geodive.rerank import evaluate_maxsim_universes, evaluate_visited
-from geodive.publication.numbers_gate import compare_rerank_references
 from geodive.descent.search import cosine_matrices
 from geodive.tree import PyramidTree, tree_from_metadata
 
@@ -136,6 +135,12 @@ def execute(config: RerankConfig, mode: str) -> None:
     artifacts = _write_outputs(output, mode, fixed, adaptive, ranks)
     summary = _summary(config, info, patches, fixed, adaptive, universes, artifacts)
     if config.reference_root:
+        try:
+            from geodive.publication.numbers_gate import compare_rerank_references
+        except ImportError as exc:
+            raise ValueError(
+                "reference_root: expected geodive.publication.numbers_gate, got unavailable"
+            ) from exc
         try:
             gate = compare_rerank_references(summary, config.reference_root)
         except ValueError as exc:

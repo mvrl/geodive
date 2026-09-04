@@ -16,7 +16,7 @@ RERANK_DEFAULTS = {
     "gallery_batch": 256,
     "visited_batch": 32,
     "candidate_batch": 64,
-    "reference_root": "data:references/rerank",
+    "reference_root": "",
 }
 
 
