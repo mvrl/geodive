@@ -18,6 +18,15 @@ class ConfigError(ValueError):
     """Report a local configuration contract violation."""
 
 
+def validate_positive_integer(field: str, value: Any, *, nullable: bool = False) -> None:
+    """Reject non-positive integers and booleans, allowing null when requested."""
+    if nullable and value is None:
+        return
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        expected = "positive integer or null" if nullable else "positive integer"
+        raise ConfigError(f"{field}: expected {expected}, got {value}")
+
+
 class _UniqueKeyLoader(yaml.SafeLoader):
     """Load YAML while rejecting duplicate mapping keys."""
 

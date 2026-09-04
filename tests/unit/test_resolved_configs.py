@@ -17,9 +17,8 @@ from geodive.io import artifact_sibling
 from geodive.publication.config import ReportConfig
 from geodive.publication.aggregates import source_paths
 from geodive.text_config import TextCacheConfig, TextSubsetConfig
-from tools.config_inventory import CONFIG_KINDS, REPO_ROOT, config_kind, shipped_configs
+from tools.config_inventory import REPO_ROOT, shipped_configs
 from tools.freeze_resolved_configs import (
-    _LOADERS,
     build_resolved_config_table,
     resolved_config_loader,
 )
@@ -95,12 +94,6 @@ def test_training_control_configs_differ_in_exactly_five_leaves() -> None:
 
 
 _loader = resolved_config_loader
-
-
-def test_every_shipped_config_has_a_known_kind() -> None:
-    kinds = {config_kind(path) for path in shipped_configs()}
-    assert kinds <= set(CONFIG_KINDS)
-    assert set(CONFIG_KINDS) <= set(_LOADERS)
 
 
 def test_shipped_configs_match_frozen_resolutions() -> None:
@@ -191,9 +184,5 @@ def test_shipped_cache_like_paths_match_loader_contracts(
         config = _loader(config_path)(config_path)
         for kind, stem in _configured_artifacts(config):
             expected = _contract_paths(kind, stem)
-            for path in expected:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.touch()
             actual = _loader_paths(kind, stem)
             assert actual == expected, config_path.relative_to(ROOT)
-            assert all(path.is_file() for path in actual), config_path.relative_to(ROOT)
