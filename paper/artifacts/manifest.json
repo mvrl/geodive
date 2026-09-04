@@ -113,6 +113,15 @@
           "external": false,
           "path": "results:paper/artifacts/tables/tab_ablation_joint.tex",
           "sha256": "4796e515b128d5eba2685018d852cbfef099d95116617ff87ce6ac0d4846d60b"
+        },
+        {
+          "bytes": 1320,
+          "consumers": [
+            "M-T1"
+          ],
+          "external": false,
+          "path": "results:paper/artifacts/reference_tables/tab_ablation_joint.tex",
+          "sha256": "4796e515b128d5eba2685018d852cbfef099d95116617ff87ce6ac0d4846d60b"
         }
       ],
       "producer": {
@@ -138,6 +147,15 @@
           ],
           "external": false,
           "path": "results:paper/artifacts/tables/tab_rerank.tex",
+          "sha256": "d8360828995d1f7434d630f4d407d283ddf52a5179b9ff0b30cc0a198eea11f4"
+        },
+        {
+          "bytes": 910,
+          "consumers": [
+            "M-T2"
+          ],
+          "external": false,
+          "path": "results:paper/artifacts/reference_tables/tab_rerank.tex",
           "sha256": "d8360828995d1f7434d630f4d407d283ddf52a5179b9ff0b30cc0a198eea11f4"
         }
       ],
@@ -503,6 +521,15 @@
           "external": false,
           "path": "results:paper/artifacts/tables/supp_tab_text_encoders.tex",
           "sha256": "5ddd210e2626eb0244ba8fcc3f45815440b1f0894c118bf39c02eb9e49571eb9"
+        },
+        {
+          "bytes": 905,
+          "consumers": [
+            "S-T2"
+          ],
+          "external": false,
+          "path": "results:paper/artifacts/reference_tables/supp_tab_text_encoders.tex",
+          "sha256": "5ddd210e2626eb0244ba8fcc3f45815440b1f0894c118bf39c02eb9e49571eb9"
         }
       ],
       "producer": {
@@ -528,6 +555,15 @@
           ],
           "external": false,
           "path": "results:paper/artifacts/tables/supp_tab_encoders.tex",
+          "sha256": "d1a4cfc4220d07588b6c964af947471060a14a262ed23a45f852bf3ca42cf82f"
+        },
+        {
+          "bytes": 887,
+          "consumers": [
+            "S-T3"
+          ],
+          "external": false,
+          "path": "results:paper/artifacts/reference_tables/supp_tab_encoders.tex",
           "sha256": "d1a4cfc4220d07588b6c964af947471060a14a262ed23a45f852bf3ca42cf82f"
         }
       ],
@@ -555,6 +591,15 @@
           "external": false,
           "path": "results:paper/artifacts/tables/supp_tab_strata.tex",
           "sha256": "4d3145a89168c998c2bc19a5605e656cd573beb6d3809d3831f97cf42cf522db"
+        },
+        {
+          "bytes": 3040,
+          "consumers": [
+            "S-T4"
+          ],
+          "external": false,
+          "path": "results:paper/artifacts/reference_tables/supp_tab_strata.tex",
+          "sha256": "4d3145a89168c998c2bc19a5605e656cd573beb6d3809d3831f97cf42cf522db"
         }
       ],
       "producer": {
@@ -580,6 +625,15 @@
           ],
           "external": false,
           "path": "results:paper/artifacts/tables/supp_tab_main_full.tex",
+          "sha256": "56d06c0bbf0f2c5c0be571c9086d54a55fbb3bf8c1bccad2dcd10f38fec0b252"
+        },
+        {
+          "bytes": 2087,
+          "consumers": [
+            "S-T5"
+          ],
+          "external": false,
+          "path": "results:paper/artifacts/reference_tables/supp_tab_main_full.tex",
           "sha256": "56d06c0bbf0f2c5c0be571c9086d54a55fbb3bf8c1bccad2dcd10f38fec0b252"
         }
       ],

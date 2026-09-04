@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -27,6 +28,10 @@ def _json(path: Path) -> dict:
 
 def _series(table: dict, metric: str) -> dict[str, list[float]]:
     points = sorted((float(budget), float(cell[metric])) for budget, cell in table.items())
+    if not points:
+        raise ValueError(f"series.{metric}: expected non-empty points, got empty")
+    if any(not math.isfinite(value) for point in points for value in point):
+        raise ValueError(f"series.{metric}: expected finite points, got {points}")
     return {"x": [point[0] for point in points], "y": [point[1] for point in points]}
 
 
@@ -37,6 +42,10 @@ def _policy_series(path: Path, arm: str, metric: str) -> dict[str, list[float]]:
     except OSError as exc:
         raise ValueError(f"policy: expected readable CSV, got {path}") from exc
     points = sorted((float(row["pct"]), float(row[metric])) for row in rows)
+    if not points:
+        raise ValueError(f"series.{arm}.{metric}: expected non-empty points, got empty")
+    if any(not math.isfinite(value) for point in points for value in point):
+        raise ValueError(f"series.{arm}.{metric}: expected finite points, got {points}")
     return {"x": [point[0] for point in points], "y": [point[1] for point in points]}
 
 

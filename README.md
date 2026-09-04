@@ -181,7 +181,10 @@ GEODIVE_DATA_ROOT="$paper_scratch" GEODIVE_RESULTS_ROOT="$PWD" \
   --output "$paper_scratch/gate.json"
 ```
 
-The gate compares artifact identities, table cells, tables, and figures against the tracked snapshot. Its separate repository check parses `geodive/`, enforces the 600-line module and 60-line ordinary-function limits, and checks that `uv.lock` exists. It exits non-zero on a mismatch. Camera-ready verification requires the external bundle and is described in [paper/README.md](paper/README.md).
+It compares artifact identities, table cells, tables, and figures against the
+tracked snapshot and records source-tree, configuration, and lock-file digests.
+Contributor size limits are enforced by the development test suite. The gate
+exits non-zero on any published-artifact mismatch.
 
 ## Test
 

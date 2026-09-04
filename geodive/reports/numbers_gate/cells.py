@@ -48,8 +48,10 @@ def display_equal(left: Any, right: Any, decimals: int) -> bool:
     """Compare values after their display rounding."""
     try:
         return round(float(left), decimals) == round(float(right), decimals)
-    except (TypeError, ValueError):
-        return left == right
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            f"display values: expected numeric values, got {left!r} and {right!r}"
+        ) from exc
 
 
 __all__ = ["cells", "display_equal", "load_json", "table"]

@@ -9,6 +9,13 @@ from typing import Any
 from geodive.reports.numbers_gate.cells import display_equal, load_json
 
 
+def _required_table(path: Path) -> Mapping[str, Any]:
+    value = load_json(path).get("table")
+    if not isinstance(value, Mapping) or not value:
+        raise ValueError(f"{path.name}.table: expected non-empty mapping, got {value!r}")
+    return value
+
+
 def _rerank_value_checks(
     rows: list[dict[str, Any]], name: str, actual: Mapping[str, Any],
     expected: Mapping[str, Any], metrics: Sequence[str], decimals: int = 2,
@@ -62,7 +69,7 @@ def _rerank_fixed_checks(rows, fixed, reference_root: Path) -> None:
             canonical.get("paired_maxsim_vs_plain", {}).get(pct, {}), (1, 5, 10),
         )
     for scorer, filename in (("plain", "rerank_plain.json"), ("maxsim", "rerank_maxsim.json")):
-        reference = load_json(reference_root / filename).get("table", {})
+        reference = _required_table(reference_root / filename)
         for arm, values in reference.items():
             for pct, expected in values.items():
                 current = fixed.get(arm, {}).get(pct, {})
@@ -73,7 +80,7 @@ def _rerank_fixed_checks(rows, fixed, reference_root: Path) -> None:
 
 
 def _rerank_curve_checks(rows, fixed, reference_root: Path) -> None:
-    all_arms = load_json(reference_root / "rerank_all_arms/summary.json").get("table", {})
+    all_arms = _required_table(reference_root / "rerank_all_arms/summary.json")
     for arm, values in all_arms.items():
         for pct, expected in values.items():
             current = fixed.get(arm, {}).get(pct, {})
@@ -82,14 +89,13 @@ def _rerank_curve_checks(rows, fixed, reference_root: Path) -> None:
                     rows, f"curve.{arm}.{pct}.{scorer}", current.get(scorer, {}),
                     expected.get(scorer, {}), ("reach", "R@1", "R@5", "R@10", "n"),
                 )
-    lowhigh = load_json(reference_root / "rerank_lowhigh_maxsim_cells.json").get("table", {})
+    lowhigh = _required_table(reference_root / "rerank_lowhigh_maxsim_cells.json")
     for pct, expected in lowhigh.items():
-        current = fixed.get("sizeaware", {}).get(pct)
-        if current is not None:
-            _rerank_value_checks(
-                rows, f"lowhigh.sizeaware.{pct}", current.get("maxsim", {}),
-                expected.get("maxsim", {}), ("R@1", "R@5", "R@10", "n"),
-            )
+        current = fixed.get("sizeaware", {}).get(pct, {})
+        _rerank_value_checks(
+            rows, f"lowhigh.sizeaware.{pct}", current.get("maxsim", {}),
+            expected.get("maxsim", {}), ("R@1", "R@5", "R@10", "n"),
+        )
     budget = load_json(reference_root / "budget_sweep.json").get("table", {}).get("sizeaware", {})
     for pct in ("5.0", "6.0", "7.0", "8.0", "9.0", "10.0"):
         _rerank_value_checks(
@@ -99,7 +105,7 @@ def _rerank_curve_checks(rows, fixed, reference_root: Path) -> None:
 
 
 def _rerank_adaptive_checks(rows, adaptive, reference_root: Path) -> None:
-    reference = load_json(reference_root / "adaptive_maxsim.json").get("table", {})
+    reference = _required_table(reference_root / "adaptive_maxsim.json")
     for arm, expected in reference.items():
         current = adaptive.get(arm, {})
         _rerank_value_checks(

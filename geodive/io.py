@@ -9,7 +9,7 @@ import os
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 import numpy as np
 import torch
@@ -159,6 +159,42 @@ def sha256_file(path: str | Path, chunk_bytes: int = 1024 * 1024) -> str:
         for chunk in iter(lambda: handle.read(chunk_bytes), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def resolve_tile(tile: str, roots: Sequence[Path]) -> tuple[Path, dict[str, Any] | None]:
+    """Return the first-root tile and custody metadata when roots overlap."""
+    holdings = []
+    for root in roots:
+        candidates = [root / f"{tile}{suffix}" for suffix in (".jpg", ".png", ".jpeg")]
+        files = [path for path in candidates if path.is_file()]
+        digests = [sha256_file(path) for path in files]
+        if len(set(digests)) > 1:
+            raise ValueError(f"tile {tile}: expected one file in {root}, got {len(files)}")
+        if files:
+            holdings.append({
+                "root": str(root),
+                "files": [
+                    {"path": str(path), "sha256": digest}
+                    for path, digest in zip(files, digests, strict=True)
+                ],
+            })
+    if not holdings:
+        raise ValueError(f"tile: expected image for {tile}, got missing")
+    used = Path(holdings[0]["files"][0]["path"])
+    duplicate = None
+    if len(holdings) > 1:
+        duplicate = {"tile": tile, "roots": holdings, "used_root": holdings[0]["root"]}
+    return used, duplicate
+
+
+def divergent_duplicate(duplicate: Mapping[str, Any]) -> bool:
+    """Return whether a cross-root duplicate contains differing bytes."""
+    digests = {
+        file["sha256"]
+        for holding in duplicate["roots"]
+        for file in holding["files"]
+    }
+    return len(digests) > 1
 
 
 def _validate_contents(path: Path, kind: str) -> None:

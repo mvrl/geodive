@@ -87,7 +87,13 @@ def test_identities_ignore_an_inactive_profile_input_that_exists(tmp_path: Path)
     report = _report(tmp_path)
     inactive = tmp_path / "camera-ready-only.json"
     inactive.write_text("{}\n", encoding="utf-8")
-    assets = {f"asset-{index}": {"artifacts": []} for index in range(33)}
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text("{}\n", encoding="utf-8")
+    row = {
+        "path": str(artifact), "bytes": artifact.stat().st_size,
+        "sha256": verification.sha256_file(artifact),
+    }
+    assets = {f"asset-{index}": {"artifacts": [row]} for index in range(33)}
     (tmp_path / report.manifest).write_text(json.dumps({
         "profile": "submitted",
         "assets": assets,
@@ -97,7 +103,69 @@ def test_identities_ignore_an_inactive_profile_input_that_exists(tmp_path: Path)
     }))
     result = verification._identities(report)
     assert result["status"] == "pass"
+    assert result["artifacts"] == 33
+
+
+@pytest.mark.parametrize("artifacts", [None, {}, []])
+def test_identities_reject_missing_or_empty_asset_artifacts(
+    tmp_path: Path, artifacts: object,
+) -> None:
+    report = _report(tmp_path)
+    assets = {f"asset-{index}": {"artifacts": artifacts} for index in range(33)}
+    (tmp_path / report.manifest).write_text(json.dumps({
+        "profile": "submitted", "assets": assets, "external_inputs": [],
+    }))
+    result = verification._identities(report)
+    assert result["status"] == "fail"
     assert result["artifacts"] == 0
+    assert "identities.artifacts: expected at least one checked artifact, got 0" in result["failures"]
+
+
+def test_identities_reject_declared_available_external_input_that_vanished(
+    tmp_path: Path,
+) -> None:
+    report = _report(tmp_path)
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text("{}\n", encoding="utf-8")
+    row = {
+        "path": str(artifact), "bytes": artifact.stat().st_size,
+        "sha256": verification.sha256_file(artifact),
+    }
+    assets = {f"asset-{index}": {"artifacts": [row]} for index in range(33)}
+    (tmp_path / report.manifest).write_text(json.dumps({
+        "profile": "submitted", "assets": assets,
+        "external_inputs": [{
+            "name": "vanished", "path": str(tmp_path / "vanished.json"),
+            "available": True, "bytes": 3, "sha256": "0" * 64,
+        }],
+    }))
+    result = verification._identities(report)
+    assert result["status"] == "fail"
+    assert result["artifacts"] == 33
+    assert result["failures"] == [
+        f"external_inputs.vanished: expected file, got missing {tmp_path / 'vanished.json'}"
+    ]
+
+
+def test_identities_allow_an_entirely_unmounted_external_bundle(tmp_path: Path) -> None:
+    report = _report(tmp_path)
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text("{}\n", encoding="utf-8")
+    row = {
+        "path": str(artifact), "bytes": artifact.stat().st_size,
+        "sha256": verification.sha256_file(artifact),
+    }
+    assets = {f"asset-{index}": {"artifacts": [row]} for index in range(33)}
+    (tmp_path / report.manifest).write_text(json.dumps({
+        "profile": "submitted", "assets": assets,
+        "external_inputs": [{
+            "name": "unmounted", "path": "data:results_pull/missing.json",
+            "available": True, "bytes": 3, "sha256": "0" * 64,
+        }],
+    }))
+    result = verification._identities(report)
+    assert result["status"] == "pass"
+    assert result["artifacts"] == 33
 
 
 def test_identities_reject_a_snapshot_from_another_profile(tmp_path: Path) -> None:
@@ -140,17 +208,65 @@ def test_tables_reject_empty_actual_directory(tmp_path: Path) -> None:
 
 
 def test_camera_ready_tables_allow_the_profile_controlled_ablation(tmp_path: Path) -> None:
+    frozen = ROOT / "paper/artifacts/reference_tables_camera_ready/tab_ablation_joint.tex"
     report = dataclasses.replace(
         _report(tmp_path), profile="camera_ready", emitters=("tab_ablation_joint",),
-        reference_tables="references",
+        reference_tables="reference_tables_camera_ready",
     )
     (tmp_path / "tables").mkdir()
-    (tmp_path / "references").mkdir()
-    (tmp_path / "tables/tab_ablation_joint.tex").write_text("camera ready\n", encoding="utf-8")
-    (tmp_path / "references/tab_ablation_joint.tex").write_text("submitted\n", encoding="utf-8")
+    (tmp_path / report.reference_tables).mkdir()
+    text = frozen.read_text(encoding="utf-8")
+    (tmp_path / "tables/tab_ablation_joint.tex").write_text(text, encoding="utf-8")
+    (tmp_path / report.reference_tables / "tab_ablation_joint.tex").write_text(
+        text, encoding="utf-8",
+    )
     result = verification._tables(report)
     assert result["status"] == "pass"
-    assert result["expected_changes"] == ["tab_ablation_joint.tex"]
+    assert result["expected_changes"] == []
+
+    (tmp_path / "tables/tab_ablation_joint.tex").write_text(
+        text.replace("Estimator", "tampered", 1), encoding="utf-8",
+    )
+    changed = verification._tables(report)
+    assert changed["status"] == "fail"
+    assert changed["unexpected_changes"] == ["tab_ablation_joint.tex"]
+
+
+def test_camera_ready_ledgers_require_the_frozen_profile_reference(tmp_path: Path) -> None:
+    report = dataclasses.replace(
+        _report(tmp_path), profile="camera_ready", inline_ledgers=("s_t9",),
+        reference_ledgers="reference_ledgers_camera_ready",
+    )
+    (tmp_path / "ledgers").mkdir()
+    (tmp_path / report.reference_ledgers).mkdir()
+    frozen = json.loads((
+        ROOT / "paper/artifacts/reference_ledgers_camera_ready/s_t9.json"
+    ).read_text(encoding="utf-8"))
+    (tmp_path / "ledgers/s_t9.json").write_text(json.dumps(frozen), encoding="utf-8")
+    (tmp_path / report.reference_ledgers / "s_t9.json").write_text(
+        json.dumps(frozen), encoding="utf-8",
+    )
+    matching = verification._ledger_changes(
+        {"s_t9": frozen}, tmp_path / report.reference_ledgers,
+    )
+    assert matching["changes"] == []
+
+    frozen["literals"][next(iter(frozen["literals"]))] = "999.9"
+    changed = verification._ledger_changes(
+        {"s_t9": frozen}, tmp_path / report.reference_ledgers,
+    )
+    assert changed["changes"]
+    assert not any(row["expected_change"] for row in changed["changes"])
+
+
+def test_source_digest_rejects_missing_and_empty_source_roots(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="source_root: expected directory"):
+        verification._source_digest(tmp_path / "missing")
+
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(ValueError, match="source_root: expected Python modules"):
+        verification._source_digest(empty)
 
 
 def test_camera_flag_snapshot_excludes_machine_availability() -> None:
@@ -199,8 +315,7 @@ def test_a_required_check_may_not_end_as_skipped(
     report = _report(tmp_path)
     config = load_verify_config(ROOT / "paper/configs/verify.yaml")
     config = dataclasses.replace(config, output=str(tmp_path / "gate.json"))
-    for name in ("_identities", "_cells", "_tables", "_figures", "_camera_flags",
-                 "_repository"):
+    for name in ("_identities", "_cells", "_tables", "_figures", "_camera_flags"):
         monkeypatch.setattr(verification, name, lambda *args, _name=name: {
             "name": _name, "status": "pass",
         })

@@ -67,7 +67,11 @@ def reference_records(path: str | Path) -> ComparableRecords:
         ]
         count = len(arm)
         budget = np.asarray(archive["pct"], np.float64) if "pct" in archive.files else np.full(count, np.nan)
-        cap = np.asarray(archive["enc"], np.int64) if "enc" in archive.files else np.full(count, -1, np.int64)
+        if "enc" not in archive.files:
+            raise ValueError(
+                f"reference records: expected enc column, got {sorted(archive.files)}"
+            )
+        cap = np.asarray(archive["enc"], np.int64)
         tau = np.asarray(archive["margin"], np.float64) if "margin" in archive.files else np.full(count, np.nan)
         rank_name = "rank" if "rank" in archive.files else "plain_rank"
         ranker = _decode(np.asarray(archive["ranker"])) if "ranker" in archive.files else np.full(count, "")
@@ -105,9 +109,7 @@ def _mismatch(
 ) -> tuple[bool, dict[str, Any]]:
     reach = int(actual.reached[left]) == int(reference.reached[right])
     rank = int(actual.rank[left]) == int(reference.rank[right])
-    cap = int(reference.realized_cap[right]) < 0 or (
-        int(actual.realized_cap[left]) == int(reference.realized_cap[right])
-    )
+    cap = int(actual.realized_cap[left]) == int(reference.realized_cap[right])
     row = {
         "actual": {"reached": int(actual.reached[left]), "rank": int(actual.rank[left]),
                    "cap": int(actual.realized_cap[left])},
@@ -275,7 +277,7 @@ def selection_gate(actual: Mapping[str, Any], reference: Mapping[str, Any]) -> d
                                "reference": expected_tau})
             continue
         compared += 1
-        if math.isclose(float(actual_tau), float(expected_tau), abs_tol=1e-12):
+        if float(actual_tau) == float(expected_tau):
             matches += 1
         else:
             mismatches.append({"key": list(key), "actual": actual_tau,
@@ -337,7 +339,11 @@ def compare_numbers(
     )
     selection = selection_gate(actual_json, selection_reference)
     selection_ok = selection["status"] in {"pass", "not_applicable"}
-    passed = records_ok and cell_result["status"] == "pass" and selection_ok
+    topology_ok = profile != "camera_ready" or not any(
+        row.get("status") == "missing"
+        for row in profile_result["differences_from_submitted"]
+    )
+    passed = records_ok and cell_result["status"] == "pass" and selection_ok and topology_ok
     report = {"schema_version": 1, "status": "pass" if passed else "fail",
               "records": records, "cells": cell_result, "selection": selection}
     if profile_result is not None:

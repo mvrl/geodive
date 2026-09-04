@@ -173,8 +173,13 @@ def _mrr(value: float) -> str:
 
 def _quality_cells(encode: str, seconds: str, tflops: str,
                    cell: Mapping[str, Any]) -> list[str]:
+    if "MRR" not in cell:
+        raise ValueError(f"cell.MRR: expected numeric value, got missing from {sorted(cell)}")
+    mrr = float(cell["MRR"])
+    if not math.isfinite(mrr):
+        raise ValueError(f"cell.MRR: expected finite value, got {mrr}")
     return [encode, seconds, tflops, f"{cell['R@1']:.1f}", f"{cell['R@5']:.1f}",
-            f"{cell['R@10']:.1f}", _mrr(float(cell.get("MRR", 0.0)))]
+            f"{cell['R@10']:.1f}", _mrr(mrr)]
 
 
 def _bold_cells(encode: str, seconds: str, tflops: str,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -12,7 +13,7 @@ from PIL import Image
 
 from geodive.reports.renderers.style import BLUE, INK, MUTED, ORANGE, apply_style, save_figure
 from geodive.data.crops import crop_query
-from geodive.io import sha256_file
+from geodive.io import divergent_duplicate, resolve_tile, sha256_file
 from geodive.tree import child_ids, parent_id, parse_tile_id
 
 EDGE = "#C9CFD4"
@@ -46,17 +47,23 @@ def _coords(tile: str) -> tuple[int, int, int]:
 
 
 def _find_image(tile: str, roots: tuple[Path, ...]) -> Path:
-    for root in roots:
-        for suffix in (".jpg", ".png", ".jpeg"):
-            path = root / f"{tile}{suffix}"
-            if path.is_file():
-                return path
-    raise ValueError(f"tile: expected image for {tile}, got missing")
+    return resolve_tile(tile, roots)[0]
 
 
 def _image(tile: str, roots: tuple[Path, ...]) -> np.ndarray:
     with Image.open(_find_image(tile, roots)) as image:
         return np.asarray(image.convert("RGB").resize((256, 256)), dtype=np.float32) / 255.0
+
+
+def _warn_duplicate_tiles(cases: list[dict], roots: tuple[Path, ...]) -> None:
+    tiles = dict.fromkeys(tile for case in cases for tile in case["chain"])
+    for tile in tiles:
+        _path, duplicate = resolve_tile(tile, roots)
+        if duplicate is not None and divergent_duplicate(duplicate):
+            print(
+                f"tile {tile}: divergent roots; using {duplicate['used_root']}",
+                file=sys.stderr,
+            )
 
 
 def _footprint(ancestor: str, node: str) -> tuple[float, float, float, float]:
@@ -100,7 +107,12 @@ def _build_case(traversals: dict, winners: dict, spec: tuple[int, int, int]) -> 
     node_ids = traversals["node_ids"]
     source = traversals["cases"][str(query)]
     chain = _chain(node_ids, source["ancestors"])
-    visited = {node_ids[int(index)] for index in source["orders"][str(seed)][:CAPS[budget]]}
+    order = source["orders"][str(seed)]
+    if len(order) < CAPS[budget]:
+        raise ValueError(
+            f"case {query}.orders.{seed}: expected at least {CAPS[budget]} visits, got {len(order)}"
+        )
+    visited = {node_ids[int(index)] for index in order[:CAPS[budget]]}
     metadata = winners[str(query)]
     site = _site_nodes(node_ids, chain[0])
     root_zoom = _coords(chain[0])[0]
@@ -260,6 +272,7 @@ def render(cases_root: Path, winners_root: Path, tile_roots: tuple[Path, ...], o
     """Render the three traversal cases and return exact case values."""
     apply_style()
     values, cases = load_values(cases_root, winners_root, specs)
+    _warn_duplicate_tiles(cases, tile_roots)
     _assert_canonical_crops(cases, winners_root, tile_roots)
     if custody_manifest is not None:
         _validate_custody(custody_manifest, values, winners_root, tile_roots)

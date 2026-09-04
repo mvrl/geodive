@@ -11,7 +11,8 @@ import pytest
 
 from geodive.io import resolve_portable_path, sha256_file
 from geodive.report_config import load_report_config
-from geodive.reports.publish import _external_inputs
+from geodive.reports.assets import TABLE_FILES
+from geodive.reports.publish import _asset_artifacts, _external_inputs
 
 ROOT = Path(__file__).parents[2]
 
@@ -100,6 +101,25 @@ def test_figure_manifest_claims_only_renderer_consumed_custody_input() -> None:
         assert not paths.intersection(normalized)
     paths = {entry["path"] for entry in manifest["assets"]["S-F4"]["artifacts"]}
     assert "results:paper/artifacts/inputs/s_f4_money_traversal.json" in paths
+
+
+def test_manifest_covers_each_profile_reference_table() -> None:
+    manifest = json.loads((ROOT / "paper/artifacts/manifest.json").read_text())
+    for asset, name in TABLE_FILES.items():
+        paths = {entry["path"] for entry in manifest["assets"][asset]["artifacts"]}
+        assert f"results:paper/artifacts/reference_tables/{name}.tex" in paths
+
+    config = load_report_config(ROOT / "paper/configs/tables_camera_ready.yaml")
+    paths = {
+        entry["path"] for entry in _asset_artifacts("M-T1", ROOT / "paper/artifacts", {}, config)
+    }
+    assert any("reference_tables_camera_ready/tab_ablation_joint.tex" in path for path in paths)
+
+
+def test_required_directory_input_rejects_an_empty_pattern(tmp_path: Path) -> None:
+    config = load_report_config(ROOT / "paper/configs/tables.yaml")
+    with pytest.raises(ValueError, match="bundle_inputs.rl_pointer: expected a match"):
+        _external_inputs(config, {"rl_pointer": tmp_path})
 
 
 def test_published_json_contains_no_machine_paths() -> None:
