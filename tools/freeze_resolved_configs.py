@@ -37,11 +37,11 @@ _LOADERS: dict[str, Callable[[str | Path], Any]] = {
 
 
 def _pin_fixture_environment() -> tuple[dict[str, str], str | None]:
-    previous = {
+    saved = {
         key: value for key, value in os.environ.items() if key.startswith("GEODIVE_")
     }
     api_key = os.environ.get("VLLM_API_KEY")
-    for key in previous:
+    for key in saved:
         os.environ.pop(key)
     os.environ.update({
         "GEODIVE_DATA_ROOT": "fixture-data",
@@ -49,13 +49,13 @@ def _pin_fixture_environment() -> tuple[dict[str, str], str | None]:
         "GEODIVE_RESULTS_ROOT": "fixture-data/results",
     })
     os.environ.pop("VLLM_API_KEY", None)
-    return previous, api_key
+    return saved, api_key
 
 
-def _restore_environment(previous: dict[str, str], api_key: str | None) -> None:
+def _restore_environment(saved: dict[str, str], api_key: str | None) -> None:
     for key in [key for key in os.environ if key.startswith("GEODIVE_")]:
         os.environ.pop(key)
-    os.environ.update(previous)
+    os.environ.update(saved)
     os.environ.pop("VLLM_API_KEY", None)
     if api_key is not None:
         os.environ["VLLM_API_KEY"] = api_key
@@ -67,14 +67,14 @@ def build_resolved_config_table(
     loader: Callable[[Path], Callable[[str | Path], Any]],
 ) -> dict[str, Any]:
     """Resolve the shared config inventory under fixture-only deployment roots."""
-    previous, api_key = _pin_fixture_environment()
+    saved, api_key = _pin_fixture_environment()
     try:
         return {
             str(path.relative_to(root)): config_to_dict(loader(path)(path))
             for path in shipped_configs
         }
     finally:
-        _restore_environment(previous, api_key)
+        _restore_environment(saved, api_key)
 
 
 def resolved_config_loader(path: Path) -> Callable[[str | Path], Any]:

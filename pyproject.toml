@@ -43,11 +43,9 @@ explicit = true
 torch = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
 torchvision = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
 
-# dev-only:start
 [tool.pytest.ini_options]
 markers = [
     "integration: exercises multiple pipeline contracts",
     "reference: skips when its reference root is unset and fails when a configured root is incomplete",
     "slow: long CPU replays, selected only with --slow",
 ]
-# dev-only:end

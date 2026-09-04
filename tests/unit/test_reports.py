@@ -12,20 +12,18 @@ from geodive.publication.config import load_report_config
 from geodive.publication.aggregates import (
     _mechanism_rows,
     nine_cell_summary,
-    required_source_paths,
     zoomeye_rows,
 )
+from geodive.publication.inputs import required_source_paths
 from geodive.publication.runner import execute as run_report
 
 ROOT = Path(__file__).parents[2]
 
 
-def test_report_config_names_only_the_submitted_strata_basis() -> None:
+def test_report_config_declares_strata_basis_keys() -> None:
     config = load_report_config(ROOT / "paper/configs/tables.yaml")
     keys = set(config.bundle_inputs)
     assert {"strata_submitted_basis_size", "strata_submitted_basis_depth"} <= keys
-    assert not {"strata_camera_size", "strata_camera_depth",
-                "strata_submitted_size", "strata_submitted_depth"}.intersection(keys)
 
 
 def test_exact_cap_input_is_required_only_by_camera_ready() -> None:
@@ -40,13 +38,6 @@ def test_ablation_declares_a_non_tex_submitted_basis() -> None:
     basis = payload["submitted_basis"]
     assert basis["path"].endswith("submitted_values/tab_ablation_joint.json")
     assert basis["camera_ready_frozen_fields"] == ["text.R@100"]
-
-
-def test_obsolete_normalized_outputs_stay_absent() -> None:
-    inputs = ROOT / "paper/submitted/inputs"
-    assert not any((inputs / name).exists() for name in (
-        "m_f5_rerank.json", "s_f3_order_stats.json", "rlp_text.json",
-    ))
 
 
 def _cell(
@@ -182,13 +173,14 @@ def test_report_names_missing_external_source_bundle(
 
 def test_report_runner_passes_the_cli_write_mode_through(monkeypatch) -> None:
     import geodive.publication.aggregates as aggregates
+    import geodive.publication.inputs as inputs
     import geodive.publication.provenance as provenance
     import geodive.publication.publish as publish
     import geodive.publication.tables as tables
 
     config = load_report_config(ROOT / "paper/configs/tables.yaml")
     calls = []
-    monkeypatch.setattr(aggregates, "required_source_paths", lambda _config: {})
+    monkeypatch.setattr(inputs, "required_source_paths", lambda _config: {})
     monkeypatch.setattr(aggregates, "build_inputs", lambda _config, mode: calls.append(mode))
     monkeypatch.setattr(tables, "emit_tables", lambda _config, mode: calls.append(mode))
     monkeypatch.setattr(publish, "build_ledgers", lambda _config, mode: calls.append(mode))

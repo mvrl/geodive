@@ -83,7 +83,7 @@ def _text_values(text: Path) -> dict:
 
 
 def load_values(unified: Path, crop: Path, policy: Path, text: Path, *, basis: str) -> dict:
-    """Load every point plotted in the submitted paired-frontier layout."""
+    """Load every plotted frontier point for the selected basis."""
     if basis not in {"submitted", "nine_cell"}:
         raise ValueError(f"basis: expected submitted or nine_cell, got {basis}")
     return {"basis": basis, "image": _image_values(unified, crop, policy, basis),

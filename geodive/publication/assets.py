@@ -29,7 +29,6 @@ FIGURE_DISPLAY_FILES = {
     "S-F3": "order_stats.pdf",
     "S-F4": "money_traversal.pdf",
 }
-FIGURE_ASSETS = FIGURE_DISPLAY_FILES
 
 FIGURE_CUSTODY_INPUTS = {"S-F4": "s_f4_money_traversal"}
 TABLE_SUPPORT_FILES = {"M-T1": ("submitted_values/tab_ablation_joint.json",)}
@@ -63,7 +62,7 @@ FIGURE_FILENAMES = {
 }
 
 __all__ = [
-    "FIGURE_ASSETS", "FIGURE_CUSTODY_INPUTS", "FIGURE_DISPLAY_FILES", "FIGURE_FILENAMES",
+    "FIGURE_CUSTODY_INPUTS", "FIGURE_DISPLAY_FILES", "FIGURE_FILENAMES",
     "PROSE_FIELDS", "TABLE_ASSETS", "TABLE_EMITTER_INPUTS", "TABLE_FILES", "TABLE_INPUTS",
     "TABLE_SUPPORT_FILES",
 ]

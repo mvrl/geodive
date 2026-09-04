@@ -1,4 +1,4 @@
-"""Export reviewed qualitative cases."""
+"""Export configured qualitative cases."""
 
 from __future__ import annotations
 

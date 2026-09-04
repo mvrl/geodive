@@ -14,7 +14,7 @@ def execute(config, mode: str) -> None:
     if not isinstance(config, ReportConfig):
         raise NotImplementedError(f"report config: expected report schema, got {type(config).__name__}")
     from geodive.publication.aggregates import build_inputs
-    from geodive.publication.aggregates import required_source_paths
+    from geodive.publication.inputs import required_source_paths
     from geodive.publication.provenance import build_provenance
     from geodive.publication.publish import build_ledgers, build_manifest
     from geodive.publication.tables import emit_tables

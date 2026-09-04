@@ -9,7 +9,7 @@ from typing import Any
 
 from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_file
 from geodive.publication.config import ReportConfig
-from geodive.publication.aggregates import load_json, required_source_paths, source_paths
+from geodive.publication.inputs import load_json, required_source_paths, source_paths
 from geodive.publication.assets import (
     FIGURE_CUSTODY_INPUTS, FIGURE_DISPLAY_FILES, TABLE_FILES, TABLE_INPUTS,
     TABLE_SUPPORT_FILES,
@@ -18,9 +18,6 @@ from geodive.publication.numbers_gate import (
     MECHANISM_PROFILE_SOURCES, ROUTER_PROFILE_SOURCES,
 )
 
-FIGURES = tuple(FIGURE_DISPLAY_FILES)
-TABLE_INPUT = TABLE_INPUTS
-TABLE_FILE = TABLE_FILES
 DIRECTORY_SOURCES = {
     "rl_pointer": ("cell_s*_f*.records.npz",),
     "text_results": (
@@ -181,7 +178,7 @@ def build_ledgers(config: ReportConfig, mode: str) -> dict[str, ArtifactInfo]:
     root = Path(config.output)
     output = {}
     for name in config.inline_ledgers:
-        source = TABLE_INPUT[name.upper().replace("_", "-")]
+        source = TABLE_INPUTS[name.upper().replace("_", "-")]
         data = load_json(root / "inputs" / f"{source}.json")
         cells = _ledger_cells(name, data)
         payload = {"schema_version": 1, "asset": name.upper().replace("_", "-"),
@@ -198,7 +195,7 @@ def _artifact(path: Path, *, external: bool = False) -> dict[str, Any]:
 
 
 def _producer(asset: str) -> dict[str, str]:
-    if asset in FIGURES:
+    if asset in FIGURE_DISPLAY_FILES:
         return {"script": "paper/figures.py", "config": "paper/configs/figures.yaml"}
     if asset.startswith("U-"):
         producers = {
@@ -259,7 +256,7 @@ def _external_inputs(config: ReportConfig, paths: Mapping[str, Path]) -> list[di
 def _asset_artifacts(
     asset: str, root: Path, paths: Mapping[str, Path], config: ReportConfig,
 ) -> list[dict[str, Any]]:
-    if asset in FIGURES:
+    if asset in FIGURE_DISPLAY_FILES:
         path = root / "reference_figures" / f"{asset.lower().replace('-', '_')}.pdf"
         artifacts = [_artifact(path)]
         input_name = FIGURE_CUSTODY_INPUTS.get(asset)
@@ -269,11 +266,11 @@ def _asset_artifacts(
                 raise ValueError(f"{asset}.custody: expected {input_path}, got missing")
             artifacts.append(_artifact(input_path))
         return artifacts
-    if asset in TABLE_INPUT:
-        items = [_artifact(root / "inputs" / f"{TABLE_INPUT[asset]}.json")]
+    if asset in TABLE_INPUTS:
+        items = [_artifact(root / "inputs" / f"{TABLE_INPUTS[asset]}.json")]
         items.extend(_artifact(root / relative) for relative in TABLE_SUPPORT_FILES.get(asset, ()))
-        if asset in TABLE_FILE:
-            filename = f"{TABLE_FILE[asset]}.tex"
+        if asset in TABLE_FILES:
+            filename = f"{TABLE_FILES[asset]}.tex"
             items.append(_artifact(root / "tables" / filename))
             items.append(_artifact(root / config.reference_tables / filename))
         ledger = root / "ledgers" / f"{asset.lower().replace('-', '_')}.json"
@@ -296,7 +293,7 @@ def _asset_artifacts(
 def build_manifest(config: ReportConfig, mode: str) -> ArtifactInfo:
     """Fill the fixed asset registry with hashes, sizes, producers, and consumers."""
     root, paths = Path(config.output), source_paths(config)
-    ids = (*FIGURES, *TABLE_INPUT, *(f"S-P{index}" for index in range(1, 7)),
+    ids = (*FIGURE_DISPLAY_FILES, *TABLE_INPUTS, *(f"S-P{index}" for index in range(1, 7)),
            *(f"U-{index}" for index in range(1, 6)))
     assets = {}
     for asset in ids:
@@ -305,8 +302,8 @@ def build_manifest(config: ReportConfig, mode: str) -> ArtifactInfo:
             artifact["consumers"] = [asset]
         assets[asset] = {"producer": _producer(asset), "artifacts": artifacts}
     payload = {"schema_version": 1, "profile": config.profile, "assets": assets,
-               "consumers": {name: [asset for asset, input_name in TABLE_INPUT.items()
-                                      if input_name == name] for name in TABLE_INPUT.values()},
+               "consumers": {name: [asset for asset, input_name in TABLE_INPUTS.items()
+                                      if input_name == name] for name in TABLE_INPUTS.values()},
                "external_inputs": _external_inputs(config, paths)}
     roots = _roots(config)
     for entry in payload["assets"].values():
@@ -317,4 +314,4 @@ def build_manifest(config: ReportConfig, mode: str) -> ArtifactInfo:
     return atomic_write(root / config.manifest, payload, kind="json", mode=mode)
 
 
-__all__ = ["FIGURES", "TABLE_INPUT", "build_ledgers", "build_manifest"]
+__all__ = ["build_ledgers", "build_manifest"]

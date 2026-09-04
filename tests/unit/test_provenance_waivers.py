@@ -1,4 +1,4 @@
-"""Verify that only reviewed unresolved provenance rows pass the gate."""
+"""Verify that only declared unresolved provenance rows pass the gate."""
 
 from __future__ import annotations
 

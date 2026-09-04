@@ -10,8 +10,8 @@ from typing import Any
 
 from geodive.publication.config import ReportConfig
 from geodive.io import ArtifactInfo, atomic_write
-from geodive.publication.aggregates import load_json
-from geodive.publication.assets import TABLE_EMITTER_INPUTS as TABLE_INPUTS
+from geodive.publication.inputs import load_json
+from geodive.publication.assets import TABLE_EMITTER_INPUTS
 
 _PLACEHOLDER = re.compile(r"@@(?:ROW|CELL):[a-z0-9_.]+@@")
 _TEMPLATE_ROOT = Path(__file__).with_name("table_templates")
@@ -268,13 +268,13 @@ def emit_tables(config: ReportConfig, mode: str) -> dict[str, ArtifactInfo]:
     root, inputs = Path(config.output), Path(config.output) / "inputs"
     output = {}
     for name in config.emitters:
-        input_name = TABLE_INPUTS.get(name)
+        input_name = TABLE_EMITTER_INPUTS.get(name)
         if input_name is None:
-            raise ValueError(f"emitter: expected one of {sorted(TABLE_INPUTS)}, got {name}")
+            raise ValueError(f"emitter: expected one of {sorted(TABLE_EMITTER_INPUTS)}, got {name}")
         data = load_json(inputs / f"{input_name}.json")
         text = render_table(name, data, config.profile)
         output[name] = atomic_write(root / "tables" / f"{name}.tex", text, kind="text", mode=mode)
     return output
 
 
-__all__ = ["TABLE_INPUTS", "emit_tables", "non_comment_text", "render_table"]
+__all__ = ["emit_tables", "non_comment_text", "render_table"]

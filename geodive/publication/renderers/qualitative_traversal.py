@@ -32,7 +32,7 @@ def _validate_hashes(case_pack: Path, case: dict) -> None:
 
 
 def load_values(case_pack: Path) -> dict:
-    """Load and validate the five exported submitted-case records."""
+    """Load and validate the five exported case records."""
     path = case_pack / "manifest.json"
     try:
         manifest = json.loads(path.read_text(encoding="utf-8"))

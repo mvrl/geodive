@@ -1,4 +1,4 @@
-"""Test all standalone TeX emitters against the frozen submitted layouts."""
+"""Test standalone TeX emitters against their publication profile layouts."""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 import geodive.publication.tables as tables
-from geodive.publication.tables import TABLE_INPUTS, non_comment_text, render_table
+from geodive.publication.assets import TABLE_EMITTER_INPUTS
+from geodive.publication.tables import non_comment_text, render_table
 
 ROOT = Path(__file__).parents[2]
 ARTIFACTS = ROOT / "paper/submitted"
@@ -17,7 +18,7 @@ N_NODES = 20_608
 
 
 def _source(name: str) -> dict:
-    source = json.loads((ARTIFACTS / "inputs" / f"{TABLE_INPUTS[name]}.json").read_text())
+    source = json.loads((ARTIFACTS / "inputs" / f"{TABLE_EMITTER_INPUTS[name]}.json").read_text())
     if name == "supp_tab_main_full":
         _set_cascade_shortlist(source, 100)
     return source
@@ -35,7 +36,7 @@ def _set_cascade_shortlist(source: dict, shortlist: int) -> None:
     })
 
 
-@pytest.mark.parametrize("name", tuple(TABLE_INPUTS))
+@pytest.mark.parametrize("name", tuple(TABLE_EMITTER_INPUTS))
 def test_submitted_emitter_matches_non_comment_lines(name: str) -> None:
     source = _source(name)
     actual = render_table(name, source, "submitted")
@@ -105,10 +106,10 @@ def test_source_mutation_changes_only_intended_cell(
 
 def test_missing_row_computation_leaves_rejected_placeholders(monkeypatch: pytest.MonkeyPatch) -> None:
     source = json.loads((ARTIFACTS / "inputs/m_t1_ablation.json").read_text())
-    original = tables._ablation
+    render_ablation = tables._ablation
 
     def without_cosine(data: dict, profile: str) -> dict[str, str]:
-        replacements = original(data, profile)
+        replacements = render_ablation(data, profile)
         return {key: value for key, value in replacements.items() if ":cosine" not in key}
 
     monkeypatch.setattr(tables, "_ablation", without_cosine)

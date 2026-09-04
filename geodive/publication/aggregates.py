@@ -17,11 +17,9 @@ from geodive.metrics import (
 from geodive.protocol import paired_site_bootstrap, site_bootstrap_ci
 from geodive.publication.assets import PROSE_FIELDS
 from geodive.publication.inputs import (
-    CAMERA_READY_ONLY_INPUTS,
     _decode,
     load_json,
     load_records,
-    required_source_paths,
     source_paths,
 )
 from geodive.publication.numbers_gate import (
@@ -167,8 +165,8 @@ def _size_row(records: Mapping[str, Any], arm: str, bucket: np.ndarray) -> dict[
 
 def size_policy_table(paths: Mapping[str, Path], pointer: Mapping[str, Any]) -> dict[str, Any]:
     """Recompute the size-stratified policy table from record endpoints."""
-    with np.load(paths["bound_cache"], allow_pickle=False) as archive:
-        fractions = np.asarray(archive["size_fracs"], dtype=np.float64)
+    with np.load(paths["bound_cache"], allow_pickle=False) as arrays:
+        fractions = np.asarray(arrays["size_fracs"], dtype=np.float64)
     bucket = OBJECT_SIZE_BUCKETS.assign(fractions)
     base = load_records(paths["budget_records"])
     otm, vas = load_records(paths["policy_otm"]), load_records(paths["policy_vas"])
@@ -264,8 +262,8 @@ def stratified_rows(paths: Mapping[str, Path]) -> dict[str, Any]:
     """Recompute object-area and target-depth gains on unified records."""
     records = load_records(paths["router_records"])
     cache_path = paths["bound_cache"]
-    with np.load(cache_path, allow_pickle=False) as archive:
-        fractions, targets = np.asarray(archive["size_fracs"]), np.asarray(archive["gt"])
+    with np.load(cache_path, allow_pickle=False) as arrays:
+        fractions, targets = np.asarray(arrays["size_fracs"]), np.asarray(arrays["gt"])
     metadata = load_json(cache_path.with_suffix(".json"))
     tree = tree_from_metadata(metadata)
     depths = tree.index_view().depth[targets]
@@ -322,15 +320,15 @@ def _source_table(path: Path, arm: str, budget: str) -> Mapping[str, Any]:
 
 
 def _record_mrr(path: Path, arm: str, budget: float | None = None) -> float:
-    with np.load(path, allow_pickle=False) as archive:
-        arms = _decode(np.asarray(archive["arms"]))
-        selected = np.asarray(archive["arm"]) == arms.index(arm)
+    with np.load(path, allow_pickle=False) as arrays:
+        arms = _decode(np.asarray(arrays["arms"]))
+        selected = np.asarray(arrays["arm"]) == arms.index(arm)
         if budget is not None:
-            budget_key = "pct" if "pct" in archive.files else "budget_pct"
-            selected &= np.isclose(np.asarray(archive[budget_key]), budget, atol=1e-8)
-        reached = np.asarray(archive["reached"])[selected].astype(bool)
-        rank_key = "rank" if "rank" in archive.files else "maxsim_rank"
-        rank = np.asarray(archive[rank_key])[selected].astype(np.float64)
+            budget_key = "pct" if "pct" in arrays.files else "budget_pct"
+            selected &= np.isclose(np.asarray(arrays[budget_key]), budget, atol=1e-8)
+        reached = np.asarray(arrays["reached"])[selected].astype(bool)
+        rank_key = "rank" if "rank" in arrays.files else "maxsim_rank"
+        rank = np.asarray(arrays[rank_key])[selected].astype(np.float64)
     values = np.divide(1.0, rank, out=np.zeros_like(rank), where=reached & (rank > 0))
     return float(values.mean())
 
@@ -508,6 +506,6 @@ def build_inputs(config: ReportConfig, mode: str) -> dict[str, ArtifactInfo]:
             for name, value in payloads.items()}
 
 
-__all__ = ["build_inputs", "load_json", "load_records", "nine_cell_summary",
-           "policy_rows", "required_source_paths", "size_policy_table", "source_paths",
+__all__ = ["build_inputs", "nine_cell_summary",
+           "policy_rows", "size_policy_table",
            "stratified_rows", "zoomeye_rows"]

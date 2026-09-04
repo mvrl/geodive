@@ -1,4 +1,4 @@
-"""Trace prose numbers and profile-controlled corrections to their source fields."""
+"""Trace prose numbers and publication profile values to their source fields."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 
 from geodive.io import ArtifactInfo, atomic_write, portable_path, roots, sha256_file
 from geodive.publication.config import ReportConfig
-from geodive.publication.aggregates import load_json, source_paths
+from geodive.publication.inputs import load_json, source_paths
 from geodive.publication.assets import PROSE_FIELDS
 from geodive.publication.numbers_gate import mechanism_source_rows, router_source_rows
 
@@ -115,4 +115,4 @@ def build_provenance(config: ReportConfig, mode: str) -> ArtifactInfo:
     return atomic_write(Path(config.output) / config.provenance, payload, kind="json", mode=mode)
 
 
-__all__ = ["PROSE_FIELDS", "UNRESOLVED_WAIVERS", "build_provenance", "unresolved_rows"]
+__all__ = ["UNRESOLVED_WAIVERS", "build_provenance", "unresolved_rows"]

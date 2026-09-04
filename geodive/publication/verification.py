@@ -22,7 +22,7 @@ from geodive.publication.config import (
     VerifyConfig,
     load_report_config,
 )
-from geodive.publication.aggregates import load_json, source_paths
+from geodive.publication.inputs import load_json, source_paths
 from geodive.publication.provenance import UNRESOLVED_WAIVERS
 from geodive.publication.tables import non_comment_text
 
@@ -260,13 +260,7 @@ SUMMARY_COUNTS = {
 
 
 def _summary_line(profile: str, rows: list[dict[str, Any]]) -> str:
-    """Describe a passing gate in one line, giving each check its own count.
-
-    A failing gate raises and names what failed, so without this a reader who
-    reproduced the paper correctly gets no output at all and cannot tell a gate
-    that verified every cell from one that ran nothing. A check with no entry
-    above still names itself rather than dropping out of the line.
-    """
+    """List each passing check with its count, or its name when no count applies."""
     parts = [SUMMARY_COUNTS.get(row["name"], lambda row: row["name"])(row) for row in rows]
     return f"{profile} profile verified: " + ", ".join(parts)
 

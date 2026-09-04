@@ -1,4 +1,4 @@
-"""Verify publication input loading and compatibility exports."""
+"""Verify the serialized scalar schemas consumed by publication inputs."""
 
 from __future__ import annotations
 
@@ -7,14 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from geodive.publication import aggregates, inputs
-
-
-def test_aggregate_input_exports_are_compatible() -> None:
-    names = ("load_json", "load_records", "source_paths", "required_source_paths")
-    for name in names:
-        assert getattr(aggregates, name) is getattr(inputs, name)
-        assert name in aggregates.__all__
+from geodive.publication import inputs
 
 
 @pytest.mark.parametrize(

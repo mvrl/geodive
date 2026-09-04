@@ -35,7 +35,7 @@ def _geodive(metric: str, sweep: dict, lowhigh: dict) -> tuple[list[float], list
 
 
 def load_values(unified_root: Path, crop_root: Path) -> dict:
-    """Load every plotted series and the corrected warm-top-200 ceiling."""
+    """Load every plotted series and the warm cosine top-200 MaxSim ceiling."""
     sweep = _json(unified_root / "budget_sweep.json")["table"]["sizeaware"]
     lowhigh = _json(unified_root / "rerank_lowhigh_maxsim_cells.json")["table"]
     adaptive = _json(unified_root / "adaptive_maxsim.json")
