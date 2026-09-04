@@ -208,3 +208,188 @@ def test_rl_head_seed_override_owns_initialization_and_sampling() -> None:
     second = fit_head(*arguments, base_seed=0, fold=0, tree=tree, options=options)[0]
     for name, value in first.state_dict().items():
         torch.testing.assert_close(value, second.state_dict()[name], rtol=0, atol=0)
+
+
+def _chain_bank(n_nodes=160):
+    children = tuple((node + 1,) if node + 1 < n_nodes else () for node in range(n_nodes))
+    tree = TreeSpec.from_arrays((0,), children, np.arange(n_nodes))
+    cosine = np.linspace(0, 1, n_nodes, dtype=np.float32)[None]
+    return tree, FeatureBank(cosine, cosine + 0.1, np.full_like(cosine, 0.2))
+
+
+def test_logits_route_preserves_legacy_logits_rng_and_critic_state() -> None:
+    torch.manual_seed(91)
+    model = PointerPolicy(hidden=16)
+    node, state = torch.randn(2, 4, 9), torch.randn(2, 29)
+    mask = torch.tensor([[True, True, False, False], [True, True, True, True]])
+    calls = []
+    handle = model.value_head.register_forward_hook(lambda *args: calls.append(1))
+    for training in (False, True):
+        model.train(training)
+        torch.manual_seed(73)
+        expected, value = model(node, state, mask)
+        expected_rng = torch.get_rng_state()
+        torch.manual_seed(73)
+        actual = model.forward_logits(node, state, mask)
+        torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+        assert torch.equal(torch.get_rng_state(), expected_rng)
+        assert value.shape == (2,)
+    handle.remove()
+    assert calls == [1, 1]
+    expected_keys = {'value_head.0.weight', 'value_head.0.bias', 'value_head.2.weight', 'value_head.2.bias'}
+    assert {key for key in model.state_dict() if key.startswith('value_head.')} == expected_keys
+    restored = PointerPolicy(hidden=16)
+    result = restored.load_state_dict(model.state_dict(), strict=True)
+    assert not result.missing_keys and not result.unexpected_keys
+
+
+def test_training_validation_and_rollout_never_evaluate_critic() -> None:
+    tree, bank = _chain_bank()
+    oracle, examples = pointer_train.build_oracle_demonstrations(tree, bank, seed=3, per_bin=2)
+    builder = FeatureBuilder(tree)
+    scaler, _ = pointer_train.fit_training_scaler(examples, bank, builder)
+    model = PointerPolicy(hidden=16)
+    critic_before = {key: value.clone() for key, value in model.value_head.state_dict().items()}
+
+    def fail(*args):
+        pytest.fail('critic evaluated on logits-only path')
+
+    handle = model.value_head.register_forward_pre_hook(fail)
+    pointer_train.train_bc(
+        model, examples, examples, bank, bank, oracle, builder, scaler,
+        device='cpu', seed=3, max_epochs=1, patience=1, batch_size=8,
+        microbatch_states=4, learning_rate=0.0003, weight_decay=0.0001, use_tie_targets=False,
+    )
+    visits = pointer_evaluate._rollout_pointer(model, tree, bank, 0, builder, scaler, 25, 'cpu')
+    handle.remove()
+    assert len(visits) == int(0.25 * tree.n_nodes)
+    for key, value in model.value_head.state_dict().items():
+        torch.testing.assert_close(value, critic_before[key], rtol=0, atol=0)
+    assert all(value.grad is None for value in model.value_head.parameters())
+
+
+def test_stripped_critic_keeps_logits_and_reports_legacy_interface_error(monkeypatch) -> None:
+    import builtins
+
+    original = builtins.__import__
+
+    def without_critic(name, *args, **kwargs):
+        if name == 'geodive.comparisons.rl_pointer.critic':
+            raise ModuleNotFoundError(name=name)
+        return original(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, '__import__', without_critic)
+    policy = PointerPolicy(hidden=16).eval()
+    node, state = torch.zeros(1, 2, 9), torch.zeros(1, 29)
+    mask = torch.ones(1, 2, dtype=torch.bool)
+    assert policy.forward_logits(node, state, mask).shape == (1, 2)
+    with pytest.raises(RuntimeError, match='forward: expected camera_ready critic support.*forward_logits'):
+        policy(node, state, mask)
+
+
+@pytest.mark.parametrize('parameters,field', [
+    ({'budget_pcts': [10, 5, 25]}, 'budget_pcts'),
+    ({'budget_pcts': [5, 10]}, 'budget_pcts'),
+    ({'budget_pcts': [5, 10, 30]}, 'budget_pcts'),
+    ({'max_depth': 5}, 'max_depth'),
+    ({'max_depth': 4.0}, 'max_depth'),
+    ({'states_per_bin': 0}, 'states_per_bin'),
+    ({'states_per_bin': True}, 'states_per_bin'),
+    ({'states_per_bin': 1.5}, 'states_per_bin'),
+    ({'oracle_horizon_pct': 24}, 'oracle_horizon_pct'),
+    ({'oracle_horizon_pct': float('inf')}, 'oracle_horizon_pct'),
+    ({'tie_prevalence_threshold': -0.1}, 'tie_prevalence_threshold'),
+    ({'tie_prevalence_threshold': float('nan')}, 'tie_prevalence_threshold'),
+])
+def test_pointer_recipe_rejects_invalid_values_before_loading_cache(monkeypatch, parameters, field):
+    from geodive.config import ConfigError
+
+    def fail(*args):
+        pytest.fail('invalid recipe reached cache loading')
+
+    monkeypatch.setattr(pointer_evaluate, 'load_descent_data', fail)
+    with pytest.raises(ConfigError, match=f'parameters.{field}: expected'):
+        pointer_evaluate.prepare(SimpleNamespace(parameters=parameters))
+
+
+def test_explicit_recipe_preserves_feature_tokens_and_default_demonstrations():
+    from geodive.comparisons.rl_pointer.recipe import PointerRecipe, recipe_defaults
+
+    defaults = recipe_defaults()
+    assert defaults == {'budget_pcts': (5, 10, 25), 'max_depth': 4, 'states_per_bin': 32,
+                        'oracle_horizon_pct': 25, 'tie_prevalence_threshold': 0.001}
+    recipe = PointerRecipe.from_parameters({**defaults, 'budget_pcts': [5, 10, 25]})
+    tree, bank = _chain_bank(500)
+    first = pointer_train.build_demonstrations(tree, bank, seed=3)
+    second = pointer_train.build_demonstrations(tree, bank, seed=3, recipe=recipe)
+    assert len(first) == len(second)
+    for old, new in zip(first, second):
+        assert (old.action, old.budget, old.budget_pct, old.argmax_actions) == (
+            new.action, new.budget, new.budget_pct, new.argmax_actions)
+        np.testing.assert_array_equal(old.snapshot.frontier, new.snapshot.frontier)
+    snapshot = SearchEnvironment(tree, bank.cosine[0], 125).snapshot()
+    for index, pct in enumerate(recipe.budget_pcts):
+        args = (snapshot, bank.cosine[0], bank.mu[0], bank.sigma[0])
+        old = FeatureBuilder(tree).raw(*args, budget=125, budget_pct=pct)
+        new = FeatureBuilder(tree, recipe=recipe).raw(*args, budget=125, budget_pct=pct)
+        np.testing.assert_array_equal(old.node, new.node)
+        np.testing.assert_array_equal(old.state, new.state)
+        np.testing.assert_array_equal(new.state[-3:], np.eye(3, dtype=np.float32)[index])
+    with pytest.raises(ValueError, match='budget_pct: expected checkpoint token'):
+        FeatureBuilder(tree).raw(*args, budget=125, budget_pct=5.9)
+
+
+def test_recipe_controls_sampling_horizon_and_tie_boundary(monkeypatch):
+    from geodive.comparisons.rl_pointer.recipe import PointerRecipe
+
+    recipe = PointerRecipe(states_per_bin=2, oracle_horizon_pct=50, tie_prevalence_threshold=0.25)
+    tree, bank = _chain_bank(500)
+    original, budgets = pointer_train.oracle_trace, []
+
+    def traced(tree, cosine, budget, values=None):
+        budgets.append(budget)
+        return original(tree, cosine, budget, values)
+
+    monkeypatch.setattr(pointer_train, 'oracle_trace', traced)
+    _, examples = pointer_train.build_oracle_demonstrations(tree, bank, seed=3, recipe=recipe)
+    prefixes = sorted({example.snapshot.used for example in examples})
+    assert budgets == [250]
+    assert [sum(low <= used < high for used in prefixes) for low, high in ((1, 25), (25, 50), (50, 125))] == [2, 2, 2]
+    assert pointer_train.target_rule_from_prevalence(0.25, threshold=recipe.tie_prevalence_threshold) == pointer_train.CANONICAL_TARGET_RULE
+    assert pointer_train.target_rule_from_prevalence(0.26, threshold=recipe.tie_prevalence_threshold) == pointer_train.UNIFORM_TARGET_RULE
+    ties = pointer_train.tie_statistics(examples, threshold=recipe.tie_prevalence_threshold)
+    assert ties['threshold'] == 0.25
+
+
+def test_evaluator_passes_recipe_to_both_demonstration_splits(monkeypatch):
+    from geodive.comparisons.rl_pointer.recipe import PointerRecipe
+
+    tree, bank = _chain_bank()
+    parameters = {'policy_val_frac': 0.5, 'query_limit': None, 'states_per_bin': 2,
+                  'oracle_horizon_pct': 50, 'tie_prevalence_threshold': 0.25}
+    recipe = PointerRecipe.from_parameters(parameters)
+    request = SimpleNamespace(parameters=parameters, device='cpu', data=SimpleNamespace(arrays={'gt': np.arange(4)}))
+    fold = SimpleNamespace(seed=0, index=0, split=SimpleNamespace(
+        train_q=np.arange(3), test_q=np.asarray([3]), train_node_mask=np.ones(tree.n_nodes, dtype=bool)))
+    monkeypatch.setattr(pointer_evaluate, '_rung_head', lambda *args: (object(), {}))
+    monkeypatch.setattr(pointer_evaluate, '_feature_bank', lambda *args: bank)
+    original, sampled = pointer_evaluate.build_oracle_demonstrations, []
+
+    def demonstrations(tree, bank, *, seed, per_bin, recipe):
+        sampled.append((per_bin, recipe))
+        return original(tree, bank, seed=seed, per_bin=per_bin, recipe=recipe)
+
+    def trained(*args, **kwargs):
+        assert args[5].recipe == recipe
+        assert kwargs['ties']['threshold'] == recipe.tie_prevalence_threshold
+        return object(), object(), {}
+
+    def appended(*args):
+        assert args[-2].recipe == recipe
+
+    monkeypatch.setattr(pointer_evaluate, 'build_oracle_demonstrations', demonstrations)
+    monkeypatch.setattr(pointer_evaluate, 'train_pointer_and_control', trained)
+    monkeypatch.setattr(pointer_evaluate, '_append_test_rows', appended)
+    monkeypatch.setattr(pointer_evaluate, '_checkpoint_cell', lambda *args: {})
+    pointer_evaluate._run_cell(request, fold, tree, None, {}, [], {}, {})
+    assert sampled == [(2, recipe), (2, recipe)]
