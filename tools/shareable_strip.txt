@@ -9,9 +9,8 @@ tests/gates.py
 tests/state_isolation.py
 tests/reference_inventory.py
 
-# The rest of tools/ ships, so a published tree can rebuild itself. Only the
-# fixture generator is removed: it imports the config inventory from
-# tests/unit/test_resolved_configs.py, which the entries above strip.
+# The fixture generator is a development-tree tool; the dependency-light
+# config inventory remains in published trees as the shipped recipe inventory.
 tools/freeze_resolved_configs.py
 
 # Contributor notes for the development branch.

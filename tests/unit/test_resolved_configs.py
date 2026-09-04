@@ -13,24 +13,19 @@ import yaml
 from geodive.cache.config import CacheConfig, load_cache_config
 from geodive.comparisons.config import load_compare_config
 from geodive.config import config_to_dict
-from geodive.descent.config import load_descent_config
-from geodive.publication.figure_config import load_figure_config
-from geodive.bounds.config import load_fit_config
 from geodive.io import artifact_sibling
-from geodive.qualitative.config import load_qualitative_config
-from geodive.publication.config import ReportConfig, load_report_config, load_verify_config
-from geodive.rerank.config import load_rerank_config
+from geodive.publication.config import ReportConfig
 from geodive.publication.aggregates import source_paths
 from geodive.text_config import TextCacheConfig, TextSubsetConfig
-from geodive.adapter.config import load_export_config, load_train_config
-from tools.freeze_resolved_configs import build_resolved_config_table
+from tools.config_inventory import CONFIG_KINDS, REPO_ROOT, config_kind, shipped_configs
+from tools.freeze_resolved_configs import (
+    _LOADERS,
+    build_resolved_config_table,
+    resolved_config_loader,
+)
 
-ROOT = Path(__file__).parents[2]
-SHIPPED_CONFIGS = sorted([
-    *(ROOT / "run/configs").glob("*.yaml"),
-    *(ROOT / "train").glob("*.yaml"),
-    *(ROOT / "paper/configs").glob("*.yaml"),
-])
+ROOT = REPO_ROOT
+SHIPPED_CONFIGS = list(shipped_configs())
 
 
 def _differing_leaf_paths(
@@ -99,26 +94,13 @@ def test_training_control_configs_differ_in_exactly_five_leaves() -> None:
     }
 
 
-def _loader(path: Path):
-    name = path.name
-    if path.parent.name == "train":
-        return load_export_config if name == "export.yaml" else load_train_config
-    if path.parent.parent.name == "paper":
-        return {
-            "figures.yaml": load_figure_config,
-            "qualitative.yaml": load_qualitative_config,
-            "verify.yaml": load_verify_config,
-            "verify_camera_ready.yaml": load_verify_config,
-        }.get(name, load_report_config)
-    if name.startswith(("descent_", "text_descent_")):
-        return load_descent_config
-    if name.startswith(("rerank_", "text_rerank_")):
-        return load_rerank_config
-    if name.startswith(("compare_", "text_compare_")):
-        return load_compare_config
-    if name.startswith("fit_"):
-        return load_fit_config
-    return load_cache_config
+_loader = resolved_config_loader
+
+
+def test_every_shipped_config_has_a_known_kind() -> None:
+    kinds = {config_kind(path) for path in shipped_configs()}
+    assert kinds <= set(CONFIG_KINDS)
+    assert set(CONFIG_KINDS) <= set(_LOADERS)
 
 
 def test_shipped_configs_match_frozen_resolutions() -> None:
