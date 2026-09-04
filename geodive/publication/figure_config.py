@@ -15,17 +15,17 @@ FIGURE_ASSETS = FIGURE_MACHINE_IDS
 
 @dataclass(frozen=True)
 class FigureInputs:
-    """Locate result directories below results and case, corpus, static, and reference inputs from repository or configured roots."""
+    """Locate figure results plus qualitative, corpus, custody, and reference inputs."""
 
-    unified: str
-    crop: str
-    policy: str
-    text: str
+    unified_results_root: str
+    crop_results_root: str
+    policy_results_root: str
+    text_results_root: str
     qualitative: str
-    money_manifest: str
-    money_cases: str
-    money_winners: str
-    money_tiles: tuple[str, ...]
+    traversal_custody_manifest: str
+    traversal_cases_root: str
+    traversal_winners_root: str
+    traversal_tile_roots: tuple[str, ...]
     corpus_git: str
     corpus_dense: str
     reference_root: str

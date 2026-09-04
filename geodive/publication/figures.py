@@ -9,7 +9,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from geodive.publication.renderers import corpus_map, money_traversal, order_stats, pareto_pair
+from geodive.publication.renderers import budgeted_traversal, corpus_map, order_stats, pareto_pair
 from geodive.publication.renderers import qualitative_traversal, rerank_frontier
 
 from geodive.publication.figure_compare import compare_pdfs
@@ -85,25 +85,30 @@ def _validate_static_sources(static_root: Path, manifest_path: Path) -> None:
 def _render_generated(config: FigureConfig, asset: str, target: Path) -> dict:
     inputs = config.inputs
     if asset == "m_f3":
-        return pareto_pair.render(_result_path(config, inputs.unified), _result_path(config, inputs.crop),
-                                  _result_path(config, inputs.policy), _result_path(config, inputs.text),
-                                  target, basis=config.pareto_basis)
+        return pareto_pair.render(
+            _result_path(config, inputs.unified_results_root),
+            _result_path(config, inputs.crop_results_root),
+            _result_path(config, inputs.policy_results_root),
+            _result_path(config, inputs.text_results_root), target, basis=config.pareto_basis,
+        )
     if asset == "m_f4":
         return qualitative_traversal.render(_result_path(config, inputs.qualitative), target)
     if asset == "m_f5":
-        return rerank_frontier.render(_result_path(config, inputs.unified),
-                                      _result_path(config, inputs.crop), target)
+        return rerank_frontier.render(_result_path(config, inputs.unified_results_root),
+                                      _result_path(config, inputs.crop_results_root), target)
     if asset == "s_f1":
         return corpus_map.render(_repo_path(inputs.corpus_git), _repo_path(inputs.corpus_dense), target)
     if asset == "s_f3":
-        return order_stats.render(_result_path(config, inputs.crop), target)
+        return order_stats.render(_result_path(config, inputs.crop_results_root), target)
     if asset == "s_f4":
-        tiles = tuple(_result_path(config, value) for value in inputs.money_tiles)
-        manifest = _repo_path(inputs.money_manifest)
-        specs = money_traversal.load_specs(manifest)
-        return money_traversal.render(_result_path(config, inputs.money_cases),
-                                      _result_path(config, inputs.money_winners), tiles, target,
-                                      specs=specs, custody_manifest=manifest)
+        tiles = tuple(_result_path(config, value) for value in inputs.traversal_tile_roots)
+        manifest = _repo_path(inputs.traversal_custody_manifest)
+        specs = budgeted_traversal.load_specs(manifest)
+        return budgeted_traversal.render(
+            _result_path(config, inputs.traversal_cases_root),
+            _result_path(config, inputs.traversal_winners_root), tiles, target,
+            specs=specs, custody_manifest=manifest,
+        )
     raise ValueError(f"asset: expected generated figure id, got {asset}")
 
 
