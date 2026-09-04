@@ -101,7 +101,6 @@ GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
   uv run python paper/verify.py --config paper/configs/verify_camera_ready.yaml
 ```
 
-Editable figure sources are archived outside this tree. `paper/submitted/static_manifest.json` records their checksums and archive paths; restored files below `paper/assets/static/` are checked before use.
 ## Paper artifact map
 
 The tracked [manifest](submitted/manifest.json) records these producers. Public ids use uppercase hyphenated prefixes while file stems use lowercase underscores: `M-T` is a main-paper table, `S-T` a supplementary table or ledger, `M-F` a main-paper figure, and `S-F` a supplementary figure.

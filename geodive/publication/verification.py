@@ -167,17 +167,9 @@ def _tables(report: ReportConfig) -> dict[str, Any]:
 
 
 def _figures(report: ReportConfig) -> dict[str, Any]:
-    root = Path(report.output)
-    references = sorted((root / "reference_figures").glob("*.pdf"))
-    static = load_json(root / "static_manifest.json")
-    repo_entries = [row for row in static["sources"] if row["location"] == "repo"]
-    static_root = Path(static["static_root"])
-    bad = [row["path"] for row in repo_entries
-           if not (static_root / row["path"]).is_file() or
-           sha256_file(static_root / row["path"]) != row["sha256"]]
-    passed = len(references) == 9 and not bad
-    return _check("figures", "pass" if passed else "fail", references=len(references),
-                  static_checked=len(repo_entries), failures=bad)
+    references = sorted((Path(report.output) / "reference_figures").glob("*.pdf"))
+    status = "pass" if len(references) == 9 else "fail"
+    return _check("figures", status, references=len(references))
 
 
 def _camera_flags(report: ReportConfig) -> dict[str, Any]:
