@@ -213,4 +213,4 @@ uv run python -m pytest -q
 
 ## Cite
 
-A citation entry will be added here on publication.
+If you build on GeoDIVE, cite the paper.
