@@ -18,8 +18,8 @@ parameters:
   epochs: 30
   gamma: 0.01
   hidden: 64
-  k: 3
-  k_values:
+  k: 3  # Number of cross-validation folds.
+  k_values:  # Retrieval metric cutoffs.
   - 1
   - 5
   - 10

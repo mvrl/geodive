@@ -20,8 +20,8 @@ parameters:
   head_bundle: ''
   head_epochs: 400
   hidden: 128
-  k: 3
-  k_values:
+  k: 3  # Number of cross-validation folds.
+  k_values:  # Retrieval metric cutoffs.
   - 1
   - 5
   - 10

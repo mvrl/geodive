@@ -16,8 +16,8 @@ parameters:
   - 0.6
   cache: results:caches/image
   epochs: 400
-  k: 3
-  k_values:
+  k: 3  # Number of cross-validation folds.
+  k_values:  # Retrieval metric cutoffs.
   - 1
   - 10
   learning_rate: 0.001

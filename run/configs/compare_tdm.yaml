@@ -11,8 +11,8 @@ parameters:
   cache: results:caches/image
   epochs: 400
   head_bundle: ''
-  k: 3
-  k_values:
+  k: 3  # Number of cross-validation folds.
+  k_values:  # Retrieval metric cutoffs.
   - 1
   - 5
   - 10

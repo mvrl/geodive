@@ -403,7 +403,7 @@ def fit_head(
     device: str = "cpu",
     head_hparams: Mapping[str, Any] | None = None,
 ) -> tuple[nn.Module, dict[str, float]]:
-    """Construct and fit one registered head under its stable seed stream."""
+    """Fit one registered head; ``extra`` is an optional library-level per-(query,node) feature matrix, and shipped runners provide no cache or config source for it."""
     selected = get_head_spec(spec) if isinstance(spec, str) else spec
     _validate_fit_features(selected, node_zoom)
     fit_options = options or FitOptions()

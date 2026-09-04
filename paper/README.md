@@ -13,22 +13,42 @@ uv run --locked --no-sync python paper/verify.py --config paper/configs/verify.y
 
 Remove `--dry-run` only after the bundle and qualitative image sources are present. The figure stage follows qualitative because M-F4 consumes the exported cases. Poppler's `pdftoppm` executable must be on `PATH` for figure comparison.
 
-The submitted profile remains the default. Build and verify the camera-ready
-profile with the tracked `tables_camera_ready.yaml` and
-`verify_camera_ready.yaml` configs after first building `tables.yaml` into the
-same results root; the camera-ready build consumes submitted-value artifacts.
-It may move only the values produced by the declared camera-ready sources; its
-tables and ledgers must still match the separately frozen camera-ready references
-exactly.
+The submitted profile is the default. See [Camera-ready profile](#camera-ready-profile) for the complete camera-ready build and verification procedure.
 
 | Stage | Needs | Writes | Rough cost |
 |---|---|---|---|
 | Tables | Every profile-required `bundle_inputs` path, relative to `$GEODIVE_DATA_ROOT`, plus the hand-frozen `paper/artifacts/inputs/s_f4_money_traversal.json` and `paper/artifacts/inputs/m_f4_qualitative.json` in the results root | `$GEODIVE_RESULTS_ROOT/paper/artifacts` | Seconds to minutes |
-| Qualitative | Tracked case manifest at `paper/submitted/inputs/m_f4_qualitative.json` plus winner, elite, and ordered tile roots below `$GEODIVE_DATA_ROOT/references/qualitative`; the first root containing a tile wins | `$GEODIVE_RESULTS_ROOT/qualitative/cases` | Minutes |
+| Qualitative | Tracked case manifest at `paper/submitted/inputs/m_f4_qualitative.json` plus configured winner, elite, and ordered tile roots; the first root containing a tile wins | `$GEODIVE_RESULTS_ROOT/qualitative/cases` | Minutes |
 | Figures | Generated paper manifest, qualitative cases, result directories, the two CSVs under `paper/assets/data`, reference PDFs, and `pdftoppm` | `$GEODIVE_RESULTS_ROOT/figures/rendered` | Minutes |
 | Verify | Generated artifacts, source tree, and lock | `$GEODIVE_RESULTS_ROOT/verify/gate.json` | Seconds to minutes |
 
 The table stage checks the complete source bundle before aggregation and reports missing paths as one `paper source bundle` error.
+
+External bundle summaries use legacy source-specific schemas. Current run summaries store retrieval tables under `metrics.table` and are not drop-in replacements; no general translator is shipped.
+
+The qualitative stage exports reviewed qualitative cases from the configured manifest. Case mining is a library utility; this public stage exports ids already selected in the reviewed manifest.
+
+## Path bases
+
+Config fields use field-specific bases. Root-qualified values are resolved while loading, and explicit absolute paths stay absolute.
+
+| Fields | Base for an unqualified relative value |
+|---|---|
+| Table `bundle_inputs.*` | `$GEODIVE_DATA_ROOT` |
+| Generated publication outputs | `$GEODIVE_RESULTS_ROOT` |
+| Qualitative winner, elite, and tile roots | `$GEODIVE_RESULTS_ROOT` |
+| Qualitative reviewed case manifest | Repository root |
+| Figure case manifests, corpus inputs, static inputs, references, and configured repository assets | Repository root or the explicitly configured root |
+
+These namespaces are distinct:
+
+| Form | Meaning |
+|---|---|
+| `results/<run>` | Historical source label embedded inside an external artifact. |
+| `results:<path>` | Deployment prefix resolved below `$GEODIVE_RESULTS_ROOT`. |
+| `results_pull/<path>` | Bundle path resolved below `$GEODIVE_DATA_ROOT`. |
+
+[`paper/configs/tables.yaml`](configs/tables.yaml) and the generated `$GEODIVE_RESULTS_ROOT/paper/artifacts/manifest.json` are authoritative for bundle locations.
 
 ## Artifact directories
 
@@ -37,10 +57,15 @@ The table stage checks the complete source bundle before aggregation and reports
 | `inputs/` | Normalized stage results consumed by table emitters and ledgers. |
 | `tables/` and `ledgers/` | Outputs generated for the submitted snapshot. |
 | `reference_tables/` and `reference_ledgers/` | Frozen copies used by the verification gate. |
+| `reference_tables_camera_ready/` | Frozen camera-ready table copies used by the camera-ready gate. |
+| `reference_ledgers_camera_ready/` | Frozen camera-ready ledger copies used by the camera-ready gate. |
 | `reference_figures/` | Frozen submitted figure PDFs. |
 | `submitted_values/` | Frozen literal values used by table checks. |
+| `PROVENANCE.json` | Tracked provenance for the submitted artifact snapshot. |
 
-The generated and reference table/ledger pairs are byte-identical in the submitted snapshot because that snapshot passed its gate.
+The generated and reference table/ledger pairs are byte-identical requirements of the submitted snapshot. `tables.yaml` and `verify.yaml` select the submitted pair; `tables_camera_ready.yaml` and `verify_camera_ready.yaml` select the camera-ready pair.
+
+The [root artifact-id legend](../README.md#paper-artifact-map) maps public ids, file stems, and TeX labels.
 
 Keep normal table and figure builds under the usual results directory. Running `paper/tables.py` with `GEODIVE_RESULTS_ROOT="$PWD"` writes the ignored `paper/artifacts/` output directory in this checkout; it does not write the tracked snapshot.
 
@@ -58,11 +83,11 @@ GEODIVE_DATA_ROOT="$paper_data" GEODIVE_RESULTS_ROOT="$paper_results" \
   --output "$paper_results/gate.json"
 ```
 
-This gate validates the tracked artifact identities, tables, and figures, and records source-tree, configuration, and lock-file digests. An entirely unmounted external data bundle is optional; once its data root is populated, every recorded-available external source must still exist with its recorded identity. It does not claim to replay caches, records, checkpoint loading, or GPU traversal; those checks are no longer labeled required.
+This gate validates the tracked artifact identities, tables, and figures, and records source-tree, configuration, and lock-file digests. An entirely unmounted external data bundle is optional; once its data root is populated, every recorded-available external source must still exist with its recorded identity. Cache replay, record replay, checkpoint loading, and GPU traversal are outside the required gate checks.
 
 ## Camera-ready profile
 
-The submitted profile is the default. A camera-ready build uses `tables_camera_ready.yaml` and `verify_camera_ready.yaml`, first builds `tables.yaml` in the same results root, and requires the full external bundle. It also requires the current-cache S-T9 `mechanism_exact_cap` artifact. The tracked submitted snapshot alone cannot pass the camera-ready gate.
+The submitted profile is the default. A camera-ready build uses `tables_camera_ready.yaml` and `verify_camera_ready.yaml`, first builds `tables.yaml` in the same results root, and requires the full external bundle. It also requires the current-cache S-T9 `mechanism_exact_cap` artifact. The tracked submitted snapshot alone cannot pass the camera-ready gate. Camera-ready source availability is informational in the submitted profile and mandatory in the camera-ready profile.
 
 ```bash
 paper_results="$(mktemp -d)"

@@ -1,4 +1,4 @@
-"""Mine or export qualitative cases."""
+"""Export reviewed qualitative cases."""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ from geodive.script import run_script
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Process qualitative cases from one YAML configuration."""
+    """Export qualitative cases from one YAML configuration."""
     return run_script(
         load_qualitative_config, execute, argv, name="paper/qualitative.py",
-        description="Process GeoDIVE qualitative cases.",
+        description="Export GeoDIVE qualitative cases from the configured manifest.",
     )
 
 
