@@ -46,11 +46,11 @@ def test_submitted_emitter_matches_non_comment_lines(name: str) -> None:
 
 def test_cascade_cost_cell_supports_both_profiles() -> None:
     source = _source("supp_tab_main_full")
-    submitted = render_table("supp_tab_main_full", source, "submitted")
-    corrected = copy.deepcopy(source)
-    corrected["costs"]["cascade_tflops"] = 367.0
-    camera = render_table("supp_tab_main_full", corrected, "camera_ready")
-    row = next(line for line in submitted.splitlines() if line.startswith("Cascade"))
+    reference_text = render_table("supp_tab_main_full", source, "submitted")
+    alternate_source = copy.deepcopy(source)
+    alternate_source["costs"]["cascade_tflops"] = 367.0
+    camera = render_table("supp_tab_main_full", alternate_source, "camera_ready")
+    row = next(line for line in reference_text.splitlines() if line.startswith("Cascade"))
     assert row == "Cascade ($K{=}100$) & 21.3\\% & 9.6 & 551 & 53.2 & 72.5 & 77.0 & .617 \\\\"
     assert "Cascade ($K{=}100$) & 21.3\\% & 9.6 & 367 &" in camera
 
