@@ -1,0 +1,27 @@
+# Frozen fixture inventory
+
+Each row records the fixture's introducing commit, its consuming test, the available capture path, platform limits, and replacement authority. “None in this tree” means the repository contains no fixture-writing command; the named test identifies the replay surface that must be checked against the external reference bundle before replacement.
+
+| Fixture | Introducing commit | Consumed by | Capture command | Platform limits | Regeneration allowed |
+|---|---|---|---|---|---|
+| `comparison_record_goldens.json` | `297e09bd42125b3fc9b84ef91d4b92fb3e594974` | `tests/unit/test_comparison_parity.py` | None in this tree; rerun `tests/unit/test_comparison_parity.py` against the reference bundle. | Exact on every platform. | External bundle only; no in-tree regeneration path. |
+| `crop_goldens.json` | `8423f59fcca8b5442488b7ab92b109653bfa58a1` | `tests/unit/test_crops.py` | None in this tree; rerun `tests/unit/test_crops.py` against the reference bundle. | Exact on every platform. | Owner replacement only. |
+| `cropmid_final_hparams.json` | `8423f59fcca8b5442488b7ab92b109653bfa58a1` | `tests/unit/test_encoders.py`, `tests/unit/test_checkpoint.py`, `tests/unit/test_training_stack.py` | None in this tree; rerun the three consuming test modules against the reference bundle. | Exact on every platform. | Owner replacement only. |
+| `cropmid_final_state_keys.json` | `8423f59fcca8b5442488b7ab92b109653bfa58a1` | `tests/unit/test_checkpoint.py` | None in this tree; rerun `tests/unit/test_checkpoint.py` against the reference bundle. | Exact on every platform. | Owner replacement only. |
+| `descent_presets.json` | `87a9e95dfaf9aac53efb9ba7ff03909765223775` | `tests/unit/test_config.py` | None in this tree; rerun `tests/unit/test_config.py` against the reference bundle. | Exact on every platform. | Owner replacement only. |
+| `encode_goldens.json` | `dd89e526a97c341dbd8a5667a86e708c9d7104da` | `tests/unit/test_encoders.py` | None in this tree; rerun `tests/unit/test_encoders.py` against the reference bundle. | Exact on every platform. | Owner replacement only. |
+| `figure_values.json` | `3918c1fb278226d3ceab99d0ca140532910801e2` | `tests/unit/test_figures.py` | None in this tree; rerun `tests/unit/test_figures.py` against the reference bundle. | Exact on every platform. | Owner replacement only. |
+| `head_fit_goldens.json` | `8423f59fcca8b5442488b7ab92b109653bfa58a1` | `tests/unit/test_fit.py` | None in this tree; rerun `tests/unit/test_fit.py` against the reference bundle. | Exact state hashes require the recorded `platform_fingerprint`; off-fingerprint final metrics use absolute tolerance `0.005`. | External bundle only; no in-tree regeneration path. |
+| `head_forward_goldens.json` | `8423f59fcca8b5442488b7ab92b109653bfa58a1` | `tests/unit/test_heads.py` | None in this tree; rerun `tests/unit/test_heads.py` against the reference bundle. | Exact on every platform. | Owner replacement only. |
+| `old_infonce.json` | `43569bde9f6dea2f8475d03435040f54d24e7c5f` | `tests/unit/test_training_stack.py` | None in this tree; rerun `tests/unit/test_training_stack.py` against the reference bundle. | Exact on every platform. | Owner replacement only. |
+| `old_lora_forward.json` | `43569bde9f6dea2f8475d03435040f54d24e7c5f` | `tests/unit/test_training_stack.py` | None in this tree; rerun `tests/unit/test_training_stack.py` against the reference bundle. | Exact on every platform. | Owner replacement only. |
+| `otm_goldens.json` | `dc3e33835e12303541bbcccd882b596529b94cdc` | `tests/unit/test_otm.py` | None in this tree; rerun `tests/unit/test_otm.py` against the reference bundle. | Exact arrays and state hashes require the recorded `platform_fingerprint`; off-fingerprint arrays use tolerance comparison and metrics use absolute tolerance `1e-5`. | Owner replacement only. |
+| `resolved_configs.json` | `8602d64e1ac98327af9aeb79137d3c217cb605aa` | `tests/unit/test_resolved_configs.py` | `uv run --locked --no-sync python tools/freeze_resolved_configs.py` | Exact on every platform. | Yes, with the capture command. |
+| `rl_pointer_sampler.json` | `a29436e51dabb69a2b6d4719f31dbbe6f6be909a` | `tests/unit/test_rl_pointer.py` | None in this tree; rerun `tests/unit/test_rl_pointer.py` against the reference bundle. | Exact on every platform. | Owner replacement only. |
+| `search_goldens.json` | `8423f59fcca8b5442488b7ab92b109653bfa58a1` | `tests/unit/test_search.py`, `tests/unit/test_tree.py` | None in this tree; rerun both consuming test modules against the reference bundle. | Exact on every platform. | Owner replacement only. |
+| `zoomeye_goldens.json` | `ff3ebf1ae6ff79a5ea2666d0b5517c029348ad18` | `tests/unit/test_zoomeye.py` | None in this tree; rerun `tests/unit/test_zoomeye.py` against the reference bundle. | Exact on every platform. | Owner replacement only. |
+| `zoomeye_priority_goldens.json` | `05d0e8e0807f85533d916e7d6ab20b7740c24630` | `tests/unit/test_descent.py` | None in this tree; rerun `tests/unit/test_descent.py` against the reference bundle. | Exact on every platform. | External bundle only; no in-tree regeneration path. |
+
+## Inline mechanism digest
+
+`tests/unit/test_mechanisms.py` contains the frozen expectation `21b07a0d9fccd5759acd9f9641a8604ae19d1bab27df53397a6b7b8c7dae6cb7` in the test body rather than under this directory. Reproducing it requires the `bound_cache_stem` and `mechanism_head_bundle` reference entries. It has no in-tree regeneration path.

@@ -51,15 +51,13 @@ import pytest
         "numpy",
         "yaml",
         "torch",
+        "aiohttp",
+        "matplotlib",
+        "open_clip",
     ],
 )
 def test_locked_imports(module: str) -> None:
     assert importlib.import_module(module) is not None
-
-
-@pytest.mark.parametrize("module", ["aiohttp", "matplotlib", "open_clip"])
-def test_feature_imports_when_installed(module: str) -> None:
-    pytest.importorskip(module)
 
 
 def test_run_script_import_does_not_import_matplotlib() -> None:

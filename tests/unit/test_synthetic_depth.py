@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -10,6 +11,7 @@ import pytest
 from geodive.comparisons.synthetic_depth import (
     _priorities, build_tree_arrays, run_experiment, sample_forest, subtree_leaf_max,
 )
+from tests.reference_inventory import require
 
 
 def _small_parameters():
@@ -36,9 +38,8 @@ def test_priorities_reject_unknown_arm() -> None:
 
 
 @pytest.mark.reference
-def test_full_experiment_matches_frozen_json(reference_root) -> None:
-    source = reference_root / "figures/dev/D10_synthetic_depth/synthetic_depth_v1.json"
-    if not source.is_file(): pytest.skip(f"reference artifact is missing: {source}")
+def test_full_experiment_matches_frozen_json(reference_root: Path) -> None:
+    source = require(reference_root, "synthetic_depth")
     expected = json.loads(source.read_text(encoding="utf-8"))
     parameters = {"dim": 256, "n_trees": 16, "depths": [3, 4, 5, 6, 7], "rho": 0.70,
                   "query_mix": 0.75, "n_queries": 300, "seeds": [0, 1, 2],

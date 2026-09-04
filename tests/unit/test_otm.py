@@ -112,7 +112,6 @@ def test_onpolicy_training_rejects_nonpositive_epochs() -> None:
         )
 
 
-@pytest.mark.reference
 def test_otm_scorer_and_updates_match_frozen_cpu_golden() -> None:
     torch.set_num_threads(4)
     golden = json.loads((FIXTURES / "otm_goldens.json").read_text())

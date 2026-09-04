@@ -9,14 +9,13 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-pytest.importorskip("matplotlib")
-
 from geodive.publication.renderers import corpus_map, money_traversal, order_stats, pareto_pair
 from geodive.publication.renderers import qualitative_traversal, rerank_frontier
 from geodive.config import ConfigError
 from geodive.publication.figure_compare import compare_pdfs, structural_score
 from geodive.publication.figure_config import FigureConfig, load_figure_config
 from geodive.qualitative.export_cases import export_case_pack
+from tests.reference_inventory import require
 
 ROOT = Path(__file__).parents[2]
 FROZEN = json.loads((ROOT / "tests/fixtures/figure_values.json").read_text())
@@ -28,19 +27,15 @@ def _digest(values: dict) -> str:
 
 
 def _roots(reference_root: Path) -> dict[str, Path]:
-    results = reference_root / "results_pull"
-    unified = results / "unified"
-    if not unified.is_dir():
-        matches = sorted(results.glob("unified_*"))
-        assert len(matches) == 1
-        unified = matches[0]
-    case_matches = sorted(results.glob("qual_cases_*"))
-    assert len(case_matches) == 1
     return {
-        "results": results, "unified": unified,
-        "crop": results / "crop_v3", "policy": results / "policy_fullgrid",
-        "text": results / "text_probe_dan", "cases": case_matches[0],
-        "winners": results / "qual_wins_bulk", "elite": results / "qual_elite",
+        "results": require(reference_root, "figure_results"),
+        "unified": require(reference_root, "figure_unified"),
+        "crop": require(reference_root, "figure_crop"),
+        "policy": require(reference_root, "figure_policy"),
+        "text": require(reference_root, "figure_text"),
+        "cases": require(reference_root, "figure_cases"),
+        "winners": require(reference_root, "figure_winners"),
+        "elite": require(reference_root, "figure_elite"),
     }
 
 

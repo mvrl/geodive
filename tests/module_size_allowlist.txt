@@ -1,1 +1,1 @@
-# One relative-path:function entry per temporary exception.
+# One relative-path:function entry per temporary exception; an empty file means no exceptions.

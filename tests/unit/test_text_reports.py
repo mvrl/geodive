@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 import numpy as np
@@ -11,6 +10,7 @@ import pytest
 
 from geodive.publication.text import aggregate_rlp_text, ten_text_cells
 from geodive.text_config import TextReportConfig
+from tests.reference_inventory import TEXT_REFERENCE_ENTRIES, require
 
 
 EXPECTED_CELLS = {
@@ -63,23 +63,26 @@ def test_pointer_aggregation_uses_reached_mask_and_extended_ranks(tmp_path: Path
 
 
 @pytest.mark.reference
-def test_ten_text_cells_match_frozen_values() -> None:
-    root = os.environ.get("GEODIVE_TEXT_REFERENCE_ROOT")
-    if not root:
-        pytest.skip("GEODIVE_TEXT_REFERENCE_ROOT is not set")
-    actual = ten_text_cells(root)
+def test_ten_text_cells_match_frozen_values(text_reference_root: Path) -> None:
+    for name in TEXT_REFERENCE_ENTRIES:
+        require(text_reference_root, name)
+    actual = ten_text_cells(text_reference_root)
     assert actual == pytest.approx(EXPECTED_CELLS, abs=1e-12)
 
 
 @pytest.mark.reference
-def test_pointer_aggregate_matches_reference(tmp_path: Path) -> None:
-    root_value = os.environ.get("GEODIVE_TEXT_REFERENCE_ROOT")
-    if not root_value:
-        pytest.skip("GEODIVE_TEXT_REFERENCE_ROOT is not set")
-    root = Path(root_value)
+def test_pointer_aggregate_matches_reference(
+    text_reference_root: Path, tmp_path: Path,
+) -> None:
+    root = text_reference_root
+    for seed in range(3):
+        for fold in range(3):
+            for suffix in (".records.npz", ".json"):
+                require(root, f"rlp_cells/s{seed}f{fold}{suffix}")
     config = _config(root, tmp_path / "aggregate.json", seeds=(0, 1, 2), folds=(0, 1, 2), queries=4522)
     config = TextReportConfig(**{**config.__dict__, "budget_pcts": (5.0, 10.0, 25.0)})
     aggregate_rlp_text(config, "error")
     actual = json.loads(Path(config.output).read_text(encoding="utf-8"))["table"]
-    expected = json.loads((root / "rlp_text_s74.json").read_text(encoding="utf-8"))["table"]
+    expected_path = require(root, "text_pointer_aggregate")
+    expected = json.loads(expected_path.read_text(encoding="utf-8"))["table"]
     assert actual == expected

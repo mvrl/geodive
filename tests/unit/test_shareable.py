@@ -3,25 +3,22 @@
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 
 ROOT = Path(__file__).parents[2]
 SCRIPTS = {
     "train/export.py": "train/export.yaml",
-    "train/train.py": "train/config_smoke.yaml",
-    "run/cache.py": "run/configs/cache_smoke.yaml",
+    "train/train.py": "train/config.yaml",
+    "run/cache.py": "run/configs/cache_image.yaml",
     "run/compare.py": "run/configs/compare_baselines.yaml",
     "run/descent.py": "run/configs/descent_router.yaml",
-    "run/fit.py": "run/configs/fit_smoke.yaml",
+    "run/fit.py": "run/configs/fit_image.yaml",
     "run/rerank.py": "run/configs/rerank_canonical.yaml",
-    "paper/figures.py": "paper/configs/figures.yaml",
-    "paper/qualitative.py": "paper/configs/qualitative.yaml",
-    "paper/tables.py": "paper/configs/tables.yaml",
-    "paper/verify.py": "paper/configs/verify.yaml",
 }
 
 
@@ -53,13 +50,11 @@ def test_stripped_tree_imports_and_every_script_dry_runs(tmp_path: Path) -> None
     )
     environment = _environment(target)
     (target / "data").mkdir()
-    (target / "results/paper").mkdir(parents=True)
-    shutil.copytree(target / "paper/submitted", target / "results/paper/artifacts")
     subprocess.run(
         [sys.executable, "-c", "import geodive"], cwd=target,
         env=environment, check=True, capture_output=True, text=True,
     )
-    discovered = {str(path.relative_to(target)) for folder in ("train", "run", "paper")
+    discovered = {str(path.relative_to(target)) for folder in ("train", "run")
                   for path in (target / folder).glob("*.py")}
     assert discovered == set(SCRIPTS)
     for script, config in SCRIPTS.items():
@@ -68,12 +63,6 @@ def test_stripped_tree_imports_and_every_script_dry_runs(tmp_path: Path) -> None
             cwd=target, env=environment, check=True, capture_output=True, text=True,
         )
         assert f'"script": "{script}"' in result.stdout
-    gate = subprocess.run(
-        [sys.executable, "paper/verify.py", "--config", "paper/configs/verify.yaml",
-         "--output", str(target / "results/gate.json")],
-        cwd=target, env=environment, check=True, capture_output=True, text=True,
-    )
-    assert "submitted profile verified: 62 artifacts, 307 cells, 6 tables, 9 figures, 7 camera-ready flags" in gate.stdout
     subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "tests/test_smoke.py"],
         cwd=target, env=environment, check=True, capture_output=True, text=True,
@@ -105,14 +94,11 @@ def test_untracked_files_never_enter_the_shareable_tree(tmp_path) -> None:
     assert not (target / probe.name).exists()
 
 
-def test_the_strip_never_removes_an_artifact_the_gate_verifies() -> None:
+def test_the_strip_never_removes_an_artifact_the_camera_ready_gate_verifies() -> None:
     """Every manifest-listed artifact must survive into the shareable tree.
 
-    The shareable branches ship the publication gate as their reproduction check,
-    so a strip entry that removes an artifact the manifest names would leave a
-    published tree failing its own documented verification. The gate checks two
-    ledgers, so both are walked: the artifact manifest and the static-source
-    manifest, whose repo-located rows the figure check reads from disk.
+    The camera-ready branch ships the publication gate as its reproduction check,
+    so a shared strip entry must not remove an artifact the manifest names.
     """
     import json
 
@@ -165,7 +151,8 @@ def test_marked_development_sections_leave_the_shareable_tree(tmp_path: Path) ->
         relative = document.relative_to(target)
         assert "dev-only" not in body, f"{relative} still carries a marker"
         for removed in ("tests/unit", "tests/smoke", "tests/integration",
-                        "tools/freeze_resolved_configs.py"):
+                        "tools/freeze_resolved_configs.py", "tools/make_shareable.py",
+                        "tools/shareable_strip.txt"):
             assert removed not in body, f"{relative} cites stripped path {removed}"
 
     environment = (target / ".env.example").read_text(encoding="utf-8")
@@ -180,8 +167,6 @@ def test_unbalanced_development_markers_are_rejected() -> None:
         from make_shareable import DEV_ONLY_END, DEV_ONLY_START, drop_dev_only
     finally:
         sys.path.pop(0)
-
-    import pytest
 
     for opener, closer in (
         (f"<!-- {DEV_ONLY_START} -->", f"<!-- {DEV_ONLY_END} -->"),
@@ -219,13 +204,14 @@ def test_the_camera_ready_tree_publishes_the_camera_ready_profile(tmp_path: Path
     ).read_text(encoding="utf-8")
 
 
-def test_the_submitted_tree_keeps_both_profiles_addressable(tmp_path: Path) -> None:
-    """Stripping without a profile leaves the development default untouched."""
+def test_the_submitted_tree_omits_paper_and_smoke_recipes(tmp_path: Path) -> None:
+    """The submitted profile keeps only the operational non-paper surface."""
     sys.path.insert(0, str(ROOT / "tools"))
     from make_shareable import build_shareable
 
     destination = build_shareable(tmp_path / "tree")
-    assert (destination / "paper/configs/tables_camera_ready.yaml").is_file()
-    assert "profile: submitted" in (
-        destination / "paper/configs/tables.yaml"
-    ).read_text(encoding="utf-8")
+    assert not (destination / "paper").exists()
+    assert not (destination / "geodive/publication").exists()
+    for path in destination.glob("run/configs/*_smoke.yaml"):
+        raise AssertionError(f"submitted smoke recipe remains: {path.name}")
+    assert not (destination / "train/config_smoke.yaml").exists()

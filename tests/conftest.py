@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from types import MappingProxyType
 
 import pytest
 
@@ -12,6 +11,8 @@ import numpy as np
 
 from geodive.descent import DescentData
 from geodive.tree import PyramidTree
+from tests.reference_inventory import REFERENCE_ENTRIES, require
+from tests.state_isolation import preserved_global_state
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -30,45 +31,11 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             item.add_marker(skip)
 
 
-_REFERENCE_LOCATIONS = MappingProxyType(
-    {
-        "bound_cache_stem": Path("results/bound_cache/cropmid_final_dense20k"),
-        "router_head_bundle": Path(
-            "unified/router_all_arms.heads.pt"
-        ),
-        "budget_head_bundle": Path(
-            "unified/budget_sweep.heads.pt"
-        ),
-        "mechanism_head_bundle": Path(
-            "unified/mechanism_arms.heads.pt"
-        ),
-        "router_summary": Path(
-            "unified/router_all_arms.json"
-        ),
-        "router_records": Path(
-            "unified/router_all_arms.records.npz"
-        ),
-        "tdm_verification": Path("results_pull/tdm_fix_verify/verification.json"),
-        "otm_records": Path("results_pull/policy_fullgrid/otm_fullgrid.records.npz"),
-        "vas_records": Path("results_pull/policy_fullgrid/vas_fullgrid.records.npz"),
-    }
-)
+_REFERENCE_LOCATIONS = REFERENCE_ENTRIES
 
 
 def _reference_file(reference_root: Path, name: str) -> Path:
-    relative = _REFERENCE_LOCATIONS[name]
-    path = reference_root / relative
-    if relative.parts[0] == "unified":
-        direct = reference_root / "results_pull" / relative
-        candidates = [direct] if direct.is_file() else sorted(
-            (reference_root / "results_pull").glob(f"unified_*/{relative.name}")
-        )
-        if len(candidates) != 1:
-            pytest.skip(f"GEODIVE_REFERENCE_ROOT unified artifact is ambiguous: {relative.name}")
-        path = candidates[0]
-    if not path.is_file():
-        pytest.skip(f"GEODIVE_REFERENCE_ROOT artifact is missing: {path}")
-    return path
+    return require(reference_root, name)
 
 
 @pytest.fixture(scope="session")
@@ -84,13 +51,21 @@ def reference_root() -> Path:
 
 
 @pytest.fixture(scope="session")
+def text_reference_root() -> Path:
+    """Return the configured root for optional text reference artifacts."""
+    value = os.environ.get("GEODIVE_TEXT_REFERENCE_ROOT")
+    if not value:
+        pytest.skip("GEODIVE_TEXT_REFERENCE_ROOT is unset")
+    root = Path(value)
+    if not root.is_dir():
+        pytest.skip(f"GEODIVE_TEXT_REFERENCE_ROOT is not a directory: {root}")
+    return root
+
+
+@pytest.fixture(scope="session")
 def bound_cache_stem(reference_root: Path) -> Path:
     """Return the reference bound-cache stem after checking both files."""
-    stem = reference_root / _REFERENCE_LOCATIONS["bound_cache_stem"]
-    for path in (stem.with_suffix(".npz"), stem.with_suffix(".json")):
-        if not path.is_file():
-            pytest.skip(f"GEODIVE_REFERENCE_ROOT artifact is missing: {path}")
-    return stem
+    return require(reference_root, "bound_cache_stem")
 
 
 @pytest.fixture(scope="session")
@@ -147,6 +122,13 @@ def geodive_data_root(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path / "data"))
     monkeypatch.delenv("GEODIVE_CKPT_ROOT", raising=False)
     monkeypatch.delenv("GEODIVE_RESULTS_ROOT", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def restored_global_state():
+    """Restore process-global RNG state and the Torch thread count around each test."""
+    with preserved_global_state():
+        yield
 
 
 @pytest.fixture
