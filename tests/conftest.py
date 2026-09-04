@@ -12,6 +12,7 @@ import numpy as np
 
 from geodive.descent import DescentData
 from geodive.tree import PyramidTree
+from tests.state_isolation import preserved_global_state
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -147,6 +148,13 @@ def geodive_data_root(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.setenv("GEODIVE_DATA_ROOT", str(tmp_path / "data"))
     monkeypatch.delenv("GEODIVE_CKPT_ROOT", raising=False)
     monkeypatch.delenv("GEODIVE_RESULTS_ROOT", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def restored_global_state():
+    """Restore process-global RNG state and the Torch thread count around each test."""
+    with preserved_global_state():
+        yield
 
 
 @pytest.fixture

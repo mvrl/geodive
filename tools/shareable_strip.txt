@@ -6,6 +6,7 @@ tests/unit
 tests/conftest.py
 tests/module_size_allowlist.txt
 tests/gates.py
+tests/state_isolation.py
 
 # The rest of tools/ ships, so a published tree can rebuild itself. Only the
 # fixture generator is removed: it imports the config inventory from
