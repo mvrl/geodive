@@ -2303,6 +2303,7 @@
    10.0,
    25.0
   ],
+  "cells_dir": "rlp_cells",
   "device": "cpu",
   "expected_queries": 4522,
   "folds": [

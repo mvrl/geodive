@@ -5,6 +5,7 @@ budget_pcts:
 - 5.0
 - 10.0
 - 25.0
+cells_dir: rlp_cells
 expected_queries: 4522
 folds:
 - 0

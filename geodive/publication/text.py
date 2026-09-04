@@ -141,7 +141,7 @@ def _validate_cell_summary(path: Path, values: Mapping[str, np.ndarray], arms: l
 
 def _collect_pointer_records(config: TextReportConfig) -> dict[str, list[np.ndarray]]:
     collected = {field: [] for field in ("seed", "fold", "query", "pct", "reached", "rank", "arm_name")}
-    root = Path(config.input_root) / "rlp_cells"
+    root = Path(config.input_root) / config.cells_dir
     for seed in config.seeds:
         for fold in config.folds:
             path = root / f"s{seed}f{fold}.records.npz"

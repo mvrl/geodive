@@ -108,6 +108,7 @@ class TextReportConfig(ScriptConfig):
 
     mode: str
     input_root: str
+    cells_dir: str
     seeds: tuple[int, ...]
     folds: tuple[int, ...]
     budget_pcts: tuple[float, ...]
@@ -138,6 +139,12 @@ def validate_text_config(config: ScriptConfig) -> None:
         _positive("max_queries", config.max_queries)
         if config.sampling_seed < 0:
             raise ConfigError(f"sampling_seed: expected non-negative integer, got {config.sampling_seed}")
+    if isinstance(config, TextReportConfig):
+        segment = config.cells_dir
+        if not segment or "/" in segment or segment in {".", ".."}:
+            raise ConfigError(
+                f"cells_dir: expected a single non-empty path segment, got {segment}"
+            )
     if isinstance(config, TextSubsetConfig):
         _positive("n_sites", config.n_sites)
         if config.subset_seed < 0:

@@ -12,7 +12,9 @@ from geodive.adapter.config import load_train_config
 from geodive.adapter.openclip_lora import apply_lora, merge_lora, split_attention
 from geodive.cache.config import load_cache_config
 from geodive.config import ConfigError
-from geodive.text_config import TextSubsetConfig, TextTrainConfig, validate_text_config
+from geodive.text_config import (
+    TextReportConfig, TextSubsetConfig, TextTrainConfig, validate_text_config,
+)
 
 ROOT = Path(__file__).parents[2]
 SHIPPED_TARGETS = ("q_proj", "k_proj", "v_proj", "out_proj", "c_fc", "c_proj")
@@ -46,6 +48,22 @@ def _train(targets: tuple[str, ...]) -> TextTrainConfig:
     config = load_train_config(ROOT / "train/config_text.yaml")
     assert isinstance(config, TextTrainConfig)
     return replace(config, lora=replace(config.lora, targets=targets))
+
+
+def _report(cells_dir: str) -> TextReportConfig:
+    return TextReportConfig(
+        run_id="report-text", run_seed=0, device="cpu",
+        output="report/rlp_text_s74.json", mode="rlp_text",
+        input_root="results:compare", cells_dir=cells_dir,
+        seeds=(0,), folds=(0,), budget_pcts=(5.0,), expected_queries=4522,
+    )
+
+
+def test_cells_dir_accepts_one_path_segment() -> None:
+    validate_text_config(_report("rlp_cells"))
+    for rejected in ("", "a/b", ".", ".."):
+        with pytest.raises(ConfigError, match="cells_dir: expected a single non-empty path segment"):
+            validate_text_config(_report(rejected))
 
 
 def test_subset_seed_accepts_non_negative_integers() -> None:
