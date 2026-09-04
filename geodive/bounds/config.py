@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from geodive.config import ScriptConfig, load_typed_config
+from geodive.config import ConfigError, ScriptConfig, load_typed_config
 FIT_DEFAULTS = {
     "loss": {"kind": "default"},
     "sample_sizes": {"positives": 2048, "descendants": 24},
@@ -61,7 +61,18 @@ class FitConfig(ScriptConfig):
 
 def load_fit_config(path: str | Path) -> FitConfig:
     """Load one bound-head fitting recipe."""
-    return load_typed_config(path, FitConfig, defaults=FIT_DEFAULTS)
+    config = load_typed_config(path, FitConfig, defaults=FIT_DEFAULTS)
+    _validate_head_spec(config.head_spec)
+    return config
+
+
+def _validate_head_spec(value: str) -> None:
+    from geodive.bounds.registry import HEAD_GROUPS, HEAD_SPECS
+
+    if value in HEAD_GROUPS or value in HEAD_SPECS:
+        return
+    choices = ", ".join((*HEAD_GROUPS, *HEAD_SPECS))
+    raise ConfigError(f"head_spec: expected one of {choices}, got {value!r}")
 
 
 __all__ = [

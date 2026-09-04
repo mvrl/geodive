@@ -8,6 +8,7 @@ import numpy as np
 
 from geodive.bounds.bundle import make_head_record, read_head_bundle, write_head_bundle
 from geodive.bounds.fit import FitOptions, fit_head
+from geodive.bounds.registry import expand_head_spec
 from geodive.cache.image import load_bound_cache
 from geodive.config import config_to_dict
 from geodive.bounds.config import FitConfig
@@ -15,16 +16,6 @@ from geodive.protocol import site_kfold
 from geodive.tree import subtree_members
 
 _ROW_FIELDS = ("anc_idx", "gap", "query_idx", "target_score", "dzoom")
-_HEAD_PRESETS = {
-    "image.all": (
-        "tdm", "variance_fixedk", "zoomaware", "direct_pinball", "sizeaware",
-        "sizezoom", "direct_l2", "direct_trapezoid",
-    ),
-}
-
-
-def _head_names(value: str) -> tuple[str, ...]:
-    return _HEAD_PRESETS.get(value, (value,))
 
 
 def _fit_options(config: FitConfig) -> FitOptions:
@@ -59,7 +50,7 @@ def _resume_bundle(
         raise ValueError("config_identity: expected current fit config, got mismatch")
     expected = {
         (head, int(seed), fold)
-        for head in _head_names(config.head_spec)
+        for head in expand_head_spec(config.head_spec)
         for seed in config.folds.seeds
         for fold in range(config.folds.k)
     }
@@ -92,7 +83,7 @@ def execute(config: FitConfig, mode: str) -> None:
         )
         for fold in folds:
             rows = _train_rows(arrays, fold.split.train_q)
-            for head_name in _head_names(config.head_spec):
+            for head_name in expand_head_spec(config.head_spec):
                 module, metrics = fit_head(
                     head_name, arrays["node_emb"], arrays["query_emb"], rows,
                     fold.split.train_node_mask, members, base_seed=seed,
