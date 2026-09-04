@@ -281,7 +281,7 @@ def _asset_artifacts(
                 items.append(_artifact(frozen))
         return items
     if asset.startswith("S-P"):
-        return [_artifact(root / "PROVENANCE.json"), _artifact(root / "inputs" / "prose_controls.json")]
+        return [_artifact(root / "sources.json"), _artifact(root / "inputs" / "prose_controls.json")]
     universal = {"U-1": ("training_recipe",), "U-2": ("bound_cache",),
                  "U-3": (), "U-4": ("mechanism_records",),
                  "U-5": ("router_records", "budget_records", "adaptive_records")}

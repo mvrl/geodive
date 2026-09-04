@@ -78,7 +78,7 @@ def test_publication_profile_raw_config_differences_are_intentional() -> None:
     assert _differing_leaf_paths(verify, camera_verify) == {"report_config"}
     for config in (verify, camera_verify):
         assert config["run_id"] == "verify-bundle"
-        assert config["output"] == "verify/gate.json"
+        assert config["output"] == "verify/report.json"
 
 
 def test_training_control_configs_differ_in_exactly_five_leaves() -> None:

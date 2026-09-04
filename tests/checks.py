@@ -1,4 +1,4 @@
-"""Provide the test-only record, cell, selection, and numbers gates."""
+"""Provide the test-only record, cell, selection, and numeric checks."""
 
 from __future__ import annotations
 
@@ -16,14 +16,14 @@ from geodive.io import atomic_write
 from geodive.records import read_canonical_records
 from geodive.publication.references.cells import cells, display_equal, load_json, table
 from geodive.publication.references.profiles import (
-    router_gate_record_key,
+    router_reference_record_key,
     router_profile_reference,
 )
 
 
 @dataclass(frozen=True)
 class ComparableRecords:
-    """Store normalized columns used by the descent numbers gate."""
+    """Store normalized columns used by the descent record checks."""
 
     arm: np.ndarray
     seed: np.ndarray
@@ -120,7 +120,7 @@ def _mismatch(
     return reach and rank and cap, {"reach": reach, "rank": rank, "cap": cap, **row}
 
 
-def record_gate(
+def record_check(
     actual: ComparableRecords,
     references: Mapping[str, ComparableRecords],
     select: Callable[[str, float | None], str],
@@ -211,7 +211,7 @@ def _boundary_count(records: Mapping[str, Any], key: tuple[str, str]) -> Mapping
             "total": sum(cell["total"] for cell in selected)}
 
 
-def cell_gate(
+def cell_check(
     actual: Mapping[str, Any], reference: Mapping[str, Any], decimals: int,
     records: Mapping[str, Any] | None = None, allow_boundary: bool = False,
 ) -> dict[str, Any]:
@@ -258,7 +258,7 @@ def _selection(summary: Mapping[str, Any]) -> Sequence[Mapping[str, Any]]:
     return value if isinstance(value, Sequence) else []
 
 
-def selection_gate(actual: Mapping[str, Any], reference: Mapping[str, Any]) -> dict[str, Any]:
+def selection_check(actual: Mapping[str, Any], reference: Mapping[str, Any]) -> dict[str, Any]:
     """Compare selected adaptive thresholds exactly."""
     def indexed(summary):
         return {(int(row["seed"]), int(row["fold"]), str(row["arm"])): row
@@ -312,11 +312,11 @@ def compare_numbers(
     references = _record_references(actual_records, reference_records, tdm_records)
     selected_profile = profile or "submitted"
     select = lambda arm, budget: (
-        "router_records" if profile is None else router_gate_record_key(
+        "router_records" if profile is None else router_reference_record_key(
             selected_profile, arm, budget,
         )
     )
-    records = record_gate(references["actual_records"], references, select)
+    records = record_check(references["actual_records"], references, select)
     profile_result = None
     cell_reference, selection_reference = reference_json, reference_json
     if profile is not None:
@@ -329,7 +329,7 @@ def compare_numbers(
         cell_reference = {"table": profile_result["table"]}
         if profile == "camera_ready":
             selection_reference = actual_json
-    cell_result = cell_gate(
+    cell_result = cell_check(
         actual_json, cell_reference, display_decimals, records,
         allow_boundary=profile == "submitted",
     )
@@ -337,7 +337,7 @@ def compare_numbers(
         profile == "submitted" and records["boundary_eligible"] and
         bool(cell_result["boundary_matches"]) and cell_result["status"] == "pass"
     )
-    selection = selection_gate(actual_json, selection_reference)
+    selection = selection_check(actual_json, selection_reference)
     selection_ok = selection["status"] in {"pass", "not_applicable"}
     topology_ok = profile != "camera_ready" or not any(
         row.get("status") == "missing"
@@ -357,6 +357,6 @@ def compare_numbers(
 
 
 __all__ = [
-    "ComparableRecords", "cell_gate", "compare_head_records", "compare_numbers",
-    "current_records", "record_gate", "reference_records", "selection_gate",
+    "ComparableRecords", "cell_check", "compare_head_records", "compare_numbers",
+    "current_records", "record_check", "reference_records", "selection_check",
 ]

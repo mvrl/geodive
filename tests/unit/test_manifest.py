@@ -144,7 +144,7 @@ def test_required_directory_input_rejects_an_empty_pattern(tmp_path: Path) -> No
 def test_published_json_contains_no_machine_paths() -> None:
     paths = (
         SUBMITTED / "manifest.json",
-        SUBMITTED / "PROVENANCE.json",
+        SUBMITTED / "sources.json",
         SUBMITTED / "inputs/prose_controls.json",
     )
     for path in paths:

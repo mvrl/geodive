@@ -1,5 +1,5 @@
 run_id: verify-bundle
-output: verify/gate.json
+output: verify/report.json
 references:
   lock: uv.lock
   source_root: geodive

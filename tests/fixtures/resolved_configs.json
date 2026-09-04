@@ -2212,11 +2212,11 @@
   "manifest": "manifest.json",
   "output": "fixture-data/results/paper/artifacts",
   "profile": "submitted",
-  "provenance": "PROVENANCE.json",
   "reference_ledgers": "reference_ledgers",
   "reference_tables": "reference_tables",
   "run_id": "report-bundle",
   "run_seed": 0,
+  "sources": "sources.json",
   "submitted_values": "submitted_values"
  },
  "paper/configs/tables_camera_ready.yaml": {
@@ -2304,11 +2304,11 @@
   "manifest": "manifest.json",
   "output": "fixture-data/results/paper/artifacts",
   "profile": "camera_ready",
-  "provenance": "PROVENANCE.json",
   "reference_ledgers": "reference_ledgers_camera_ready",
   "reference_tables": "reference_tables_camera_ready",
   "run_id": "report-bundle",
   "run_seed": 0,
+  "sources": "sources.json",
   "submitted_values": "submitted_values"
  },
  "paper/configs/tables_text.yaml": {
@@ -2338,7 +2338,7 @@
  },
  "paper/configs/verify.yaml": {
   "device": "cpu",
-  "output": "fixture-data/results/verify/gate.json",
+  "output": "fixture-data/results/verify/report.json",
   "references": {
    "lock": "uv.lock",
    "source_root": "geodive"
@@ -2349,7 +2349,7 @@
  },
  "paper/configs/verify_camera_ready.yaml": {
   "device": "cpu",
-  "output": "fixture-data/results/verify/gate.json",
+  "output": "fixture-data/results/verify/report.json",
   "references": {
    "lock": "uv.lock",
    "source_root": "geodive"

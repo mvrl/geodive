@@ -284,7 +284,7 @@
             "S-P1"
           ],
           "external": false,
-          "path": "results:paper/artifacts/PROVENANCE.json",
+          "path": "results:paper/artifacts/sources.json",
           "sha256": "73236d0cbeba3b469286c8913b549e8db607ae96043d04ee3f8feb649fb2936d"
         },
         {
@@ -310,7 +310,7 @@
             "S-P2"
           ],
           "external": false,
-          "path": "results:paper/artifacts/PROVENANCE.json",
+          "path": "results:paper/artifacts/sources.json",
           "sha256": "73236d0cbeba3b469286c8913b549e8db607ae96043d04ee3f8feb649fb2936d"
         },
         {
@@ -336,7 +336,7 @@
             "S-P3"
           ],
           "external": false,
-          "path": "results:paper/artifacts/PROVENANCE.json",
+          "path": "results:paper/artifacts/sources.json",
           "sha256": "73236d0cbeba3b469286c8913b549e8db607ae96043d04ee3f8feb649fb2936d"
         },
         {
@@ -362,7 +362,7 @@
             "S-P4"
           ],
           "external": false,
-          "path": "results:paper/artifacts/PROVENANCE.json",
+          "path": "results:paper/artifacts/sources.json",
           "sha256": "73236d0cbeba3b469286c8913b549e8db607ae96043d04ee3f8feb649fb2936d"
         },
         {
@@ -388,7 +388,7 @@
             "S-P5"
           ],
           "external": false,
-          "path": "results:paper/artifacts/PROVENANCE.json",
+          "path": "results:paper/artifacts/sources.json",
           "sha256": "73236d0cbeba3b469286c8913b549e8db607ae96043d04ee3f8feb649fb2936d"
         },
         {
@@ -414,7 +414,7 @@
             "S-P6"
           ],
           "external": false,
-          "path": "results:paper/artifacts/PROVENANCE.json",
+          "path": "results:paper/artifacts/sources.json",
           "sha256": "73236d0cbeba3b469286c8913b549e8db607ae96043d04ee3f8feb649fb2936d"
         },
         {

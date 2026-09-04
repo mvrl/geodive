@@ -81,12 +81,8 @@ def test_untracked_files_never_enter_the_shareable_tree(tmp_path) -> None:
     assert not (target / probe.name).exists()
 
 
-def test_the_strip_never_removes_an_artifact_the_camera_ready_gate_verifies() -> None:
-    """Every manifest-listed artifact must survive into the shareable tree.
-
-    The camera-ready branch ships the publication gate as its reproduction check,
-    so a shared strip entry must not remove an artifact the manifest names.
-    """
+def test_manifest_artifacts_survive_the_strip() -> None:
+    """Every manifest-listed artifact must survive into the shareable tree."""
     import json
 
     lines = (ROOT / "tools/shareable_strip.txt").read_text(encoding="utf-8").splitlines()
@@ -121,7 +117,7 @@ def test_the_strip_never_removes_an_artifact_the_camera_ready_gate_verifies() ->
         for entry in stripped
         if artifact == entry or artifact.startswith(f"{entry}/")
     )
-    assert not removed, f"strip list removes gate-verified artifacts: {removed}"
+    assert not removed, f"strip list removes verified artifacts: {removed}"
 
 
 def test_marked_development_sections_leave_the_shareable_tree(tmp_path: Path) -> None:

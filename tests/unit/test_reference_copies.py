@@ -28,7 +28,7 @@ def test_submitted_generated_and_reference_copies_are_identical() -> None:
             assert generated.read_bytes() == reference.read_bytes(), generated.name
 
 
-def test_the_gate_compares_generated_against_reference(
+def test_verification_compares_generated_against_reference(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     data_root = tmp_path / "data"
@@ -47,5 +47,5 @@ def test_the_gate_compares_generated_against_reference(
     with pytest.raises(ValueError, match="tables"):
         verify_main([
             "--config", str(ROOT / "paper/configs/verify.yaml"),
-            "--output", str(results_root / "gate.json"),
+            "--output", str(results_root / "report.json"),
         ])

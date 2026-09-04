@@ -1,4 +1,4 @@
-"""Test publication verification gates fail closed on empty comparisons."""
+"""Test publication verification fails closed on empty comparisons."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ import pytest
 
 import geodive.publication.verification as verification
 from geodive.publication.config import load_report_config, load_verify_config
-from geodive.publication.provenance import _camera_ready_flags
-import tests.gates as record_checks
-from tests.gates import ComparableRecords, cell_gate, record_gate, selection_gate
+from geodive.publication.sources import _camera_ready_flags
+import tests.checks as record_checks
+from tests.checks import ComparableRecords, cell_check, record_check, selection_check
 
 ROOT = Path(__file__).parents[2]
 
@@ -24,35 +24,35 @@ def _report(tmp_path: Path):
     return dataclasses.replace(report, output=str(tmp_path))
 
 
-def test_cell_gate_rejects_empty_actual_and_reports_zero_compared() -> None:
+def test_cell_check_rejects_empty_actual_and_reports_zero_compared() -> None:
     reference = {"table": {"cosine": {"5.0": {"reach": 50.0, "R@10": 40.0}}}}
-    result = cell_gate({"table": {}}, reference, 1)
+    result = cell_check({"table": {}}, reference, 1)
     assert result["status"] == "fail"
     assert result["compared"] == 0
     assert result["mismatches"][0]["arm"] == "cosine"
 
 
-def test_selection_gate_rejects_missing_reference_counterpart() -> None:
+def test_selection_check_rejects_missing_reference_counterpart() -> None:
     reference = {"selection": [{"seed": 0, "fold": 1, "arm": "sizeaware", "tau": 0.2}]}
-    result = selection_gate({"selection": []}, reference)
+    result = selection_check({"selection": []}, reference)
     assert result["status"] == "fail"
     assert result["compared"] == 0
     assert result["mismatches"][0]["reference"] == 0.2
 
 
-def test_record_gate_rejects_zero_actual_rows() -> None:
+def test_record_check_rejects_zero_actual_rows() -> None:
     records = ComparableRecords(
         *(np.asarray([], dtype=dtype) for dtype in (
             str, np.int64, np.int64, np.float64, np.int8, np.int64,
             np.int64, np.float64, str,
         ))
     )
-    result = record_gate(records, {"reference": records}, lambda _arm, _budget: "reference")
+    result = record_check(records, {"reference": records}, lambda _arm, _budget: "reference")
     assert result["status"] == "fail"
     assert result["expected"] == result["compared"] == 0
 
 
-def test_head_gate_rejects_zero_filtered_records(
+def test_head_comparison_rejects_zero_filtered_records(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(record_checks, "read_head_bundle", lambda _path: types.SimpleNamespace(heads=[]))
@@ -96,7 +96,7 @@ def test_identities_ignore_an_inactive_profile_input_that_exists(tmp_path: Path)
             "path": str(inactive), "available": False, "bytes": None, "sha256": None,
         }],
     }))
-    result = verification._identities(report)
+    result = verification._artifact_identities(report)
     assert result["status"] == "pass"
     assert result["artifacts"] == 33
 
@@ -110,7 +110,7 @@ def test_identities_reject_missing_or_empty_asset_artifacts(
     (tmp_path / report.manifest).write_text(json.dumps({
         "profile": "submitted", "assets": assets, "external_inputs": [],
     }))
-    result = verification._identities(report)
+    result = verification._artifact_identities(report)
     assert result["status"] == "fail"
     assert result["artifacts"] == 0
     assert "identities.artifacts: expected at least one checked artifact, got 0" in result["failures"]
@@ -134,7 +134,7 @@ def test_identities_reject_declared_available_external_input_that_vanished(
             "available": True, "bytes": 3, "sha256": "0" * 64,
         }],
     }))
-    result = verification._identities(report)
+    result = verification._artifact_identities(report)
     assert result["status"] == "fail"
     assert result["artifacts"] == 33
     assert result["failures"] == [
@@ -158,7 +158,7 @@ def test_identities_allow_an_entirely_unmounted_external_bundle(tmp_path: Path) 
             "available": True, "bytes": 3, "sha256": "0" * 64,
         }],
     }))
-    result = verification._identities(report)
+    result = verification._artifact_identities(report)
     assert result["status"] == "pass"
     assert result["artifacts"] == 33
 
@@ -169,7 +169,7 @@ def test_identities_reject_a_snapshot_from_another_profile(tmp_path: Path) -> No
     (tmp_path / report.manifest).write_text(json.dumps({
         "profile": "camera_ready", "assets": assets, "external_inputs": [],
     }))
-    result = verification._identities(report)
+    result = verification._artifact_identities(report)
     assert result["status"] == "fail"
     assert "profile expected submitted, got camera_ready" in result["failures"]
 
@@ -264,11 +264,11 @@ def test_camera_flag_snapshot_excludes_machine_availability() -> None:
     assert {row["source_kind"] for row in flags} == {"builtin", "directory", "file"}
 
 
-def test_camera_flag_gate_resolves_availability_at_gate_time(
+def test_camera_flags_resolve_availability_at_verification_time(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     report = dataclasses.replace(_report(tmp_path), profile="camera_ready")
-    (tmp_path / report.provenance).write_text(json.dumps({
+    (tmp_path / report.sources).write_text(json.dumps({
         "camera_ready_flags": _camera_ready_flags(),
     }))
     paths = {
@@ -302,16 +302,16 @@ def test_a_required_check_may_not_end_as_skipped(
     """A required check that reports skip must fail the overall verification."""
     report = _report(tmp_path)
     config = load_verify_config(ROOT / "paper/configs/verify.yaml")
-    config = dataclasses.replace(config, output=str(tmp_path / "gate.json"))
-    for name in ("_identities", "_cells", "_tables", "_figures", "_camera_flags"):
+    config = dataclasses.replace(config, output=str(tmp_path / "report.json"))
+    for name in ("_artifact_identities", "_cells", "_tables", "_figures", "_camera_flags"):
         monkeypatch.setattr(verification, name, lambda *args, _name=name: {
             "name": _name, "status": "pass",
         })
-    monkeypatch.setattr(verification, "_gate_identities", lambda *_args: {})
+    monkeypatch.setattr(verification, "_identities", lambda *_args: {})
     monkeypatch.setattr(verification, "_cells", lambda *_args: {
         "name": "cells", "status": "skip", "reason": "deliberately skipped",
     })
     with pytest.raises(ValueError, match="failures.*cells"):
         verification.run_verification(config, report, "replace")
-    payload = json.loads((tmp_path / "gate.json").read_text())
+    payload = json.loads((tmp_path / "report.json").read_text())
     assert payload["status"] == "fail"

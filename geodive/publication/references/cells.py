@@ -9,7 +9,7 @@ from typing import Any
 
 
 def load_json(path: str | Path) -> Mapping[str, Any]:
-    """Read one gate summary as a mapping."""
+    """Read one summary as a mapping."""
     try:
         value = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:

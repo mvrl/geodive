@@ -38,7 +38,7 @@ class ReportConfig(ScriptConfig):
     reference_tables: str
     submitted_values: str
     manifest: str
-    provenance: str
+    sources: str
     costs: ReportCostOptions
 
 

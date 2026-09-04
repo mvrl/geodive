@@ -1,4 +1,4 @@
-"""Test the numbers gate on synthetic, boundary, and reference artifacts."""
+"""Test numeric comparisons on synthetic, boundary, and reference artifacts."""
 
 from __future__ import annotations
 
@@ -21,13 +21,13 @@ from geodive.publication.references import (
     OTM_PROFILE_SOURCES,
     ROUTER_PROFILE_SOURCES,
     mechanism_profile_reference,
-    otm_profile_gate,
+    check_otm_profile,
     router_profile_reference,
 )
 from geodive.publication.references.cells import display_equal
 from geodive.publication.references import profiles as profile_checks
-import tests.gates as gate_checks
-from tests.gates import compare_numbers
+import tests.checks as record_checks
+from tests.checks import compare_numbers
 
 
 def _synthetic_files(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
@@ -67,7 +67,7 @@ def _fixed_tdm(value: float = 0.0) -> dict:
 
 
 def _reference_with_actual_caps(reference: Path, actual: Path, output: Path) -> None:
-    current = gate_checks.current_records(actual)
+    current = record_checks.current_records(actual)
     caps = {
         (int(current.seed[index]), int(current.query[index]), str(current.arm[index]),
          round(float(current.budget[index]), 8)): int(current.realized_cap[index])
@@ -115,7 +115,7 @@ def _reference(
     np.savez(path, **values)
 
 
-def test_synthetic_gate_reports_exact_records_and_cell_drift(tmp_path: Path) -> None:
+def test_synthetic_comparison_reports_exact_records_and_cell_drift(tmp_path: Path) -> None:
     paths = _synthetic_files(tmp_path)
     report = compare_numbers(*paths)
     assert report["status"] == "pass"
@@ -160,9 +160,9 @@ def test_real_loaded_heads_match_reference_endpoints_on_subset(
     write_canonical_records(records, result.records)
     _reference_with_actual_caps(router_records, records, reference)
     atomic_write(summary, {"metrics": {"table": result.table, "selection": []}}, kind="json")
-    gate = compare_numbers(summary, records, router_summary, reference)
-    assert gate["records"]["status"] == "pass"
-    assert gate["records"]["exact"] == len(result.records)
+    report = compare_numbers(summary, records, router_summary, reference)
+    assert report["records"]["status"] == "pass"
+    assert report["records"]["exact"] == len(result.records)
 
 
 @pytest.mark.reference
@@ -211,35 +211,35 @@ def test_router_reference_cells_are_unchanged_by_shared_miss_masking(
                 assert actual[metric] == round(float(cell[metric]), 2)
 
 
-def test_otm_profile_gate_enforces_cpu_population_and_error_limits() -> None:
+def test_check_otm_profile_enforces_cpu_population_and_error_limits() -> None:
     observations = {
         arm: {"differing": differing, "total": total, "max_cell_delta": delta}
         for arm, _, _, differing, total, delta in OTM_PROFILE_SOURCES["submitted"]
     }
-    result = otm_profile_gate("submitted", observations)
+    result = check_otm_profile("submitted", observations)
     assert result["status"] == "pass"
     observations["otm_r3"]["differing"] += 1
-    result = otm_profile_gate("submitted", observations)
+    result = check_otm_profile("submitted", observations)
     assert result["status"] == "fail"
     assert result["source_map"][-1]["status"] == "fail"
     observations["otm_r3"]["differing"] -= 1
     observations["otm_r3"]["total"] += 1
-    assert otm_profile_gate("submitted", observations)["status"] == "fail"
+    assert check_otm_profile("submitted", observations)["status"] == "fail"
 
 
 def test_otm_camera_ready_profile_requires_exact_records() -> None:
     exact = {"otm_r0": {"differing": 0, "total": 120_000, "max_cell_delta": 0.0}}
-    assert otm_profile_gate("camera_ready", exact)["status"] == "pass"
+    assert check_otm_profile("camera_ready", exact)["status"] == "pass"
     exact["otm_r0"]["differing"] = 1
-    assert otm_profile_gate("camera_ready", exact)["status"] == "fail"
+    assert check_otm_profile("camera_ready", exact)["status"] == "fail"
 
 
 @pytest.mark.parametrize("missing", ["total", "differing", "max_cell_delta"])
-def test_otm_profile_gate_requires_complete_observations(missing: str) -> None:
+def test_check_otm_profile_requires_complete_observations(missing: str) -> None:
     observation = {"total": 1, "differing": 0, "max_cell_delta": 0.0}
     observation.pop(missing)
     with pytest.raises(ValueError, match=f"observations.otm_r0: expected.*got missing.*{missing}"):
-        otm_profile_gate("camera_ready", {"otm_r0": observation})
+        check_otm_profile("camera_ready", {"otm_r0": observation})
 
 
 def test_tdm_cells_require_all_metrics_and_replace_router_cells() -> None:
@@ -289,7 +289,7 @@ def test_reference_records_require_caps(tmp_path: Path) -> None:
         query=np.asarray([1]), reached=np.asarray([1]), rank=np.asarray([1]),
     )
     with pytest.raises(ValueError, match="reference records: expected enc column"):
-        gate_checks.reference_records(path)
+        record_checks.reference_records(path)
 
 
 def test_selection_tau_is_exact_and_display_values_must_be_numeric() -> None:
@@ -297,7 +297,7 @@ def test_selection_tau_is_exact_and_display_values_must_be_numeric() -> None:
     reference = {
         "selection": [{"seed": 0, "fold": 0, "arm": "sizeaware", "tau": 1e6 + 1e-4}]
     }
-    assert gate_checks.selection_gate(actual, reference)["status"] == "fail"
+    assert record_checks.selection_check(actual, reference)["status"] == "fail"
     with pytest.raises(ValueError, match="display values: expected numeric values"):
         display_equal("malformed", "malformed", 2)
 
@@ -314,7 +314,7 @@ def test_ranker_is_part_of_record_identity(tmp_path: Path) -> None:
     assert result["status"] == "pass"
 
 
-def test_submitted_tdm_gate_uses_the_paper_record_reference(tmp_path: Path) -> None:
+def test_submitted_tdm_comparison_uses_the_paper_record_reference(tmp_path: Path) -> None:
     ranks = np.asarray([1, 2])
     _current(tmp_path / "actual.npz", ranks, arm="tdm")
     _reference(tmp_path / "router.npz", np.asarray([8, 9]), arm="tdm")

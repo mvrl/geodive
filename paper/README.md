@@ -20,7 +20,7 @@ The submitted profile is the default. See [Camera-ready profile](#camera-ready-p
 | Tables | Every profile-required `bundle_inputs` path, relative to `$GEODIVE_DATA_ROOT`, plus the hand-frozen `paper/artifacts/inputs/s_f4_money_traversal.json` and `paper/artifacts/inputs/m_f4_qualitative.json` in the results root | `$GEODIVE_RESULTS_ROOT/paper/artifacts` | Seconds to minutes |
 | Qualitative | Tracked case manifest at `paper/submitted/inputs/m_f4_qualitative.json` plus configured winner, elite, and ordered tile roots; the first root containing a tile wins | `$GEODIVE_RESULTS_ROOT/qualitative/cases` | Minutes |
 | Figures | Generated paper manifest, qualitative cases, result directories, the two CSVs under `paper/assets/data`, reference PDFs, and `pdftoppm` | `$GEODIVE_RESULTS_ROOT/figures/rendered` | Minutes |
-| Verify | Generated artifacts, source tree, and lock | `$GEODIVE_RESULTS_ROOT/verify/gate.json` | Seconds to minutes |
+| Verify | Generated artifacts, source tree, and lock | `$GEODIVE_RESULTS_ROOT/verify/report.json` | Seconds to minutes |
 
 The table stage checks the complete source bundle before aggregation and reports missing paths as one `paper source bundle` error.
 
@@ -56,12 +56,12 @@ These namespaces are distinct:
 |---|---|
 | `inputs/` | Normalized stage results consumed by table emitters and ledgers. |
 | `tables/` and `ledgers/` | Outputs generated for the submitted snapshot. |
-| `reference_tables/` and `reference_ledgers/` | Frozen copies used by the verification gate. |
-| `reference_tables_camera_ready/` | Frozen camera-ready table copies used by the camera-ready gate. |
-| `reference_ledgers_camera_ready/` | Frozen camera-ready ledger copies used by the camera-ready gate. |
+| `reference_tables/` and `reference_ledgers/` | Frozen copies used by the verification. |
+| `reference_tables_camera_ready/` | Frozen camera-ready table copies used by the camera-ready verification. |
+| `reference_ledgers_camera_ready/` | Frozen camera-ready ledger copies used by the camera-ready verification. |
 | `reference_figures/` | Frozen submitted figure PDFs. |
 | `submitted_values/` | Frozen literal values used by table checks. |
-| `PROVENANCE.json` | Tracked provenance for the submitted artifact snapshot. |
+| `sources.json` | Source field of every prose number and profile flag in the snapshot |
 
 The generated and reference table/ledger pairs are byte-identical requirements of the submitted snapshot. `tables.yaml` and `verify.yaml` select the submitted pair; `tables_camera_ready.yaml` and `verify_camera_ready.yaml` select the camera-ready pair.
 
@@ -80,14 +80,14 @@ mkdir -p "$paper_results/paper"
 cp -R paper/submitted "$paper_results/paper/artifacts"
 GEODIVE_DATA_ROOT="$paper_data" GEODIVE_RESULTS_ROOT="$paper_results" \
   uv run --locked --no-sync python paper/verify.py --config paper/configs/verify.yaml \
-  --output "$paper_results/gate.json"
+  --output "$paper_results/report.json"
 ```
 
-This gate validates the tracked artifact identities, tables, and figures, and records source-tree, configuration, and lock-file digests. An entirely unmounted external data bundle is optional; once its data root is populated, every recorded-available external source must still exist with its recorded identity. Cache replay, record replay, checkpoint loading, and GPU traversal are outside the required gate checks.
+This verification validates the tracked artifact identities, tables, and figures, and records source-tree, configuration, and lock-file digests. An entirely unmounted external data bundle is optional; once its data root is populated, every recorded-available external source must still exist with its recorded identity. Cache replay, record replay, checkpoint loading, and GPU traversal are outside the required checks.
 
 ## Camera-ready profile
 
-The submitted profile is the default. A camera-ready build uses `tables_camera_ready.yaml` and `verify_camera_ready.yaml`, first builds `tables.yaml` in the same results root, and requires the full external bundle. It also requires the current-cache S-T9 `mechanism_exact_cap` artifact. The tracked submitted snapshot alone cannot pass the camera-ready gate. Camera-ready source availability is informational in the submitted profile and mandatory in the camera-ready profile.
+The submitted profile is the default. A camera-ready build uses `tables_camera_ready.yaml` and `verify_camera_ready.yaml`, first builds `tables.yaml` in the same results root, and requires the full external bundle. It also requires the current-cache S-T9 `mechanism_exact_cap` artifact. The tracked submitted snapshot alone cannot pass the camera-ready verification. Camera-ready source availability is informational in the submitted profile and mandatory in the camera-ready profile.
 
 ```bash
 paper_results="$(mktemp -d)"
@@ -155,18 +155,18 @@ mkdir -p "$paper_results/paper"
 cp -R paper/submitted "$paper_results/paper/artifacts"
 GEODIVE_DATA_ROOT="$paper_data" GEODIVE_RESULTS_ROOT="$paper_results" \
   uv run --locked --no-sync python paper/verify.py --config paper/configs/verify.yaml \
-  --output "$paper_results/gate.json"
+  --output "$paper_results/report.json"
 ```
 
 It compares artifact identities, table cells, tables, and figures inside the
 seeded snapshot and records source-tree, configuration, and lock-file digests.
-Contributor size limits are enforced by the development test suite. The gate
+Contributor size limits are enforced by the development test suite. The verifier
 exits non-zero on any published-artifact mismatch.
 
 ## Figure verification and lineage
 
 Figure verification checks the frozen PDF inventory and the recorded identities. It does not certify
-a fresh rendering. Both publication profiles permit the unresolved provenance fields
+a fresh rendering. Both publication profiles permit the unresolved source fields
 `S-P2: learned_stop.encode_range` and `S-P4: continental_tile_counts`; any additional unresolved
 field fails verification.
 

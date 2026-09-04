@@ -15,7 +15,7 @@ def execute(config, mode: str) -> None:
         raise NotImplementedError(f"report config: expected report schema, got {type(config).__name__}")
     from geodive.publication.aggregates import build_inputs
     from geodive.publication.inputs import required_source_paths
-    from geodive.publication.provenance import build_provenance
+    from geodive.publication.sources import write_sources
     from geodive.publication.publish import build_ledgers, build_manifest
     from geodive.publication.tables import emit_tables
     missing = sorted(str(path) for path in required_source_paths(config).values() if not path.exists())
@@ -27,5 +27,5 @@ def execute(config, mode: str) -> None:
     build_inputs(config, mode)
     emit_tables(config, mode)
     build_ledgers(config, mode)
-    build_provenance(config, mode)
+    write_sources(config, mode)
     build_manifest(config, mode)
