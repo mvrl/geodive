@@ -231,7 +231,7 @@ def rescore_visited(
 
 def _paired(
     site: np.ndarray, left: np.ndarray, right: np.ndarray, k_values: Sequence[int],
-    n_boot: int, reached: np.ndarray | None = None,
+    n_boot: int, reached: np.ndarray | None = None, *, bootstrap_seed: int = 0,
 ) -> dict[str, Any]:
     mask = np.ones(len(left), dtype=bool) if reached is None else np.asarray(reached, dtype=bool)
     left_values = retrieval_metrics(mask, left, k_values).vectors
@@ -239,7 +239,7 @@ def _paired(
     return {
         name: paired_site_bootstrap(
             site, left_values[name], right_values[name],
-            n_boot=n_boot, seed=0, scale=100.0,
+            n_boot=n_boot, seed=bootstrap_seed, scale=100.0,
         ).as_dict()
         for name in left_values
     }
@@ -251,6 +251,8 @@ def _summary_cell(
     mask: np.ndarray,
     k_values: Sequence[int],
     n_boot: int,
+    *,
+    bootstrap_seed: int = 0,
 ) -> dict[str, Any]:
     reached, plain = scores.reached[mask], scores.plain_rank[mask]
     cell: dict[str, Any] = {"plain": retrieval_metrics(reached, plain, k_values).summary(6)}
@@ -259,6 +261,7 @@ def _summary_cell(
         cell["maxsim"] = retrieval_metrics(reached, maxsim, k_values).summary(6)
         cell["paired_maxsim_vs_plain"] = _paired(
             np.asarray(batch.columns["site"])[mask], maxsim, plain, k_values, n_boot, reached,
+            bootstrap_seed=bootstrap_seed,
         )
     cell["identical_visited_cohort"] = True
     return cell
@@ -271,6 +274,7 @@ def summarize_visited(
     n_nodes: int,
     k_values: Sequence[int] = (1, 5, 10),
     n_boot: int = 1000,
+    bootstrap_seed: int = 0,
 ) -> dict[str, Any]:
     """Summarize fixed or adaptive same-cohort reranking by arm."""
     arms, budget = np.asarray(batch.columns["arm"]), np.asarray(batch.columns["budget_pct"])
@@ -279,7 +283,10 @@ def summarize_visited(
         arm_mask = arms == batch.source.arms.index(name)
         finite = np.isfinite(budget[arm_mask])
         if not finite.any():
-            cell = _summary_cell(batch, scores, arm_mask, k_values, n_boot)
+            cell = _summary_cell(
+                batch, scores, arm_mask, k_values, n_boot,
+                bootstrap_seed=bootstrap_seed,
+            )
             realized = np.asarray(batch.columns["realized_cap"])[arm_mask]
             cell.update({"reach": cell["plain"]["reach"],
                          "mean_encode_pct": round(100.0 * float(realized.mean()) / n_nodes, 8),
@@ -290,7 +297,10 @@ def summarize_visited(
         cells = {}
         for pct in sorted(set(float(value) for value in budget[arm_mask])):
             mask = arm_mask & np.isclose(budget, pct, atol=1e-9, rtol=0.0)
-            cell = _summary_cell(batch, scores, mask, k_values, n_boot)
+            cell = _summary_cell(
+                batch, scores, mask, k_values, n_boot,
+                bootstrap_seed=bootstrap_seed,
+            )
             cell.update({"requested_encode_pct": pct,
                          "encoded_tile_count": int(np.unique(batch.caps[mask]).item())})
             cells[budget_label(pct)] = cell
@@ -334,6 +344,7 @@ def evaluate_visited(
     shortlist: int = 200,
     k_values: Sequence[int] = (1, 5, 10),
     n_boot: int = 1000,
+    bootstrap_seed: int = 0,
     device: str = "cpu",
     visited_batch: int = 32,
     candidate_batch: int = 64,
@@ -345,7 +356,10 @@ def evaluate_visited(
               rescore_visited(batch, cosine, targets, patches, shortlist=shortlist,
                               device=device, visited_batch=visited_batch,
                               candidate_batch=candidate_batch))
-    table = summarize_visited(batch, scores, n_nodes=n_nodes, k_values=k_values, n_boot=n_boot)
+    table = summarize_visited(
+        batch, scores, n_nodes=n_nodes, k_values=k_values, n_boot=n_boot,
+        bootstrap_seed=bootstrap_seed,
+    )
     return VisitedEvaluation(batch, scores, reranked_records(batch, scores), table)
 
 
@@ -365,6 +379,7 @@ def evaluate_maxsim_universes(
     gallery_batch: int = 256,
     candidate_batch: int = 64,
     n_boot: int = 1000,
+    bootstrap_seed: int = 0,
 ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
     """Evaluate full-gallery and cosine-shortlist MaxSim as separate universes."""
     requested = set(universes)
@@ -387,7 +402,10 @@ def evaluate_maxsim_universes(
         for name, values in ranks.items()
     }
     table["paired"] = {
-        name: _paired(np.asarray(sites), values, ranks["cosine"], k_values, n_boot)
+        name: _paired(
+            np.asarray(sites), values, ranks["cosine"], k_values, n_boot,
+            bootstrap_seed=bootstrap_seed,
+        )
         for name, values in ranks.items() if name != "cosine"
     }
     return ranks, table

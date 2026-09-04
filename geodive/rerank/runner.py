@@ -56,6 +56,7 @@ def _visited_result(config: RerankConfig, arrays, tree, patches, cosine, path: s
         k_values=config.k_values, n_boot=config.n_boot, device=config.device,
         visited_batch=config.visited_batch,
         candidate_batch=config.candidate_batch,
+        bootstrap_seed=config.bootstrap_seed,
     )
 
 
@@ -72,7 +73,7 @@ def _universe_result(config: RerankConfig, arrays, tree, patches, cosine):
         cosine=cosine, shortlist=config.shortlist, k_values=config.k_values,
         device=config.device, query_batch=config.query_batch,
         gallery_batch=config.gallery_batch, candidate_batch=config.candidate_batch,
-        n_boot=config.n_boot,
+        n_boot=config.n_boot, bootstrap_seed=config.bootstrap_seed,
     )
 
 

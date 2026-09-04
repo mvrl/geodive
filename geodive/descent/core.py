@@ -25,8 +25,7 @@ from geodive.protocol import Fold, paired_site_bootstrap, site_kfold
 from geodive.records import CanonicalRecords, make_canonical_records
 from geodive.descent.policies import (
     BLOM_SCALES, FIT_FREE_POLICIES, VARIANCE_KAPPAS, VARIANCE_POLICIES, ZOOMEYE_BIASES,
-    fit_policy_names, is_registered_policy, requires_direct_scores,
-    requires_variance_scores, variance_grid, zoomeye_priority,
+    fit_policy_names, is_registered_policy, requires_direct_scores, requires_variance_scores, variance_grid, zoomeye_priority,
 )
 from geodive.descent.search import adaptive_order, bestfirst_order, cosine_matrices, plain_rank
 from geodive.tree import PyramidTree, subtree_sizes, tree_from_metadata
@@ -71,6 +70,7 @@ class RunnerOptions:
     fit: FitOptions = FitOptions()
     fit_seed_mode: str = "labeled"
     query_limit: int | None = None
+    bootstrap_seed: int = 0
 
 
 @dataclass(frozen=True)
@@ -397,7 +397,7 @@ def _paired_cell(
     return {
         name: paired_site_bootstrap(
             site, left_values[name], right_values[name], n_boot=options.n_boot,
-            seed=0, scale=100.0,
+            seed=options.bootstrap_seed, scale=100.0,
         ).as_dict()
         for name in left_values
     }

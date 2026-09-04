@@ -12,6 +12,7 @@ from geodive.bounds.config import FoldOptions
 DESCENT_DEFAULTS = {
     "k_values": [1, 5, 10],
     "n_boot": 1000,
+    "bootstrap_seed": 0,
     "tau_grid": [],
     "tau_source": "",
     "stop_k": 1,
@@ -54,6 +55,7 @@ class DescentConfig(ScriptConfig):
     cap_frac: float
     k_values: tuple[int, ...]
     n_boot: int
+    bootstrap_seed: int
     baseline_policy: str
     folds: FoldOptions
     fit: DescentFitOptions
@@ -105,6 +107,10 @@ def validate_descent_config(config: Any) -> None:
         raise ConfigError(f"rank cutoffs: expected positive values, got {config.stop_k} and {config.k_values}")
     if config.n_boot <= 0:
         raise ConfigError(f"n_boot: expected positive integer, got {config.n_boot}")
+    if config.bootstrap_seed < 0:
+        raise ConfigError(
+            f"bootstrap_seed: expected non-negative integer, got {config.bootstrap_seed}"
+        )
     if config.fit.seed_mode not in {"labeled", "base"}:
         raise ConfigError(
             f"fit.seed_mode: expected labeled or base, got {config.fit.seed_mode}"

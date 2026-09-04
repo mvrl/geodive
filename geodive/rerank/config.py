@@ -12,6 +12,7 @@ RERANK_DEFAULTS = {
     "shortlist": 200,
     "k_values": [1, 5, 10],
     "n_boot": 1000,
+    "bootstrap_seed": 0,
     "gallery_batch": 256,
     "visited_batch": 32,
     "candidate_batch": 64,
@@ -34,6 +35,7 @@ class RerankConfig(ScriptConfig):
     patch_cache: str
     k_values: tuple[int, ...]
     n_boot: int
+    bootstrap_seed: int
     query_batch: int
     gallery_batch: int
     visited_batch: int
@@ -73,6 +75,10 @@ def validate_rerank_config(config: Any) -> None:
               *config.k_values)
     if any(value <= 0 for value in widths):
         raise ConfigError(f"compute widths: expected positive values, got {widths}")
+    if config.bootstrap_seed < 0:
+        raise ConfigError(
+            f"bootstrap_seed: expected non-negative integer, got {config.bootstrap_seed}"
+        )
 
 
 def load_rerank_config(path: str | Path) -> RerankConfig:
