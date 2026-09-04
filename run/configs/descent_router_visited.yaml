@@ -1,0 +1,48 @@
+run_id: descent-image
+output: descent/router_all_arms_visited.json
+cache: results:caches/image
+head_bundle: results:descent/router_all_arms.heads.pt
+mode: fixed
+preset: image.router_all_arms_visited
+device: cuda
+policies:
+- cosine
+- tdm
+- variance_fixedk
+- zoomaware
+- direct_pinball
+- zoomeye_b00
+- zoomeye_b02
+- zoomeye_b04
+- zoomeye_b06
+- zoomeye_b08
+- zoomeye_b10
+- sizeaware
+- oracle
+baseline_policy: sizeaware
+budget_pcts:
+- 5.0
+- 10.0
+- 15.0
+- 25.0
+record_mode: visited_csr
+k_values:
+- 1
+- 5
+- 10
+n_boot: 1000
+folds:
+  k: 3
+  seeds:
+  - 0
+  - 1
+  - 2
+  val_frac: 0.2
+  strict_nodes: true
+fit:
+  epochs: 400
+  learning_rate: 0.001
+  batch_pairs: 2048
+  max_descendants: 24
+  quantile: 0.99
+  seed_mode: labeled

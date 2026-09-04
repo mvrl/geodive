@@ -1,0 +1,25 @@
+run_id: descent-image
+output: descent/mechanism_arms.json
+cache: results:caches/image
+mode: fixed
+preset: image.mechanism_arms
+device: cuda
+policies:
+- variance_fixedk
+- variance_blom
+- sizezoom
+- sizeaware
+- direct_pinball
+- oracle
+baseline_policy: direct_pinball
+budget_pcts:
+- 5.0
+- 10.0
+- 15.0
+- 25.0
+record_mode: scalar
+folds:
+  val_frac: 0.2
+fit:
+  learning_rate: 0.001
+  quantile: 0.99

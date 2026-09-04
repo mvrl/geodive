@@ -1,0 +1,42 @@
+run_id: compare-mechanisms
+output: compare/rl_pointer.image_ninecell.json
+preset: rl_pointer.image_ninecell
+parameters:
+  budget_pcts: [5, 10, 25]
+  max_depth: 4
+  states_per_bin: 32
+  oracle_horizon_pct: 25
+  tie_prevalence_threshold: 0.001
+  batch_size: 256
+  bc_epochs: 30
+  cache: results:caches/image
+  cells:
+  - s0f0
+  - s0f1
+  - s0f2
+  - s1f0
+  - s1f1
+  - s1f2
+  - s2f0
+  - s2f1
+  - s2f2
+  dropout: 0.1
+  head_bundle: ''
+  head_epochs: 400
+  hidden: 128
+  k: 3  # Number of cross-validation folds.
+  k_values:  # Retrieval metric cutoffs.
+  - 1
+  - 5
+  - 10
+  learning_rate: 0.0003
+  microbatch_states: 32
+  patience: 5
+  policy_val_frac: 0.2
+  query_limit: null
+  seeds:
+  - 0
+  - 1
+  - 2
+  val_frac: 0.2
+  weight_decay: 0.0001

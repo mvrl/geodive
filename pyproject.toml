@@ -1,0 +1,58 @@
+[project]
+name = "geodive"
+version = "1.0.0"
+requires-python = "==3.11.*"
+dependencies = [
+    "torch==2.5.1",
+    "torchvision==0.20.1",
+    "lightning>=2,<3",
+    "numpy>=1.26,<2",
+    "pillow>=9",
+    "pyyaml>=6",
+    "datasets>=2.19,<3",
+    "pyarrow>=14,<15",
+    "pandas>=1.5",
+    "scipy>=1.11,<2",
+    "transformers>=4.57,<5",
+    "huggingface-hub>=0.30",
+    "open-clip-torch>=2.20",
+    "aiohttp>=3.9",
+    "matplotlib>=3.7",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["geodive"]
+
+[tool.uv]
+package = true
+required-version = ">=0.11"
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
+
+[tool.pytest.ini_options]
+markers = [
+    "integration: exercises multiple pipeline contracts",
+    "reference: skips when its reference root is unset and fails when a configured root is incomplete",
+    "slow: long CPU replays, selected only with --slow",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]

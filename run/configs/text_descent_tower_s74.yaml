@@ -1,0 +1,28 @@
+run_id: descent-text
+output: descent/tower_s74.json
+mode: fixed
+preset: text.tower_s74
+device: cuda
+policies:
+- cosine
+- direct_pinball
+- sizeaware
+- oracle
+baseline_policy: sizeaware
+budget_pcts:
+- 5.0
+- 10.0
+- 25.0
+cache: results:caches/text_adapted_s74
+k_values:
+- 1
+- 5
+- 10
+- 50
+- 100
+record_mode: scalar
+folds:
+  val_frac: 0.2
+fit:
+  learning_rate: 0.001
+  quantile: 0.99

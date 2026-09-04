@@ -1,0 +1,8 @@
+run_id: export-checkpoint
+output: checkpoints/released.ckpt
+adapter_names:
+- gallery
+input: checkpoint:training.ckpt
+source_key_mapping:
+  model.vision_encoder.projection.: projection.
+  model.vision_encoder.vision_encoder.: backbone.

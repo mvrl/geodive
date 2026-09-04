@@ -1,0 +1,17 @@
+\begin{table*}[tbp]\centering
+\caption{\textbf{The size input across encoders.} R@10 at 10\% encode with only the encoder changed; \emph{Closed} is the fraction of the scalar-to-oracle gap that the size input recovers.}
+\label{tab:encoders}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Encoder & Cosine & Scalar & Size-aware & Oracle & Gain & Closed \\
+\midrule
+\textbf{DINOv3-SAT $+$ our LoRA} & \textbf{67.4} & \textbf{83.6} & \textbf{89.9} & \textbf{93.2} & \textbf{+6.3} & \textbf{66\%} \\
+DINOv3-SAT, frozen & 30.0 & 31.9 & 33.9 & 36.7 & +1.97 & 42\% \\
+GeoRSCLIP ViT-L/14~\cite{zhang2023rs5m} & 7.3 & 8.3 & 8.6 & 9.5 & +0.36 & 30\% \\
+RemoteCLIP ViT-L/14~\cite{liu2024remoteclip} & 4.6 & 5.6 & 6.2 & 8.8 & +0.62 & 19\% \\
+DINOv2 ViT-L/14 & 11.9 & 19.2 & 21.6 & 25.0 & +2.43 & 42\% \\
+CLIP ViT-B/32 & 5.7 & 6.4 & 6.6 & 7.6 & +0.23 & 20\% \\
+\bottomrule
+\end{tabular}
+\end{table*}

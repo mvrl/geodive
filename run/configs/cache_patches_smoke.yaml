@@ -1,0 +1,15 @@
+run_id: cache-patches-smoke
+output: caches/smoke.patches
+mode: patch
+batch:
+  size: 8
+  workers: 0
+dataset: smoke
+num_queries: 24
+seed: 0
+min_pixel_area: 0
+gallery_size: null
+tile_px: 32
+tag_vocab: null
+encoder: results:train/image-smoke/released.ckpt
+source_cache: results:caches/smoke

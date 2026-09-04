@@ -1,0 +1,31 @@
+run_id: descent-text
+output: descent/ablation_s74.json
+mode: fixed
+preset: text.ablation_s74
+device: cuda
+policies:
+- cosine
+- variance_fixedk
+- zoomaware
+- direct_pinball
+- zoomeye_b00
+- zoomeye_b04
+- sizeaware
+- oracle
+baseline_policy: sizeaware
+budget_pcts:
+- 5.0
+- 10.0
+- 25.0
+cache: results:caches/text_adapted_s74
+k_values:
+- 1
+- 5
+- 10
+- 50
+record_mode: scalar
+folds:
+  val_frac: 0.2
+fit:
+  learning_rate: 0.001
+  quantile: 0.99

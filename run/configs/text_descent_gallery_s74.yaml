@@ -1,0 +1,31 @@
+run_id: descent-text
+output: descent/gallery_s74_ext.json
+mode: fixed
+preset: text.gallery_s74_ext
+device: cuda
+policies:
+- cosine
+- direct_pinball
+- sizeaware
+- oracle
+baseline_policy: sizeaware
+budget_pcts:
+- 2.0
+- 5.0
+- 10.0
+- 15.0
+- 25.0
+- 40.0
+- 50.0
+cache: results:caches/text_adapted_s74
+k_values:
+- 1
+- 5
+- 10
+- 50
+record_mode: visited_csr
+folds:
+  val_frac: 0.2
+fit:
+  learning_rate: 0.001
+  quantile: 0.99

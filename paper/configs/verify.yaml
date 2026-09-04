@@ -1,0 +1,6 @@
+run_id: verify-bundle
+output: verify/report.json
+references:
+  lock: uv.lock
+  source_root: geodive
+report_config: paper/configs/tables.yaml

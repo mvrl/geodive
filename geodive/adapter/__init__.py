@@ -1,0 +1,17 @@
+"""Image encoders, LoRA adapters, and checkpoint utilities."""
+
+from geodive.adapter.checkpoint import CheckpointSpec, export_checkpoint, export_model_state
+from geodive.adapter.encoders import ENCODER_REGISTRY, build_encoder
+from geodive.adapter.lora import LoRALinear, inject
+from geodive.adapter.model import AdapterModel
+
+__all__ = [
+    "CheckpointSpec",
+    "ENCODER_REGISTRY",
+    "LoRALinear",
+    "AdapterModel",
+    "build_encoder",
+    "export_checkpoint",
+    "export_model_state",
+    "inject",
+]

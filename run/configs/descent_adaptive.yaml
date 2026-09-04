@@ -1,0 +1,45 @@
+run_id: descent-image
+output: descent/adaptive_fine.json
+cache: results:caches/image
+mode: adaptive
+preset: image.adaptive_fine
+device: cuda
+policies:
+- cosine
+- sizeaware
+baseline_policy: cosine
+budget_pcts: []
+record_mode: scalar
+tau_grid:
+- 0.05
+- 0.075
+- 0.1
+- 0.125
+- 0.15
+- 0.175
+- 0.2
+- 0.225
+- 0.25
+- 0.275
+- 0.3
+- 0.325
+- 0.35
+- 0.375
+- 0.4
+- 0.425
+- 0.45
+- 0.475
+- 0.5
+- 0.525
+- 0.55
+- 0.575
+- 0.6
+tau_source: ''
+stop_k: 1
+target_reach: 95.0
+cap_frac: 0.6
+folds:
+  val_frac: 0.2
+fit:
+  learning_rate: 0.001
+  quantile: 0.99

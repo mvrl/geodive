@@ -1,0 +1,18 @@
+run_id: cache-image
+output: caches/image
+mode: image
+device: cuda
+batch:
+  size: 128
+  workers: 8
+dataset: dense20k
+num_queries: 5000
+seed: 42
+min_pixel_area: 300  # Minimum query-object area in square pixels.
+gallery_size: null
+tile_px: 256
+tag_vocab: instances/tag_vocab.pt
+encoder: released/cropmid_final.sanitized.ckpt
+crop:
+  padding: 0.15
+  min_pixels: 4  # Minimum per-side crop padding in pixels; recorded as min_pad_px.

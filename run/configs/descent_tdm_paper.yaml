@@ -1,0 +1,20 @@
+run_id: descent-image
+output: descent/tdm_paper.json
+cache: results:caches/image
+mode: fixed
+preset: image.tdm_paper
+device: cuda
+policies:
+- tdm
+baseline_policy: tdm
+budget_pcts:
+- 5.0
+- 10.0
+- 25.0
+fit:
+  learning_rate: 0.001
+  quantile: 0.99
+  seed_mode: base
+record_mode: scalar
+folds:
+  val_frac: 0.2

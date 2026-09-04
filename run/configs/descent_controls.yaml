@@ -1,0 +1,23 @@
+run_id: descent-image
+output: descent/direct_l2_control.json
+cache: results:caches/image
+mode: fixed
+preset: image.direct_l2_control
+device: cuda
+policies:
+- direct_l2
+- direct_pinball
+- direct_trapezoid
+- sizeaware
+baseline_policy: direct_pinball
+budget_pcts:
+- 5.0
+- 10.0
+- 15.0
+- 25.0
+record_mode: scalar
+folds:
+  val_frac: 0.2
+fit:
+  learning_rate: 0.001
+  quantile: 0.99

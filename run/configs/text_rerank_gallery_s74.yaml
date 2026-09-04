@@ -1,0 +1,31 @@
+run_id: rerank-text
+output: rerank/gallery_s74_ext.json
+preset: text.gallery_s74_ext
+device: cuda
+query_batch: 4
+allow_tf32: false
+gallery_residency: streaming
+adaptive_records: ''
+arms:
+- cosine
+- direct_pinball
+- sizeaware
+- oracle
+budget_pcts:
+- 2.0
+- 5.0
+- 10.0
+- 15.0
+- 25.0
+- 40.0
+- 50.0
+cache: results:caches/text_adapted_s74
+candidate_universes: []
+k_values:
+- 1
+- 5
+- 10
+- 50
+patch_cache: ''
+records: results:descent/gallery_s74_ext.records.npz
+visited_batch: 32

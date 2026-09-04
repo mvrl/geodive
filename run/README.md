@@ -1,0 +1,133 @@
+# Pipeline runs
+
+Run from the repository root. Every entry point below accepts `--dry-run`, which resolves the recipe
+without opening data or starting GPU work:
+
+```bash
+uv run python run/cache.py   --config run/configs/data_validate.yaml --dry-run
+uv run python run/cache.py   --config run/configs/cache_image.yaml --device cpu --dry-run
+uv run python run/cache.py   --config run/configs/cache_patches.yaml --device cpu --dry-run
+uv run python run/fit.py     --config run/configs/fit_image.yaml --device cpu --dry-run
+uv run python run/descent.py --config run/configs/descent_router.yaml --device cpu --dry-run
+uv run python run/rerank.py  --config run/configs/rerank_visited.yaml --device cpu --dry-run
+uv run python run/compare.py --config run/configs/compare_otm.yaml --device cpu --dry-run
+```
+
+**This block checks entry points; it is not a pipeline.** These recipes do not all feed one another.
+The connected image chain is in the [root guide](../README.md#run-the-image-pipeline): image cache,
+patch cache, `descent_router.yaml`, `descent_router_visited.yaml`, then `rerank_visited.yaml`. Only
+that order is guaranteed to consume its predecessor's output.
+
+| Stage | Needs | Writes | Rough cost |
+|---|---|---|---|
+| Dataset check | The configured `datasets.instance_metadata` file | `manifests/data.json` with its size and hash | Seconds |
+| Image cache | Evaluation imagery and instances plus the released adapter | `caches/image.npz` and `caches/image.json` | GPU-hours |
+| Patch cache | Image cache, imagery, instances, and adapter | Gallery/query arrays and patch metadata beside its output stem | GPU-hours |
+| Bound fit | Image or text cache | A head bundle below `heads/` | Minutes to hours |
+| Descent | Cache and optional fitted heads | Summary plus record and optional head siblings | Minutes to hours |
+| Rerank | Descent records, cache, and optional patch cache | Summary and rerank records | Up to about eight hours on one H100 for full visited MaxSim |
+| Compare | Inputs listed by the selected preset | Preset-specific summary, records, and optional artifacts | Minutes to hours |
+
+Descent fits its own heads when `head_bundle` is empty, so a separate bound fit is optional.
+`fit_image.yaml` fits all eight registered image heads (`head_spec: image.all`).
+
+Reranking a visited set requires a producer that wrote `record_mode: visited_csr`; a producer that
+recorded scalars only cannot feed it.
+
+The dataset check opens only the configured instance metadata file. It records the dataset ids and
+revisions in the manifest; it does not inspect imagery, the split, the location index, or
+caption parquet files. Custom datasets skip `data_validate.yaml` and begin with `cache_image.yaml`.
+
+## Focused config reference
+
+`dataset` selects a registered dataset builder or one directory name below `$GEODIVE_DATA_ROOT`. Directory datasets use the imagery and instance-metadata layout described in the [root guide](../README.md#data-layout). `dataset_options` is a mapping validated by the selected builder and must be `{}` for directory datasets.
+
+The YAML surface is strict: unknown or missing keys fail during typed loading. This table covers the fields whose units or modes are easy to confuse; it is not an exhaustive schema. Baseline and reranking acronyms use the [root glossary](../README.md#glossary).
+
+| Field | Stage | Type and unit | Active modes | Empty/default meaning |
+|---|---|---|---|---|
+| `dataset` | Cache | Registered dataset builder name or one directory name below `$GEODIVE_DATA_ROOT` | All | Required; no empty form. |
+| `dataset_options` | Cache | Mapping validated by the selected dataset builder | Registered builders | Defaults to `{}`; directory datasets accept only `{}`. |
+| `cap_frac` | Descent | Float fraction of all tree nodes in `(0, 1]` | Adaptive | Maximum adaptive cap; no empty form. |
+| `target_reach` | Descent | Float percent in `[0, 100]` | Adaptive validation selection | Selects the first configured threshold that reaches this validation percentage; no empty form. |
+| `tau_grid` | Descent | List of unique finite float thresholds | Adaptive | `[]` requires a non-empty `tau_source`; fixed mode does not use the grid. |
+| `tau_source` | Descent | String path to a prior summary | Adaptive | `''` uses the configured `tau_grid`; if both are empty in adaptive mode, validation fails. |
+| `record_mode` | Descent | Enum: `scalar` or `visited_csr` | Fixed and adaptive | `scalar` writes scalar rows; `visited_csr` also retains visited-set CSR data. No empty form. |
+| `gallery_residency` | Rerank | Enum: `device` or `streaming` | Patch-backed MaxSim | Places the patch gallery on the selected device or streams host batches. No empty form. |
+| `candidate_universes` | Rerank | List drawn from `full_gallery`, `cosine_shortlist` | Direct MaxSim evaluation | `[]` selects no direct MaxSim universe and requires `records` or `adaptive_records`. |
+| `query_batch` | Rerank | Positive integer queries per direct-MaxSim batch | Direct MaxSim | Required by shipped recipes; no empty form. |
+| `gallery_batch` | Rerank | Positive integer gallery items per full-gallery chunk | `full_gallery` | Defaults to `256`; no empty form. |
+| `visited_batch` | Rerank | Positive integer visited-record queries per batch | Record-selected MaxSim | Defaults to `32`; no empty form. |
+| `candidate_batch` | Rerank | Positive integer candidates per MaxSim scoring chunk | Shortlist and record-selected MaxSim | Defaults to `64`; no empty form. |
+| `folds.k` or comparison `parameters.k` | Fit, descent, compare | Positive integer fold count | Cross-validation | Descent defaults to `3`; this is not a retrieval cutoff. |
+| `k_values` | Descent, rerank, compare | List of positive integer retrieval cutoffs | Metric reporting | Descent and rerank default to `[1, 5, 10]`; this is not a fold count. |
+| Variance `k` | Descent variance selection/output | Dimensionless float scale multiplier | Variance-head arms | Multiplies the predicted scale; it is neither a fold count nor a retrieval cutoff. |
+
+A candidate universe is the gallery-item set scored by MaxSim for one query. The configured values are `full_gallery` and `cosine_shortlist`. Visited-set scoring is selected by `records` or `adaptive_records`, not `candidate_universes`.
+
+### Empty and null sentinels
+
+Empty string, empty list, and null are field-specific values rather than interchangeable spellings:
+
+| Sentinel field | Meaning enforced by the current loader or runner |
+|---|---|
+| `records: ''` / `adaptive_records: ''` | The corresponding fixed/adaptive record source is absent. At least one record source or candidate universe is still required. |
+| `tau_source: ''` | Defer to `tau_grid` in adaptive mode; an empty grid and empty source together are invalid there. |
+| `head_bundle: ''` / `baseline_head_bundle: ''` | No fitted bundle is loaded; stages that support local fitting fit their registered heads. |
+| Text encoder `checkpoint: ''` / `pretrained: ''` | Omit that optional encoder-registry argument. |
+| `source_cache: ''` | Select no upstream cache for image-cache mode; patch-cache mode rejects it. |
+| `patch_cache: ''` | No patch cache or MaxSim scorer is available; a direct candidate universe therefore cannot be selected. |
+| `candidate_universes: []` | Select no direct MaxSim universe; a fixed or adaptive record source must be present. |
+| `budget_pcts: []` | Select no fixed-budget grid. This is valid for adaptive descent or rerank runs without fixed records, but invalid for fixed descent or fixed record replay. |
+| `tau_grid: []` | Supply thresholds through non-empty `tau_source` in adaptive mode; fixed mode ignores the grid. |
+| `arms: []` | Select no record arms. This is valid only when no record source is configured, such as direct-universe reranking. |
+| `num_queries: null` / `gallery_size: null` | Apply no query-count cap / use the full gallery. |
+| `tag_vocab: null` | Disable category reporting and record `categories_source: disabled`. |
+| `max_train_samples: null` / `max_val_samples: null` | Apply no training/validation sample cap. |
+| Comparison `query_limit: null` | Evaluate every available query. |
+
+Null is typed absence only for the named nullable keys above; it is not a general default for other fields.
+
+## Text queries
+
+Text retrieval starts from an externally prepared caption parquet. Run one `text_cache_*.yaml`, then optional `text_subset_s74.yaml`, a `text_descent_*.yaml`, `text_rerank_gallery_s74.yaml`, and a `text_compare_*.yaml`. Here, `s74` means the 74-site text subset. Comparison presets select parameter schemas rather than datasets, so repoint the explicit cache and output paths for another dataset.
+
+The captions are short descriptions of query crops enriched with settlement, land-cover, and tag context. They ship with the caption parquet; this repository does not regenerate them.
+
+## Comparison notes
+
+Current preset tokens have stage-specific roles:
+
+| Role | Current values | Effect |
+|---|---|---|
+| Image descent labels | `image.adaptive_maxsim`, `image.adaptive_fine`, `image.budget_sweep`, `image.direct_l2_control`, `image.mechanism_arms`, `image.router_all_arms`, `image.tdm_paper` | Free-form labels copied into descent output metadata. |
+| Text descent/rerank labels | `text.ablation_s74`, `text.adaptive_s74`, `text.gallery_s74_ext`, `text.tower_s74` | Free-form labels copied into descent or rerank output metadata. |
+| Paper rerank labels | `paper.adaptive`, `paper.canonical`, `paper.exhaustive`, `paper.visited` | Free-form labels copied into rerank output metadata. |
+| Registered comparison dispatch | `baselines.paper`, `cascade.paper`, `mechanisms.admissibility`, `mechanisms.paper`, `otm.image_fullgrid`, `otm.image_sizeaware_control`, `otm.text_s74`, `rl_pointer.image_ninecell`, `rl_pointer.text_s74`, `sampled_target_bias.paper`, `tdm.paper`, `vas.paper_fullgrid`, `zoomeye.llava_caption_first_tiles4`, `zoomeye.qwen3_caption_first_tiles4` | Validated registry keys that select comparison code and an exact parameter schema. |
+
+### Pointer recipe
+
+The pointer recipes expose `budget_pcts: [5, 10, 25]`, `max_depth: 4`, `states_per_bin: 32`,
+`oracle_horizon_pct: 25`, and `tie_prevalence_threshold: 0.001` under `parameters`. The budget order
+and depth define the checkpoint feature vocabulary. `states_per_bin` limits sampled oracle states in
+each progress interval, `oracle_horizon_pct` sets the maximal oracle trace budget as a percentage of
+the forest, and `tie_prevalence_threshold` selects canonical targets when measured tie prevalence is
+at or below the threshold and uniform exact-argmax targets above it. Omitted keys resolve to these
+defaults; configuration loading and `--dry-run` validate them, and the dry-run protocol reports the
+resolved threshold.
+
+`PointerPolicy.forward_logits(node_features, state_features, mask)` returns masked frontier logits
+for imitation training and evaluation; the imitation objective does not train the policy's
+`value_head` parameters.
+
+### Reproducibility limit of the pointer comparison
+
+Rerunning the behaviour-cloned pointer does not reproduce recorded rows exactly. A one-cell rerun
+differed from the recorded records in 244 of 5,718 rows. The residual comes from the CUDA training
+path, which neither the recorded run nor this code pins; it is not a porting defect. Treat pointer
+records as reproducible in distribution rather than row for row, and compare summary metrics rather
+than individual rows. Pinning it would require deterministic algorithms, TF32 disabled and fixed
+dropout streams throughout training, plus a full retrain; that protocol is not applied here.
+
+The image OTM configs share fixed defaults in the typed loader and differ only in their budget grid. Every resolved value appears in `--dry-run` output. `descent_router.yaml` uses labeled per-fold TDM seeds; `descent_tdm_paper.yaml` uses the published outer-seed mapping.
+

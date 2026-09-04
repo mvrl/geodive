@@ -1,0 +1,26 @@
+\begin{table}[t]
+\centering
+\caption{\textbf{Late-interaction reranking results.} Each
+$+$ MaxSim row rescores the cosine top 200 of the visited set above it with a ColBERT-style MaxSim and
+adds no additional encoder inference. Adaptive encode is the mean over queries. The
+exhaustive $+$ MaxSim row requires patch tokens for the entire gallery.}
+\label{tab:rerank}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Encode & R@1 & R@5 & R@10 \\
+\midrule
+@@ROW:fixed_plain@@\name{} & @@CELL:fixed_plain.0@@ & @@CELL:fixed_plain.1@@ & @@CELL:fixed_plain.2@@ & @@CELL:fixed_plain.3@@ \\
+@@ROW:fixed_maxsim@@$+$ MaxSim & & @@CELL:fixed_maxsim.0@@ & @@CELL:fixed_maxsim.1@@ & @@CELL:fixed_maxsim.2@@ \\
+\addlinespace
+@@ROW:adaptive_plain@@\name{} + Adaptive Stop & @@CELL:adaptive_plain.0@@ & @@CELL:adaptive_plain.1@@ & @@CELL:adaptive_plain.2@@ & @@CELL:adaptive_plain.3@@ \\
+@@ROW:adaptive_maxsim@@$+$ MaxSim & & @@CELL:adaptive_maxsim.0@@ & @@CELL:adaptive_maxsim.1@@ & @@CELL:adaptive_maxsim.2@@ \\
+\addlinespace
+\hline
+\addlinespace
+@@ROW:exhaustive_plain@@Exhaustive cosine & @@CELL:exhaustive_plain.0@@ & @@CELL:exhaustive_plain.1@@ & @@CELL:exhaustive_plain.2@@ & @@CELL:exhaustive_plain.3@@ \\
+@@ROW:exhaustive_maxsim@@@@CELL:exhaustive_maxsim.0@@ & & @@CELL:exhaustive_maxsim.1@@ & @@CELL:exhaustive_maxsim.2@@ & @@CELL:exhaustive_maxsim.3@@ \\
+\bottomrule
+\end{tabular}
+\end{table}
