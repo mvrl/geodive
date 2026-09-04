@@ -72,6 +72,7 @@ copied into `handoff/` in this repo (stripped from shareable trees):
 | `handoff/DECISIONS.md` | the full decision log, rulings 1–170 |
 | `handoff/review_*.md` | the three cold-reader reviews of the shareable tree |
 | `handoff/cluster_scripts/` | prepared sbatch, deploy steps, fixed gate script |
+| `handoff/run_codex_worker.sh` | the launcher used for every fix worker tonight |
 
 ---
 
@@ -175,7 +176,7 @@ Run a codex fix worker (the pattern used all night — **must** be backgrounded
 with `nohup`; a foreground launch is killed by the tool timeout):
 
 ```bash
-nohup <scratchpad>/build/run_step_retry.sh <worktree> <brief.md> >| <scratchpad>/build/logs/<stem>.launcher.out 2>&1 &
+nohup handoff/run_codex_worker.sh <worktree-path> <brief.md> >| /tmp/<stem>.launcher.out 2>&1 &
 ```
 
 ---
