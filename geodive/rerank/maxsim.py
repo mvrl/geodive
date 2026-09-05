@@ -1,4 +1,4 @@
-"""Validate patch caches and score full-gallery, cosine-shortlist, or record-selected visited sets with MaxSim."""
+"""Score unit-normalized patch tokens over full galleries, cosine shortlists, or visited sets with MaxSim."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ class _MaxSimResult:
 
 
 def load_patch_cache(stem: str | Path, bound_cache: BoundCacheInfo) -> PatchCache:
-    """Load a float16 aligned patch-cache pair with an inferred patch count."""
+    """Load aligned unit-normalized float16 patch caches with an inferred patch count."""
     info = validate_patch_cache(stem, bound_cache)
     if info.dtype != "float16":
         raise ValueError(f"patch dtype: expected float16, got {info.dtype}")
@@ -130,6 +130,7 @@ def _gather(values: Any, indices: np.ndarray, device: torch.device) -> torch.Ten
 
 
 def _maxsim_kernel(query: torch.Tensor, candidates: torch.Tensor) -> torch.Tensor:
+    """Sum per-query-token maximum cosines, expecting unit-normalized query and candidate tokens."""
     if query.ndim != 3 or candidates.ndim != 4:
         raise ValueError(
             f"kernel inputs: expected [B, P, D] and [B, M, P, D], "

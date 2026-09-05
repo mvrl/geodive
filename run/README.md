@@ -31,8 +31,14 @@ that order is guaranteed to consume its predecessor's output.
 Descent fits its own heads when `head_bundle` is empty, so a separate bound fit is optional.
 `fit_image.yaml` fits all eight registered image heads (`head_spec: image.all`).
 
+The patch cache stores unit-normalized gallery and query tokens as fp16 arrays. Tokens are
+normalized in fp32 before the cast. MaxSim sums the maximum patch cosine for each query token;
+cache validation checks a bounded sample of token norms from each memory-mapped array.
+
 Reranking a visited set requires a producer that wrote `record_mode: visited_csr`; a producer that
 recorded scalars only cannot feed it.
+`arms` selects fixed replay arms from `records`; `adaptive_arms` selects adaptive replay arms from
+`adaptive_records`. Each source must contain every name in its corresponding list.
 Visited MaxSim scores the cosine top-`shortlist` inside each visited set. `rerank_visited.yaml` and
 `rerank_adaptive.yaml` use 200. Scoring the whole visited set requires a width at least as large as
 the largest visited set.
@@ -60,6 +66,7 @@ The YAML surface is strict: unknown or missing keys fail during typed loading. T
 | `record_mode` | Descent | Enum: `scalar` or `visited_csr` | Fixed and adaptive | `scalar` writes scalar rows; `visited_csr` also retains visited-set CSR data. No empty form. |
 | `gallery_residency` | Rerank | Enum: `device` or `streaming` | Patch-backed MaxSim | Places the patch gallery on the selected device or streams host batches. No empty form. |
 | `candidate_universes` | Rerank | List drawn from `full_gallery`, `cosine_shortlist` | Direct MaxSim evaluation | `[]` selects no direct MaxSim universe and requires `records` or `adaptive_records`. |
+| `arms` / `adaptive_arms` | Rerank | Lists of unique non-empty arm names | Fixed / adaptive visited replay | Each list must be non-empty when its corresponding `records` / `adaptive_records` source is set. `adaptive_arms` defaults to `[]`. |
 | `shortlist` | Rerank | Positive integer candidates per query | Cosine-shortlist and visited-set MaxSim | Defaults to `200`; limits cosine candidates within the selected universe or visited set. |
 | `query_batch` | Rerank | Positive integer queries per direct-MaxSim batch | Direct MaxSim | Required by shipped recipes; no empty form. |
 | `gallery_batch` | Rerank | Positive integer gallery items per full-gallery chunk | `full_gallery` | Defaults to `256`; no empty form. |
@@ -90,7 +97,7 @@ Empty string, empty list, and null are field-specific values rather than interch
 | `candidate_universes: []` | Select no direct MaxSim universe; a fixed or adaptive record source must be present. |
 | `budget_pcts: []` | Select no fixed-budget grid. This is valid for adaptive descent or rerank runs without fixed records, but invalid for fixed descent or fixed record replay. |
 | `tau_grid: []` | Supply thresholds through non-empty `tau_source` in adaptive mode; fixed mode ignores the grid. |
-| `arms: []` | Select no record arms. This is valid only when no record source is configured, such as direct-universe reranking. |
+| `arms: []` / `adaptive_arms: []` | Select no fixed / adaptive record arms. Each empty list is valid only when its corresponding record source is absent. |
 | `num_queries: null` / `gallery_size: null` | Apply no query-count cap / use the full gallery. |
 | `tag_vocab: null` | Disable category reporting and record `categories_source: disabled`. |
 | `max_train_samples: null` / `max_val_samples: null` | Apply no training/validation sample cap. |

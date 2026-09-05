@@ -9,6 +9,7 @@ from typing import Any
 from geodive.config import ConfigError, ScriptConfig, load_typed_config, validate_positive_integer
 
 RERANK_DEFAULTS = {
+    "adaptive_arms": [],
     "shortlist": 200,
     "k_values": [1, 5, 10],
     "n_boot": 1000,
@@ -26,6 +27,7 @@ class RerankConfig(ScriptConfig):
     preset: str
     candidate_universes: tuple[str, ...]
     arms: tuple[str, ...]
+    adaptive_arms: tuple[str, ...]
     shortlist: int
     budget_pcts: tuple[float, ...]
     records: str
@@ -56,8 +58,12 @@ def validate_rerank_config(config: Any) -> None:
         raise ConfigError(f"candidate_universes: expected unique names, got {config.candidate_universes}")
     if config.candidate_universes and not config.patch_cache:
         raise ConfigError("patch_cache: expected cache for MaxSim universes, got empty")
-    if has_records and not config.arms:
-        raise ConfigError("arms: expected names for visited replay, got empty")
+    for field, source in (("arms", config.records), ("adaptive_arms", config.adaptive_records)):
+        names = getattr(config, field)
+        if source and not names:
+            raise ConfigError(f"{field}: expected names for visited replay, got empty")
+        if len(set(names)) != len(names) or any(not name.strip() for name in names):
+            raise ConfigError(f"{field}: expected unique non-empty names, got {names}")
     if config.records and not config.budget_pcts:
         raise ConfigError("budget_pcts: expected values for fixed replay, got empty")
     allowed_residency = {"device", "streaming"}
