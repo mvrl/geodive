@@ -1612,10 +1612,7 @@
   ],
   "adaptive_records": "fixture-data/results/descent/adaptive_maxsim.records.npz",
   "allow_tf32": false,
-  "arms": [
-   "sizeaware",
-   "direct_pinball"
-  ],
+  "arms": [],
   "bootstrap_seed": 0,
   "budget_pcts": [],
   "cache": "fixture-data/results/caches/image",

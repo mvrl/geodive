@@ -7,9 +7,7 @@ shortlist: 200  # Limits MaxSim to the highest-cosine candidates in each visited
 allow_tf32: false
 gallery_residency: device
 adaptive_records: results:descent/adaptive_maxsim.records.npz
-arms:
-- sizeaware
-- direct_pinball
+arms: []
 adaptive_arms:
 - sizeaware
 - direct_pinball
