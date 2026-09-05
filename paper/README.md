@@ -18,9 +18,10 @@ The submitted profile is the default. See [Camera-ready profile](#camera-ready-p
 | Stage | Needs | Writes | Rough cost |
 |---|---|---|---|
 | Tables | Every profile-required `bundle_inputs` path, relative to `$GEODIVE_DATA_ROOT`, plus the hand-frozen `paper/artifacts/inputs/s_f4_money_traversal.json` and `paper/artifacts/inputs/m_f4_qualitative.json` in the results root | `$GEODIVE_RESULTS_ROOT/paper/artifacts` | Seconds to minutes |
-| Qualitative | Tracked case manifest at `paper/submitted/inputs/m_f4_qualitative.json` plus configured winner, elite, and ordered tile roots; the first root containing a tile wins | `$GEODIVE_RESULTS_ROOT/qualitative/cases` | Minutes |
-| Figures | Generated paper manifest, qualitative cases, result directories, the two CSVs under `paper/assets/data`, reference PDFs, and `pdftoppm` | `$GEODIVE_RESULTS_ROOT/figures/rendered` | Minutes |
-| Verify | Generated artifacts, source tree, and lock | `$GEODIVE_RESULTS_ROOT/verify/report.json` | Seconds to minutes |
+| Camera-ready tables | Table outputs and the full external bundle, including the S-T9 exact-cap input | `$GEODIVE_RESULTS_ROOT/paper/artifacts` | Seconds to minutes |
+| Qualitative | Tracked case manifest at `paper/submitted/inputs/m_f4_qualitative.json` plus winner, elite, and ordered tile roots under `$GEODIVE_DATA_ROOT/results_pull/`; the first root containing a tile wins | `$GEODIVE_RESULTS_ROOT/qualitative/cases` | Minutes |
+| Figures | Generated paper manifest and qualitative cases, inputs under `$GEODIVE_DATA_ROOT/results_pull/`, the two CSVs under `paper/assets/data`, frozen reference PDFs, and `pdftoppm` | `$GEODIVE_RESULTS_ROOT/figures/rendered` | Minutes |
+| Verify | Generated artifacts, source tree, and lock; the camera-ready profile also requires the rendered figure manifest and PDFs | `$GEODIVE_RESULTS_ROOT/verify/report.json` | Seconds to minutes |
 
 The table stage checks the complete source bundle before aggregation and reports missing paths as one `paper source bundle` error.
 
@@ -32,13 +33,19 @@ The qualitative stage exports the case ids selected by the configured manifest. 
 
 Config fields use field-specific bases. Root-qualified values are resolved while loading, and explicit absolute paths stay absolute.
 
-| Fields | Base for an unqualified relative value |
-|---|---|
-| Table `bundle_inputs.*` | `$GEODIVE_DATA_ROOT` |
-| Generated publication outputs | `$GEODIVE_RESULTS_ROOT` |
-| Qualitative winner, elite, and tile roots | `$GEODIVE_RESULTS_ROOT` |
-| Qualitative reviewed case manifest | Repository root |
-| Figure case manifests, corpus inputs, static inputs, references, and configured repository assets | Repository root or the explicitly configured root |
+| Fields | Configured path form | Base |
+|---|---|---|
+| Table `bundle_inputs.*` | Relative bundle path | `$GEODIVE_DATA_ROOT` |
+| Generated publication outputs | Relative output path | `$GEODIVE_RESULTS_ROOT` |
+| Qualitative winner, elite, and tile roots | `data:results_pull/...` | `$GEODIVE_DATA_ROOT/results_pull/` |
+| Qualitative reviewed case manifest | `paper/submitted/inputs/m_f4_qualitative.json` | Repository root |
+| Figure result and traversal roots | `data:results_pull/...` | `$GEODIVE_DATA_ROOT/results_pull/` |
+| Figure qualitative cases | `results:qualitative/cases` | `$GEODIVE_RESULTS_ROOT` |
+| Figure input manifest, custody manifest, and references | `results:paper/artifacts/...` | `$GEODIVE_RESULTS_ROOT` |
+| Figure corpus inputs | `paper/assets/data/...` | Repository root |
+
+Unqualified qualitative source and figure result paths use `$GEODIVE_RESULTS_ROOT`.
+Unqualified figure manifest, corpus, and reference paths use the repository root.
 
 These namespaces are distinct:
 
@@ -46,9 +53,24 @@ These namespaces are distinct:
 |---|---|
 | `results/<run>` | Source label embedded inside an external artifact. |
 | `results:<path>` | Deployment prefix resolved below `$GEODIVE_RESULTS_ROOT`. |
+| `data:<path>` | Deployment prefix resolved below `$GEODIVE_DATA_ROOT`. |
 | `results_pull/<path>` | Bundle path resolved below `$GEODIVE_DATA_ROOT`. |
 
 [`paper/configs/tables.yaml`](configs/tables.yaml) and the generated `$GEODIVE_RESULTS_ROOT/paper/artifacts/manifest.json` are authoritative for bundle locations.
+
+The figure and qualitative recipes require these directories below `$GEODIVE_DATA_ROOT/results_pull/`:
+
+| Directory | Required contents |
+|---|---|
+| `unified/` | `budget_sweep.json`, `adaptive_maxsim.json`, `rerank_lowhigh_maxsim_cells.json`, `size_stratified_policy.json`, `rerank_all_arms/summary.json` |
+| `crop_v3/` | `exhaustive_maxsim.json`, `true_blom_calibration.json`, `policy_table_v1.csv` |
+| `policy_fullgrid/` | `otm_fullgrid.json` |
+| `text_probe/` | `gallery_s74_ext.json`, `otm_text_s74_ext.json`, `rlp_text_s74.json`, `adaptive_s74.json` |
+| `qual_cases/` | `traversals.json`, `tiles/` |
+| `qual_wins_bulk/` | `wins_summary.json`, `tiles/`, `true_crops/` |
+| `qual_elite/` | `elite_transitions.json`, `tiles/` |
+
+The figure recipe uses tile roots in winner then case order. The qualitative recipe adds the elite tile root last.
 
 ## Artifact directories
 
@@ -87,18 +109,22 @@ This verification validates the tracked artifact identities, tables, and figures
 
 ## Camera-ready profile
 
-The submitted profile is the default. A camera-ready build uses `tables_camera_ready.yaml` and `verify_camera_ready.yaml`, first builds `tables.yaml` in the same results root, and requires the full external bundle. It also requires the current-cache S-T9 `mechanism_exact_cap` artifact. The tracked submitted snapshot alone cannot pass the camera-ready verification. Camera-ready source availability is informational in the submitted profile and mandatory in the camera-ready profile.
+The submitted profile is the default. A camera-ready build requires the full external bundle, including the current-cache S-T9 `mechanism_exact_cap` artifact. Seed the results root from the tracked snapshot, then build tables, camera-ready tables, qualitative cases, and figures before verification. The tracked submitted snapshot alone cannot pass the camera-ready verification. Camera-ready source availability is informational in the submitted profile and mandatory in the camera-ready profile.
 
 ```bash
 paper_results="$(mktemp -d)"
 mkdir -p "$paper_results/paper"
 cp -R paper/submitted "$paper_results/paper/artifacts"
 GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
-  uv run python paper/tables.py --config paper/configs/tables.yaml --overwrite
+  uv run --locked --no-sync python paper/tables.py --config paper/configs/tables.yaml --overwrite
 GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
-  uv run python paper/tables.py --config paper/configs/tables_camera_ready.yaml --overwrite
+  uv run --locked --no-sync python paper/tables.py --config paper/configs/tables_camera_ready.yaml --overwrite
 GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
-  uv run python paper/verify.py --config paper/configs/verify_camera_ready.yaml
+  uv run --locked --no-sync python paper/qualitative.py --config paper/configs/qualitative.yaml --overwrite
+GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
+  uv run --locked --no-sync python paper/figures.py --config paper/configs/figures.yaml --overwrite
+GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
+  uv run --locked --no-sync python paper/verify.py --config paper/configs/verify_camera_ready.yaml
 ```
 
 ## Paper artifact map
@@ -164,8 +190,14 @@ exits non-zero on any published-artifact mismatch.
 
 ## Figure verification and lineage
 
-Figure verification checks the frozen PDF inventory and the recorded identities. It does not certify
-a fresh rendering. Both publication profiles permit the unresolved source fields
+The report recipe's `profile` selects the figure check. Submitted verification checks the frozen PDF
+inventory and recorded identities without an external bundle. Camera-ready verification certifies the
+fresh rendering against the frozen references using `$GEODIVE_RESULTS_ROOT/figures/rendered/figure_manifest.json`.
+It requires every asset configured in `paper/configs/figures.yaml`, its rendered PDF, and a numeric
+`structural_score` between the recipe's `render_tolerances.structural_minimum` and one. The figure stage
+computes these scores against the frozen reference PDFs. Verification reads the recorded scores,
+includes them in its check details, and reports the count as `rendered figures`.
+Both publication profiles permit the unresolved source fields
 `S-P2: learned_stop.encode_range` and `S-P4: continental_tile_counts`; any additional unresolved
 field fails verification.
 

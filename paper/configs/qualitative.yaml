@@ -3,10 +3,10 @@ output: qualitative/cases
 case_ids: []
 inputs:
   cases: paper/submitted/inputs/m_f4_qualitative.json
-  elite: data:references/qualitative/elite_transitions.json
+  elite: data:results_pull/qual_elite/elite_transitions.json
   # Ordered precedence: the first root containing a tile wins.
   tiles:
-  - data:references/qualitative/winner_tiles
-  - data:references/qualitative/case_tiles
-  - data:references/qualitative/elite_tiles
-  winners: data:references/qualitative/wins_summary.json
+  - data:results_pull/qual_wins_bulk/tiles
+  - data:results_pull/qual_cases/tiles
+  - data:results_pull/qual_elite/tiles
+  winners: data:results_pull/qual_wins_bulk/wins_summary.json

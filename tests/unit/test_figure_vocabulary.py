@@ -6,6 +6,7 @@ import dataclasses
 import shutil
 from pathlib import Path
 
+from geodive.io import roots
 from geodive.publication import assets, figure_config, figures
 from geodive.publication.figure_config import FigureInputs, load_figure_config
 
@@ -31,11 +32,12 @@ def test_figure_identifiers_map_to_display_files_and_machine_ids() -> None:
 
 def test_figure_config_preserves_input_paths_and_custody_identity() -> None:
     config = load_figure_config(ROOT / "paper/configs/figures.yaml")
-    assert config.inputs.unified_results_root == "unified"
-    assert config.inputs.crop_results_root == "crop_v3"
-    assert config.inputs.policy_results_root == "policy_fullgrid"
-    assert config.inputs.text_results_root == "text_probe"
-    assert config.inputs.traversal_cases_root == "qual_cases"
+    bundle = roots().data / "results_pull"
+    assert config.inputs.unified_results_root == str(bundle / "unified")
+    assert config.inputs.crop_results_root == str(bundle / "crop_v3")
+    assert config.inputs.policy_results_root == str(bundle / "policy_fullgrid")
+    assert config.inputs.text_results_root == str(bundle / "text_probe")
+    assert config.inputs.traversal_cases_root == str(bundle / "qual_cases")
     assert config.inputs.traversal_custody_manifest.endswith("inputs/s_f4_money_traversal.json")
     names = {field.name for field in dataclasses.fields(FigureInputs)}
     assert names == {

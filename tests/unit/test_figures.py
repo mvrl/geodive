@@ -14,6 +14,7 @@ from geodive.publication.renderers import qualitative_traversal, rerank_frontier
 from geodive.config import ConfigError
 from geodive.publication.figure_compare import compare_pdfs, structural_score
 from geodive.publication.figure_config import FigureConfig, load_figure_config
+from geodive.publication.figures import _result_path
 from geodive.qualitative.export_cases import export_case_pack
 from tests.reference_inventory import require
 
@@ -39,11 +40,29 @@ def _roots(reference_root: Path) -> dict[str, Path]:
     }
 
 
-def test_figure_config_uses_external_schema() -> None:
+def test_figure_config_uses_external_schema(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    data, results = tmp_path / "bundle", tmp_path / "outputs"
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", str(data))
+    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(results))
     config = load_figure_config(ROOT / "paper/configs/figures.yaml")
     assert isinstance(config, FigureConfig)
     assert config.pareto_basis == "submitted"
-    assert config.inputs.unified_results_root == "unified"
+    for field, directory in {
+        "unified_results_root": "unified",
+        "crop_results_root": "crop_v3",
+        "policy_results_root": "policy_fullgrid",
+        "text_results_root": "text_probe",
+        "traversal_cases_root": "qual_cases",
+        "traversal_winners_root": "qual_wins_bulk",
+    }.items():
+        value = getattr(config.inputs, field)
+        assert value == str(data / "results_pull" / directory)
+        assert _result_path(config, value) == Path(value)
+    assert config.inputs.traversal_tile_roots == tuple(
+        str(data / "results_pull" / directory / "tiles") for directory in ("qual_wins_bulk", "qual_cases")
+    )
+    assert _result_path(config, config.inputs.qualitative) == results / "qualitative/cases"
+    assert config.inputs.reference_root == str(results / "paper/artifacts/reference_figures")
 
 
 def test_figure_config_rejects_unknown_asset(tmp_path: Path) -> None:

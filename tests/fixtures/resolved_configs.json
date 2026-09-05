@@ -2309,19 +2309,19 @@
   "inputs": {
    "corpus_dense": "paper/assets/data/costcurve__dense20k_forest_nodes.csv",
    "corpus_git": "paper/assets/data/git10m_lazy__w0_nodes.csv",
-   "crop_results_root": "crop_v3",
-   "policy_results_root": "policy_fullgrid",
-   "qualitative": "qualitative/cases",
+   "crop_results_root": "fixture-data/results_pull/crop_v3",
+   "policy_results_root": "fixture-data/results_pull/policy_fullgrid",
+   "qualitative": "fixture-data/results/qualitative/cases",
    "reference_root": "fixture-data/results/paper/artifacts/reference_figures",
-   "text_results_root": "text_probe",
-   "traversal_cases_root": "qual_cases",
+   "text_results_root": "fixture-data/results_pull/text_probe",
+   "traversal_cases_root": "fixture-data/results_pull/qual_cases",
    "traversal_custody_manifest": "fixture-data/results/paper/artifacts/inputs/s_f4_money_traversal.json",
    "traversal_tile_roots": [
-    "qual_wins_bulk/tiles",
-    "qual_cases/tiles"
+    "fixture-data/results_pull/qual_wins_bulk/tiles",
+    "fixture-data/results_pull/qual_cases/tiles"
    ],
-   "traversal_winners_root": "qual_wins_bulk",
-   "unified_results_root": "unified"
+   "traversal_winners_root": "fixture-data/results_pull/qual_wins_bulk",
+   "unified_results_root": "fixture-data/results_pull/unified"
   },
   "output": "fixture-data/results/figures/rendered",
   "pareto_basis": "submitted",
@@ -2337,13 +2337,13 @@
   "device": "cpu",
   "inputs": {
    "cases": "paper/submitted/inputs/m_f4_qualitative.json",
-   "elite": "fixture-data/references/qualitative/elite_transitions.json",
+   "elite": "fixture-data/results_pull/qual_elite/elite_transitions.json",
    "tiles": [
-    "fixture-data/references/qualitative/winner_tiles",
-    "fixture-data/references/qualitative/case_tiles",
-    "fixture-data/references/qualitative/elite_tiles"
+    "fixture-data/results_pull/qual_wins_bulk/tiles",
+    "fixture-data/results_pull/qual_cases/tiles",
+    "fixture-data/results_pull/qual_elite/tiles"
    ],
-   "winners": "fixture-data/references/qualitative/wins_summary.json"
+   "winners": "fixture-data/results_pull/qual_wins_bulk/wins_summary.json"
   },
   "output": "fixture-data/results/qualitative/cases",
   "run_id": "qualitative-export",

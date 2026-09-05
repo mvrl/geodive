@@ -22,6 +22,8 @@ from geodive.publication.config import (
     VerifyConfig,
     load_report_config,
 )
+from geodive.publication.assets import FIGURE_FILENAMES
+from geodive.publication.figure_config import load_figure_config
 from geodive.publication.inputs import load_json, source_paths
 from geodive.publication.sources import UNRESOLVED_WAIVERS
 from geodive.publication.tables import non_comment_text
@@ -204,8 +206,51 @@ def _tables(report: ReportConfig) -> dict[str, Any]:
 
 def _figures(report: ReportConfig) -> dict[str, Any]:
     references = sorted((Path(report.output) / "reference_figures").glob("*.pdf"))
-    status = "pass" if len(references) == 9 else "fail"
-    return _check("figures", status, references=len(references))
+    if report.profile == "submitted":
+        status = "pass" if len(references) == 9 else "fail"
+        return _check("figures", status, references=len(references))
+
+    config = load_figure_config(Path(__file__).parents[2] / "paper/configs/figures.yaml")
+    minimum = config.render_tolerances.structural_minimum
+    manifest_path = Path(config.output) / "figure_manifest.json"
+    failures, scores, rendered = [], {}, 0
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        failures.append(f"figure_manifest: expected readable JSON, got {manifest_path} ({exc})")
+        manifest = {}
+    figures = manifest.get("figures") if isinstance(manifest, dict) else None
+    if not isinstance(figures, dict):
+        failures.append(f"figure_manifest.figures: expected mapping, got {type(figures).__name__}")
+        figures = {}
+    for asset in config.asset_ids:
+        entry = figures.get(asset)
+        if not isinstance(entry, dict):
+            failures.append(f"figure_manifest.figures.{asset}: expected mapping, got {entry!r}")
+            continue
+        score = entry.get("structural_score")
+        scores[asset] = score
+        if isinstance(score, bool) or not isinstance(score, (int, float)) or not minimum <= score <= 1:
+            failures.append(f"{asset}.structural_score: expected value in [{minimum}, 1], got {score!r}")
+            continue
+        filename = FIGURE_FILENAMES[asset]
+        if entry.get("file") != filename:
+            failures.append(f"{asset}.file: expected {filename}, got {entry.get('file')!r}")
+            continue
+        path = Path(config.output) / filename
+        if not path.is_file():
+            failures.append(f"{asset}.file: expected rendered PDF, got missing {path}")
+            continue
+        rendered += 1
+    return _check(
+        "figures",
+        "pass" if not failures else "fail",
+        references=len(references),
+        rendered=rendered,
+        structural_minimum=minimum,
+        structural_scores=scores,
+        failures=failures,
+    )
 
 
 def _camera_flags(report: ReportConfig) -> dict[str, Any]:
@@ -293,7 +338,9 @@ SUMMARY_COUNTS = {
     "identities": lambda row: f"{row['artifacts']} artifacts",
     "cells": lambda row: f"{row['compared']} cells",
     "tables": lambda row: f"{row['compared']} tables",
-    "figures": lambda row: f"{row['references']} figures",
+    "figures": lambda row: (
+        f"{row['rendered']} rendered figures" if "rendered" in row else f"{row['references']} figures"
+    ),
     "camera_ready_flags": lambda row: f"{len(row['flags'])} camera-ready flags",
 }
 

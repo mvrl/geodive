@@ -12,6 +12,7 @@ import pytest
 
 import geodive.publication.verification as verification
 from geodive.publication.config import load_report_config, load_verify_config
+from geodive.publication.figure_config import load_figure_config
 from geodive.publication.sources import _camera_ready_flags
 import tests.checks as record_checks
 from tests.checks import ComparableRecords, cell_check, record_check, selection_check
@@ -22,6 +23,118 @@ ROOT = Path(__file__).parents[2]
 def _report(tmp_path: Path):
     report = load_report_config(ROOT / "paper/configs/tables.yaml")
     return dataclasses.replace(report, output=str(tmp_path))
+
+
+@pytest.mark.parametrize("count", [8, 9, 10])
+def test_submitted_figures_check_only_reference_inventory(tmp_path: Path, monkeypatch, count: int) -> None:
+    report = _report(tmp_path)
+    references = tmp_path / "reference_figures"
+    references.mkdir()
+    for index in range(count):
+        (references / f"figure_{index}.pdf").touch()
+    monkeypatch.setattr(verification, "load_figure_config", lambda _path: pytest.fail("unexpected figure recipe read"))
+    result = verification._figures(report)
+    assert result == {"name": "figures", "status": "pass" if count == 9 else "fail", "references": count}
+    assert verification._summary_line(report.profile, [result]) == f"submitted profile verified: {count} figures"
+
+
+def _rendered_figures(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(tmp_path / "outputs"))
+    config = load_figure_config(ROOT / "paper/configs/figures.yaml")
+    output = Path(config.output)
+    output.mkdir(parents=True)
+    figures = {}
+    for asset in config.asset_ids:
+        filename = verification.FIGURE_FILENAMES[asset]
+        (output / filename).write_bytes(b"%PDF-1.4\n")
+        figures[asset] = {"file": filename, "structural_score": config.render_tolerances.structural_minimum}
+    path = output / "figure_manifest.json"
+    path.write_text(json.dumps({"schema_version": 1, "figures": figures}))
+    report = dataclasses.replace(_report(tmp_path), profile="camera_ready")
+    return report, config, path, figures
+
+
+def test_rendered_figures_report_scores_and_read_recipe_minimum(tmp_path: Path, monkeypatch) -> None:
+    report, config, path, figures = _rendered_figures(tmp_path, monkeypatch)
+    result = verification._figures(report)
+    assert result["status"] == "pass"
+    assert result["rendered"] == 9
+    assert result["structural_minimum"] == config.render_tolerances.structural_minimum
+    assert result["structural_scores"] == {asset: row["structural_score"] for asset, row in figures.items()}
+    assert verification._summary_line(report.profile, [result]) == "camera_ready profile verified: 9 rendered figures"
+    recipe = tmp_path / "figures.yaml"
+    recipe.write_text(
+        (ROOT / "paper/configs/figures.yaml").read_text().replace("structural_minimum: 0.3", "structural_minimum: 0.75")
+    )
+    calls = []
+
+    def load_recipe(source):
+        calls.append(source)
+        return load_figure_config(recipe)
+
+    monkeypatch.setattr(verification, "load_figure_config", load_recipe)
+    result = verification._figures(report)
+    assert calls == [ROOT / "paper/configs/figures.yaml"]
+    assert result["status"] == "fail"
+    assert result["structural_minimum"] == 0.75
+    assert len(result["failures"]) == 9
+    for entry in figures.values():
+        entry["structural_score"] = 0.75
+    path.write_text(json.dumps({"figures": figures}))
+    assert verification._figures(report)["status"] == "pass"
+
+
+@pytest.mark.parametrize("asset", sorted(verification.FIGURE_FILENAMES))
+def test_rendered_figures_require_every_configured_asset(tmp_path: Path, monkeypatch, asset: str) -> None:
+    report, _config, path, figures = _rendered_figures(tmp_path, monkeypatch)
+    del figures[asset]
+    path.write_text(json.dumps({"figures": figures}))
+    result = verification._figures(report)
+    assert result["status"] == "fail"
+    assert result["rendered"] == 8
+    assert result["failures"] == [f"figure_manifest.figures.{asset}: expected mapping, got None"]
+
+
+@pytest.mark.parametrize("score", [None, "0.9", True, float("nan"), float("inf"), -float("inf"), 0.299, 1.1])
+def test_rendered_figures_reject_invalid_scores(tmp_path: Path, monkeypatch, score: object) -> None:
+    report, _config, path, figures = _rendered_figures(tmp_path, monkeypatch)
+    figures["m_f1"]["structural_score"] = score
+    path.write_text(json.dumps({"figures": figures}))
+    result = verification._figures(report)
+    assert result["status"] == "fail"
+    assert result["rendered"] == 8
+    assert result["failures"] == [f"m_f1.structural_score: expected value in [0.3, 1], got {score!r}"]
+
+
+@pytest.mark.parametrize("payload", [None, "{", "[]", "{}", '{"figures": []}', '{"figures": {"m_f1": []}}'])
+def test_rendered_figures_reject_missing_or_malformed_manifest(
+    tmp_path: Path, monkeypatch, payload: str | None
+) -> None:
+    report, _config, path, _figures = _rendered_figures(tmp_path, monkeypatch)
+    if payload is None:
+        path.unlink()
+    else:
+        path.write_text(payload)
+    result = verification._figures(report)
+    assert result["status"] == "fail"
+    assert result["rendered"] == 0
+    assert result["failures"]
+    assert all("expected" in failure and "got" in failure for failure in result["failures"])
+
+
+@pytest.mark.parametrize("missing_file", [False, True])
+def test_rendered_figures_require_the_rendered_pdf(tmp_path: Path, monkeypatch, missing_file: bool) -> None:
+    report, _config, path, figures = _rendered_figures(tmp_path, monkeypatch)
+    if missing_file:
+        (path.parent / figures["m_f1"]["file"]).unlink()
+    else:
+        figures["m_f1"]["file"] = "other.pdf"
+        path.write_text(json.dumps({"figures": figures}))
+    result = verification._figures(report)
+    assert result["status"] == "fail"
+    assert result["rendered"] == 8
+    assert len(result["failures"]) == 1
+    assert result["failures"][0].startswith("m_f1.file: expected")
 
 
 def test_cell_check_rejects_empty_actual_and_reports_zero_compared() -> None:

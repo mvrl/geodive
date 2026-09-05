@@ -12,11 +12,38 @@ from PIL import Image
 
 from geodive.io import sha256_file
 from geodive.qualitative.export_cases import export_case_pack
+from geodive.qualitative.config import load_qualitative_config
+from geodive.publication import qualitative
 from geodive.qualitative.mine import mine_transition_cases
 from geodive.records import make_canonical_records
 from geodive.publication.renderers import qualitative_traversal
 from geodive.publication.renderers import budgeted_traversal
 from geodive.tree import PyramidTree
+
+
+def test_qualitative_recipe_exports_from_bundle_roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    data, results = tmp_path / "bundle", tmp_path / "outputs"
+    monkeypatch.setenv("GEODIVE_DATA_ROOT", str(data))
+    monkeypatch.setenv("GEODIVE_RESULTS_ROOT", str(results))
+    root = Path(__file__).parents[2]
+    config = load_qualitative_config(root / "paper/configs/qualitative.yaml")
+    calls = []
+    monkeypatch.setattr(qualitative, "export_case_pack", lambda *args, **kwargs: calls.append((args, kwargs)))
+    qualitative.execute(config, "replace")
+    assert calls == [
+        (
+            (
+                root / "paper/submitted/inputs/m_f4_qualitative.json",
+                data / "results_pull/qual_wins_bulk/wins_summary.json",
+                data / "results_pull/qual_elite/elite_transitions.json",
+                tuple(
+                    data / "results_pull" / name / "tiles" for name in ("qual_wins_bulk", "qual_cases", "qual_elite")
+                ),
+                results / "qualitative/cases",
+            ),
+            {"case_ids": (), "mode": "replace"},
+        )
+    ]
 
 
 def _complete_tree() -> PyramidTree:
