@@ -2759,7 +2759,7 @@
  },
  "train/config_text.yaml": {
   "data": {
-   "captions": "fixture-data/results/captions/git10m_v8.parquet",
+   "captions": "fixture-data/captions/git10m_v8.parquet",
    "dataset": "fixture-data/git10m_arrow_cache",
    "image_size": 224,
    "max_captions": 180000,

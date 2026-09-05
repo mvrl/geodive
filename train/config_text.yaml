@@ -4,7 +4,7 @@ task: text
 device: cuda
 run_seed: 42
 data:
-  captions: results:captions/git10m_v8.parquet
+  captions: data:captions/git10m_v8.parquet
   dataset: data:git10m_arrow_cache
   image_size: 224
   max_captions: 180000
