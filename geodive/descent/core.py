@@ -691,6 +691,10 @@ def run_descent(
     head_bundle: HeadBundle | None = None,
 ) -> DescentResult:
     """Run all seeds and folds and return canonical records plus summaries."""
+    if head_bundle is not None:
+        identity = head_bundle.cache_identity.get("identity")
+        if identity != data.identity:
+            raise ValueError(f"head_bundle.cache_identity.identity: expected {data.identity}, got {identity}")
     if options.mode == "adaptive":
         options = replace(options, tau_grid=resolve_tau_grid(options.tau_grid, options.tau_source))
     _validate_options(options)

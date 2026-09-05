@@ -25,7 +25,7 @@ that order is guaranteed to consume its predecessor's output.
 | Patch cache | Image cache, imagery, instances, and adapter | Gallery/query arrays and patch metadata beside its output stem | GPU-hours |
 | Bound fit | Image or text cache | A head bundle below `heads/` | Minutes to hours |
 | Descent | Cache and optional fitted heads | Summary plus record and optional head siblings | Minutes to hours |
-| Rerank | Descent records, cache, and optional patch cache | Summary and rerank records | Up to about eight hours on one H100 for full visited MaxSim |
+| Rerank | Descent records, cache, and optional patch cache | Summary and rerank records | Depends on shortlist width |
 | Compare | Inputs listed by the selected preset | Preset-specific summary, records, and optional artifacts | Minutes to hours |
 
 Descent fits its own heads when `head_bundle` is empty, so a separate bound fit is optional.
@@ -33,6 +33,9 @@ Descent fits its own heads when `head_bundle` is empty, so a separate bound fit 
 
 Reranking a visited set requires a producer that wrote `record_mode: visited_csr`; a producer that
 recorded scalars only cannot feed it.
+Visited MaxSim scores the cosine top-`shortlist` inside each visited set. `rerank_visited.yaml` and
+`rerank_adaptive.yaml` use 200. Scoring the whole visited set requires a width at least as large as
+the largest visited set.
 
 The dataset check opens only the configured instance metadata file. It records the dataset ids and
 revisions in the manifest; it does not inspect imagery, the split, the location index, or
@@ -47,21 +50,28 @@ The YAML surface is strict: unknown or missing keys fail during typed loading. T
 | Field | Stage | Type and unit | Active modes | Empty/default meaning |
 |---|---|---|---|---|
 | `dataset` | Cache | Registered dataset builder name or one directory name below `$GEODIVE_DATA_ROOT` | All | Required; no empty form. |
+| `encoder` | Cache | Checkpoint path string or registry mapping with `type`, `model_name`, `pretrained`, and `checkpoint` | Image and patch | Strings resolve below the checkpoint root; mapping checkpoint paths accept `results:` and `checkpoint:`. Empty `pretrained` and `checkpoint` mapping values omit those arguments. Patch mode requires `type: checkpoint`. |
+| `encoder.image_size` | Cache | Positive integer pixels per side | `type: checkpoint` mapping | Defaults to `224`; `cache_image_lores96.yaml` uses `96`. OpenCLIP uses its native preprocessing. |
 | `dataset_options` | Cache | Mapping validated by the selected dataset builder | Registered builders | Defaults to `{}`; directory datasets accept only `{}`. |
 | `cap_frac` | Descent | Float fraction of all tree nodes in `(0, 1]` | Adaptive | Maximum adaptive cap; no empty form. |
-| `target_reach` | Descent | Float percent in `[0, 100]` | Adaptive validation selection | Selects the first configured threshold that reaches this validation percentage; no empty form. |
+| `target_reach` | Descent | Float percent in `[0, 100]` | Adaptive validation selection | Sorts thresholds numerically and selects the smallest that reaches the target. Otherwise selects the threshold with greatest measured reach and records `cleared_target: false`. |
 | `tau_grid` | Descent | List of unique finite float thresholds | Adaptive | `[]` requires a non-empty `tau_source`; fixed mode does not use the grid. |
 | `tau_source` | Descent | String path to a prior summary | Adaptive | `''` uses the configured `tau_grid`; if both are empty in adaptive mode, validation fails. |
 | `record_mode` | Descent | Enum: `scalar` or `visited_csr` | Fixed and adaptive | `scalar` writes scalar rows; `visited_csr` also retains visited-set CSR data. No empty form. |
 | `gallery_residency` | Rerank | Enum: `device` or `streaming` | Patch-backed MaxSim | Places the patch gallery on the selected device or streams host batches. No empty form. |
 | `candidate_universes` | Rerank | List drawn from `full_gallery`, `cosine_shortlist` | Direct MaxSim evaluation | `[]` selects no direct MaxSim universe and requires `records` or `adaptive_records`. |
+| `shortlist` | Rerank | Positive integer candidates per query | Cosine-shortlist and visited-set MaxSim | Defaults to `200`; limits cosine candidates within the selected universe or visited set. |
 | `query_batch` | Rerank | Positive integer queries per direct-MaxSim batch | Direct MaxSim | Required by shipped recipes; no empty form. |
 | `gallery_batch` | Rerank | Positive integer gallery items per full-gallery chunk | `full_gallery` | Defaults to `256`; no empty form. |
 | `visited_batch` | Rerank | Positive integer visited-record queries per batch | Record-selected MaxSim | Defaults to `32`; no empty form. |
 | `candidate_batch` | Rerank | Positive integer candidates per MaxSim scoring chunk | Shortlist and record-selected MaxSim | Defaults to `64`; no empty form. |
-| `folds.k` or comparison `parameters.k` | Fit, descent, compare | Positive integer fold count | Cross-validation | Descent defaults to `3`; this is not a retrieval cutoff. |
+| `folds.k` or comparison `parameters.k` | Fit, descent, compare | Integer fold count at least 2 | Cross-validation | Descent defaults to `3`; this is not a retrieval cutoff. |
 | `k_values` | Descent, rerank, compare | List of positive integer retrieval cutoffs | Metric reporting | Descent and rerank default to `[1, 5, 10]`; this is not a fold count. |
 | Variance `k` | Descent variance selection/output | Dimensionless float scale multiplier | Variance-head arms | Multiplies the predicted scale; it is neither a fold count nor a retrieval cutoff. |
+| `seed`, `sampling_seed`, `subset_seed` | Cache | Integer random seed | Image sampling, text sampling, site subsetting | `run/cache.py --seed` sets whichever of these fields the recipe carries, plus `run_seed`. |
+| `run_seed` | Train, ZoomEye compare | Integer seed or record label | Training randomness; ZoomEye record labels | Training accepts `--seed`; ZoomEye reads the YAML value as a record label, not an inference RNG setting. |
+| `parameters.seeds` and named seed fields | Compare | Seed grid or integer seed | Preset-specific randomness | Set these in YAML; `run/compare.py` has no `--seed`. Presets also use `draw_seed`, `bootstrap_seed`, `sampling_seed`, or `sensitivity_seeds` under `parameters`. |
+| `parameters.epochs` | Compare | Positive integer fitting epochs | `mechanisms.paper`, `mechanisms.admissibility` | Required in both presets; `compare_mechanisms.yaml` and `compare_mechanism_admissibility.yaml` set `400`. |
 
 A candidate universe is the gallery-item set scored by MaxSim for one query. The configured values are `full_gallery` and `cosine_shortlist`. Visited-set scoring is selected by `records` or `adaptive_records`, not `candidate_universes`.
 
@@ -90,11 +100,72 @@ Null is typed absence only for the named nullable keys above; it is not a genera
 
 ## Text queries
 
-Text retrieval starts from an externally prepared caption parquet. Run one `text_cache_*.yaml`, then optional `text_subset_s74.yaml`, a `text_descent_*.yaml`, `text_rerank_gallery_s74.yaml`, and a `text_compare_*.yaml`. Here, `s74` means the 74-site text subset. Comparison presets select parameter schemas rather than datasets, so repoint the explicit cache and output paths for another dataset.
+Start with `cache_image_*.yaml`, then run the matching `text_cache_*.yaml`.
+The image recipe encodes the gallery and crop queries with the matching OpenCLIP image tower.
+Text caching copies those gallery embeddings and encodes caption queries. Both caches are written
+below `$GEODIVE_RESULTS_ROOT`.
 
-The captions are short descriptions of query crops enriched with settlement, land-cover, and tag context. They ship with the caption parquet; this repository does not regenerate them.
+```bash
+uv run python run/cache.py --config run/configs/cache_image_adapted.yaml
+uv run python run/cache.py --config run/configs/text_cache_adapted.yaml
+```
+
+| Text recipe | Image recipe | Image-gallery cache |
+|---|---|---|
+| `text_cache_adapted.yaml` | `cache_image_adapted.yaml` | `caches/image_adapted` |
+| `text_cache_clip.yaml` | `cache_image_clip.yaml` | `caches/image_clip` |
+| `text_cache_georsclip.yaml` | `cache_image_georsclip.yaml` | `caches/image_georsclip` |
+| `text_cache_openclip.yaml` | `cache_image_openclip.yaml` | `caches/image_openclip` |
+| `text_cache_remoteclip.yaml` | `cache_image_remoteclip.yaml` | `caches/image_remoteclip` |
+| `text_cache_siglip2.yaml` | `cache_image_siglip2.yaml` | `caches/image_siglip2` |
+
+The adapted recipe also needs `results:train/text/georsclip_git10m.pt` from `train/config_text.yaml`.
+GeoRSCLIP and RemoteCLIP require the checkpoints named in their `encoder` mappings under
+`$GEODIVE_CKPT_ROOT`, at `encoders/RS5M_ViT-L-14.pt` and `encoders/RemoteCLIP-ViT-L-14.pt`.
+All six recipes read `$GEODIVE_DATA_ROOT/captions/dense20k_v8.parquet` with `caption`, `anchor_tile_id`,
+the configured `category_column` (`sample_label`), and `query_id_column` (`inst_local_id`).
+Its index must convert to integer row identities, and usable anchors must belong to the gallery.
+These captions are supplied inputs; no command generates them.
+
+Run `text_cache_adapted.yaml` → `text_subset_s74.yaml` → `text_descent_gallery_s74.yaml` →
+`text_rerank_gallery_s74.yaml`. The subset selects 74 quadtree roots and requires at least that many.
+It is required because the shipped text descent and rerank recipes read `caches/text_adapted_s74`.
+The gallery descent writes `descent/gallery_s74_ext.records.npz` with `record_mode: visited_csr`.
+The tower and ablation descents write scalars and cannot supply the visited records the reranker reads.
+For another encoder, repoint the subset's `source_cache`, downstream `cache`, rerank `records`, and
+each `output`; comparison caches live under `parameters.cache`.
 
 ## Comparison notes
+
+The cascade reads `parameters.cheap_cache`, an image-cache stem whose `node_emb` and `query_emb`
+provide the cheap gallery and queries. `cache_image_lores96.yaml` runs the released checkpoint at
+96 pixels over the same gallery and query crops as `cache_image.yaml`. The comparison requires the
+same ordered node ids, query ids, target indices, categories, and areas in both caches. Its summary
+identifies the cheap encoder as `lores96`; the configured FLOP and latency ratios set its cost.
+
+```bash
+uv run python run/cache.py --config run/configs/cache_image.yaml
+uv run python run/cache.py --config run/configs/cache_image_lores96.yaml
+uv run python run/compare.py --config run/configs/compare_cascade.yaml
+```
+
+`zoomeye.manifest` rebuilds the image cache's evaluation sample from its dataset, sampling, and crop
+metadata. Image caches record the dataset builder and its options alongside these settings. The
+producer verifies gallery and query alignment, selects `parameters.subset_size` queries with
+`parameters.selection_seed`, and hashes their RGB crops. Selection covers sites first, permits two
+queries per site, then relaxes that cap only when needed. It balances depth, within-depth area
+quartiles, and category buckets; categories represented fewer than five times become `other_rare`.
+
+```bash
+uv run python run/cache.py --config run/configs/cache_image.yaml
+uv run python run/compare.py --config run/configs/compare_zoomeye_manifest.yaml
+uv run python run/compare.py --config run/configs/compare_zoomeye_llava.yaml
+```
+
+The manifest recipe writes `compare/zoomeye_500.manifest.jsonl` and a summary at
+`compare/zoomeye_500.json` with hashes, a stratification audit, and selection exceptions. Both ZoomEye
+comparison recipes read that artifact; `compare_zoomeye_qwen3.yaml` selects the other endpoint model.
+The [launcher guide](../launch/README.md) describes the manifest fields and serving prerequisites.
 
 Current preset tokens have stage-specific roles:
 
@@ -103,7 +174,7 @@ Current preset tokens have stage-specific roles:
 | Image descent labels | `image.adaptive_maxsim`, `image.adaptive_fine`, `image.budget_sweep`, `image.direct_l2_control`, `image.mechanism_arms`, `image.router_all_arms`, `image.tdm_paper` | Free-form labels copied into descent output metadata. |
 | Text descent/rerank labels | `text.ablation_s74`, `text.adaptive_s74`, `text.gallery_s74_ext`, `text.tower_s74` | Free-form labels copied into descent or rerank output metadata. |
 | Paper rerank labels | `paper.adaptive`, `paper.canonical`, `paper.exhaustive`, `paper.visited` | Free-form labels copied into rerank output metadata. |
-| Registered comparison dispatch | `baselines.paper`, `cascade.paper`, `mechanisms.admissibility`, `mechanisms.paper`, `otm.image_fullgrid`, `otm.image_sizeaware_control`, `otm.text_s74`, `rl_pointer.image_ninecell`, `rl_pointer.text_s74`, `sampled_target_bias.paper`, `tdm.paper`, `vas.paper_fullgrid`, `zoomeye.llava_caption_first_tiles4`, `zoomeye.qwen3_caption_first_tiles4` | Validated registry keys that select comparison code and an exact parameter schema. |
+| Registered comparison dispatch | `baselines.paper`, `cascade.paper`, `mechanisms.admissibility`, `mechanisms.paper`, `otm.image_fullgrid`, `otm.image_sizeaware_control`, `otm.text_s74`, `rl_pointer.image_ninecell`, `rl_pointer.text_s74`, `sampled_target_bias.paper`, `tdm.paper`, `vas.paper_fullgrid`, `zoomeye.manifest`, `zoomeye.llava_caption_first_tiles4`, `zoomeye.qwen3_caption_first_tiles4` | Validated registry keys that select comparison code and an exact parameter schema. |
 
 ### Pointer recipe
 
@@ -123,11 +194,13 @@ for imitation training and evaluation; the imitation objective does not train th
 ### Reproducibility limit of the pointer comparison
 
 Rerunning the behaviour-cloned pointer does not reproduce recorded rows exactly. A one-cell rerun
-differed from the recorded records in 244 of 5,718 rows. The residual comes from the CUDA training
-path, which neither the recorded run nor this code pins; it is not a porting defect. Treat pointer
+differed from the recorded records in 244 of 5,718 rows. The residual comes from unpinned CUDA
+training. Treat pointer
 records as reproducible in distribution rather than row for row, and compare summary metrics rather
 than individual rows. Pinning it would require deterministic algorithms, TF32 disabled and fixed
 dropout streams throughout training, plus a full retrain; that protocol is not applied here.
 
-The image OTM configs share fixed defaults in the typed loader and differ only in their budget grid. Every resolved value appears in `--dry-run` output. `descent_router.yaml` uses labeled per-fold TDM seeds; `descent_tdm_paper.yaml` uses the published outer-seed mapping.
-
+`compare_otm.yaml` (`otm.image_fullgrid`) initializes `direct_pinball`.
+`compare_otm_control.yaml` (`otm.image_sizeaware_control`) initializes `sizeaware` and uses the smaller
+budget grid. Both recipes specify their fit parameters explicitly. `descent_router.yaml` uses labeled
+per-fold TDM seeds; `descent_tdm_paper.yaml` uses each outer seed directly.

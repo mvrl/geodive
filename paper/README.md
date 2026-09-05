@@ -1,6 +1,6 @@
 # Paper artifacts
 
-The tracked `paper/submitted/` directory is the submitted snapshot. Publication builds write the same layout below `$GEODIVE_RESULTS_ROOT/paper/artifacts/`. Rebuilding it requires the external GeoDIVE artifact/reference bundle described in the root README. Unpack the bundle at `$GEODIVE_DATA_ROOT`; `paper/configs/tables.yaml` names the exact `results_pull/`, `results/`, and `figures/` paths, including nine `results_pull/rl_pointer_v4/cell_s*_f*.records.npz` files.
+The tracked `paper/submitted/` directory is the submitted snapshot. Publication builds write the same layout below `$GEODIVE_RESULTS_ROOT/paper/artifacts/`. Rebuilding it requires a supplied GeoDIVE artifact/reference bundle. Unpack the bundle at `$GEODIVE_DATA_ROOT`; `paper/configs/tables.yaml` names the exact `results_pull/`, `results/`, and `figures/` paths, including nine `results_pull/rl_pointer_v4/cell_s*_f*.records.npz` files.
 
 Run the publication stages from the repository root in this order:
 

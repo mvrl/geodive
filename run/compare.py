@@ -19,7 +19,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         name="run/compare.py",
         description="Evaluate a GeoDIVE comparison.",
         device=True,
-        seed=True,
         dry_run_details=dry_run_details,
     )
 

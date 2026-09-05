@@ -178,11 +178,11 @@ def _validation_r10(
     return float((ranks < 10).float().mean())
 
 
-def _merged_snapshot(model: torch.nn.Module) -> dict[str, torch.Tensor]:
+def _merged_snapshot(model: torch.nn.Module, targets: Sequence[str] = TARGETS) -> dict[str, torch.Tensor]:
     snapshot = copy.deepcopy(model).to("cpu")
     for tower in (snapshot.visual.transformer.resblocks, snapshot.transformer.resblocks):
         blocks = tuple(tower)
-        expected_lora = len(blocks) * len(TARGETS)
+        expected_lora = len(blocks) * len(targets)
         merged = merge_lora(blocks)
         if merged != expected_lora:
             raise ValueError(f"merged LoRA coverage: expected {expected_lora}, got {merged}")
@@ -219,7 +219,7 @@ def train_text_adapter(config: TextTrainConfig, mode: str) -> ArtifactInfo:
         _train_epoch(built, train, pixels, optimizer, config, rng, scaler)
         score = _validation_r10(built, validation, pixels, config.data.validation_queries)
         if score > best_score:
-            best_score, best_state = score, _merged_snapshot(built.model)
+            best_score, best_state = score, _merged_snapshot(built.model, config.lora.targets)
     payload = {
         "schema_version": 1,
         "state_dict": best_state,

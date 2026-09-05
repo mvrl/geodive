@@ -13,7 +13,7 @@ parameters:
   - 1
   - 5
   - 10
-  manifest: data:references/zoomeye/zoomeye_500_manifest.jsonl
+  manifest: results:compare/zoomeye_500.manifest.jsonl
   query_concurrency: 10
   query_indices:
   - 0

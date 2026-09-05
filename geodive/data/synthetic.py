@@ -116,6 +116,9 @@ def build_smoke_evalset(
         gallery_size,
         tile_px,
         "disabled",
+        site_ids=site_of,
+        dataset_builder="smoke",
+        dataset_options={"depth": depth},
     )
 
 

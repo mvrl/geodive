@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
 import torch.nn.functional as functional
 
-from geodive.comparisons.spec import ComparisonSpec, comparison_output
+from geodive.comparisons.spec import ComparisonOutput, ComparisonSpec, comparison_output
 from geodive.descent import DescentData, load_descent_data
 from geodive.protocol import site_kfold
 from geodive.records import append_visit, make_canonical_records, empty_rows
@@ -28,24 +27,22 @@ class CascadeRequest:
     device: str
 
 
-def _load_array(path: str, expected_rows: int, field: str) -> np.ndarray:
-    source = Path(path)
-    if not source.is_file():
-        raise ValueError(f"{field}: expected readable array, got {source}")
-    values = np.asarray(np.load(source, allow_pickle=False), dtype=np.float32)
-    if values.ndim != 2 or len(values) != expected_rows:
-        raise ValueError(f"{field}: expected [{expected_rows}, D], got {values.shape}")
-    return values
-
-
 def prepare(config: Any) -> CascadeRequest:
     """Load and validate cheap embeddings against the expensive cache."""
     parameters = config.parameters
     data = load_descent_data(parameters["cache"])
-    gallery = _load_array(parameters["cheap_gallery"], len(data.tree.nodes), "cheap_gallery")
-    queries = _load_array(parameters["cheap_queries"], len(data.arrays["query_emb"]), "cheap_queries")
-    if gallery.shape[1] != queries.shape[1]:
-        raise ValueError(f"cheap embeddings: expected equal widths, got {gallery.shape[1]} and {queries.shape[1]}")
+    cheap = load_descent_data(parameters["cheap_cache"])
+    if list(cheap.tree.nodes) != list(data.tree.nodes):
+        raise ValueError("cheap_cache.node_ids: expected cache node ids in the same order, got mismatch")
+    for field in ("query_ids", "categories"):
+        expected, actual = data.metadata.get(field), cheap.metadata.get(field)
+        if expected is None or actual is None or actual != expected:
+            raise ValueError(f"cheap_cache.{field}: expected matching cache query identities, got mismatch or missing")
+    for field in ("gt", "size_fracs"):
+        if not np.array_equal(cheap.arrays[field], data.arrays[field]):
+            raise ValueError(f"cheap_cache.{field}: expected matching cache query identities, got mismatch")
+    gallery = np.asarray(cheap.arrays["node_emb"], dtype=np.float32)
+    queries = np.asarray(cheap.arrays["query_emb"], dtype=np.float32)
     return CascadeRequest(data, gallery, queries, parameters, config.device)
 
 
@@ -118,16 +115,27 @@ def evaluate(request: CascadeRequest):
                     visits.append(selected[local])
     records = make_canonical_records(arms, rows, visits)
     details = {
+        "cheap": "lores96",
         "flops_ratio": flops_ratio,
         "latency_ratio": float(parameters["latency_ratio"]),
         "cost_formula": "cheap_full_gallery_plus_expensive_shortlist",
     }
-    return comparison_output(
+    result = comparison_output(
         records,
         preset="cascade.paper",
         dataset=str(data.metadata.get("dataset", "")),
         k_values=parameters["k_values"],
         details=details,
+    )
+    table = result.summary["metrics"]["table"]
+    arm_rows = [
+        {"K": int(shortlist), **next(iter(table[arm].values()))}
+        for arm, shortlist in zip(arms, parameters["shortlists"])
+    ]
+    return ComparisonOutput(
+        records,
+        {**result.summary, "arms": {"lores96": {"rows": arm_rows}}},
+        result.artifacts,
     )
 
 

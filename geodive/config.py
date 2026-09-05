@@ -7,7 +7,7 @@ import types
 from collections.abc import Callable, Mapping as MappingABC
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, TypeVar, get_args, get_origin, get_type_hints
+from typing import Any, Mapping, TypeVar, Union, get_args, get_origin, get_type_hints
 
 import yaml
 
@@ -132,12 +132,13 @@ def _coerce(value: Any, annotation: Any, field_name: str) -> Any:
     collection = _coerce_collection(value, annotation, field_name)
     if collection is not None:
         return collection
-    if get_origin(annotation) is types.UnionType:
+    if get_origin(annotation) in (types.UnionType, Union):
         for option in get_args(annotation):
             try:
                 return _coerce(value, option, field_name)
             except ConfigError:
                 continue
+        raise ConfigError(f"{field_name}: expected {annotation}, got {type(value).__name__}")
     if annotation is Path and isinstance(value, str):
         return Path(value)
     if annotation is float and isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -197,8 +198,13 @@ def load_typed_config(
 def override_config(config: ConfigT, values: Mapping[str, Any]) -> ConfigT:
     """Apply supported command-line values to one typed configuration."""
     updates = {key: values[key] for key in ("run_seed", "device", "output") if values.get(key) is not None}
-    if values.get("run_seed") is not None and hasattr(config, "seed"):
-        updates["seed"] = values["run_seed"]
+    seed = values.get("run_seed")
+    if seed is not None:
+        if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+            raise ConfigError(f"seed: expected non-negative integer, got {seed}")
+        for field in ("seed", "sampling_seed", "subset_seed"):
+            if hasattr(config, field):
+                updates[field] = seed
     output = updates.get("output")
     if output == "":
         raise ConfigError("output: expected non-empty path, got ''")

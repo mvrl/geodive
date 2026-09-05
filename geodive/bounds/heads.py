@@ -171,14 +171,6 @@ def _as_float_tensor(values: np.ndarray, device: torch.device) -> torch.Tensor:
     return torch.as_tensor(np.asarray(values, dtype=np.float32), device=device)
 
 
-def _structural_extra(
-    module: SizeAwareBound | SizeZoomBound,
-    subtree_size: torch.Tensor,
-    zoom: torch.Tensor,
-) -> torch.Tensor:
-    return module._extra(subtree_size, zoom)
-
-
 @torch.no_grad()
 def _linear_hidden_rows(
     layer: nn.Linear,
@@ -288,7 +280,7 @@ class HeadScorer:
             return location + float(variance_scale) * scale
         structural = extra
         if isinstance(self.module, (SizeAwareBound, SizeZoomBound)):
-            structural = _structural_extra(self.module, self.subtree_size, self.node_zoom)
+            structural = self.module._extra(self.subtree_size, self.node_zoom)
         if isinstance(self.module, (M1cModule, SizeAwareBound, SizeZoomBound)):
             return _optimized_scalar_priority(self.module, queries, self.nodes, cosine, structural)
         raise TypeError(f"module: expected registered head, got {type(self.module).__name__}")

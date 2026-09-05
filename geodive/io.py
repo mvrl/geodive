@@ -108,6 +108,14 @@ def artifact_sibling(summary: str | Path, suffix: str) -> Path:
     return Path(stem + suffix)
 
 
+def check_output_paths(paths: Sequence[str | Path], mode: str) -> None:
+    """Reject occupied output paths before computation when mode is error."""
+    if mode == "error":
+        for path in paths:
+            if Path(path).exists():
+                raise FileExistsError(f"output: expected absent for mode error, got {path}")
+
+
 def portable_path(path: str | Path, roots: Mapping[str, str | Path]) -> str:
     """Encode an artifact path relative to one declared deployment root."""
     source = Path(path).resolve()
