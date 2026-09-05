@@ -18,7 +18,7 @@ uv run python train/export.py --config train/export.yaml --dry-run
 
 | Input | Path and required contents |
 |---|---|
-| Caption parquet | `$GEODIVE_RESULTS_ROOT/captions/git10m_v8.parquet` with `caption`, `anchor_tile_id`, and `region_id`. |
+| Caption parquet | `$GEODIVE_DATA_ROOT/captions/git10m_v8.parquet` with `caption`, `anchor_tile_id`, and `region_id`. |
 | Tile parquet | `$GEODIVE_DATA_ROOT/git10m-instances/all_tiles.parquet` with `tile_id` and `hf_indices`; each index list contains at most one imagery row. |
 | Saved imagery dataset | `$GEODIVE_DATA_ROOT/git10m_arrow_cache` with an `image` column; tile indices address its `train` split when present. |
 | OpenCLIP checkpoint | `$GEODIVE_CKPT_ROOT/encoders/RS5M_ViT-L-14.pt` for `ViT-L-14`. |
