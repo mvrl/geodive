@@ -5,8 +5,7 @@ parameters:
   backbone_flops: 125.68
   cache: results:caches/image
   cheap_flops: 5.68
-  cheap_gallery: data:references/cascade/lores96.gallery.npy
-  cheap_queries: data:references/cascade/lores96.query.npy
+  cheap_cache: results:caches/image_lores96
   k: 3  # Number of cross-validation folds.
   k_values:  # Retrieval metric cutoffs.
   - 1

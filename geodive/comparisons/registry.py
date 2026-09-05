@@ -95,7 +95,8 @@ _PRESETS = (
         ),
     ),
     PresetMetadata(
-        "mechanisms.admissibility", frozenset({"cache", "head_bundle", "seeds", "k", "val_frac", "query_limit"})
+        "mechanisms.admissibility",
+        frozenset({"cache", "head_bundle", "seeds", "k", "val_frac", "query_limit", "epochs"}),
     ),
     PresetMetadata(
         "otm.image_fullgrid",
@@ -255,8 +256,7 @@ _PRESETS = (
         frozenset(
             {
                 "cache",
-                "cheap_gallery",
-                "cheap_queries",
+                "cheap_cache",
                 "shortlists",
                 "cheap_flops",
                 "backbone_flops",
@@ -272,6 +272,10 @@ _PRESETS = (
     PresetMetadata(
         "sampled_target_bias.paper",
         frozenset({"cache", "sampling_seed", "sensitivity_seeds", "k", "val_frac", "max_descendants"}),
+    ),
+    PresetMetadata(
+        "zoomeye.manifest",
+        frozenset({"cache", "subset_size", "selection_seed"}),
     ),
     PresetMetadata(
         "zoomeye.llava_caption_first_tiles4",

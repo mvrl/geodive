@@ -109,12 +109,19 @@ def _validate_zoomeye(config: Any) -> None:
 
 def _validate_parameters(config: Any) -> None:
     parameters = config.parameters
+    if config.preset == "zoomeye.manifest":
+        validate_positive_integer("parameters.subset_size", parameters["subset_size"])
+        seed = parameters["selection_seed"]
+        if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+            raise ConfigError(f"parameters.selection_seed: expected non-negative integer, got {seed}")
     validate_positive_integer("parameters.query_limit", parameters.get("query_limit"), nullable=True)
     if config.preset == "vas.paper_fullgrid" and parameters["reward"] not in {"target", "similarity"}:
         raise ConfigError(f"parameters.reward: expected target or similarity, got {parameters['reward']!r}")
     if config.preset == "vas.paper_fullgrid":
         for field in ("epochs", "baseline_epochs"):
             validate_positive_integer(f"parameters.{field}", parameters[field])
+    if config.preset in {"mechanisms.paper", "mechanisms.admissibility"}:
+        validate_positive_integer("parameters.epochs", parameters["epochs"])
     if config.preset == "mechanisms.paper":
         validate_positive_integer("parameters.levelsync_topk", parameters["levelsync_topk"])
     if config.preset.startswith("rl_pointer."):
@@ -137,7 +144,7 @@ def validate_compare_config(config: Any) -> None:
     if actual != required:
         raise ConfigError(f"parameters: expected keys {sorted(required)}, got {sorted(actual)}")
     _validate_parameters(config)
-    if config.preset.startswith("zoomeye."):
+    if config.preset in _ZOOMEYE_PRESET_ENGINES:
         _validate_zoomeye(config)
     if config.timed and not COMPARISON_PRESETS[config.preset].timed:
         raise ConfigError(f"timed: expected false for {config.preset}, got true")
@@ -152,7 +159,7 @@ def _runtime_values(raw: dict[str, Any]) -> dict[str, Any]:
         for key, value in metadata.defaults.items():
             parameters.setdefault(key, value)
     result["parameters"] = parameters
-    if not preset.startswith("zoomeye."):
+    if preset not in _ZOOMEYE_PRESET_ENGINES:
         return result
     for key in _DERIVED_ZOOMEYE_KEYS:
         if key in parameters:

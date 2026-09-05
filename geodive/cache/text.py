@@ -12,7 +12,7 @@ import torch
 from geodive.adapter.encoders import ImageEncoder, build_encoder
 from geodive.bounds.targets import object_ancestor_gaps
 from geodive.cache.schema import BOUND_ARRAYS, BoundCacheInfo, CacheExpectation, validate_bound_cache
-from geodive.io import artifact_sibling, atomic_write, sha256_file
+from geodive.io import artifact_sibling, atomic_write, check_output_paths, sha256_file
 from geodive.text_config import TextCacheConfig
 from geodive.tree import tree_from_metadata
 
@@ -112,11 +112,12 @@ def build_text_cache(
 ) -> BoundCacheInfo:
     """Build one text-query bound cache while preserving the image gallery."""
     output = Path(config.output)
+    paths = artifact_sibling(output, ".npz"), artifact_sibling(output, ".json")
+    check_output_paths(paths, mode)
     source = validate_bound_cache(config.source_cache, CacheExpectation(modality="image"))
     node_ids = tuple(str(value) for value in source.metadata["node_ids"])
     frame = _caption_rows(config, node_ids)
     text_encoder = encoder or build_encoder(config.encoder.as_mapping(), device=config.device)
-    paths = artifact_sibling(output, ".npz"), artifact_sibling(output, ".json")
     present = tuple(path.is_file() for path in paths)
     if mode == "resume" and all(present):
         expected = CacheExpectation(

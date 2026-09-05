@@ -10,7 +10,7 @@ import torch
 
 from geodive.cache.schema import validate_bound_cache
 from geodive.rerank.config import RerankConfig
-from geodive.io import artifact_sibling, atomic_write
+from geodive.io import artifact_sibling, atomic_write, check_output_paths
 from geodive.rerank.maxsim import load_patch_cache, prepare_patch_cache
 from geodive.metrics import retrieval_summary_schema
 from geodive.protocol import node_root_index
@@ -148,6 +148,9 @@ def _write_outputs(output: Path, mode: str, fixed, adaptive, ranks) -> dict[str,
 
 def execute(config: RerankConfig, mode: str) -> None:
     """Run configured universes and atomically write records plus summary."""
+    output = Path(config.output)
+    siblings = (".records.npz", ".adaptive.records.npz", ".universes.npz")
+    check_output_paths((output, *(artifact_sibling(output, suffix) for suffix in siblings)), mode)
     info, arrays, tree, patches, cosine = _cache_inputs(config)
     fixed = _visited_result(config, arrays, tree, patches, cosine, config.records, True)
     adaptive = _visited_result(
@@ -160,7 +163,6 @@ def execute(config: RerankConfig, mode: str) -> None:
         False,
     )
     ranks, universes = _universe_result(config, arrays, tree, patches, cosine)
-    output = Path(config.output)
     artifacts = _write_outputs(output, mode, fixed, adaptive, ranks)
     summary = _summary(config, info, patches, fixed, adaptive, universes, artifacts)
     atomic_write(output, summary, kind="json", mode=mode)

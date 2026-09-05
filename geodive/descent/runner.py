@@ -8,7 +8,7 @@ from geodive.bounds.bundle import read_head_bundle, write_head_bundle
 from geodive.bounds.fit import FitOptions
 from geodive.descent.config import DescentConfig
 from geodive.descent import RunnerOptions, load_descent_data, run_descent
-from geodive.io import artifact_sibling, atomic_write
+from geodive.io import artifact_sibling, atomic_write, check_output_paths
 from geodive.metrics import retrieval_summary_schema
 from geodive.records import write_canonical_records
 
@@ -86,6 +86,9 @@ def _summary(
 
 def execute(config: DescentConfig, mode: str) -> None:
     """Run descent and atomically write its records, heads, and summary."""
+    output = Path(config.output)
+    records_path = artifact_sibling(output, ".records.npz")
+    check_output_paths((output, records_path, artifact_sibling(output, ".heads.pt")), mode)
     data = load_descent_data(config.cache)
     dataset = data.metadata.get("dataset")
     if not isinstance(dataset, str) or not dataset:
@@ -98,8 +101,6 @@ def execute(config: DescentConfig, mode: str) -> None:
             expected_queries=len(data.arrays["query_emb"]),
         )
     result = run_descent(data, _runner_options(config), head_bundle=bundle)
-    output = Path(config.output)
-    records_path = artifact_sibling(output, ".records.npz")
     write_canonical_records(records_path, result.records, mode=mode)
     heads_path = None
     if result.heads:

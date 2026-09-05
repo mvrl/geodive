@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from geodive.config import ConfigError, ScriptConfig, load_typed_config
+from geodive.config import ConfigError, ScriptConfig, load_typed_config, validate_positive_integer
 
 RERANK_DEFAULTS = {
     "shortlist": 200,
@@ -65,17 +65,10 @@ def validate_rerank_config(config: Any) -> None:
         raise ConfigError(
             f"gallery_residency: expected one of {sorted(allowed_residency)}, got {config.gallery_residency!r}"
         )
-    widths = (
-        config.shortlist,
-        config.n_boot,
-        config.query_batch,
-        config.gallery_batch,
-        config.visited_batch,
-        config.candidate_batch,
-        *config.k_values,
-    )
-    if any(value <= 0 for value in widths):
-        raise ConfigError(f"compute widths: expected positive values, got {widths}")
+    for field in ("shortlist", "n_boot", "query_batch", "gallery_batch", "visited_batch", "candidate_batch"):
+        validate_positive_integer(field, getattr(config, field))
+    for index, value in enumerate(config.k_values):
+        validate_positive_integer(f"k_values[{index}]", value)
     if config.bootstrap_seed < 0:
         raise ConfigError(f"bootstrap_seed: expected non-negative integer, got {config.bootstrap_seed}")
 

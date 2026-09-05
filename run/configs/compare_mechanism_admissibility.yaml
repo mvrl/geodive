@@ -3,6 +3,7 @@ output: compare/mechanisms.admissibility.json
 preset: mechanisms.admissibility
 parameters:
   cache: results:caches/image
+  epochs: 400
   head_bundle: ''
   k: 3
   query_limit: null

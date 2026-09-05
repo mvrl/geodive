@@ -1,0 +1,7 @@
+run_id: compare-zoomeye-manifest
+output: compare/zoomeye_500.json
+preset: zoomeye.manifest
+parameters:
+  cache: results:caches/image
+  subset_size: 500
+  selection_seed: 20260817

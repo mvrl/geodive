@@ -54,14 +54,15 @@ uv run python run/descent.py --config run/configs/descent_router.yaml --dry-run
 ```
 
 Run commands from the repository root. A dry-run parses the YAML, applies command-line overrides,
-resolves the deployment roots, and prints the complete merged recipe. It does **not** check paths,
-open data, load a checkpoint, or prove that the stage can execute.
+resolves the deployment roots, and prints the merged recipe with the ZoomEye `api_key` redacted.
+It does **not** check paths, open data, load a checkpoint, or prove that the stage can execute.
 
 `existing_output: fail` means the command would refuse to replace an existing output unless
 `--overwrite` is passed. It does not mean the dry-run failed or that the path already exists.
+Descent, rerank, comparison, and text-cache stages check for occupied outputs before computing.
 
-Every pipeline entry point accepts `--config`, `--output`, `--overwrite`, and `--dry-run`; some also
-accept `--device` and `--seed`.
+Every pipeline entry point accepts `--config`, `--output`, `--overwrite`, and `--dry-run`.
+Compute stages accept `--device`; `run/cache.py` and `train/train.py` also accept `--seed`.
 
 ## What you need that is not in this repository
 
@@ -71,10 +72,15 @@ accept `--device` and `--seed`.
   request it from the authors and check the hash.
 - **Evaluation data.** A tile gallery and instance metadata in the layout below. Nothing in this
   repository downloads it.
-- **DINOv3 satellite backbone.** Training uses `facebook/dinov3-vitl16-pretrain-sat493m` through
-  `dinov3_sat_vitl16`. Request access to the model on Hugging Face and authenticate first; the loader sets
-  `trust_remote_code=True`.
-- **Caption parquet files**, for the text lane only, prepared outside this repository.
+- **DINOv3 satellite backbone.** Image and patch caching resolve the model configuration through
+  Hugging Face before loading the released checkpoint's weights. Training additionally needs the
+  pretrained weights for `facebook/dinov3-vitl16-pretrain-sat493m` through `dinov3_sat_vitl16`.
+  Request model access and authenticate first. Populate the cache selected by `HF_HOME` before
+  offline jobs. The loader sets `trust_remote_code=True`.
+- **Text-lane inputs.** Supply captions and encoder weights where the mapping names a checkpoint
+  file. The `cache_image_*.yaml` recipes produce the matching galleries for
+  [text queries](run/README.md#text-queries). Supply the parquet and imagery inputs for
+  [text training](train/README.md).
 - **A vLLM server**, for the ZoomEye comparison only, provisioned separately.
 
 No download URL is claimed until the released files are hosted.
@@ -95,8 +101,8 @@ No download URL is claimed until the released files are hosted.
 `z_x_y` is `(z-1)_(x>>1)_(y>>1)`. **Supply the parent tiles at every required level**: the cache
 builder links existing rows and does not build a pyramid from a flat gallery.
 
-The imagery `site_id` groups gallery tiles only; all tiles from a selected gallery unit enter
-together. Cross-validation blocks by quadtree root, not by `site_id`.
+The imagery `site_id` groups gallery tiles and stratifies the ZoomEye query sample; all tiles from a
+selected gallery unit enter together. Cross-validation blocks by quadtree root, not by `site_id`.
 
 `min_pixel_area` filters query objects by area, while `crop.min_pixels` and `data.min_pixels` set the
 minimum padding on each side and are recorded as `min_pad_px`.
@@ -106,7 +112,11 @@ For category reporting, `tag_vocab: null` disables categories and records
 instance NPZ must contain `tag_ids` and `tag_ids_ptr`, and at least one query must carry a supported
 category.
 
-Validate a prepared dataset before building anything:
+The optional Git-10M metadata check reads only `git10m/instances/inst_metadata.npz` below the data
+root. It checks required arrays, row alignment, and `[N,4]` boxes, plus the declared dataset ids and
+revision formats. It writes `$GEODIVE_RESULTS_ROOT/manifests/data.json` with those declarations and
+the file's path, size, and hash. It does not check imagery, the location index, captions, or Dense20K
+inputs. Evaluation-only and custom datasets go straight to the image pipeline.
 
 ```bash
 uv run python run/cache.py --config run/configs/data_validate.yaml
@@ -128,25 +138,30 @@ uv run python run/rerank.py   --config run/configs/rerank_visited.yaml
 | Stage | Reads | Writes | Rough cost |
 |---|---|---|---|
 | `cache_image.yaml` | Imagery, instances, adapter checkpoint | `caches/image.npz` and its JSON | GPU-hours |
-| `cache_patches.yaml` | The image cache | `caches/image.patches.*` | GPU-hours |
+| `cache_patches.yaml` | The image cache, imagery, instances, and adapter checkpoint | `caches/image.patches.*` | GPU-hours |
 | `descent_router.yaml` | The image cache | `descent/router_all_arms.json`, scalar records, and `descent/router_all_arms.heads.pt` | Minutes to hours |
 | `descent_router_visited.yaml` | The image cache and the heads above | `descent/router_all_arms_visited.records.npz` with per-query visited sets | Minutes to hours |
-| `rerank_visited.yaml` | Those visited records and the patch cache | `rerank/visited.json` and its record siblings | Full visited MaxSim: about eight H100-hours |
+| `rerank_visited.yaml` | The image cache, visited records, and patch cache | `rerank/visited.json` and its record siblings | Depends on shortlist width |
 
 Two points that are easy to get wrong:
 
 - **Descent fits its own bound heads.** `descent_router.yaml` names no `head_bundle`, so it fits
   during the run and exports `descent/router_all_arms.heads.pt`. `descent_router_visited.yaml` then
-  reuses that bundle instead of refitting.
+  reuses that bundle instead of refitting. A bundle fitted on a different cache is rejected.
 - **`fit_image.yaml` is a standalone head export, not a step in this chain.** Run it when you want a
   bound head as its own artifact; nothing above consumes its output.
 
 Reranking needs per-query visited sets, so its producer must set `record_mode: visited_csr`.
 `descent_router.yaml` records scalars only, which is why the separate visited recipe exists.
+Visited MaxSim scores the cosine top-`shortlist` inside each visited set, with a width of 200 in
+`rerank_visited.yaml` and `rerank_adaptive.yaml`. Scoring every visited candidate requires a width
+at least as large as the largest visited set.
 
-To start from another dataset, copy `cache_image.yaml`, `descent_router.yaml`,
-`descent_router_visited.yaml`, and `rerank_visited.yaml`, then change `dataset`, `encoder`, `cache`,
-and `output`. Some values come from typed defaults; `--dry-run` prints the fully resolved recipe.
+To start from another dataset, copy `cache_image.yaml`, `cache_patches.yaml`, `descent_router.yaml`,
+`descent_router_visited.yaml`, and `rerank_visited.yaml`. Set `dataset` and `encoder` in both cache
+recipes and `output` in all five. Repoint the patch recipe's `source_cache`, each downstream `cache`,
+the visited descent's `head_bundle`, and the rerank recipe's `records` and `patch_cache` to the matching
+outputs. `--dry-run` prints every resolved value, including typed defaults.
 
 ## Optional operations
 
