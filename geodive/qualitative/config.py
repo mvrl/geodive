@@ -11,7 +11,7 @@ from geodive.config import ConfigError, ScriptConfig, load_typed_config
 
 @dataclass(frozen=True)
 class QualitativeInputs:
-    """Locate winner, elite, and tile sources below results and the reviewed case manifest below the repository."""
+    """Locate winner, elite, tile, and case sources through configured path bases."""
 
     elite: str
     winners: str
