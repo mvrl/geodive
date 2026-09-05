@@ -118,17 +118,19 @@ def check_output_paths(paths: Sequence[str | Path], mode: str) -> None:
 
 def portable_path(path: str | Path, roots: Mapping[str, str | Path]) -> str:
     """Encode an artifact path relative to one declared deployment root."""
-    source = Path(path).resolve()
+    source = Path(os.path.normpath(os.path.abspath(path)))
     for name in ("results", "data", "repo"):
         if name not in roots:
             continue
-        root = Path(roots[name]).resolve()
-        try:
-            relative = source.relative_to(root)
-        except ValueError:
-            continue
-        return f"{name}:{relative.as_posix()}"
-    raise ValueError(f"path: expected location under a declared root, got {source}")
+        root = Path(os.path.normpath(os.path.abspath(roots[name])))
+        for candidate in (source, Path(path).resolve()):
+            for base in (root, Path(roots[name]).resolve()):
+                try:
+                    relative = candidate.relative_to(base)
+                except ValueError:
+                    continue
+                return f"{name}:{relative.as_posix()}"
+    raise ValueError(f"path: expected location under a declared root, got {Path(path).resolve()}")
 
 
 def resolve_portable_path(value: str, roots: Mapping[str, str | Path]) -> Path:
@@ -140,7 +142,7 @@ def resolve_portable_path(value: str, roots: Mapping[str, str | Path]) -> Path:
         root = Path(roots[name])
         target = root / relative
         try:
-            target.resolve().relative_to(root.resolve())
+            Path(os.path.normpath(os.path.abspath(target))).relative_to(Path(os.path.normpath(os.path.abspath(root))))
         except ValueError as exc:
             raise ValueError(f"path: expected location under {name} root, got {relative!r}") from exc
         return target
