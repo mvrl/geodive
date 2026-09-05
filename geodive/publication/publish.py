@@ -227,8 +227,9 @@ def _producer(asset: str) -> dict[str, str]:
         producers = {
             "U-1": ("train/train.py", "train/config.yaml"),
             "U-2": ("run/cache.py", "run/configs/cache_image.yaml"),
-            "U-3": ("run/cache.py", "run/configs/cache_patches.yaml"),
-            "U-4": ("run/fit.py", "run/configs/fit_image.yaml"),
+            "U-3": ("run/descent.py", "run/configs/text_descent_gallery_s74.yaml"),
+            "U-4": ("run/descent.py", "run/configs/descent_mechanisms.yaml"),
+            # U-5 names the router recipe; lineage rows also identify its budget and adaptive inputs.
             "U-5": ("run/descent.py", "run/configs/descent_router.yaml"),
         }
         script, config = producers[asset]

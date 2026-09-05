@@ -203,7 +203,15 @@ field fails verification.
 
 `geodive.publication.lineage.lineage_rows()` links each paper asset to its normalized inputs, bundle
 keys, and producing recipe. `BUNDLE_SOURCES` maps a bundle key directly to its recipe path; an empty
-path marks an external source. `geodive.publication.inputs` loads report records and resolves bundle
+path marks an external source whose consumed payload or file family has no shipped writer. A matching
+experiment name alone does not establish a producer: the emitted record columns, arm names, and summary
+fields must support the paper reader. Bundle filenames can differ from recipe output filenames.
+For `main_controls`, the recipe supplies `cascade_cv.json`; `subsample_cv.json` and
+`coarse_level_cv.json` are external members of the same directory input.
+The manifest has one producer slot per asset. U-5 names the router recipe; its lineage rows identify
+the separate budget-sweep and adaptive recipes. U-1 and U-3 name the training and text-gallery recipes,
+whose summaries require source-specific formatting to supply their bundle inputs.
+`geodive.publication.inputs` loads report records and resolves bundle
 paths. `geodive.publication.assets.TABLE_EMITTER_INPUTS` maps each table emitter to its normalized
 input, and `FIGURE_FILENAMES` maps machine figure ids to output filenames.
 

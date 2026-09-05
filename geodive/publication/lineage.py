@@ -9,14 +9,21 @@ from geodive.publication.assets import FIGURE_DISPLAY_FILES, PROSE_FIELDS, TABLE
 
 
 _PRODUCERS = {
-    "training_recipe": "train/config.yaml",
+    "adaptive_records": "run/configs/descent_adaptive.yaml",
     "bound_cache": "run/configs/cache_image.yaml",
-    "mechanism_records": "run/configs/fit_image.yaml",
+    "budget_records": "run/configs/descent_budget_sweep.yaml",
+    "main_controls": "run/configs/compare_cascade.yaml",
+    "mechanism_records": "run/configs/descent_mechanisms.yaml",
+    "policy_otm": "run/configs/compare_otm.yaml",
+    "policy_vas": "run/configs/compare_vas.yaml",
     "router_records": "run/configs/descent_router.yaml",
-    "budget_records": "run/configs/descent_router.yaml",
-    "adaptive_records": "run/configs/descent_router.yaml",
+    "router_visited": "run/configs/descent_router_visited.yaml",
+    "tdm_records": "run/configs/descent_tdm_paper.yaml",
 }
 
+# A recipe qualifies only when its emitted payload supports the bundle reader.
+# Source-specific summaries and file families without such a writer are external.
+# The main_controls recipe supplies cascade_cv.json; its other members are external.
 BUNDLE_SOURCES: Mapping[str, str] = MappingProxyType(
     {
         key: _PRODUCERS.get(key, "")
