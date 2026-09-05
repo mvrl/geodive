@@ -29,7 +29,8 @@ uv run --locked --no-sync python tools/make_shareable.py <dir> --profile camera_
 ```
 
 The camera-ready tree carries both paper profiles under their explicit config
-names. Its verification runs against a results root seeded from the tracked snapshot:
+names. Its verification runs the paper chain against a results root seeded from the tracked
+snapshot and a data root holding the results bundle:
 
 ```bash
 paper_results="$(mktemp -d)"
@@ -39,6 +40,10 @@ GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
   uv run --locked --no-sync python paper/tables.py --config paper/configs/tables.yaml --overwrite
 GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
   uv run --locked --no-sync python paper/tables.py --config paper/configs/tables_camera_ready.yaml --overwrite
+GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
+  uv run --locked --no-sync python paper/qualitative.py --config paper/configs/qualitative.yaml --overwrite
+GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
+  uv run --locked --no-sync python paper/figures.py --config paper/configs/figures.yaml --overwrite
 GEODIVE_DATA_ROOT=<bundle> GEODIVE_RESULTS_ROOT="$paper_results" \
   uv run --locked --no-sync python paper/verify.py --config paper/configs/verify_camera_ready.yaml
 ```
