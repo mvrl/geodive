@@ -8,9 +8,9 @@ gallery_residency: device
 adaptive_records: results:descent/adaptive_maxsim.records.npz
 arms:
 - sizeaware
-- cosine
+adaptive_arms:
+- sizeaware
 - direct_pinball
-- oracle
 budget_pcts:
 - 1.5
 - 2.0

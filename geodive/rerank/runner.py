@@ -1,4 +1,4 @@
-"""Run same-cohort reranking and exhaustive MaxSim evaluation."""
+"""Run same-cohort reranking and exhaustive MaxSim over unit-normalized patch tokens."""
 
 from __future__ import annotations
 
@@ -47,10 +47,11 @@ def _visited_result(config: RerankConfig, arrays, tree, patches, cosine, path: s
     if not path:
         return None
     source = read_visited_records(path)
-    missing = sorted(set(config.arms).difference(source.arms))
+    field = "arms" if fixed else "adaptive_arms"
+    arms = tuple(getattr(config, field))
+    missing = sorted(set(arms).difference(source.arms))
     if missing:
-        raise ValueError(f"arms: expected every configured name in {path}, got missing {missing}")
-    arms = tuple(config.arms)
+        raise ValueError(f"{field}: expected every configured name in {path}, got missing {missing}")
     return evaluate_visited(
         source,
         cosine,
@@ -113,6 +114,7 @@ def _summary(config: RerankConfig, info, patches, fixed, adaptive, universes, ar
             "candidate_universes": list(config.candidate_universes),
             "shortlist": config.shortlist,
             "arms": list(config.arms),
+            "adaptive_arms": list(config.adaptive_arms),
             "visited_batch": config.visited_batch,
             "gallery_residency": config.gallery_residency,
             "allow_tf32": config.allow_tf32,

@@ -15,8 +15,11 @@ ZOOMEYE_ENGINE=llava launch/submit.sh --dry-run launch/zoomeye.sbatch
 | Launcher | Needs | Writes | Requested cost |
 |---|---|---|---|
 | `setup.sbatch` | Checkout, `uv.lock`, Python 3.11, and uv | Appends to `logs/geodive-setup.out` and synchronizes the root environment | Four CPUs, 16 GB, 30 minutes |
-| `geodive.sbatch` | Root environment plus `SCRIPT` and `CONFIG` | Appends to `logs/geodive.out`; stage artifacts follow the config | Eight CPUs, 64 GB, one GPU, 12 hours |
+| `geodive.sbatch` | Root environment plus `SCRIPT` and `CONFIG` | Appends to `logs/geodive.out`; stage artifacts follow the config | Eight CPUs, 256 GB, one GPU, 12 hours |
 | `zoomeye.sbatch` | Root environment, external ZoomEye runtime, model access, cache, imagery, and manifest | Appends launcher and server logs; writes comparison artifacts | Eight CPUs, 96 GB, one GPU, 24 hours |
+
+Memory is set by the launcher. `geodive.sbatch` requests 256 GB per node; override it with
+Slurm's `SBATCH_MEM_PER_NODE` environment variable before submission.
 
 The GPU launchers contain no account or partition. Set your site's values before submission:
 
