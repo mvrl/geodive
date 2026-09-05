@@ -1,4 +1,4 @@
-"""Validate bound and patch caches without changing their stored formats."""
+"""Validate bound caches and unit-normalized patch-token caches."""
 
 from __future__ import annotations
 
@@ -252,6 +252,21 @@ def _patch_metadata(stem: Path) -> dict[str, Any] | None:
     return _load_metadata(path) if path.is_file() else None
 
 
+def _validate_patch_norms(values: np.ndarray, path: Path) -> None:
+    """Check at most 1024 evenly spaced token norms in fp32 with fp16 rounding tolerance."""
+    count = values.shape[0] * values.shape[1]
+    if count == 0:
+        raise ValueError(f"patch_cache: expected non-empty patch tokens in {path}, got {values.shape}")
+    indices = np.linspace(0, count - 1, min(count, 1024), dtype=np.int64)
+    sample = np.asarray(values[indices // values.shape[1], indices % values.shape[1]], dtype=np.float32)
+    norms = np.linalg.norm(sample, axis=-1)
+    invalid = ~np.isclose(norms, 1.0, rtol=0.0, atol=1e-3)
+    if invalid.any():
+        raise ValueError(
+            f"patch_cache: expected unit-normalized tokens in {path}, got sampled norm {norms[invalid][0]}"
+        )
+
+
 def validate_patch_cache(
     stem: str | Path,
     bound_cache: BoundCacheInfo,
@@ -259,7 +274,7 @@ def validate_patch_cache(
     expected_patches: int | None = None,
     expected_source: Any = None,
 ) -> PatchCacheInfo:
-    """Validate paired NPY patch tensors and their bound-cache identity."""
+    """Validate paired NPY tensors, sampled unit token norms, and their bound-cache identity."""
     stem_path = Path(stem)
     gallery_path = artifact_sibling(stem_path, ".gallery.npy")
     query_path = artifact_sibling(stem_path, ".query.npy")
@@ -296,6 +311,8 @@ def validate_patch_cache(
             raise ValueError(f"source: expected {expected_source!r}, got {metadata.get('source')!r}")
     elif expected_source is not None:
         raise ValueError(f"source: expected {expected_source!r}, got no sidecar")
+    _validate_patch_norms(gallery, gallery_path)
+    _validate_patch_norms(queries, query_path)
     return PatchCacheInfo(
         stem_path,
         tuple(gallery.shape),

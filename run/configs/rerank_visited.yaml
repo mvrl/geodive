@@ -9,6 +9,8 @@ gallery_residency: device
 adaptive_records: ''
 arms:
 - sizeaware
+- cosine
+- oracle
 budget_pcts:
 - 5.0
 - 10.0

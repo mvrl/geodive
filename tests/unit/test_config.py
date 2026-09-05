@@ -334,13 +334,25 @@ def test_unknown_rerank_universe_fails_before_loading_data(tmp_path: Path) -> No
         load_rerank_config(path)
 
 
-def test_adaptive_rerank_requires_arms(tmp_path: Path) -> None:
+def test_adaptive_rerank_requires_adaptive_arms(tmp_path: Path) -> None:
     path = _write_variant(
         tmp_path,
         CONFIGS / "rerank_adaptive.yaml",
-        lambda raw: raw.update({"arms": []}),
+        lambda raw: raw.update({"adaptive_arms": []}),
     )
-    with pytest.raises(ConfigError, match="arms: expected names for visited replay"):
+    with pytest.raises(ConfigError, match="^adaptive_arms: expected names for visited replay"):
+        load_rerank_config(path)
+
+
+@pytest.mark.parametrize("field", ("arms", "adaptive_arms"))
+@pytest.mark.parametrize("value", ([], [""], ["sizeaware", "sizeaware"], [1], "sizeaware"))
+def test_rerank_arm_lists_are_typed_and_validated(tmp_path: Path, field: str, value: object) -> None:
+    path = _write_variant(
+        tmp_path,
+        CONFIGS / "rerank_canonical.yaml",
+        lambda raw: raw.update({field: value}),
+    )
+    with pytest.raises(ConfigError, match=rf"{field}.*: expected"):
         load_rerank_config(path)
 
 

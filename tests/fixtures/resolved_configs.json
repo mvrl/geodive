@@ -1606,6 +1606,10 @@
   }
  },
  "run/configs/rerank_adaptive.yaml": {
+  "adaptive_arms": [
+   "sizeaware",
+   "direct_pinball"
+  ],
   "adaptive_records": "fixture-data/results/descent/adaptive_maxsim.records.npz",
   "allow_tf32": false,
   "arms": [
@@ -1637,13 +1641,14 @@
   "visited_batch": 32
  },
  "run/configs/rerank_canonical.yaml": {
+  "adaptive_arms": [
+   "sizeaware",
+   "direct_pinball"
+  ],
   "adaptive_records": "fixture-data/results/descent/adaptive_maxsim.records.npz",
   "allow_tf32": false,
   "arms": [
-   "sizeaware",
-   "cosine",
-   "direct_pinball",
-   "oracle"
+   "sizeaware"
   ],
   "bootstrap_seed": 0,
   "budget_pcts": [
@@ -1687,6 +1692,7 @@
   "visited_batch": 32
  },
  "run/configs/rerank_exhaustive.yaml": {
+  "adaptive_arms": [],
   "adaptive_records": "",
   "allow_tf32": false,
   "arms": [],
@@ -1718,6 +1724,7 @@
   "visited_batch": 32
  },
  "run/configs/rerank_smoke.yaml": {
+  "adaptive_arms": [],
   "adaptive_records": "",
   "allow_tf32": false,
   "arms": [
@@ -1751,10 +1758,13 @@
   "visited_batch": 8
  },
  "run/configs/rerank_visited.yaml": {
+  "adaptive_arms": [],
   "adaptive_records": "",
   "allow_tf32": false,
   "arms": [
-   "sizeaware"
+   "sizeaware",
+   "cosine",
+   "oracle"
   ],
   "bootstrap_seed": 0,
   "budget_pcts": [
@@ -2241,6 +2251,7 @@
   "tau_source": ""
  },
  "run/configs/text_rerank_gallery_s74.yaml": {
+  "adaptive_arms": [],
   "adaptive_records": "",
   "allow_tf32": false,
   "arms": [

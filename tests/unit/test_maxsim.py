@@ -40,6 +40,12 @@ def _scores(query: np.ndarray, gallery: np.ndarray) -> np.ndarray:
     return pairwise.max(axis=2).sum(axis=0)
 
 
+def test_maxsim_sums_maximum_cosines_of_unit_patch_tokens() -> None:
+    query = torch.tensor([[[1.0, 0.0], [0.0, 1.0]]])
+    candidates = torch.tensor([[[[1.0, 0.0], [0.0, 1.0]], [[0.6, 0.8], [0.6, 0.8]]]])
+    torch.testing.assert_close(maxsim._maxsim_kernel(query, candidates), torch.tensor([[2.0, 1.4]]))
+
+
 def _strict_rank(scores: np.ndarray, candidates: np.ndarray, target: int, sentinel: int) -> int:
     if target not in candidates:
         return sentinel
@@ -445,8 +451,8 @@ def _bound_info(stem: Path) -> BoundCacheInfo:
 
 def test_patch_cache_infers_patch_count_and_requires_float16(tmp_path: Path) -> None:
     stem = tmp_path / "patches"
-    np.save(stem.with_suffix(".gallery.npy"), np.zeros((4, 5, 2), dtype=np.float16))
-    np.save(stem.with_suffix(".query.npy"), np.zeros((1, 5, 2), dtype=np.float16))
+    np.save(stem.with_suffix(".gallery.npy"), np.tile(np.array([1, 0], np.float16), (4, 5, 1)))
+    np.save(stem.with_suffix(".query.npy"), np.tile(np.array([1, 0], np.float16), (1, 5, 1)))
     stem.with_suffix(".patch.json").write_text(
         json.dumps(
             {
@@ -458,8 +464,8 @@ def test_patch_cache_infers_patch_count_and_requires_float16(tmp_path: Path) -> 
     cache = load_patch_cache(stem, _bound_info(stem))
     assert cache.patch_count == 5
     assert cache.dimension == 2
-    np.save(stem.with_suffix(".gallery.npy"), np.zeros((4, 5, 2), dtype=np.float32))
-    np.save(stem.with_suffix(".query.npy"), np.zeros((1, 5, 2), dtype=np.float32))
+    np.save(stem.with_suffix(".gallery.npy"), np.tile(np.array([1, 0], np.float32), (4, 5, 1)))
+    np.save(stem.with_suffix(".query.npy"), np.tile(np.array([1, 0], np.float32), (1, 5, 1)))
     with pytest.raises(ValueError, match="patch dtype: expected float16, got float32"):
         load_patch_cache(stem, _bound_info(stem))
 
@@ -467,8 +473,8 @@ def test_patch_cache_infers_patch_count_and_requires_float16(tmp_path: Path) -> 
 def test_patch_cache_checks_identity_when_a_sidecar_is_present(tmp_path: Path) -> None:
     """A sidecar is optional, but a sidecar naming another cache must fail."""
     stem = tmp_path / "patches"
-    np.save(stem.with_suffix(".gallery.npy"), np.zeros((4, 5, 2), dtype=np.float16))
-    np.save(stem.with_suffix(".query.npy"), np.zeros((1, 5, 2), dtype=np.float16))
+    np.save(stem.with_suffix(".gallery.npy"), np.tile(np.array([1, 0], np.float16), (4, 5, 1)))
+    np.save(stem.with_suffix(".query.npy"), np.tile(np.array([1, 0], np.float16), (1, 5, 1)))
     assert load_patch_cache(stem, _bound_info(stem)) is not None
     stem.with_suffix(".patch.json").write_text(
         json.dumps(

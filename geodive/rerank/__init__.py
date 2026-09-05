@@ -1,4 +1,4 @@
-"""Expose same-cohort and MaxSim reranking operations."""
+"""Expose same-cohort reranking and MaxSim over unit-normalized patch tokens."""
 
 from geodive.rerank.core import (
     RerankScores,

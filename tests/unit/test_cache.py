@@ -78,8 +78,8 @@ def test_patch_cache_checks_identity_shape_crop_and_source(tmp_path: Path) -> No
         source={"dataset_revision": "fixture"},
     )
     bound = validate_bound_cache(bound_stem, expected)
-    np.save(patch_stem.with_suffix(".gallery.npy"), np.zeros((3, 4, 2), np.float16))
-    np.save(patch_stem.with_suffix(".query.npy"), np.zeros((2, 4, 2), np.float16))
+    np.save(patch_stem.with_suffix(".gallery.npy"), np.tile(np.array([1, 0], np.float16), (3, 4, 1)))
+    np.save(patch_stem.with_suffix(".query.npy"), np.tile(np.array([1, 0], np.float16), (2, 4, 1)))
     patch_stem.with_suffix(".patch.json").write_text(
         json.dumps(
             {
@@ -193,9 +193,9 @@ class _PatchModel:
         batch: torch.Tensor,
         role: str = "query",
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        value = 1.0 if role == "gallery" else 2.0
+        value = 50000.0 if role == "gallery" else 60000.0
         pooled = torch.full((len(batch), 2), value)
-        patches = torch.full((len(batch), 3, 2), value)
+        patches = torch.full((len(batch), 3, 2), value, dtype=torch.float16)
         return pooled, patches
 
 
@@ -252,8 +252,9 @@ def test_dotted_patch_cache_stem_round_trips_through_writer_and_loader(
     assert set(metadata) == {"schema_version", "modality", "bound_identity", "source"}
     assert loaded.info.gallery_shape == (2, 3, 2)
     assert loaded.info.query_shape == (2, 3, 2)
-    np.testing.assert_array_equal(loaded.gallery, np.ones((2, 3, 2)))
-    np.testing.assert_array_equal(loaded.query, np.full((2, 3, 2), 2.0))
+    expected_tokens = np.full((2, 3, 2), 1 / np.sqrt(2), dtype=np.float16)
+    np.testing.assert_array_equal(loaded.gallery, expected_tokens)
+    np.testing.assert_array_equal(loaded.query, expected_tokens)
 
 
 def test_patch_cache_without_a_sidecar_validates(tmp_path: Path) -> None:
@@ -262,10 +263,63 @@ def test_patch_cache_without_a_sidecar_validates(tmp_path: Path) -> None:
     patch_stem = tmp_path / "bound.patches"
     _write_bound_cache(bound_stem)
     bound = validate_bound_cache(bound_stem)
-    np.save(str(patch_stem) + ".gallery.npy", np.zeros((3, 4, 2), np.float16))
-    np.save(str(patch_stem) + ".query.npy", np.zeros((2, 4, 2), np.float16))
+    np.save(str(patch_stem) + ".gallery.npy", np.tile(np.array([1, 0], np.float16), (3, 4, 1)))
+    np.save(str(patch_stem) + ".query.npy", np.tile(np.array([1, 0], np.float16), (2, 4, 1)))
     assert not Path(str(patch_stem) + ".patch.json").exists()
     patches = validate_patch_cache(patch_stem, bound)
     assert patches.gallery_shape == (3, 4, 2)
     with pytest.raises(ValueError, match="source: expected"):
         validate_patch_cache(patch_stem, bound, expected_source="anything")
+
+
+def test_patch_writer_normalizes_each_token_in_fp32_before_fp16(tmp_path: Path) -> None:
+    evalset, bound, encoder = _patch_roundtrip_inputs(tmp_path)
+    stem = tmp_path / "patch"
+    build_patch_cache(evalset, encoder, bound, stem, batch_size=1, workers=0)
+    for role in ("gallery", "query"):
+        raw = encoder.model.encode_with_patches(torch.zeros(1, 3, 2, 2), role=role)[1]
+        assert torch.linalg.vector_norm(raw, dim=-1).isinf().all()
+        written = np.load(Path(f"{stem}.{role}.npy"), mmap_mode="r")
+        assert written.dtype == np.float16
+        norms = np.linalg.norm(written.astype(np.float32), axis=-1)
+        np.testing.assert_allclose(norms, 1.0, rtol=0, atol=1e-3)
+
+
+@pytest.mark.parametrize("role", ("gallery", "query"))
+@pytest.mark.parametrize("value", (2.0, 0.0, np.nan, np.inf))
+def test_patch_cache_rejects_nonunit_tokens(tmp_path: Path, role: str, value: float) -> None:
+    stem = tmp_path / "patch"
+    bound_stem = tmp_path / "bound"
+    _write_bound_cache(bound_stem)
+    bound = validate_bound_cache(bound_stem)
+    for name, count in (("gallery", 3), ("query", 2)):
+        tokens = np.tile(np.array([1, 0], np.float16), (count, 4, 1))
+        if name == role:
+            tokens[-1, -1] = [value, 0]
+        np.save(Path(f"{stem}.{name}.npy"), tokens)
+    with pytest.raises(ValueError) as error:
+        validate_patch_cache(stem, bound)
+    assert str(error.value).startswith(f"patch_cache: expected unit-normalized tokens in {stem}.{role}.npy, got")
+
+
+def test_patch_cache_samples_both_mapped_files_in_bounded_fp32(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    stem = tmp_path / "patch"
+    shapes = {"node_emb": (4097, 2), "query_emb": (2051, 2)}
+    bound = BoundCacheInfo(stem, "bound", "image", shapes, {}, {})
+    for role, count in (("gallery", 4097), ("query", 2051)):
+        values = np.lib.format.open_memmap(Path(f"{stem}.{role}.npy"), mode="w+", dtype=np.float16, shape=(count, 3, 2))
+        values[:] = [1, 0]
+        values.flush()
+        del values
+    norm = np.linalg.norm
+    seen = []
+
+    def bounded_norm(values, **kwargs):
+        assert values.dtype == np.float32
+        assert values.shape == (1024, 2)
+        seen.append(values.shape)
+        return norm(values, **kwargs)
+
+    monkeypatch.setattr(np.linalg, "norm", bounded_norm)
+    validate_patch_cache(stem, bound)
+    assert len(seen) == 2

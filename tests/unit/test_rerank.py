@@ -57,14 +57,14 @@ def _cosine() -> np.ndarray:
 def _patches() -> PatchCache:
     gallery = np.asarray(
         [
-            [[0.9, 0.0]],
+            [[0.9, np.sqrt(1 - 0.9**2)]],
             [[1.0, 0.0]],
-            [[0.2, 0.0]],
-            [[0.1, 0.0]],
-            [[0.0, 0.1]],
-            [[0.0, 0.2]],
+            [[0.2, -np.sqrt(1 - 0.2**2)]],
+            [[0.1, -np.sqrt(1 - 0.1**2)]],
+            [[-np.sqrt(1 - 0.1**2), 0.1]],
+            [[-np.sqrt(1 - 0.2**2), 0.2]],
             [[0.0, 1.0]],
-            [[0.0, 0.9]],
+            [[np.sqrt(1 - 0.9**2), 0.9]],
         ],
         dtype=np.float16,
     )
@@ -143,11 +143,15 @@ def test_schema_valid_adaptive_records_are_consumable() -> None:
     assert table["sizeaware"]["taus_selected"] == [0.2]
 
 
+@pytest.mark.parametrize("fixed", (True, False))
 def test_runner_rejects_any_configured_arm_missing_from_records(
     monkeypatch: pytest.MonkeyPatch,
+    fixed: bool,
 ) -> None:
     monkeypatch.setattr(rerank_runner, "read_visited_records", lambda _: _records())
-    config = SimpleNamespace(arms=("sizeaware", "cosine"))
+    field = "arms" if fixed else "adaptive_arms"
+    path = "fixed.records.npz" if fixed else "adaptive.records.npz"
+    config = SimpleNamespace(**{field: ("sizeaware", "cosine")})
     with pytest.raises(ValueError) as exc_info:
         rerank_runner._visited_result(
             config,
@@ -155,12 +159,10 @@ def test_runner_rejects_any_configured_arm_missing_from_records(
             None,
             None,
             None,
-            "visited.records.npz",
-            True,
+            path,
+            fixed,
         )
-    assert str(exc_info.value) == (
-        "arms: expected every configured name in visited.records.npz, got missing ['cosine']"
-    )
+    assert str(exc_info.value) == (f"{field}: expected every configured name in {path}, got missing ['cosine']")
 
 
 def _write_bound_cache(stem: Path) -> None:
@@ -222,6 +224,7 @@ def test_rerank_stage_writes_same_cohort_outputs(
     write_canonical_records(records_path, make_canonical_records(source.arms, columns, visits))
     raw = yaml.safe_load((Path(__file__).parents[2] / "run/configs/rerank_visited.yaml").read_text())
     raw["budget_pcts"] = [100.0]
+    raw["arms"] = ["sizeaware"]
     config_path = tmp_path / "rerank.yaml"
     config_path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
     assert main(["--config", str(config_path), "--device", "cpu"]) == 0
@@ -237,6 +240,36 @@ def test_rerank_stage_writes_same_cohort_outputs(
     }
     assert summary["metrics"]["fixed"]["sizeaware"]["100.0"]["identical_visited_cohort"]
     assert output.with_suffix(".records.npz").is_file()
+
+
+def test_runner_replays_disjoint_fixed_and_adaptive_arm_files(tmp_path: Path) -> None:
+    source = _records()
+    fixed_path = tmp_path / "fixed.records.npz"
+    adaptive_path = tmp_path / "adaptive.records.npz"
+    write_canonical_records(fixed_path, source)
+    columns = {key: np.asarray(value).copy() for key, value in source.columns.items()}
+    columns["budget_pct"][:] = np.nan
+    columns["tau"][:] = 0.2
+    visits = [source.visits.row(index) for index in range(len(source))]
+    write_canonical_records(adaptive_path, make_canonical_records(("direct_pinball",), columns, visits))
+    config = SimpleNamespace(
+        arms=("sizeaware",),
+        adaptive_arms=("direct_pinball",),
+        budget_pcts=(50.0, 100.0),
+        shortlist=3,
+        k_values=(1, 5),
+        n_boot=10,
+        device="cpu",
+        visited_batch=2,
+        candidate_batch=2,
+        bootstrap_seed=0,
+    )
+    arrays = {"node_emb": _cosine().T, "gt": np.array([0, 7])}
+    tree = SimpleNamespace(index_view=lambda: SimpleNamespace(roots=[0, 4]))
+    for fixed, path, arm in ((True, fixed_path, "sizeaware"), (False, adaptive_path, "direct_pinball")):
+        result = rerank_runner._visited_result(config, arrays, tree, _patches(), _cosine(), str(path), fixed)
+        assert set(result.table) == {arm}
+        assert result.records.arms == (f"{arm}_plain", f"{arm}_maxsim")
 
 
 def _metric_values(values: np.ndarray, ranks: np.ndarray) -> dict[str, float | int]:

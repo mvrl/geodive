@@ -10,6 +10,9 @@ adaptive_records: results:descent/adaptive_maxsim.records.npz
 arms:
 - sizeaware
 - direct_pinball
+adaptive_arms:
+- sizeaware
+- direct_pinball
 budget_pcts: []
 cache: results:caches/image
 candidate_universes: []

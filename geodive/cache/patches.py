@@ -1,4 +1,4 @@
-"""Encode ordered fp16 gallery and query patch-token caches."""
+"""Encode ordered fp16 gallery and query caches of unit-normalized patch tokens."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import torch
+import torch.nn.functional as F
 
 from geodive.cache.image import encode_gallery, encode_queries
 from geodive.cache.schema import BoundCacheInfo, PatchCacheInfo, validate_patch_cache
@@ -83,7 +85,7 @@ def build_patch_cache(
     workers: int = 8,
     mode: str = "error",
 ) -> PatchCacheInfo:
-    """Write one fp16 patch tensor pair with inferred token count."""
+    """Normalize patch tokens in fp32 and write an fp16 pair with inferred token count."""
     if not hasattr(encoder.model, "encode_with_patches"):
         raise ValueError(f"encoder: expected patch-capable checkpoint model, got {type(encoder.model).__name__}")
     _validate_identity(evalset, bound_cache)
@@ -91,17 +93,23 @@ def build_patch_cache(
     resumed = _preflight(target, bound_cache, str(encoder.name), mode)
     if resumed is not None:
         return resumed
+
+    def encode_patches(batch: torch.Tensor, role: str) -> torch.Tensor:
+        with torch.no_grad():
+            tokens = encoder.model.encode_with_patches(batch.to(encoder.device), role=role)[1]
+            return F.normalize(tokens.float(), dim=-1).to(dtype=torch.float16).cpu()
+
     gallery = encode_gallery(
         evalset,
         encoder.preprocess,
-        lambda batch: encoder.model.encode_with_patches(batch.to(encoder.device), role="gallery")[1].cpu(),
+        lambda batch: encode_patches(batch, "gallery"),
         batch_size,
         workers,
     )
     queries = encode_queries(
         evalset,
         encoder.preprocess,
-        lambda batch: encoder.model.encode_with_patches(batch.to(encoder.device), role="query")[1].cpu(),
+        lambda batch: encode_patches(batch, "query"),
         batch_size,
         workers,
     )
@@ -111,12 +119,12 @@ def build_patch_cache(
         )
     _write_npy(
         artifact_sibling(target, ".gallery.npy"),
-        gallery.numpy().astype(np.float16),
+        gallery.numpy(),
         mode,
     )
     _write_npy(
         artifact_sibling(target, ".query.npy"),
-        queries.numpy().astype(np.float16),
+        queries.numpy(),
         mode,
     )
     metadata = {
