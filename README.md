@@ -4,6 +4,8 @@
 
 **Budget-aware hierarchical retrieval for satellite imagery.**
 
+**Accepted to WACV 2027.**
+
 GeoDIVE organizes satellite-image tiles into a quadtree and searches it under an explicit encoding
 budget. Learned subtree bounds guide image-crop or text queries toward likely targets; optional
 cosine or MaxSim late-interaction reranking refines the visited candidates.
@@ -235,6 +237,19 @@ uv run python -m pytest -q
 
 ## Cite
 
-If you build on GeoDIVE, please cite the paper. The [arXiv abstract page](https://arxiv.org/abs/2611.05697)
-provides the paper and its authoritative BibTeX metadata. For reproducibility, also record the
-repository revision and the dataset, split, checkpoint, and configuration used.
+If you build on GeoDIVE, please cite the arXiv preprint:
+
+```bibtex
+@misc{iqbal2026geodivegeospatialdescentinformed,
+      title={GeoDIVE: Geospatial Descent Informed by Value Estimation},
+      author={Hamza Iqbal and Dan Cher and Eric Xing and Pranavi Kolouju and Abby Stylianou and Robert Pless and Nathan Jacobs},
+      year={2026},
+      eprint={2611.05697},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2611.05697},
+}
+```
+
+For reproducibility, also record the repository revision and the dataset, split, checkpoint, and
+configuration used.
