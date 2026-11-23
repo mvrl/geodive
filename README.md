@@ -237,13 +237,14 @@ uv run python -m pytest -q
 
 ## Cite
 
-If you build on GeoDIVE, please cite the arXiv preprint:
+If you build on GeoDIVE, please cite the paper:
 
 ```bibtex
-@misc{iqbal2026geodivegeospatialdescentinformed,
+@inproceedings{iqbal2026geodivegeospatialdescentinformed,
       title={GeoDIVE: Geospatial Descent Informed by Value Estimation},
       author={Hamza Iqbal and Dan Cher and Eric Xing and Pranavi Kolouju and Abby Stylianou and Robert Pless and Nathan Jacobs},
-      year={2026},
+      booktitle={Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+      year={2027},
       eprint={2611.05697},
       archivePrefix={arXiv},
       primaryClass={cs.CV},
