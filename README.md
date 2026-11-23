@@ -1,12 +1,19 @@
-# GeoDIVE
+# 🛰️ GeoDIVE
 
-GeoDIVE performs hierarchical satellite-image retrieval. It encodes a gallery of tiles arranged as a
-quadtree, fits bounds that score how likely a query target lies below each subtree, descends the tree
-under an explicit encode budget, and optionally reranks the visited candidates with cosine or MaxSim
-late interaction. Queries may be image crops or text.
+[![arXiv:2611.05697](https://img.shields.io/badge/arXiv-2611.05697-b31b1b.svg)](https://arxiv.org/html/2611.05697)
 
-The stage drivers in `run/` and `train/` evaluate prepared datasets and caches; they do not download
-data or serve models.
+**Budget-aware hierarchical retrieval for satellite imagery.**
+
+GeoDIVE organizes satellite-image tiles into a quadtree and searches it under an explicit encoding
+budget. Learned subtree bounds guide image-crop or text queries toward likely targets; optional
+cosine or MaxSim late-interaction reranking refines the visited candidates.
+
+The repository provides research code for preparing caches, fitting search heads, running retrieval
+and comparisons, and evaluating results. Its stage drivers operate on prepared data and caches: they
+do not download datasets or serve models.
+
+**Start here:** [Setup](#setup) · [Run the image pipeline](#run-the-image-pipeline) ·
+[Reading the outputs](#reading-the-outputs) · [Cite the paper](#cite)
 
 ## Contents
 
@@ -228,4 +235,6 @@ uv run python -m pytest -q
 
 ## Cite
 
-If you build on GeoDIVE, cite the paper.
+If you build on GeoDIVE, please cite the paper. The [arXiv abstract page](https://arxiv.org/abs/2611.05697)
+provides the paper and its authoritative BibTeX metadata. For reproducibility, also record the
+repository revision and the dataset, split, checkpoint, and configuration used.
